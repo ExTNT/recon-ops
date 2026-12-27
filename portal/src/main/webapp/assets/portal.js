@@ -1,5 +1,5 @@
 import {panels, roleNames, route, link, allowed, text, badge, time, esc, label, columns,
-    details, compareTrades, candidateBody, receiptBody, uploadFiles, unackedLabel, filterChoices, dutyStatus,
+    details, compareTrades, caseHistory, candidateBody, receiptBody, uploadFiles, unackedLabel, filterChoices, dutyStatus,
     calendarMonth, calendarRange, changedDays, readCalendar, dayName, calendarCoverage} from "./model.js";
 
 const $ = id=>document.getElementById(id);
@@ -467,7 +467,7 @@ async function caseView(row) {
     }
     if(can("review") && row.state==="CLOSED") ops.push(["REOPEN","重开"]);
     if(can("comment")) ops.push(["COMMENT","补充证据"]);
-    const showHistory=()=>paged("history",path,history,items=>table("events",items,false));
+    const showHistory=()=>paged("history",path,history,items=>caseHistory(items,zone));
     if(!ops.length) {
         open("差异详情",prefix);
         return showHistory();

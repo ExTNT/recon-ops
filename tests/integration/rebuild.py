@@ -99,6 +99,35 @@ def exercise(source, files, target, transfer, volumes):
     assert target.query('select count(*) from report') == '0'
     assert target.query('select count(*) from receipt','recon_rebuild') == '2'
     target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
+    # Binary COPY precedes trigger installation. Validate damage to a staged
+    # history independently, never altering any committed business records.
+    relationships = rebuild.statement('relationships')
+    for damage in (
+        "UPDATE case_event SET report_id=2 WHERE row_version=2",
+        "UPDATE case_event SET previous_assignee='unrelated' WHERE row_version=4",
+        "UPDATE case_event SET result_state='OPEN' WHERE row_version=9",
+        "DELETE FROM case_event WHERE row_version=3",
+        "UPDATE recon_case SET assignee='unrelated' WHERE version>1",
+    ):
+        result=target.query("BEGIN; SET LOCAL session_replication_role=replica; "+damage+
+                            "; SET LOCAL session_replication_role=origin; "+relationships+"; ROLLBACK",
+                            'recon_rebuild')
+        assert result == 'f', 'damaged case transition survived read-only verification: '+damage
+    assert target.query(relationships,'recon_rebuild')=='t'
+    print("Staged case event report, continuity, result, omission and final owner checked before switch")
+    # A changed free-text note leaves all counts and links intact. Compare
+    # its original binary digest as well, independently of the SQL check.
+    original=target.query("SELECT reason FROM case_event WHERE row_version=2",'recon_rebuild')
+    def note(value):
+        target.query("BEGIN; SET LOCAL session_replication_role=replica; "
+                     "UPDATE case_event SET reason="+rebuild.literal(value)+" WHERE row_version=2; COMMIT",
+                     'recon_rebuild')
+    note('modified')
+    with blocked('identity'):
+        target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
+    note(original)
+    target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
+    print("Rebuild transfer refused a changed note despite identical row counts and valid relationships")
     target.query("UPDATE principal SET enabled=not enabled",'recon_rebuild')
     with blocked('identity'):
         target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')

@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"errors"
 	"os"
 	"regexp"
 	"strconv"
@@ -8,7 +9,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"recon/db"
+	"recon/internal/cases"
 	"recon/internal/config"
 	"recon/internal/store/pg"
 )
@@ -82,4 +86,75 @@ func TestLegacyCaseHistory(t *testing.T) {
 	count(t, d, "receipt", 2)
 	t.Log("Pre-017 downloads preserved. 5 deliveries, 17 events, 2 receipts. Unpaired start, unknown and post-ack unknown await review.")
 	t.Log("history preserved, first appearances", additions, "closed 1, unapproved invisible, repeat migration OK")
+	count(t, d, `case_event where actor='old_reviewer' and action='ASSIGN' and reason='old decision'
+        and report_id is null and revision is null and row_version is null
+        and previous_state is null and result_state is null and previous_assignee is null
+        and assignee is null and submitter is null and previous_submitter is null`, 1)
+	exec(`insert into principal(username,person,hash,enabled,provision_mode)
+        select name,name,'login-disabled-in-test',name<>'off_duty','TEST'
+        from unnest(array['handler_one','handler_two','off_duty','review_lead']) name`)
+	exec(`insert into role_grant(username,scope_id,role)
+        select username,'TEST01',case when username='review_lead' then 'REVIEWER' else 'HANDLER' end from principal`)
+	exec(`insert into principal(username,person,hash,provision_mode)
+        values('alias_two','HANDLER_TWO','login-disabled-in-test','TEST')`)
+	exec(`insert into role_grant(username,scope_id,role)
+        values('handler_two','TEST01','REVIEWER'),('alias_two','TEST01','REVIEWER')`)
+	exec("set role recon_app")
+	var version int64
+	must(t, d.QueryRow(ctx, "select version from case_work where id=2").Scan(&version))
+	event := func(actor, action, target string) error {
+		t.Helper()
+		return d.Tx(ctx, func(tx pgx.Tx) error {
+			_, err := cases.Event(ctx, tx, scope, actor, 2, version, action, target, "review history")
+			return err
+		})
+	}
+	step := func(actor, action, target string) {
+		t.Helper()
+		must(t, event(actor, action, target))
+		version++
+	}
+	step("review_lead", "RETURN", "")
+	count(t, d, `case_event where action='RETURN' and previous_state='DISAPPEARED'
+		and result_state='OPEN' and report_id=2 and revision=2 and assignee is null`, 1)
+	if err := event("review_lead", "ASSIGN", "off_duty"); !errors.Is(err, pg.Forbidden) {
+		t.Fatalf("disabled handler could receive a case: %v", err)
+	}
+	step("review_lead", "ASSIGN", "handler_one")
+	step("review_lead", "ASSIGN", "handler_two")
+	count(t, d, `case_event where action='ASSIGN' and previous_assignee='handler_one' and assignee='handler_two'
+		and previous_state='ASSIGNED' and result_state='ASSIGNED' and actor='review_lead' and revision=2`, 1)
+	if err := event("handler_one", "SUBMIT", ""); !errors.Is(err, pg.Forbidden) {
+		t.Fatalf("former owner could submit: %v", err)
+	}
+	step("handler_two", "SUBMIT", "")
+	for _, reviewer := range []string{"handler_two", "alias_two"} {
+		for _, action := range []string{"RETURN", "CLOSE"} {
+			if err := event(reviewer, action, ""); !errors.Is(err, pg.Forbidden) {
+				t.Fatalf("submission reviewed by same person: %v", err)
+			}
+		}
+	}
+	step("review_lead", "RETURN", "")
+	step("review_lead", "ASSIGN", "handler_one")
+	step("handler_one", "SUBMIT", "")
+	step("review_lead", "CLOSE", "")
+	count(t, d, `case_event where action='SUBMIT' and previous_submitter='handler_two'
+		and submitter='handler_one' and assignee=actor and actor=submitter`, 1)
+	count(t, d, `case_event where actor='review_lead' and action='CLOSE' and previous_state='SUBMITTED'
+		and result_state='CLOSED' and submitter='handler_one'`, 1)
+	reject := func(q string) {
+		t.Helper()
+		_, err := d.Exec(ctx, q)
+		var pe *pgconn.PgError
+		if !errors.As(err, &pe) || pe.Code != "23514" {
+			t.Fatalf("unpaired write not blocked by transition check: %v", err)
+		}
+	}
+	reject("update recon_case set version=version+1 where id=2")
+	reject(`insert into case_event(case_id,actor,action,reason,version,assignee,submitter,result_state)
+		select id,'review_lead','COMMENT','orphan',version,assignee,submitter,state from case_work where id=2`)
+	count(t, d, "case_event", 9)
+	count(t, d, "case_event where case_id=2 and report_id=2 and revision=2 and row_version is not null", 8)
+	t.Log("Pre-018 dispatcher preserved, unknown target left unknown. R2 disappearance, reassignment, returns, two submissions and independent review retained. Same-person decisions, disabled assignee and unpaired writes rejected.")
 }

@@ -1,6 +1,6 @@
 # PostgreSQL 数据字典
 
-在 PostgreSQL 16 的空库执行 17 次迁移后读取系统目录。共 43 张表、5 个视图、346 个字段。
+在 PostgreSQL 16 的空库执行 18 次迁移后读取系统目录。共 43 张表、5 个视图、355 个字段。
 
 按范围授权，业务日按范围时区解释。时间戳保存绝对时刻。视图空值由来源和连接方式决定。编号字段的序列不承诺连续。
 
@@ -604,6 +604,7 @@
 - 附加索引 `CREATE INDEX case_owner ON public.recon_case USING btree (scope_id, assignee, state, due, id)`
 - 附加索引 `CREATE INDEX case_reason ON public.recon_case USING gin (reasons)`
 - 附加索引 `CREATE INDEX list_case ON public.recon_case USING btree (scope_id, id DESC)`
+- 触发器 `match_transition`
 
 ### `case_occurrence`
 
@@ -623,7 +624,7 @@
 
 ### `case_event`
 
-处置动作与证据说明，按发生顺序追加。
+处置动作与证据说明。018 起追加操作前后状态、责任人和提交人，绑定操作时有效报告和修订号。旧事件的新增字段留空。
 
 |字段|数据库类型|必填|默认值|含义|
 |---|---|---|---|---|
@@ -634,11 +635,25 @@
 |`reason`|`text`|是|—|操作依据或处置说明|
 |`version`|`bigint`|是|—|并发控制或审批绑定的对象版本|
 |`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+|`report_id`|`bigint`|否|—|对应报告版本的编号|
+|`revision`|`integer`|否|—|本业务日的修订号|
+|`row_version`|`bigint`|否|—|差异身份行自身的乐观锁版本|
+|`previous_state`|`text`|否|—|操作前工作台的有效状态，含自动消失或重开|
+|`result_state`|`text`|否|—|本次操作完成后的差异状态|
+|`previous_assignee`|`text`|否|—|操作前的责任人账号|
+|`assignee`|`text`|否|—|差异责任人账号|
+|`previous_submitter`|`text`|否|—|操作前最近一次提交处置的账号|
+|`submitter`|`text`|否|—|提交处置结果的账号|
 
+- 约束 `TRIGGER DEFERRABLE INITIALLY DEFERRED`
 - 约束 `FOREIGN KEY (case_id) REFERENCES recon_case(id)`
 - 约束 `PRIMARY KEY (id)`
+- 约束 `FOREIGN KEY (report_id) REFERENCES report(id)`
 - 附加索引 `CREATE INDEX case_history ON public.case_event USING btree (case_id, id)`
+- 附加索引 `CREATE UNIQUE INDEX case_transition ON public.case_event USING btree (case_id, row_version) WHERE (row_version IS NOT NULL)`
 - 触发器 `append_only`
+- 触发器 `applied_transition`
+- 触发器 `capture_transition`
 
 ### `case_work` 视图
 
@@ -996,3 +1011,4 @@
 |[015_evidence_hold.sql](../db/migrations/015_evidence_hold.sql)|`f58b8354ee0947a1d9bf7cdc31a73a09827ebf26bd88adf29bfe119848dba311`|
 |[016_recovery_marker.sql](../db/migrations/016_recovery_marker.sql)|`03aa6ae5c8dc7d6fad73e998bf973f91debdeb9c37e01d7fa29456a9ddfa04b1`|
 |[017_downloads.sql](../db/migrations/017_downloads.sql)|`ffdc001846fc8b5e0bd0fb0e07022e340cb1eaf71475c8f77160e133fa12548f`|
+|[018_case_transitions.sql](../db/migrations/018_case_transitions.sql)|`feb9b76752c76dd195ebb1c706fa98f669a4935f901e559afdf7d07396a96c5b`|

@@ -101,7 +101,6 @@ export const columns = {
     "replay-requests":["id","business_date","mode","state","snapshot_id","actor","submitted_by","reason","created_at"],
     reports:["id","business_date","revision","state","result","digest","created_at"],
     cases:["id","business_date","key","kind","reasons","state","assignee","due_at","due","version"],
-    events:["id","action","actor","reason","created_at"],
     assignments:["delivery_id","business_date","report_id","revision","recipient","state","report_state","download_status","downloaded_at","due_at","deadline"],
     receipts:["id","business_date","report_id","revision","recipient","delivery_id","created_at"],
     withdrawals:["id","report_id","state","actor","submitted_by","reason","created_at"],
@@ -146,6 +145,31 @@ export function badge(value,key="state") {
         ? "ok" : ["FAILED","WITHDRAWN","QUARANTINED","FROZEN","LEASE_LOST"].includes(value)
         ? "bad" : ["DIFF","REVIEW_PENDING","UNKNOWN","REOPENED","OPEN","PENDING"].includes(value) ? "attention":"";
     return '<span class="mark '+tone+'">'+esc(text(value,key))+'</span>';
+}
+const caseActions = {ASSIGN:"分派",SUBMIT:"提交复核",CLOSE:"确认关闭",RETURN:"退回",REOPEN:"重开",COMMENT:"补充证据"};
+export function caseHistory(items,zone) {
+    if(!items.length) return '<p class="empty">当前没有处理记录</p>';
+    const result=items.map(e=>{
+        const action=Object.hasOwn(caseActions,e.action)?caseActions[e.action]:e.action;
+        let context='<small>早期记录未保存当时的报告、状态和责任人</small>';
+        if(e.history_format==="TRANSITION") {
+            const owners=(before,after,empty)=>{
+                const v=esc(after||empty);
+                return before===after?v:esc(before||empty)+" → "+v;
+            };
+            context=`<div class="case-change"><span>R${esc(e.revision)} · 报告 #${esc(e.report_id)}</span>
+                <span>${badge(e.previous_state)} → ${badge(e.result_state)}</span></div>
+                <div>责任人　${owners(e.previous_assignee,e.assignee,"未分派")}</div>`;
+            if(e.previous_submitter || e.submitter) {
+                context+=`<div>最近提交人　${owners(e.previous_submitter,e.submitter,"未提交")}</div>`;
+            }
+        }
+        return `<li data-event="${esc(e.id)}">
+            <div class="case-change"><span><strong>${esc(action)}</strong>　${esc(e.actor)}</span>
+                <small>${esc(time(e.created_at,zone))} · 操作前版本 ${esc(e.version)}</small></div>
+            ${context}<p>${esc(e.reason)}</p></li>`;
+    }).join("");
+    return `<ol class="case-history" aria-label="处理历史">${result}</ol>`;
 }
 export function details(data,zone) {
     return '<dl class="details">'+Object.entries(data||{})

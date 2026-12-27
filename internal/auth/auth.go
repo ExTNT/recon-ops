@@ -116,7 +116,8 @@ func Identity(ctx context.Context, t pgx.Tx, token string) (string, error) {
 }
 func Require(ctx context.Context, t pgx.Tx, u, s, roles string) error {
 	var ok bool
-	e := t.QueryRow(ctx, `select exists(select 1 from role_grant where username=$1 and scope_id=$2 and ($3='' or role=any(string_to_array($3,','))))`, u, s, roles).Scan(&ok)
+	e := t.QueryRow(ctx, `select exists(select 1 from role_grant join principal using(username)
+	    where username=$1 and scope_id=$2 and enabled and ($3='' or role=any(string_to_array($3,','))))`, u, s, roles).Scan(&ok)
 	if e != nil {
 		return e
 	}

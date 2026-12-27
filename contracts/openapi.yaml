@@ -11813,6 +11813,129 @@
           },
           "reason": {
             "type": "string"
+          },
+          "history_format": {
+            "type": "string",
+            "enum": [
+              "LEGACY",
+              "TRANSITION"
+            ]
+          },
+          "report_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "row_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "OPEN",
+                  "ASSIGNED",
+                  "SUBMITTED",
+                  "CLOSED",
+                  "REOPENED",
+                  "DISAPPEARED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "OPEN",
+                  "ASSIGNED",
+                  "SUBMITTED",
+                  "CLOSED",
+                  "REOPENED",
+                  "DISAPPEARED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous_assignee": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous_submitter": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "submitter": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -11824,8 +11947,19 @@
           "case_id",
           "actor",
           "action",
-          "reason"
-        ]
+          "reason",
+          "history_format",
+          "report_id",
+          "revision",
+          "row_version",
+          "previous_state",
+          "result_state",
+          "previous_assignee",
+          "assignee",
+          "previous_submitter",
+          "submitter"
+        ],
+        "description": "TRANSITION 记录当时有效的报告和修订、处置前后状态、责任人与最近提交人。version 为处置前工作台版本，row_version 为处置后差异行版本。LEGACY 仅保留早期事件原有信息，新增字段为空。"
       },
       "Alert": {
         "type": "object",

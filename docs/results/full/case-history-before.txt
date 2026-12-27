@@ -1,0 +1,26 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · history-small
+CREATE DATABASE
+=== RUN   TestLegacyCaseHistory
+    history_test.go:55: schema 012, 257 published identities, load 83.799495ms
+    history_test.go:59: migration to 017 in 69.523895ms
+    history_test.go:81: Pre-016 backup registration preserved, unknown WAL marker left unknown
+    history_test.go:87: Pre-017 downloads preserved. 5 deliveries, 17 events, 2 receipts. Unpaired start, unknown and post-ack unknown await review.
+    history_test.go:88: history preserved, first appearances 2,256,1,1 closed 1, unapproved invisible, repeat migration OK
+    history_test.go:89: ERROR: column "report_id" does not exist (SQLSTATE 42703)
+--- FAIL: TestLegacyCaseHistory (0.90s)
+FAIL
+FAIL	recon/tests/integration	0.912s
+FAIL
+waiting for server to shut down..... done
+server stopped

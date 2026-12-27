@@ -73,8 +73,18 @@ func Event(ctx context.Context, t pgx.Tx, s, u string, id, version int64, action
 		}
 		next = "REOPENED"
 	case "COMMENT":
+		if e := auth.Require(ctx, t, u, s, "HANDLER,REVIEWER"); e != nil {
+			return nil, e
+		}
 	default:
 		return nil, pg.Invalid
+	}
+	// The database captures the pre-change effective state and current
+	// publication, including cases last seen on an older report. The event
+	// and its matching row update must commit in the same transaction.
+	if _, e := t.Exec(ctx, `insert into case_event(case_id,actor,action,reason,version,result_state,assignee,submitter)
+		values($1,$2,$3,$4,$5,$6,nullif($7,''),nullif($8,''))`, id, u, action, reason, current, next, owner, submitter); e != nil {
+		return nil, e
 	}
 	if e := pg.One(ctx, t, `update recon_case set state=$2,assignee=nullif($3,''),submitter=nullif($4,''),handled_revision=$5,version=version+1 where id=$1 and version=$6`, id, next, owner, submitter, rev, row); e != nil {
 		return nil, e
@@ -93,6 +103,5 @@ func Event(ctx context.Context, t pgx.Tx, s, u string, id, version int64, action
 			return nil, e
 		}
 	}
-	_, e := t.Exec(ctx, `insert into case_event(case_id,actor,action,reason,version) values($1,$2,$3,$4,$5)`, id, u, action, reason, current)
-	return pg.Object{"id": id, "version": version + 1, "state": next}, e
+	return pg.Object{"id": id, "version": version + 1, "state": next}, nil
 }

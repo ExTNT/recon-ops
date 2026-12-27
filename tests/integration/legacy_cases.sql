@@ -49,4 +49,9 @@ INSERT INTO stage_diff(attempt_id,key,kind,reasons,a,b)
      UNION ALL VALUES(1,1),(1,NROWS+1),(3,1),(3,NROWS+1),(4,2),(4,NROWS+2)) q;
 INSERT INTO case_occurrence(case_id,attempt_id,key)
  SELECT c.id,d.attempt_id,d.key FROM stage_diff d JOIN recon_case c USING(key);
+-- A reviewer could dispatch to another handler. No historical target column
+-- existed, and current ownership is not a substitute for that missing data.
+INSERT INTO case_event(case_id,actor,action,reason,version)
+ VALUES(2,'old_reviewer','ASSIGN','old decision',1);
+UPDATE recon_case SET version=2 WHERE id=2;
 ANALYZE;

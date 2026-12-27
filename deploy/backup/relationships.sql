@@ -13,6 +13,11 @@ WITH differences AS (
   LEFT JOIN case_occurrence o ON o.attempt_id=f.attempt_id AND o.key=f.key
   LEFT JOIN recon_case i ON i.id=o.case_id
   GROUP BY c.id
+), history AS (
+  -- The first version is created with the identity. Every human action
+  -- increments that version exactly once, even across report revisions.
+  SELECT e.*, 1+row_number() OVER (PARTITION BY case_id ORDER BY id) AS applied
+    FROM case_event e
 )
 SELECT NOT EXISTS (
   SELECT FROM candidate c JOIN differences d USING(id)
@@ -63,6 +68,30 @@ SELECT NOT EXISTS (
    WHERE s.mode='SHADOW'
       OR (o.state='SENT' AND o.event_type='REPORT'
           AND NOT EXISTS (SELECT FROM delivery d WHERE d.report_id=o.report_id AND d.recipient=o.recipient))
+) AND NOT EXISTS (
+  -- Detect loss of entire histories, including the last event of a case.
+  SELECT FROM (SELECT id,version FROM recon_case WHERE version>1) c
+    FULL JOIN (SELECT case_id,max(applied) AS last_version FROM history GROUP BY case_id) h
+    ON h.case_id=c.id
+    WHERE c.version IS DISTINCT FROM h.last_version
+) AND NOT EXISTS (
+  -- COPY into an empty replacement runs before triggers are installed.
+  -- Check the original chain independently before any writer can open.
+  SELECT FROM history e JOIN recon_case c ON c.id=e.case_id
+    LEFT JOIN report r ON r.id=e.report_id
+    LEFT JOIN batch b ON b.id=r.batch_id
+    LEFT JOIN case_event p ON p.case_id=e.case_id AND p.row_version=e.row_version-1
+    WHERE (e.row_version IS NULL AND num_nonnulls(e.report_id,e.revision,e.previous_state,e.result_state,
+              e.previous_assignee,e.assignee,e.previous_submitter,e.submitter)>0)
+       OR (e.row_version IS NOT NULL AND (
+           e.row_version<>e.applied OR e.result_state IS NULL OR e.previous_state IS NULL
+           OR (c.scope_id,c.business_date,e.revision) IS DISTINCT FROM (r.scope_id,r.business_date,b.revision)
+           OR (e.row_version=c.version AND (e.result_state,e.assignee,e.submitter,e.revision)
+               IS DISTINCT FROM (c.state,c.assignee,c.submitter,c.handled_revision))
+           OR (p.id IS NOT NULL AND (
+              p.id>=e.id OR p.revision>e.revision OR p.version>=e.version
+              OR (p.assignee,p.submitter) IS DISTINCT FROM (e.previous_assignee,e.previous_submitter)
+              OR (p.report_id=e.report_id AND p.result_state IS DISTINCT FROM e.previous_state)))))
 ) AND NOT EXISTS (
   SELECT FROM attempt a LEFT JOIN checked_attempt_cases v ON v.attempt_id=a.id
    WHERE a.new_cases<>coalesce(v.new_cases,0)

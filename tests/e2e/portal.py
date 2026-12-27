@@ -63,7 +63,7 @@ def output_dir():
     return path
 
 
-def audit_views(page, directory):
+def audit_views(page, directory, assigned, assignment):
     # Use the read-only account against data produced by the two published revisions.
     # The signed review of the site and the archive of operational logs are separate.
     reviewed = 0
@@ -102,6 +102,22 @@ def audit_views(page, directory):
                   "审计员可见写入操作 "+tab)
             check(not page.evaluate("localStorage.length || sessionStorage.length"), "浏览器存留业务数据")
             if tab == "cases":
+                page.locator(f'#body tr[data-id="{assigned["id"]}"] button[data-op=case]').click()
+                record=page.locator(f'#history li[data-event="{assignment["id"]}"]')
+                record.wait_for()
+                record.scroll_into_view_if_needed()
+                rendered=record.inner_text()
+                check(all(fragment in rendered for fragment in
+                          ("R1",f'报告 #{assignment["report_id"]}',"未分派",assigned["assignee"],
+                           "待处理","已分派","确认第一版的差异处理人")),
+                      "审计员未看到更正前的责任链")
+                check(not page.locator("dialog #operation").count() and
+                      page.locator("dialog").evaluate("el=>el.scrollWidth<=el.clientWidth"),
+                      f"审计员历史存在写入口或窗口溢出 {width}")
+                if directory:
+                    page.screenshot(path=str(directory / f"history-{width}.png"), animations="disabled")
+                page.locator("#dismiss").click()
+                page.locator("dialog").wait_for(state="hidden")
                 for code, expected in (("CURRENCY", 0), ("AMOUNT_MINOR", 2)):
                     page.locator('#filter [name=reason]').select_option(code)
                     page.locator('#filter [name=state]').select_option("DISAPPEARED")
@@ -606,12 +622,16 @@ def test_flow(browser, users):
     check(len(cases) == 2 and all(c["state"] == "DISAPPEARED" for c in cases), "旧差异未转待确认")
     assigned = next(c for c in cases if c["assignee"] == users["HANDLER"]["username"])
     events = query(reviewer, f"cases/{assigned['id']}/events")
-    check(any(e["action"] == "ASSIGN" for e in events), "更正后原版责任链丢失")
+    history=[e for e in events if e["action"]=="ASSIGN" and e.get("history_format")=="TRANSITION"]
+    check(len(history)==1 and history[0]["revision"]==1 and history[0]["report_id"]==first and
+          history[0]["previous_assignee"] is None and history[0]["assignee"]==assigned["assignee"] and
+          history[0]["previous_state"]=="OPEN" and history[0]["result_state"]=="ASSIGNED",
+          "更正后原版责任链丢失")
     logout(reviewer)
     second = collect(2, "MATCHED")
     check(second != first, "两次修订错误地复用同一报告")
     auditor = login("AUDITOR")
-    views = audit_views(auditor, directory)
+    views = audit_views(auditor, directory, assigned, history[0])
     logout(auditor)
     check(not security and not unread and observed["report_parts"]==8 and observed["gateway_json"]>0
           and observed["receipt_reloads"]==2,

@@ -1,6 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {allowed, panels, compareTrades, details, route, candidateBody, receiptBody, uploadFiles, columns, badge, text} from "../main/webapp/assets/model.js";
+import {allowed, panels, compareTrades, details, route, candidateBody, receiptBody, uploadFiles, columns, badge, text, caseHistory} from "../main/webapp/assets/model.js";
+
+test("处置历史区分操作人和前后责任人，历史缺项保留未知并转义完整意见", () => {
+    const entry={id:9,history_format:"TRANSITION",version:7,actor:"Lead",action:"ASSIGN",
+        created_at:"2026-12-18T12:00:00Z",reason:"已核对\n<script>1</script>",report_id:22,revision:4,
+        previous_state:"OPEN",result_state:"ASSIGNED",previous_assignee:"first",assignee:"second"};
+    const html=caseHistory([entry],"Asia/Shanghai");
+    assert.match(html,/分派.*Lead/);
+    assert.match(html,/R4.*#22/);
+    assert.match(html,/责任人.*first.*→.*second/);
+    assert.match(html,/待处理.*→.*已分派/);
+    assert.match(html,/20:00:00/);
+    assert.match(html,/已核对\n&lt;script&gt;1&lt;\/script&gt;/);
+    assert.doesNotMatch(html,/<script>/);
+    const old=caseHistory([{...entry,history_format:"LEGACY"}]);
+    assert.match(old,/早期记录/);
+    assert.doesNotMatch(old,/first|second|R4/);
+    assert.match(caseHistory([]),/没有处理记录/);
+});
 
 test("领取记录分别显示服务端写入、未知和签收状态", () => {
     assert.ok(columns.assignments.includes("download_status"));

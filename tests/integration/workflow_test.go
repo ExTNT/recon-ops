@@ -432,7 +432,7 @@ func (c client) chain(d *pg.DB, now time.Time) {
 	event := func(user, action string, version any, want int) M {
 		return c.call(user, path, M{"version": version, "action": action, "assignee": "HANDLER", "reason": "evidence"}, "", want)
 	}
-	m := event("HANDLER", "ASSIGN", row["version"], 200)
+	m := event("REVIEWER", "ASSIGN", row["version"], 200)
 	event("HANDLER", "SUBMIT", row["version"], 409)
 	m = event("HANDLER", "SUBMIT", m["version"], 200)
 	m = event("REVIEWER", "CLOSE", m["version"], 200)
@@ -452,8 +452,22 @@ func (c client) chain(d *pg.DB, now time.Time) {
 	m = event("REVIEWER", "CLOSE", m["version"], 200)
 	event("REVIEWER", "COMMENT", m["version"], 200)
 	count(t, d, "day_control where published_cases=2 and closed_cases=1", 1)
-	if len(list("HANDLER", path)) != 8 {
+	history := list("HANDLER", path)
+	if len(history) != 8 {
 		t.Fatal("case history")
+	}
+	var assigned bool
+	for _, entry := range history {
+		h := entry.(M)
+		if h["history_format"] != "TRANSITION" || h["revision"] != float64(1) || h["report_id"] != float64(1) || h["assignee"] != "HANDLER" {
+			t.Fatal("missing transition context", h)
+		}
+		if h["action"] == "ASSIGN" && h["previous_state"] == "OPEN" && h["actor"] == "REVIEWER" && h["previous_assignee"] == nil && h["result_state"] == "ASSIGNED" {
+			assigned = true
+		}
+	}
+	if !assigned {
+		t.Fatal("dispatcher and first owner lost")
 	}
 	deliver := func(n int) {
 		must(t, delivery.Dispatch(ctx, d))

@@ -156,7 +156,15 @@ models["Case"] = obj(dict(
     **versioned, **diff_fields, assignee=nullable(ident), submitter=nullable(ident), state=case,
     due=timestamp, report_id=positive, revision=positive, current_revision=positive, row_version=positive))
 models["CaseEvent"] = obj(dict(
-    **versioned, case_id=positive, actor=string, action=action, reason=string))
+    **versioned, case_id=positive, actor=string, action=action, reason=string,
+    history_format=enum("LEGACY TRANSITION"), report_id=nullable(positive), revision=nullable(positive),
+    row_version=nullable(positive), previous_state=nullable(case), result_state=nullable(case),
+    previous_assignee=nullable(ident), assignee=nullable(ident),
+    previous_submitter=nullable(ident), submitter=nullable(ident)))
+models["CaseEvent"]["description"] = (
+    "TRANSITION 记录当时有效的报告和修订、处置前后状态、责任人与最近提交人。"
+    "version 为处置前工作台版本，row_version 为处置后差异行版本。"
+    "LEGACY 仅保留早期事件原有信息，新增字段为空。")
 models["Alert"] = obj(dict(
     **versioned, state=enum("OPEN ACKNOWLEDGED CLOSED"), code=string, object_key=string,
     actor=nullable(string), last_seen=timestamp, closed_at=nullable(timestamp)))

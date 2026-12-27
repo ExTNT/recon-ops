@@ -8,7 +8,7 @@
 |P02|业务约定|VERIFIED|`contracts/manifest.schema.json`、`contracts/trades-v1.md`、`tests/fixtures/`、`internal/domain/`|`make test-contract`|字段、摘要及非法输入通过，见 results/local-final.txt|双方批准真实业务口径|
 |P03|运行边界|VERIFIED|`configs/schema/`、`docs/operations-boundary.md`、`internal/config/`|`make test-config`|配置和范围隔离通过，见 results/local-final.txt|真实范围待确认|
 |P04|持久化|VERIFIED|`deploy/storage/`、`ops/check-volumes.sh`、`internal/storage/`|`make test-storage`|实例标记、路径和配额通过，见 results/local-final.txt|客机七个独立文件系统和容器重启已验证，物理隔离见 A23|
-|P05|数据库迁移|VERIFIED|`db/migrations/`、`internal/store/pg/`、`cmd/recon/main.go`|`make test-db`|17 次迁移，43 表、5 视图、346 列，见 results/full/download-pairs.txt|已测两版兼容回退，见 lab-validation.md。正式上版待提供|
+|P05|数据库迁移|VERIFIED|`db/migrations/`、`internal/store/pg/`、`db/migrations_test.go`|`make test-db test-history check-dictionary`|18 次迁移，43 表、5 视图、355 列。012 到 018 重复执行及 150 万条历史数据通过，见 results/full/case-final-history.txt|018 同结构回退待核对，跨结构须恢复共同点|
 |P06|同机接入|VERIFIED|`internal/ingest/`、`internal/ingest/database_test.go`|`make test-ingest`|A02–05 接入及原件留存，见 acceptance-results.md|复核正式来源的 UID 和目录|
 |P07|交易日历|VERIFIED|`internal/calendar/`、`tests/fixtures/calendar/`|`make test-calendar`|跨日、休市、缺日历和长停机通过，见 results/download.txt|真实日历须签批|
 |P08|调度与巡检|VERIFIED|`internal/schedule/scan.go`、`internal/store/pg/db.go`、`cmd/recon/main.go`|`make test-scan`|A01、A06 及 A07 双扫描与补跑通过，见 results/full/pg-service-1.txt|现场验证定时任务|
@@ -17,7 +17,7 @@
 |P11|逐笔对账|VERIFIED|`internal/reconcile/match.go`、`internal/reconcile/diff.go`、`tests/golden/`|`make test-match`|交叉对比和抵消样本，见 results/A10.json|实机按 A20 复测|
 |P12|守恒校验|VERIFIED|`internal/reconcile/control.go`、`internal/reconcile/summary.go`|`make test-core`|守恒注入、编译程序退出 4，见 results/fault-final.txt|实机按 A20 复测|
 |P13|报告版本|VERIFIED|`internal/report/`、`internal/publish/`、`tests/integration/workflow_test.go`|`make test-publish`|指针切换、重放、撤回通过，见 results/download.txt|已测审批故障回滚、并发、断续与重启，见 lab-validation.md。未物理断电|
-|P14|差异处置|VERIFIED|`internal/cases/`、`db/migrations/008_case_visibility.sql`|`make test-cases`|消失、复发、事件和陈旧版本通过，见 results/download.txt|浏览器分派、更正与消失历史已测，见 results/full/cold2-published.txt|
+|P14|差异处置|VERIFIED|`internal/cases/`、`db/migrations/008_case_visibility.sql`、`db/migrations/018_case_transitions.sql`|`make test-cases test-history`|分派、改派、退回、消失、复发、独立关闭、事件与更新配对及旧意见保留通过，见 results/full/case-final-history.txt|两种宽度复查更正前历史，见 results/full/case-stack.txt|
 |P15|回执管理|VERIFIED|`internal/delivery/`、`internal/app/service.go`|`make test-delivery`|首字节后进程终止、签收后中断、核查与签收重放，见 results/full/download-receipt.txt|并发更正与签收已测，见 results/full/pg-service-1.txt|
 |P16|Go API|VERIFIED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|38 条路由、幂等、实库响应契约，见 results/full/schema-db.txt|实际 HTTPS 链通过，见 results/full/browser-green1.txt|
 |P17|身份权限|IMPLEMENTED|`internal/auth/`、`internal/store/pg/db.go`、`docs/rbac.md`、`tests/security/`|`make test-auth`|只读拒绝、自审、撤权和审计通过，见 results/download.txt|A17 待独立脱敏审查|
@@ -29,11 +29,11 @@
 |P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`|WAL 切换、清单及损坏检测，见 results/local-final.txt|空白虚拟机 WAL、文件、凭据与业务账核验通过。A23 待独立物理介质|
 |P24|重启恢复|IMPLEMENTED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore`|启动核对和复核 SQL 通过，见 results/local-final.txt|原盘 352 秒，空机至首次只读复核 402 秒。见 lab-validation.md，A23 待异盘|
 |P25|故障测试|IMPLEMENTED|`tests/fault/`、`runbooks/failures.md`|`make test-fault`|中断、错误、重试与容量回归通过，见 results/fault-final.txt|已实测并发、进程中断和整机重启，见 lab-validation.md。未物理断电|
-|P26|性能与权限|IMPLEMENTED|`tests/perf/`、`tests/security/`、`ops/capacity.sh`|`make qualify`|原生进程三轮达标，K3s 纯软件仿真三轮超时，见[实测](../tests/bench/README.md)|A17、A20 待目标机|
+|P26|性能与权限|IMPLEMENTED|`tests/perf/`、`tests/security/`、`tests/bench/`、`ops/capacity.sh`|`make qualify`|隔离 K3s 原生节点三轮达标，K3s 纯软件仿真三轮超时，见[实测](../tests/bench/README.md)|A17、A20 待目标机|
 |P27|开始影子运行|BLOCKED|`ops/shadow.sh`、`docs/shadow/baseline.md`|`make shadow-check`|已实现影子验证与签名核对，见 results/blocked.txt|缺获批基准和首日独立证据|
 |P28|影子核对|BLOCKED|`ops/compare-shadow.sh`、`docs/shadow/ledger.csv`|`make shadow-verify`|已实现五日核验入口，见 results/blocked.txt|A24 缺五个连续有效日|
 |P29|切换与回退|BLOCKED|`ops/cutover.sh`、`runbooks/change.md`、`runbooks/rollback.md`|`make drill-cutover`|冻结、切换与回退脚本已实现，见 results/blocked.txt|V06 已在隔离环境排空恢复，A25 待正式业务口径和独立授权|
-|P30|交接|IMPLEMENTED|`README.md`、`runbooks/handover.md`、`docs/acceptance.md`、`docs/known-limitations.md`|`make handover-check`|文档清点通过，见 results/handover.txt|A26 待两批观察与独立签收|
+|P30|交接|IMPLEMENTED|`README.md`、`runbooks/handover.md`、`ops/evidence_bundle.py`、`docs/acceptance.md`|`make handover-check`、`make evidence-package`|验收索引本地往返与 44 项验收程序测试，见 results/full/evidence-ready.txt|A26 待两批观察与独立签收|
 
 ## 执行日志
 
@@ -187,3 +187,7 @@
 - 2026-12-28（北京时间）P25、P26 [复核初测](results/full/k3s-review-first.txt)后加入[资源、身份和重启反例](results/full/k3s-review-tests.txt)，实测开始、结束的进程组必须与包内清单一致。另复核 [lab.15 历史容器实测与篡改拒绝](results/full/native-old-evidence.txt)，并在 [38 项验收工具测试](results/full/receipt-counter.txt)覆盖停机状态。普通容器、本机非特权 K3s 和生产方式安装的隔离节点分别报告。
 - 2026-12-28（北京时间）P27、P30 验收索引从[缺模块](results/full/evidence-before.txt)和[隔离目录错误](results/full/evidence-first.txt)修到[首轮通过](results/full/evidence-second.txt)。再验证时发现[附加压缩流、尾部数据和与明细不符的汇总可通过](results/full/evidence-trailer-before.txt)。现按固定 tar 文件重建核对，并从场景明细和历史次数重新生成 Markdown。结果写入按单文件同步和替换处理。已[通过 44 项验收工具测试及 94 次真实历史记录的本地往返](results/full/evidence-ready.txt)，17 项通过、9 项受阻。新版本构建后还需对实际发行清单执行 [evidence-package 和 verify-evidence](../runbooks/handover.md#导出和复核验收索引)。
 - 2026-12-28（北京时间）P19、P20、P23、P26、P27 [lab.20 原生隔离 K3s 五批](../tests/bench/README.md#100-lab20-实测)完成。1500 万行守恒，三个峰值批次最慢 Worker 72.253 秒、齐件至候选 187.142 秒。首次超限退出 3，恢复后 400 万行批次 55.609 秒可查。[完整停机](results/full/lab20-cluster-load.txt)和[28 个篡改反例](results/full/lab20-k3s-review.txt)核验通过。A20 运行号 20261227T182847.560097Z-c835b6b7 的本机技术项 PASS，现场结论 BLOCKED。开发机内核与外置测试进程均在 4 核 8 GiB 限额外，不能据此签署现场容量。
+- 2026-12-28（北京时间）P05、P14、P16、P17 原接口[仅保留分派人](results/full/case-api-before.txt)，[旧库也没有历史报告字段](results/full/case-history-before.txt)。018 在业务日锁内抓取有效状态，操作与处置单更新相互约束。历史未知字段留空。分派时目标须启用，退回和关闭校验自然人身份。012 含 1500001 条已发布身份，首次[迁移用时 3.118 秒](results/full/case-history-full.txt)。[单用户驱动拒绝迁移内空行](results/full/case-standalone.txt)，修复后增加嵌入 SQL 顺序与分隔符检查，[单用户工作流、18 次迁移、字典与契约通过](results/full/case-standalone-ready.txt)。[含同人复核拒绝的最终历史复测](results/full/case-final-history.txt)迁移 2.878 秒，17 个客机检查程序用例通过。
+- 2026-12-28（北京时间）P18、P20 门户从[缺历史渲染函数](results/full/case-ui-before.txt)修到[分派前后、旧记录和意见转义通过](results/full/case-ui.txt)。[真实 HTTPS 和 PostgreSQL 16](results/full/case-stack.txt)完成两版发布、签收，审计员在 1440 及 390 像素查看 R1 处置记录和 R2 消失状态。12 次登录最慢 729 毫秒，12 次表单提交最慢 298 毫秒，12 份日志共 304 行核查通过。
+- 2026-12-28（北京时间）P23、P24、P25 隔离重建时[错绑处置报告仍可通过](results/full/case-recovery-before.txt)。补充处置链核验，按主键比较两端处置单、出现记录、处置事件、控制总数及下载、报告和投递事件等原始摘要。[首次复测](results/full/case-recovery-initial.txt)和[最终复测](results/full/case-recovery-final.txt)均拒绝五类关联损坏及只改意见文字的副本，核对原始记录后可在隔离目标库完成有效切换。
+- 2026-12-28（北京时间）[make test-api test-cases](results/full/case-api.txt)完成两轮多连接 PostgreSQL 16 回归，包含真实 API 返回、匿名及角色边界、修订历史、竞争与 Go 竞态检测。P05、P14、P16、P17、P18、P20、P23、P24 下一步进入新离线包，先复测 lab.20 的 standard 浏览器故障。

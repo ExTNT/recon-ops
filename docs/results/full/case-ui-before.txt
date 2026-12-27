@@ -1,0 +1,13 @@
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+file://portal/src/test/model.test.mjs:3
+import {allowed, panels, compareTrades, details, route, candidateBody, receiptBody, uploadFiles, columns, badge, text, caseHistory} from "../main/webapp/assets/model.js";
+                                                                                                                       ^^^^^^^^^^^
+SyntaxError: The requested module '../main/webapp/assets/model.js' does not provide an export named 'caseHistory'
+    at #asyncInstantiate (node:internal/modules/esm/module_job:455:21)
+    at async ModuleJob.run (node:internal/modules/esm/module_job:553:5)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.22.3
+make: *** [portal.mk:7: test-portal-js] Error 1

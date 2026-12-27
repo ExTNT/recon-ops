@@ -30,6 +30,8 @@ snapshot(){
             select scope_id,watermark from scan_cursor order by scope_id;
             select id,scope_id,business_date,state,digest,archive_key from input_manifest order by id;
             select * from approval order by id;
+            select id,scope_id,business_date,state,assignee,submitter,version,handled_revision from recon_case order by id;
+            select id,case_id,actor,action,reason,version,created_at from case_event order by id;
             select id,attempt_id,artifact,digest,content_digest from candidate order by id;
             select id,report_id,recipient,state from delivery order by id;
             select * from receipt order by id;
@@ -96,6 +98,13 @@ if [[ $operation == upgrade || $operation == rollback ]]; then
            $(sql_admin "select count(*) from attempt a left join checked_attempt_cases c on a.id=c.attempt_id
                where a.new_cases<>coalesce(c.new_cases,0)") == 0 &&
            $(sql_read 'select count(*) from active_evidence_hold') == 0 ]]
+        if (( count < 18 && new_count >= 18 )); then
+            [[ $(sql_admin "select count(*) from case_event where action='ASSIGN' and
+                num_nonnulls(report_id,revision,row_version,previous_state,result_state,previous_assignee,
+                             assignee,previous_submitter,submitter)=0") == 1 &&
+               $(sql_admin "select count(*) from case_work where state='DISAPPEARED' and assignee is not null") == 1 &&
+               $(sql_admin "$(cat "$input/deploy/backup/relationships.sql")") == t ]]
+        fi
         echo "Verified migration prefix $count through $new_count and backfilled history"
     else
         cmp "$journal/existing-schema" "$journal/target-schema"

@@ -1,0 +1,45 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · rebuild
+CREATE DATABASE
+=== RUN   TestWorkflow
+    workflow_test.go:207: 20 real PostgreSQL claimants
+    workflow_test.go:272: worker PID 756519, takeover PID 756520
+    workflow_test.go:288: lease tokens 1 -> 2, stale progress and candidate rows 0
+    workflow_test.go:291: OBSERVED A08 {"candidates":1,"current_token":2,"separate_backends":true,"stale_candidates":0,"stale_progress":0,"stale_token":1}
+    workflow_test.go:291: EVIDENCE A08
+2026/12/28 02:32:26 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=3
+    workflow_test.go:581: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:582: OBSERVED A13 {"before_approval":1,"current":1,"current_report":2,"published_outbox":2,"superseded":1}
+    workflow_test.go:582: EVIDENCE A13
+    workflow_test.go:583: OBSERVED A15 {"distinct_deliveries":2,"downloads":2,"incomplete":1,"receipts":2}
+    workflow_test.go:583: EVIDENCE A15
+waiting for server to start.... done
+server started
+waiting for server to shut down.... done
+server stopped
+Traceback (most recent call last):
+  File "tests/integration/rebuild.py", line 158, in <module>
+    exercise(source, files, db, root/'transfer', root/'volumes')
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests/integration/rebuild.py", line 115, in exercise
+    assert result == 'f', 'damaged case transition survived read-only verification: '+damage
+           ^^^^^^^^^^^^^
+AssertionError: damaged case transition survived read-only verification: UPDATE case_event SET report_id=2 WHERE row_version=2
+    workflow_test.go:302: exit status 1
+--- FAIL: TestWorkflow (5.14s)
+FAIL
+FAIL	recon/tests/integration	5.153s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [ops.mk:53: test-rebuild] Error 1

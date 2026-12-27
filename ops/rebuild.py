@@ -32,6 +32,9 @@ ORDERED = {
     'audit_event': 'id', 'report': 'id', 'delivery': 'id',
     'day_control': 'scope_id,business_date', 'system_gate': 'singleton',
     'config_version': 'id', 'outbox': 'id', 'evidence_hold': 'change_id',
+    'recon_case': 'id', 'case_event': 'id', 'case_occurrence': 'case_id,attempt_id',
+    'report_event': 'id', 'withdrawal': 'id', 'delivery_event': 'id',
+    'download_attempt': 'start_event_id', 'control_total': 'attempt_id,unit',
 }
 KUBE = ('/usr/local/bin/k3s','kubectl','--kubeconfig=/etc/rancher/k3s/k3s.yaml',
         '--request-timeout=4h','-n','recon','exec','-i','db-0','--')
