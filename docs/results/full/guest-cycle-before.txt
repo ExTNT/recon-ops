@@ -1,0 +1,14 @@
+F
+======================================================================
+FAIL: test_each_upgrade_leg_needs_its_own_schema_and_reader_checks (tests.acceptance.test_lab_record.LabRecord.test_each_upgrade_leg_needs_its_own_schema_and_reader_checks)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_lab_record.py", line 29, in test_each_upgrade_leg_needs_its_own_schema_and_reader_checks
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.020s
+
+FAILED (failures=1)

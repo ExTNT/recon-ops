@@ -1,0 +1,5 @@
+Actual file names and SHA-256 prefix checked 9 25 {'schema_before': 12, 'schema_after': 22}
+Wrong rollback count or incompatible version rejected
+Actual file names and SHA-256 prefix checked 23 25 {'unchanged_migrations': 22}
+Wrong rollback count or incompatible version rejected
+Static media comparison only, not a guest execution.
