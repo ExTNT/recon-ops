@@ -15,3 +15,11 @@
 - backup_point 记录已复核的共同恢复点名称。程序另核查最新共同点、所列备份版本、时间、清单、备份链和集群状态。boot_review、recovery_test、failure_test 和 issues_register 填非空的受控证据索引。人工复核人应能独立调阅各项材料。
 - batch_one、batch_two 使用不同的数据库批次 ID，均为正整数。以安装版本运行、实际发布并已完成签收的两个正式批次为准。已签收的历史更正版可以留作证据，已撤回的版本不能用于交接。脚本逐接收方比对发件、送达与回执，未完成或在交接记录时间之后才签收的批次不能通过。
 - `make handover-local` 仅核对交付文档清单。`make handover-check` 不替代独立操作、批准窗口、异盘介质证明或正式上线授权。
+
+## 逐项验收的人工签收
+
+`make acceptance CASE=A17` 等人工检查写入一份 BLOCKED 记录和清单。保留原记录，在新运行号的同一编号目录办理正式复核。运行号使用 UTC 时间和独立随机尾号，格式与自动检查相同。站点须单独保管原始凭据和业务数据，验收归档只放获准核查的证据。
+
+1. 按[验收矩阵](../tests/acceptance/index.yaml)执行该项，关联实际主机、版本、输入摘要、时间及实测结果。在新目录的 result.json 中保留原结构，填入 case_id、task_ids、started_at、observed、operator、reviewer、status 等，evidence 逐项列出同目录证据文件的 file 和 sha256。原始清单一项不能支持通过。
+2. 签收人须独立核查对应附件及其摘要。确认结论后在受控签署端对最终 result.json 原文使用 OpenSSL SHA-256 分离签名，文件名 review.sig。签名自身与 result.json 均无需列入 evidence。记录与附件有变化时重新走复核并保留旧运行号。
+3. 事先在验收机通过独立渠道确认可信公钥，默认路径 `/etc/recon/acceptance-review.pub`，也可通过环境变量 `RECON_ACCEPTANCE_REVIEW_KEY` 指定受控的绝对路径。签署端私钥不进入项目。运行 `make acceptance-report`，缺签名、署名冲突、附件不符或结果被改动时中止汇总并核查原件。汇总只反映技术证据和实际签收状态，无权启动正式切换。

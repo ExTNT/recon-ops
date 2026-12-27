@@ -4,7 +4,10 @@ from pathlib import Path
 import re
 import subprocess
 
-from release import require
+if __package__:
+    from .release import require
+else:
+    from release import require
 
 
 def checked_file(path, limit):

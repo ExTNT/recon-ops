@@ -13,6 +13,11 @@ import sys
 import tempfile
 import time
 
+if __package__:
+    from . import signed_record
+else:
+    import signed_record
+
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "evidence"
 INDEX = ROOT / "tests/acceptance/index.yaml"  # JSON subset of YAML 1.2
@@ -24,10 +29,10 @@ SAFE = {
 }
 MANUAL = {
     "A17": "需授权人员复核门户、下载、脱敏和日志",
-    "A18": "需断网、空缓存的专用虚拟机和完整发行包",
-    "A19": "需兼容旧版、变更单与隔离回退演练",
+    "A18": "需复核断网空机安装、重装和完整发行包的浏览器记录",
+    "A19": "需版本负责人复核兼容旧版、变更单与隔离回退演练",
     "A20": "需在目标主机测量齐件至候选的完整链路",
-    "A22": "需在专用主机执行原盘重启",
+    "A22": "需运维复核原盘重启、租约接管及漏批补跑时序",
     "A23": "需独立介质、连续 WAL 和异盘恢复证据",
     "A24": "需五个连续有效业务日的独立人工复核",
     "A25": "需授权变更窗口和单一输出者核对",
@@ -177,8 +182,12 @@ def execute(row):
         print(res["blocker"])
     return {"PASS":0,"BLOCKED":3}.get(res["status"],1)
 
-def checked(row,path):
-    r = json.loads(path.read_text())
+def checked(row,path,review_key=None):
+    raw = path.read_bytes()
+    try:
+        r = signed_record.record(raw)
+    except SystemExit as e:
+        raise ValueError("验收记录格式异常或含有重复字段") from e
     if r["status"] not in STATUS or r["case_id"] != path.parent.name or r["case_id"] != row["id"] or r["task_ids"] != row["task_ids"]:
         raise ValueError("验收记录身份或状态不匹配")
     if r["status"] == "PASS":
@@ -196,10 +205,20 @@ def checked(row,path):
         for item in r["evidence"]:
             name = item["file"]
             p = path.parent/name
-            if Path(name).name != name or not p.is_file() or p.is_symlink() or digest(p) != item["sha256"]:
+            if (Path(name).name != name or name in files or name in ("result.json","review.sig") or
+                    not p.is_file() or p.is_symlink() or p.stat().st_size == 0 or digest(p) != item["sha256"]):
                 raise ValueError("证据缺失或摘要不匹配")
             files.add(name)
-        if not manual:
+        if manual:
+            key=Path(review_key or os.getenv("RECON_ACCEPTANCE_REVIEW_KEY") or "/etc/recon/acceptance-review.pub")
+            try:
+                signed_record.reviewers(r.get("operator"),r["reviewer"])
+                validated=signed_record.verified_bytes(path,path.parent/"review.sig",key)
+                if raw!=validated or files=={"checklist.md"}:
+                    raise ValueError("人工签收只有清单或签署内容已经变化")
+            except (OSError,SystemExit,subprocess.SubprocessError) as err:
+                raise ValueError("人工项缺少有效独立复核签名或人员标识") from err
+        else:
             if not {"tests.log","observed.json"}.issubset(files) or "--- PASS: Test" not in (path.parent/"tests.log").read_text():
                 raise ValueError("自动验收缺少测试记录")
             if json.loads((path.parent/"observed.json").read_text()) != r["observed"]:

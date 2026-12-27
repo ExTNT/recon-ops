@@ -91,3 +91,4 @@
 - 2026-12-27 P08、P09、P19、P20、P22–P25 在隔离实例上中断进度为 3,000 的 Worker，提交第二日双侧文件并重启客机。只读核验通过后恢复，重复恢复未改变门禁版本。重启至两个候选可查共 352 秒。未自动发布，两份历史签收均保留。服务重建时门户返回 502，重绘代理后两项探针和告警关闭均通过。见 lab-validation.md、results/full/cold2-reboot.txt、cold2-service.txt。
 - 2026-12-27 P03、P16、P27–P29 新增 db/activation.sql 和发布前核验状态绑定。审批锁与放行锁串行，实际独立 PostgreSQL 阻塞关系验证了旧状态被拒、复查后可放行。正式范围从禁用到启用须在冻结期复核。影子证据使用签名核验的原文，识别相同公钥及人员，严格核对台账列、日历及生产映射。make test-db、make test-standalone、make test-ops 与真实浏览器测试通过，见 results/full/activation-db.txt、activation-ops.txt、gate-{red,stack}.txt 以及 shadow-binding-{red,green}.txt。无真实签署材料，A24 未通过。
 - 2026-12-27 P30 补充签名交接记录的字段、版本和时间验证。新增 deploy/backup/handover.sql，将两批生产发布与送达、签收逐项关联。以真实浏览器生成的两份 TEST 报告验证，拒绝重复、误当生产、错误版本、签收前登记。见 results/full/handover-stack.txt、handover-ops.txt。make handover-local 和运维测试通过，A26 保持受阻。
+- 2026-12-27 P30 原人工验收 PASS 只检查复核人字段。新增对 result.json 已签署字节、不同人员、外部可信公钥及完整附件的核验。缺独立签名和签后篡改均拒绝。六个验收生成器测试通过，见 results/full/acceptance-signed-{red,green}.txt。汇总保持 17 PASS、9 BLOCKED。

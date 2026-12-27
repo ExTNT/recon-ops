@@ -1,5 +1,6 @@
 """Regression tests for fail-closed evidence validation, without field actions."""
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
@@ -54,6 +55,31 @@ class Evidence(unittest.TestCase):
         artifact.write_text("changed")
         with self.assertRaisesRegex(ValueError,"摘要"):
             acceptance.checked(signed, self.file)
+
+    def test_manual_pass_requires_detached_review(self):
+        self.case("A17")
+        signed=acceptance.cases()["A17"]
+        notes=self.root/"notes"
+        notes.write_text("test-only signature verification")
+        r=dict(status="PASS",case_id="A17",task_ids=signed["task_ids"],environment="operator",
+               started_at="2026-01-01T00:00:00Z",observed={"test":"signature"},
+               operator="test-operator",reviewer="test-reviewer",
+               evidence=[{"file":"notes","sha256":acceptance.digest(notes)}])
+        self.file.write_text(acceptance.dump(r))
+        with self.assertRaisesRegex(ValueError,"签名"):
+            acceptance.checked(signed,self.file)
+        private=self.root/'private'
+        public=self.root/'trusted.pub'
+        subprocess.run(['openssl','genpkey','-algorithm','EC','-pkeyopt','ec_paramgen_curve:P-256',
+                        '-out',private],check=True,capture_output=True)
+        subprocess.run(['openssl','pkey','-in',private,'-pubout','-out',public],check=True,capture_output=True)
+        subprocess.run(['openssl','dgst','-sha256','-sign',private,
+                        '-out',self.root/'review.sig',self.file],check=True,capture_output=True)
+        self.assertEqual(acceptance.checked(signed,self.file,public)['case_id'],'A17')
+        r["observed"]={"test":"changed after review"}
+        self.file.write_text(acceptance.dump(r))
+        with self.assertRaisesRegex(ValueError,"签名"):
+            acceptance.checked(signed,self.file,public)
 
     def test_concurrency_rejects_single_backend(self):
         self.case("A08")
