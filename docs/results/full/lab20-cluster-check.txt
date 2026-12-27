@@ -1,0 +1,22 @@
+release inventory, SBOM and image configuration digests verified
+Private loopback-only service. Host forwarding unchanged.
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+2026-12-27T18:05:20+00:00 verified localhost/recon/engine:1.0.0-lab.20 sha256:ccb5d3db45f48dec565ae1df91ca68ddb1e90eb09ac08419e93337ae6c011b5f
+2026-12-27T18:05:26+00:00 verified localhost/recon/db:1.0.0-lab.20 sha256:73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d
+2026-12-27T18:05:32+00:00 verified localhost/recon/portal:1.0.0-lab.20 sha256:81fd526db8c4948c1705ddef7e4d401a66ef789da4482198d09c150e9459701e
+2026-12-27T18:06:01+00:00 completed job.batch/migrate-1-0-0-lab-20
+2026-12-27T18:06:06+00:00 completed job.batch/maintenance-freeze-q2f6p
+2026-12-27T18:06:26+00:00 completed job.batch/maintenance-bootstrap-pq6kw
+2026-12-27T18:06:45+00:00 completed job.batch/maintenance-open-ld9cs
+2026-12-27T18:06:45+00:00 TEST writer active, database 16.16 (Debian 16.16-1.pgdg12+1)
+2026-12-27T18:06:51+00:00 Private cluster limits {"kubelet": "v1.34.13+k3s1", "node_limits": {"cpus": 4, "max_bytes": 8589934592, "swap_max_bytes": 0}, "workloads": {"api": {"cpus": 2, "image": "sha256:ccb5d3db45f48dec565ae1df91ca68ddb1e90eb09ac08419e93337ae6c011b5f", "max_bytes": 536870912, "swap_max_bytes": 0, "uid": 10001}, "db": {"cpus": 2, "image": "sha256:73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d", "max_bytes": 1610612736, "swap_max_bytes": 0, "uid": 999}, "dispatch": {"cpus": 2, "image": "sha256:ccb5d3db45f48dec565ae1df91ca68ddb1e90eb09ac08419e93337ae6c011b5f", "max_bytes": 268435456, "swap_max_bytes": 0, "uid": 10001}, "portal": {"cpus": 2, "image": "sha256:81fd526db8c4948c1705ddef7e4d401a66ef789da4482198d09c150e9459701e", "max_bytes": 805306368, "swap_max_bytes": 0, "uid": 10001}, "worker": {"cpus": 2, "image": "sha256:ccb5d3db45f48dec565ae1df91ca68ddb1e90eb09ac08419e93337ae6c011b5f", "max_bytes": 1610612736, "swap_max_bytes": 0, "uid": 10001}}}
+2026-12-27T18:06:51+00:00 Verified runtime images, TLS via Nginx and ClusterIP, approved calendar, 10 expected deliveries, backup and worker RSS 12472320
+2026-12-27T18:06:57+00:00 completed job.batch/maintenance-freeze-vrxts
+2026-12-27T18:07:04+00:00 completed job.batch/db-state
+2026-12-27T18:07:04+00:00 Scan schedule removed, writers frozen, clients stopped, read-only pg_controldata confirmed shut down
+Temporary service result exit-code
+Stopped and removed temporary TEST cluster.
+BLOCKED test service failed to stop cleanly
+make: *** [Makefile:104: test-k3s-check] Error 1

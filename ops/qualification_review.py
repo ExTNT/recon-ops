@@ -10,6 +10,8 @@ import sys
 from itertools import pairwise
 from pathlib import Path
 
+import yaml
+
 if __package__:
     from . import qualify
     from .release import checksum
@@ -46,7 +48,9 @@ def read(path, limit):
 
 
 def decode(data):
-    row = json.loads(data.decode("utf-8"), object_pairs_hook=unique, parse_constant=finite, parse_float=finite)
+    row = json.loads(
+        data.decode("utf-8"), object_pairs_hook=unique, parse_constant=finite, parse_float=finite
+    )
     check(isinstance(row, dict), "object required")
     return row
 
@@ -180,9 +184,94 @@ def verify_day(root, day, journal_version=None):
         "control totals",
     )
     check(
-        done["peak_budget_met"] is (qualify.peak_ok(record) if n == 1500000 else None), "journal budget result"
+        done["peak_budget_met"] is (qualify.peak_ok(record) if n == 1500000 else None),
+        "journal budget result",
     )
     return record, rows[0]["monotonic_ns"], rows[-1]["monotonic_ns"], end["attempt"]
+
+
+def native_limits(package, meta):
+    """Read the compact manifest without executing code supplied by a package."""
+    check(
+        meta["profile"] == "compact"
+        and type(meta["journal_version"]) is int
+        and meta["journal_version"] == 2,
+        "native profile or journal",
+    )
+    directory = package / "deploy/k3s"
+    workloads = {}
+    try:
+        overlay = yaml.safe_load(read(directory / "overlays/compact/kustomization.yaml", 8192))
+        check(
+            overlay
+            == {
+                "apiVersion": "kustomize.config.k8s.io/v1beta1",
+                "kind": "Kustomization",
+                "namespace": "recon",
+                "resources": ["../../base"],
+            },
+            "unknown compact overlay",
+        )
+        for name in ("app/services.yaml", "db/database.yaml"):
+            for doc in yaml.safe_load_all(read(directory / "base" / name, 256 * 1024)):
+                if doc["kind"] not in ("Deployment", "StatefulSet"):
+                    continue
+                pod = doc["spec"]["template"]["spec"]
+                (container,) = pod["containers"]
+                key = container["name"]
+                check(key == doc["metadata"]["name"] and key not in workloads, "controller mismatch")
+                limits = container["resources"]["limits"]
+                check(
+                    re.fullmatch(r"[1-9]\d*Mi", limits["memory"])
+                    and re.fullmatch(r"[1-9]\d*", str(limits["cpu"])),
+                    "resource units",
+                )
+                ref = container["image"].replace("release-var", meta["version"])
+                uid = pod["securityContext"]["runAsUser"]
+                check(
+                    uid == (999 if key == "db" else 10001)
+                    and re.fullmatch("sha256:[0-9a-f]{64}", meta["images"][ref]),
+                    "runtime UID or digest",
+                )
+                workloads[key] = {
+                    "cpus": int(limits["cpu"]),
+                    "max_bytes": int(limits["memory"][:-2]) << 20,
+                    "swap_max_bytes": 0,
+                    "uid": uid,
+                    "image": meta["images"][ref],
+                }
+    except yaml.YAMLError as exc:
+        raise ValueError("malformed compact manifest") from exc
+    check(set(workloads) == {"worker", "api", "db", "portal", "dispatch"}, "incomplete workloads")
+    return {
+        "node_limits": {"cpus": 4, "max_bytes": 8 << 30, "swap_max_bytes": 0},
+        "kubelet": read_json(package / "deploy/versions.lock")["k3s"],
+        "workloads": workloads,
+    }
+
+
+def check_native(package, meta, root, failed):
+    limits = native_limits(package, meta)
+    check(
+        json.dumps(meta["cgroup_v2"], sort_keys=True) == json.dumps(limits, sort_keys=True),
+        "missing or inconsistent initial cgroups",
+    )
+    if not failed or (root / "verified.json").exists():
+        expected = {
+            "portal_candidates": 5,
+            "pgbackrest": "full+diff",
+            "outbox": 0,
+            "final_cgroup_v2": limits,
+            "pgdata_state": "shut down",
+            "service_result": "success",
+            "scan_schedule": "*/2 * * * *",
+            "workload_restarts": 0,
+        }
+        check(
+            json.dumps(read_json(root / "verified.json"), sort_keys=True)
+            == json.dumps(expected, sort_keys=True),
+            "missing or inconsistent final cgroups or post-run checks",
+        )
 
 
 def review(root, package, *, include_records=False):
@@ -201,9 +290,14 @@ def review(root, package, *, include_records=False):
         "unrelated package",
     )
     env = meta["environment"]
-    check(env in ("rootless-podman-native-loopback", "isolated-k3s"), "environment")
+    check(
+        env in ("rootless-podman-native-loopback", "rootless-k3s-native-loopback", "isolated-k3s"),
+        "environment",
+    )
     if env == "isolated-k3s":
-        check(read(root / "host", 256 * 1024) and meta["profile"] in ("compact", "standard"), "host inventory")
+        check(
+            read(root / "host", 256 * 1024) and meta["profile"] in ("compact", "standard"), "host inventory"
+        )
     journal_version = meta.get("journal_version", 1)
     check(
         journal_version == 2 or (journal_version == 1 and env == "rootless-podman-native-loopback"),
@@ -228,13 +322,15 @@ def review(root, package, *, include_records=False):
         and read_json(root / "slowest.json") == max(results[1:4], key=lambda r: r["end_to_end_seconds"]),
         "peak mismatch",
     )
+    if env == "rootless-k3s-native-loopback":
+        check_native(package, meta, root, bool(summary["failed_days"]))
     if env == "rootless-podman-native-loopback" and not summary["failed_days"]:
         check(
             read_json(root / "verified.json")
             == {"portal_candidates": 5, "pgbackrest": "full+diff", "outbox": 0},
             "missing post-run checks",
         )
-    return (summary,results) if include_records else summary
+    return (summary, results) if include_records else summary
 
 
 if __name__ == "__main__":

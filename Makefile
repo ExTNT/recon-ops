@@ -99,6 +99,10 @@ test-history:
 test-release-check test-release-load:
 	@python3 -uB tests/bench/release_load.py launch $@ "$(RELEASE_DIR)"
 
+.PHONY: test-k3s-check test-k3s-load
+test-k3s-check test-k3s-load:
+	@python3 -uB tests/bench/native_cluster.py $@ "$(RELEASE_DIR)"
+
 .PHONY: test-activation test-calendar-revision test-input-versions test-file-point test-download
 test-activation test-calendar-revision test-input-versions test-file-point test-download:
 	@bash ops/test-db.sh $(@:test-%=%)

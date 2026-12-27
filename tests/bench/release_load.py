@@ -106,7 +106,8 @@ class Stack:
         self.db = None
         self.ids = {}
 
-    def prepare(self):
+    def prepare(self, database_host="127.0.0.1"):
+        require(database_host in ("127.0.0.1","db"), "expected loopback or the private database service")
         for line in (self.release / "deploy/storage/volumes.tsv").read_text().splitlines():
             name, _, _, owner, _ = line.split()
             require(re.fullmatch("[a-z]+", name) and owner in {"0", "10001", "999"}, "volume metadata")
@@ -127,7 +128,7 @@ class Stack:
         (self.work / "db.env").write_text("".join(f"{k}_PASSWORD={v}\n" for k, v in passwords.items()))
         for name in ["OWNER", "APP"]:
             (self.work / (name + ".env")).write_text(
-                f"RECON_DSN=postgresql://recon_{name.lower()}:{passwords[name]}@127.0.0.1:5432/recon?sslmode=disable\n"
+                f"RECON_DSN=postgresql://recon_{name.lower()}:{passwords[name]}@{database_host}:5432/recon?sslmode=disable\n"
             )
         w = self.work
         execute(
@@ -418,14 +419,16 @@ def workspace(mode, release):
 
 
 @contextmanager
-def proxy(stack):
+def proxy(stack, upstream="127.0.0.1"):
+    require(upstream=="127.0.0.1" or re.fullmatch(r"10\.43\.\d{1,3}\.\d{1,3}",upstream),
+            "expected loopback or portal ClusterIP")
     state = stack.work / "state"
     state.mkdir()
     (state / "logs").mkdir(mode=0o700)
     conf = stack.work / "nginx.conf"
     template = (stack.release / "deploy/nginx/recon.conf").read_text()
     conf.write_text(
-        template.replace("@IP@", "127.0.0.1").replace("@TLS@", str(stack.work)).replace("@STATE@", str(state))
+        template.replace("@IP@", upstream).replace("@TLS@", str(stack.work)).replace("@STATE@", str(state))
     )
     with sp.Popen(["nginx", "-p", stack.work, "-c", conf, "-e", "stderr", "-g", "daemon off;"]) as server:
         try:

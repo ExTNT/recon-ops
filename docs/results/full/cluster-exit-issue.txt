@@ -1,0 +1,13 @@
+deployment "coredns" successfully rolled out
+deployment "metrics-server" successfully rolled out
+observed live node
+service result exit-code
+time="2026-12-28T02:08:56+08:00" level=info msg="Closing database connections..."
+time="2026-12-28T02:08:57+08:00" level=info msg="Starting k3s v1.34.13+k3s1 (b3bd2818)"
+time="2026-12-28T02:08:57+08:00" level=info msg="Closing database connections..."
+time="2026-12-28T02:08:57+08:00" level=fatal msg="Error: preparing server: failed to bootstrap cluster data: creating storage endpoint: starting kine backend: sql: database is closed"
+time="2026-12-28T02:08:57+08:00" level=fatal msg="child exited: exit status 1"
+.local/download/rootlesskit-2.3.6-2.fc44.x86_64.rpm: digests signatures OK
+173831bdd9c0831d472bf9ca31b8186929d3006704e6247fdc062134566a9f67  .local/download/rootlesskit-2.3.6-2.fc44.x86_64.rpm
+fc7b1055d1f8f89f7ec66eb4f1ef514774264780b90980dc590f7e0e092d8ec2  .local/tools/bin/rootlesskit
+rootlesskit version 2.3.6

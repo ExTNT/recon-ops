@@ -1,0 +1,15 @@
+test_manifest_and_cgroup_contract (test_native_qualification.NativeQualification.test_manifest_and_cgroup_contract) ... ERROR
+
+======================================================================
+ERROR: test_manifest_and_cgroup_contract (test_native_qualification.NativeQualification.test_manifest_and_cgroup_contract)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_native_qualification.py", line 16, in test_manifest_and_cgroup_contract
+    expected = review.native_limits(root,meta)
+               ^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'ops.qualification_review' has no attribute 'native_limits'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)

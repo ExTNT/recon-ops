@@ -1,0 +1,2 @@
+time="2026-12-28T01:44:48+08:00" level=fatal msg="expected sysctl value \"net.ipv4.ip_forward\" to be \"1\", got \"0\"
+E1228 01:45:31.067759      33 log.go:32] "StartContainer from runtime service failed" err="rpc error: code = Unknown desc = failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: exec: \"/coredns\": stat /coredns: permission denied" containerID="..."

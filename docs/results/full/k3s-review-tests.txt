@@ -1,0 +1,6 @@
+test_manifest_and_cgroup_contract (test_native_qualification.NativeQualification.test_manifest_and_cgroup_contract) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.497s
+
+OK

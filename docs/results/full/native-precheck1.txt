@@ -1,0 +1,12 @@
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+2026-12-27T17:49:08+00:00 verified localhost/recon/engine:1.0.0-lab.20 sha256:ccb5d3db45f48dec565ae1df91ca68ddb1e90eb09ac08419e93337ae6c011b5f
+2026-12-27T17:49:10+00:00 verified localhost/recon/db:1.0.0-lab.20 sha256:73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d
+2026-12-27T17:49:13+00:00 verified localhost/recon/portal:1.0.0-lab.20 sha256:81fd526db8c4948c1705ddef7e4d401a66ef789da4482198d09c150e9459701e
+2026-12-27T17:49:33+00:00 completed job.batch/migrate-1-0-0-lab-20
+2026-12-27T17:49:39+00:00 completed job.batch/maintenance-freeze-fzwrd
+2026-12-27T17:49:51+00:00 completed job.batch/maintenance-bootstrap-p2xh6
+2026-12-27T17:50:15+00:00 completed job.batch/maintenance-open-2hf7s
+2026-12-27T17:50:15+00:00 TEST writer active, database 16.16 (Debian 16.16-1.pgdg12+1)
+2026-12-27T17:50:29+00:00 Verified runtime images, TLS via Nginx and ClusterIP, approved calendar, 10 expected deliveries, backup and worker RSS 11767808

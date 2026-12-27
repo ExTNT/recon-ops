@@ -1,0 +1,6 @@
+release inventory, SBOM and image configuration digests verified
+Private loopback-only service. Host forwarding unchanged.
+Failed to stop recon-private-test-4c55fef6.service: Unit recon-private-test-4c55fef6.service not loaded.
+Stopped and removed temporary TEST cluster.
+BLOCKED test server stopped at startup
+make: *** [Makefile:104: test-k3s-check] Error 1

@@ -18,7 +18,8 @@ FIELDS = ('day', 'mode', 'rows_per_source', 'worker_seconds', 'end_to_end_second
           'rows_per_second', 'different', 'matched', 'conserved', 'rss_bytes', 'sort_peak_bytes',
           'work_bytes_peak', 'wal_bytes', 'max_swap_streak_seconds', 'rejected_disk_budget_exit',
           'security_controls_verified')
-ENV = {'rootless-podman-native-loopback': 'make test-release-load', 'isolated-k3s': 'make qualify'}
+ENV = {'rootless-podman-native-loopback': 'make test-release-load',
+       'rootless-k3s-native-loopback': 'make test-k3s-load', 'isolated-k3s': 'make qualify'}
 check = review.check
 
 

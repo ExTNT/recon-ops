@@ -291,7 +291,9 @@ def technical_result(t):
     if t["case"]=="A26":
         return f"合成 TEST · 交接文件 {m['document_count']} 份，已签收批次 {m['test_batches']} 个"
     if t["case"]=="A20":
-        kind="原生镜像" if t["environment"]=="rootless-podman-native-loopback" else "隔离 K3s"
+        kind={"rootless-podman-native-loopback":"原生 Podman",
+              "rootless-k3s-native-loopback":"本机非特权 K3s",
+              "isolated-k3s":"隔离安装 K3s"}[t["environment"]]
         return f"{kind} {t['version']} · 峰值最慢 {m['slowest_candidate_seconds']:.3f} 秒"
     label=f"隔离客机 {t['profile']} · {t['version']}"
     if t["case"]=="A18":

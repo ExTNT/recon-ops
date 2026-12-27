@@ -220,3 +220,23 @@ make review-qualification VERSION=1.0.0-lab.12 QUALIFY_DIR=evidence/release-load
 |2000000|mixed|30.291|1.808|9.322|44.571|429085|66.2|296.3|409.5|0.98|28.82|3.79|
 
 三轮最慢齐件至候选 180.564 秒，最慢纯计算 77.703 秒，最低每秒 38608 行。临盘采样来自定期读数，排序实测记录算法写入临时文件的最大占用，容量核对需兼顾二者。主机连续换页观测最长 9.699 秒，未发生 OOM。二倍负载先受低临盘配额限制，退出 3，随后同一份输入恢复，耗时 44.571 秒。独立部署前还要检查会话并发、生产数据分布、真实文件系统和 K3s 调度等待。此轮 A20 技术检查通过，现场验收仍受阻。
+
+## 本机隔离 K3s
+
+此入口仅限 Linux 专用测试机。在同一内核中运行交付的 K3s 和 containerd，用于将 CPU 指令仿真开销与服务本身的等待、计算分开测量。上游将[非特权 K3s 服务端](https://docs.k3s.io/advanced#running-rootless-servers-experimental)标为实验功能。现场安装仍走 `ops/install.sh` 和正式的 K3s 系统服务，目标机验收使用 `make qualify`。
+
+先在可信来源核对发行包摘要，解压到默认位置 `dist/recon-ops-1.0.0-rc.1-linux-amd64`。保留项目内原始测试代码，使用具有子 UID、子 GID 的普通本地用户。需要 cgroup v2、可委派的 CPU 和内存控制器、systemd、用户命名空间和子账号映射工具、RootlessKit 2.3.6、slirp4netns、iproute、iptables、pgrep、PyYAML、Python 3.11+、OpenSSL、Nginx、curl、selinuxenabled、30 GiB 可用空间及节点限额外的宿主资源。执行前阅读源码中的 `tests/bench/native_cluster.py`。该命令需要测试管理员允许 `sudo -n` 启停独立的瞬态服务及进入其临时网络空间。不要向应用账号授予 sudo 权限。不能提供该隔离条件时保留未测状态。
+
+测试用 RootlessKit 从 Fedora 44 的已签名 RPM `rootlesskit-2.3.6-2.fc44.x86_64` 取得。[签名核验及摘要](../../docs/results/full/cluster-exit-issue.txt)分别记录包和可执行文件。测试机上将已校验的可执行文件置于本地 PATH。它只负责私有命名空间及进程退出，K3s 二进制来自被测包。依据[对应版本的 K3s 启动入口](https://github.com/k3s-io/k3s/blob/v1.34.13%2Bk3s1/pkg/rootless/rootless.go)向隔离的子进程传入 `_K3S_ROOTLESS_SOCK`。变量属于该版本内部接口。更换版本须重跑预检，以节点可用、cgroup 一致、数据库正常关闭和服务退出成功为准。
+
+```bash
+make test-k3s-check VERSION=1.0.0-rc.1
+make test-k3s-load VERSION=1.0.0-rc.1
+make review-qualification VERSION=1.0.0-rc.1 QUALIFY_DIR="$PWD/evidence/k3s-load-实际时间戳"
+```
+
+1. 每次从独立 0700 目录启动空节点。校验包内清单、SBOM 和镜像 ID。节点外层专用网络仅有回环，检查与宿主网络隔离后仅在该临时空间启用转发。私有的客户端配置、服务日志、CA 和测试身份不放入验收附件。测试结束先停止扫描、冻结写入、缩容应用和数据库，短期任务只读挂载数据库，用 pg_controldata 验证状态为 shut down。独立的 ExecStopPost 记录服务退出结果。主程序验证单元已失活、目录身份及挂载情况，再用子 UID 映射回收临时文件。停机超时或退出失败不能生成成功附件。
+2. 加载离线系统镜像和业务镜像，核验单节点、CoreDNS 与 metrics-server。应用 compact 清单，将 7 个本地卷改到独立目录。运行 PostgreSQL、迁移、冻结、一次性账号初始化、全备和启用，经本地 Nginx 与门户 ClusterIP 双人批准五个合成日期。首个扫描任务登记 10 项应到，之后只由包内两分钟 CronJob 发起扫描。
+3. `test-k3s-load` 要求停止其他压测和虚拟机。节点服务包含控制面和容器，总上限 4 核和 8 GiB，禁用交换。测试进程、负载发生器、外层 Nginx、证据采集和宿主系统在此限额外。此入口保留 Kubernetes 调度、服务发现、网络策略和生产容器的资源限制。它没有覆盖宿主机防火墙、SELinux 强制模式、真正的冷重启和物理备份介质。
+4. 从最后齐件前的原子发布开始测量，覆盖多分片、倾斜、三轮全差异和双倍过载限流后重试。与现场用相同的逐批观察及复算函数。开始和结束通过 CRI 定位容器，检查 cgroup v2、镜像、系统账号、容器 ID、PID、重启次数和 OOM。校验候选和发件数，再做 pgBackRest 差备。复核时按包内清单核对两次运行时采集，拒绝缺项、配置漂移或把此结果标为现场压测。设备及系统计数器属于整台宿主机，解读时保留这个范围。
+5. `evidence/k3s-load-*` 中保留两份运行记录、每日结果和采样流水、最慢轮及汇总。仅将脱敏投影关联到 A20。运行失败时保留当时已有的记录，另在全新目录重跑。测试数据不形成营业基准、正式审批、发送或签收。
