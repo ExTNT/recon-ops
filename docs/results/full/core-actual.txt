@@ -1,0 +1,10 @@
+A09 PASS  evidence/20261227T170227.932828Z-757a58e3/A09/result.json
+A10 PASS  evidence/20261227T170228.423591Z-0837a56e/A10/result.json
+A11 PASS  evidence/20261227T170229.475696Z-186568d3/A11/result.json
+NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9
+A09 {'count_a': 2, 'count_b': 2, 'matched': 2, 'different': 0, 'only_a': 0, 'only_b': 0, 'conserved': True, 'content_digest': 'aab9a8b808e830a975d3a08d369c2abf0b0d744b2a1dd98402244ae67c01f8d4', 'runs': 2}
+PASS: rejected inconsistent observation after file digest recomputation: 对账明细、内容摘要或控制表与样例不一致
+A10 {'count_a': 2, 'count_b': 2, 'matched': 0, 'different': 2, 'only_a': 0, 'only_b': 0, 'conserved': True, 'deltas_minor': ['-1000', '1000']}
+PASS: rejected inconsistent observation after file digest recomputation: 对账明细、内容摘要或控制表与样例不一致
+A11 {'count_a': 3, 'count_b': 3, 'matched': 0, 'different': 2, 'only_a': 1, 'only_b': 1, 'conserved': True, 'control_groups': 4}
+PASS: rejected inconsistent observation after file digest recomputation: 对账明细、内容摘要或控制表与样例不一致

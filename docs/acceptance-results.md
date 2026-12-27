@@ -4,7 +4,7 @@ NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9
 
 postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 多连接项须独立启动服务。
 
-共保留 90 次执行记录，含 1 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。
+共保留 93 次执行记录，含 1 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。
 
 受控证据位于 `evidence/<运行号>/<编号>/result.json`。执行 `make acceptance CASE=A10` 可单项复测。
 
@@ -20,9 +20,9 @@ postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 
 |A06|postgres-standalone|调度 · 整点漏触发|PASS|—|20261227T075329.163024Z-b750b3b2|
 |A07|postgres|调度 · 并行补跑|PASS|—|20261227T080928.721316Z-76603dea|
 |A08|postgres|调度 · 旧执行回写|PASS|—|20261227T081006.256454Z-51882fcb|
-|A09|local|对账 · 完全一致与行序变化|PASS|—|20261227T075334.222609Z-b3bd4741|
-|A10|local|对账 · 总额相等但逐笔不同|PASS|—|20261227T075334.582346Z-97420075|
-|A11|local|对账 · 单边与守恒|PASS|—|20261227T075335.412875Z-6ef613d0|
+|A09|local|对账 · 完全一致与行序变化|PASS|—|20261227T170227.932828Z-757a58e3|
+|A10|local|对账 · 总额相等但逐笔不同|PASS|—|20261227T170228.423591Z-0837a56e|
+|A11|local|对账 · 单边与守恒|PASS|—|20261227T170229.475696Z-186568d3|
 |A12|postgres-standalone|对账 · 途中异常退出|PASS|—|20261227T075335.774357Z-c9dd5f4d|
 |A13|postgres-standalone|报告 · 候选与发布|PASS|—|20261227T075342.060957Z-f6fa8699|
 |A14|postgres-standalone|报告 · 更正及处置|PASS|—|20261227T075346.119717Z-422e0404|
@@ -49,3 +49,5 @@ postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 
 |A20|原生镜像 1.0.0-lab.15 · 峰值最慢 180.564 秒|
 |A24|合成 5 日 · 差异 10 条，发件 0 条|
 |A26|合成 TEST · 交接文件 26 份，已签收批次 2 个|
+
+本地对账和数据库用例的分项实测保存在 `observed.json`，脱敏计数与摘要列入 `evidence/report.json` 的 measurements 字段。
