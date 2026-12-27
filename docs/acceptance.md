@@ -1,6 +1,6 @@
 # 单机日终对账验收报告
 
-候选版本 1.0.0-rc.1　·　2026-12-27　·　Fedora 44 amd64　·　仅合成数据
+候选版本 1.0.0-rc.1　·　2026-12-28　·　Fedora 44 amd64　·　仅合成数据
 
 |判定对象|结论|证据范围|
 |---|---|---|
@@ -21,9 +21,9 @@
 |A17|BLOCKED|[门户及日志采样](results/full/cold2-privacy.txt)通过，安全复核人尚未核对目标环境的接口、日志和下载路径。|
 |A18|BLOCKED|[空机断网安装及浏览器流转](lab-validation.md)通过，目标主机的信任链、发行摘要与独立复核记录待补。|
 |A19|BLOCKED|隔离环境 lab.5 与 lab.6 双向切换保留业务账与待审批记录。未提供上一个正式包或其数据副本。见[V01、V02](changes.md)。|
-|A20|BLOCKED|[原生 HTTPS 五批测量](../tests/bench/README.md)达标。[K3s 纯软件仿真](results/full/cold3-peaks.json)三轮峰值均 FAIL。专用主机实测与容量批准仍待完成。|
-|A21|PASS|临盘配额为 1 字节触发 RESOURCE_LIMIT 和告警。恢复到 64 MiB 后同批新尝试成功，保留原件和当前报告。|
-|A22|BLOCKED|[原盘客机重启](results/full/cold2-reboot.txt)从发起到恢复读写并完成补跑核验 352 秒，待目标主机复核。|
+|A20|BLOCKED|[非特权 K3s 五批](../tests/bench/README.md)达标，三轮峰值中最慢 187.142 秒。[K3s 纯软件仿真](results/full/cold3-peaks.json)三轮峰值均 FAIL。专用主机实测与容量批准仍待完成。|
+|A21|PASS|临盘配额 1 字节时触发 RESOURCE_LIMIT 和告警，恢复到 64 MiB 后同批成功。另在[隔离 K3s](../tests/fixtures/lab/reboot.txt)将临盘可用比例压至 13%，恢复后自动重试成功。|
+|A22|BLOCKED|[原盘首次演练](results/full/cold2-reboot.txt)用时 352 秒。[lab.12 复测](../tests/fixtures/lab/reboot.txt)303.46 秒恢复读写，349.75 秒完成追补及回执核验。待目标主机复核。|
 |A23|BLOCKED|[空机恢复](lab-validation.md)两次验证相同 WAL 点、14 个文件引用和账目。底层仍为同一物理设备。未晋升为写入者，无正式 RPO 或 RTO 结论。|
 |A24|BLOCKED|[五个合成日的核对及冻结目标配置](results/full/shadow-technical-run1.txt)通过。缺双方确认的口径、授权的独立基准及连续五个有效业务日的人工对照。|
 |A25|BLOCKED|[V06 测试范围排空及恢复](results/full/cold2-cutover.txt)用时 133 秒，V07 尚无获批窗口及输出归属。|
@@ -48,10 +48,12 @@ make acceptance-report
 ## 工具链与部署证据
 
 - 见[环境盘点](host-inventory.md)及[运行边界](operations-boundary.md)。PostgreSQL 16.15 同时验证串行和独立监听服务，集群数据库为 16.16。正式应用通过 pgx 访问数据库。
-- 通过 [make verify](results/full/verify-1.txt)、[竞态检查](results/race-final.txt)和[故障回归](results/fault-final.txt)。覆盖 001–012 迁移、角色约束、Go 测试与 vet、门户构建、ShellCheck、compact 37 项和 standard 41 项资源渲染、告警及备份。追加 [013 迁移及旧账号归属测试](results/full/revoke-mode-green.txt)和[零角色增员、独立授权及撤销](results/full/auth-boundary.txt)。
+- 通过 [make verify](results/full/verify-1.txt)、[竞态检查](results/race-final.txt)和[故障回归](results/fault-final.txt)。首批记录覆盖 001–012 迁移、角色约束、Go 测试与 vet、门户构建、ShellCheck、compact 37 项和 standard 41 项资源渲染、告警及备份。追加 [013 迁移及旧账号归属测试](results/full/revoke-mode-green.txt)和[零角色增员、独立授权及撤销](results/full/auth-boundary.txt)。
 - 使用 JDK 17、Maven 3.9.11 和锁定的依赖构建 WAR。已在 [Nginx → Tomcat 10.1 → Go → PostgreSQL](results/full/browser-green1.txt) 和 [K3s 离线安装](results/full/cold2-e2e5.txt)上各自验证真实浏览器操作。
 - [离线重建](results/full/lab8-airgap.txt)使用全新目录、空 Go 缓存及 238 件 Maven 工件，recon、recon-load 和 ops.war 字节相同。整包镜像、压缩文件和固定输入各按发布摘要校验。实测构建号、先后次序和失败原因见[隔离验证](lab-validation.md)。
 - 工程组件包供源码验证，首装使用完整的 recon-ops 发行包及[安装手册](../runbooks/install.md)。目标方仍需独立核准软件来源、包摘要、配置与物理设备。
+
+最新迁移 021 在 PostgreSQL 16 空库生成[数据库字典](data-dictionary.md)，含 46 张表、6 个视图和 408 个字段。[历史库重复迁移](results/full/intake-history.txt)覆盖 150 万项差异身份、早期下载中断、历史告警、签收和跨修订处置。[门户全链路回归](results/full/intake-stack2.txt)核查 12 次登录、12 次提交、双修订及双签收。早期实验室介质按各自的版本记录。
 
 ## 性能与后续
 
@@ -60,6 +62,8 @@ make acceptance-report
 第三组[独立服务压测](../tests/bench/service-20261227T105720Z.ndjson)使用定时扫描与 HTTPS 入口。五批合计 1500 万行，落库 453 万条差异。三轮峰值均通过，最慢一轮齐件至候选 174.860 秒，含扫描校验 114.299 秒、排队 0.212 秒、Worker 60.299 秒和轮询余量。该轮 Worker 内存高水位 70.8 MiB、临盘采样 306.8 MiB、WAL 3.34 GiB，门户 P95 为 25.83 毫秒。二倍档低配额拒绝后同一输入正常处理。无 OOM，全机连续换页采样最长 1.438 秒。每轮的资源、WAL、查询计划和保护结果见[测量记录](../tests/bench/README.md)。不同环境的计时分别保留。后续按[变更演练](changes.md)和[交接手册](../runbooks/handover.md)关闭剩余项目。
 
 [断网 K3s 实测](lab-validation.md)五批全部生成候选并通过控制表核验，但三轮峰值预算均失败。最慢齐件至可查 2361.785 秒，最慢 Worker 2246.789 秒。该环境使用无硬件加速的 QEMU。工程试验中的时限失败按实际结果保留。矩阵 A20 要求在获批目标机执行，仍为 BLOCKED。
+
+[lab.20 本机隔离 K3s](../tests/bench/k3s-1.0.0-lab.20-20261227T181716Z.ndjson)使用定时扫描和 4 核、8 GiB 上限。1500 万行共五批，三轮峰值最慢 187.142 秒，Worker 最慢 72.253 秒，最小实测速率 41521 行/秒。备份状态和 28 项反例见[测量说明](../tests/bench/README.md)及[复核记录](results/full/lab20-k3s-review.txt)。正式运行仍须在目标环境按相同口径和真实磁盘复测。
 
 ### 本地对账的输入与复算
 
