@@ -90,6 +90,33 @@ change_when_free() (
     done
     return 3
 )
+if [[ $stage == hold-evidence || $stage == release-evidence ]]; then
+    [[ $(sql_admin 'select id,mode from scope') == 'TEST01|TEST' && $(sql_read 'select count(*) from receipt') == 2 ]]
+    tool=$RELEASE_ROOT/ops/evidence-hold.sh
+    if [[ $stage == hold-evidence ]]; then
+        [[ $node == recon-check && ! -e /etc/recon/incident-review.pub ]]
+        install -m0600 /root/preservation/incident-review.pub /etc/recon/
+        install -m0600 /root/preservation/QA_HOLD.json{,.sig} /etc/recon/changes/
+        change_when_free "$tool" --hold "$id" TEST01 QA_HOLD | grep -Fx HELD
+        change_when_free "$tool" --hold "$id" TEST01 QA_HOLD | grep -Fx RECORDED
+        "$tool" --list "$id" | grep -q '^TEST01|QA_HOLD|'
+        [[ $(sql_read 'select count(*) from active_evidence_hold') == 1 &&
+           $(sql_read "select count(*) from evidence_hold where change_id='QA_HOLD' and instance_id='$id'") == 1 ]]
+        echo 'Source TEST preservation recorded exactly once'
+    else
+        [[ $node == recon-new && $(sql_read 'select frozen from system_gate') == t ]]
+        cmp /root/preservation/incident-review.pub /etc/recon/incident-review.pub
+        install -m0600 /root/preservation/QA_RELEASE.json{,.sig} /etc/recon/changes/
+        "$tool" --list "$id" | grep -q '^TEST01|QA_HOLD|'
+        [[ $(sql_read "select count(*) from evidence_hold where change_id='QA_HOLD' and instance_id<>'$id'") == 1 ]]
+        change_when_free "$tool" --release "$id" TEST01 QA_HOLD QA_RELEASE | grep -Fx RELEASED
+        [[ $(sql_read 'select count(*) from active_evidence_hold') == 0 &&
+           $(sql_read "select count(*) from evidence_hold where releases='QA_HOLD' and instance_id='$id'") == 1 &&
+           $(sql_read 'select frozen from system_gate') == t ]]
+        echo 'Replacement TEST preservation verified and independently released while frozen'
+    fi
+    exit
+fi
 if [[ $stage == bind ]]; then
     [[ $(sql_admin 'select count(*) from principal') == 0 && $(sql_read 'select frozen from system_gate') == t ]]
     [[ ! -e /etc/recon/output-owner && ! -e /etc/recon/incident-review.pub && ! -e /root/lab-input/seed ]]

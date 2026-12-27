@@ -47,7 +47,9 @@ TRANSFER=(r'PASS three TEST guests, frozen replacement, independent new backup, 
           r'Source point age ([0-9]+) s, elapsed through final shutdown ([0-9.]+) s\. Guest storage shares one host\.')
 RESERVATION=r'(initial|reserved|released) epoch ([0-9]+) work bytes ([0-9]+) available ([0-9]+) pct ([0-9.]+)'
 TIMES=['SSH and synchronized clock','Business read/write reactivated','Catch-up and historical receipts verified']
-FIXED=PHASES+[FINAL,LEDGER,MONITOR,CONNECTION,PRESSURE,
+HOLD='Source TEST preservation recorded exactly once'
+LIFT='Replacement TEST preservation verified and independently released while frozen'
+FIXED=PHASES+[FINAL,LEDGER,MONITOR,CONNECTION,PRESSURE,HOLD,LIFT,
              'Sending reboot request to isolated guest','abrupt stop limited to the one TEST worker inside QEMU',
              '1|FAILED|||','2|SUCCEEDED|MATCHED|1200|true',
              'first attempt, candidates, alerts, validated manifests QUEUED|FAILED|RESOURCE_LIMIT|0|1|2',
@@ -181,8 +183,9 @@ def measured(lines, action, profile, version, previous):
         old,transfer,fresh,bound=points
         check(old[1]==transfer[1]==bound[0] and old[2]!=fresh[1] and old[4]!=fresh[2] and
               bound[1:3]==fresh[1:] and old[5]==bound[3], 'handoff mismatch')
-        phases(lines,[FINAL,'Verified schema, accounts, approvals, deliveries, audit, references, book and session revocation',
-                      'Replacement verified and frozen. Separate output ownership, review and activation required.'])
+        phases(lines,[HOLD,FINAL,'Verified schema, accounts, approvals, deliveries, audit, references, book and session revocation',
+                      'Replacement verified and frozen. Separate output ownership, review and activation required.',LIFT])
+        out['preservation_released']=True
         full=one(lines,r'FULL_BACKUP (recon_[0-9]{8}T[0-9]{6}Z)')[0]
         lag,elapsed=one(lines,TRANSFER)
         check(0<=int(lag)<=900 and 0<float(elapsed)<=14400 and full>fresh[0],'transfer time or checkpoint')

@@ -1,0 +1,29 @@
+linux/amd64 999:999 sha256:aa756791fcf1eebca5d308c7cfec644e7863b9b43a8355f1a3702e6c7b98a9d0
+linux/amd64 10001:10001 sha256:0e00580cec574c0be8dad4d297eabdb3e960d9be3209df7936250338a9c04420
+linux/amd64 10001:10001 sha256:6de0ea0d67814d29503a121b5bec1a1d83ab8f21dbcc5aa214db8f05eb6906be
+database collation/ctype/encoding=C|C|UTF8
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+t
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+recon_scan_age_seconds 0
+recon_queue_depth 0
+recon_expired_leases 0
+recon_overdue_receipts 0
+recon_open_alerts 0
+waiting for server to start.... done
+server started
+Verified standby export of 42 tables and 22 sequences
+waiting for server to shut down.... done
+server stopped
+database collation/ctype/encoding=C|C|UTF8
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+{"boot_id":"81d8e141-5c1e-40ac-90f2-153b49e08d1c","frozen":true,"instance_id":"test-replacement","reason":"freeze","singleton":true,"version":2}
+PASS fresh credentials, replacement identity, trusted schema, switch and frozen ledger
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+{"boot_id":"81d8e141-5c1e-40ac-90f2-153b49e08d1c","frozen":true,"instance_id":"test-replacement","reason":"REBUILT","singleton":true,"version":2}
+PASS image startup, repeated migrations, JSP, portal readiness, metrics, full backup, WAL retrieval, PITR recon_20261227T153515Z, independent SQL assertions

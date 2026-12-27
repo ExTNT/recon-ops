@@ -53,8 +53,12 @@ def sign(root,action,old,new,version,backup,now,receipt=None):
         fields["delivery_review_sha256"] = hashlib.sha256(review).hexdigest()
         with Path(str(path)+".review").open("xb") as f:
             f.write(review)
+    return sign_record(root, path, fields, action=="prepare-rebuild")
+
+
+def sign_record(root, path, fields, create):
     key = root/"test-only-review.key"
-    if action == "prepare-rebuild":
+    if create:
         require(not key.exists(),"test signer already exists")
         run("openssl","genpkey","-algorithm","EC","-pkeyopt","ec_paramgen_curve:P-256","-out",key)
         run("openssl","pkey","-in",key,"-pubout","-out",root/"incident-review.pub")
@@ -64,14 +68,35 @@ def sign(root,action,old,new,version,backup,now,receipt=None):
     return path
 
 
+def order(root, instance, version, point, now, action):
+    require(re.fullmatch(LAB_ID,instance) and re.fullmatch(POINT,point) and
+            re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+(?:-[A-Za-z0-9.-]+)?",version)
+            and action in ("hold-evidence","release-evidence"),"not a lab preservation order")
+    place = action == "hold-evidence"
+    change = "QA_HOLD" if place else "QA_RELEASE"
+    data = dict(instance=instance,change=change,actions=[action],scope_id="TEST01",hold_id="QA_HOLD",
+                from_version=version,to_version=version,backup=point,approved=True,test_only=True,
+                reason="Disposable TEST01 only. No real approval.",operator="QA_OPERATOR",reviewer="QA_REVIEW",
+                starts=(now-dt.timedelta(minutes=1)).isoformat(),expires=(now+dt.timedelta(hours=1)).isoformat())
+    return sign_record(root,root/(change+".json"),data,place)
+
+
 def transmit(instance, folder, files):
-    require(re.fullmatch(LAB_ID,instance) and all((folder/f).is_file() and (folder/f).resolve()==folder/f
-            and re.fullmatch(r"(recovery[.]key|incident-review[.]pub|QA_(PREPARE|REBUILD)[.]json([.](sig|review))?)",f)
-            for f in files),"refusing unrelated files")
-    hostname = "recon-check" if "recovery.key" in files else "recon-new"
+    # Exact file sets prevent test keys or seed files from travelling with a review.
+    routes = {
+        ("recovery.key","incident-review.pub","QA_PREPARE.json","QA_PREPARE.json.sig"):
+            ("recon-check","replacement"),
+        ("incident-review.pub","QA_REBUILD.json","QA_REBUILD.json.sig","QA_REBUILD.json.review"):
+            ("recon-new","replacement"),
+        ("incident-review.pub","QA_HOLD.json","QA_HOLD.json.sig"):("recon-check","preservation"),
+        ("incident-review.pub","QA_RELEASE.json","QA_RELEASE.json.sig"):("recon-new","preservation"),
+    }
+    require(re.fullmatch(LAB_ID,instance) and tuple(files) in routes and
+            all((folder/f).is_file() and (folder/f).resolve()==folder/f for f in files),"refusing unrelated files")
+    hostname,dest = routes[tuple(files)]
     command = (f'test "$(cat /var/lib/recon-lab-id)" = {instance} && test "$(hostname)" = {hostname} && '
                'test "$(systemd-detect-virt)" = qemu && test "$(sudo cat /etc/recon/environment)" = isolated && '
-               'sudo mkdir -m0700 /root/replacement && sudo tar -xf - -C /root/replacement --no-same-owner')
+               f'sudo mkdir -m0700 /root/{dest} && sudo tar -xf - -C /root/{dest} --no-same-owner')
     data = subprocess.check_output(["tar","-cf","-","-C",folder,*files])
     run(*SSH,TARGET,command,input=data,timeout=90)
 
@@ -85,7 +110,17 @@ def result(guest,stage,*args):
     return rows[0][1:]
 
 
+def preservation(folder,instance,version,profile,action):
+    point=output(*SSH, TARGET, "sudo cat /mnt/recon-backup/latest")
+    signed=order(folder,instance,version,point,dt.datetime.now(dt.timezone.utc),action)
+    transmit(instance,folder,["incident-review.pub",signed.name,signed.name+".sig"])
+    guest_command(instance,version,profile)(action)
+
+
 def checkpoint(old,version,profile):
+    folder=Path.cwd()/"source-orders"
+    folder.mkdir(mode=0o700)
+    preservation(folder,old,version,profile,"hold-evidence")
     guest = guest_command(old,version,profile,"replacement.sh")
     point,book,system,epoch,creds,deliveries = result(guest,"checkpoint")
     require(re.fullmatch(POINT,point) and all(re.fullmatch(DIGEST,x) for x in (book,creds,deliveries))
@@ -155,6 +190,7 @@ def replace(old,version,profile,record,base,pkg,layout):
             after,system2,credentials2,deliveries=result(stage,"bound")
             require(after==book and system==system2 and credentials==credentials2 and
                     deliveries==record["deliveries"],"replacement continuity mismatch")
+            preservation(parent,new,version,profile,"release-evidence")
             guest("reopen")
             keys["ca_file"]=str(target/"tls/ca.crt")
             keys["instance"]=new

@@ -310,7 +310,8 @@ def main(mode, version, image, release, scratch, action, profile, previous_dir):
     if action == "test-lab-rebuild":
         free = 76 if profile == "standard" else 60
         require(shutil.disk_usage(parent).free >= free << 30, f"{free} GiB scratch for three guests")
-        require((pkg/"ops/rebuild.sh").is_file(), "select a release with replacement support")
+        require(all((pkg/"ops"/f).is_file() for f in ("rebuild.sh","evidence-hold.sh")),
+                "select a release with replacement and preservation support")
     if mode == "check":
         return
     require(tuple(line.split()[1] for line in output("ip", "-o", "link").splitlines()) == ("lo:",),

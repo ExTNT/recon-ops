@@ -1,0 +1,26 @@
+test_local_pressure_is_refused (test_lab.OfflineLabTest.test_local_pressure_is_refused) ... ok
+test_no_guest_access_directly_to_host_devices (test_lab.OfflineLabTest.test_no_guest_access_directly_to_host_devices) ... ok
+test_reject_destructive_inputs (test_lab.OfflineLabTest.test_reject_destructive_inputs) ... ok
+test_reject_unsafe_inputs_before_image_check (test_lab.OfflineLabTest.test_reject_unsafe_inputs_before_image_check) ... ok
+test_reservation_only_on_the_empty_17_gib_work_volume (test_lab.OfflineLabTest.test_reservation_only_on_the_empty_17_gib_work_volume) ... ok
+test_resources_follow_guest_profile (test_lab.OfflineLabTest.test_resources_follow_guest_profile) ... ok
+test_volume_registry (test_lab.OfflineLabTest.test_volume_registry) ... ok
+test_change_is_synthetic_and_closed (test_replacement.ReplacementLabTest.test_change_is_synthetic_and_closed) ... Verified OK
+ok
+test_only_regular_sparse_files (test_replacement.ReplacementLabTest.test_only_regular_sparse_files) ... ok
+test_preservation_approval (test_replacement.ReplacementLabTest.test_preservation_approval) ... ERROR
+test_rollbacks_require_identical_live_migrations (test_upgrade.UpgradeLabTest.test_rollbacks_require_identical_live_migrations) ... ok
+
+======================================================================
+ERROR: test_preservation_approval (test_replacement.ReplacementLabTest.test_preservation_approval)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/lab/test_replacement.py", line 62, in test_preservation_approval
+    path=replacement.order(folder,instance,version,point,now,action)
+         ^^^^^^^^^^^^^^^^^
+AttributeError: module 'replacement' has no attribute 'order'
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.026s
+
+FAILED (errors=1)
