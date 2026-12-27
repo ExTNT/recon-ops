@@ -4,7 +4,7 @@
 
 |编号|任务|状态|主要文件|命令|结果与证据|阻塞与下一步|
 |---|---|---|---|---|---|---|
-|P01|单机基础|VERIFIED|`Makefile`、`go.mod`、`ops/preflight.sh`、`docs/host-inventory.md`|`make doctor`|开发可用，禁止准入，见 results/doctor.txt|实机重新盘点|
+|P01|单机基础|VERIFIED|`Makefile`、`go.mod`、`ops/preflight.sh`、`docs/host-inventory.md`|`make doctor`|开发可用，现场待验，见 results/full/pre-rc-sqlite-verified.txt|实机重新盘点|
 |P02|业务约定|VERIFIED|`contracts/manifest.schema.json`、`contracts/trades-v1.md`、`tests/fixtures/`、`internal/domain/`|`make test-contract`|字段、摘要及非法输入通过，见 results/local-final.txt|双方批准真实业务口径|
 |P03|运行边界|VERIFIED|`configs/schema/`、`docs/operations-boundary.md`、`internal/config/`|`make test-config`|配置和范围隔离通过，见 results/local-final.txt|真实范围待确认|
 |P04|持久化|VERIFIED|`deploy/storage/`、`ops/check-volumes.sh`、`internal/storage/`|`make test-storage`|实例标记、路径和配额通过，见 results/local-final.txt|客机七个独立文件系统和容器重启已验证，物理隔离见 A23|
@@ -261,3 +261,4 @@
 - P01–P26、P30，b3cae3a [make verify-local handover-local](results/full/handover-local.txt)通过，复核 37/41 项清单、交付树 A09–A11、字典、单用户数据库、恢复密钥、预警及巡检、ShellCheck、Go 竞态和静态检查。57 项运维、9 项浏览器工具、15 项交付、67 项验收工具和 21 项客机工具测试通过。27 份交接清单和 916 个文档相对链接可读。A08 已启动单独入口完整重跑。
 - P05、P13、P21、P23–P25、P29，[make test-rebuild 和真实包回退比对](results/full/rollback-source.txt)通过。当前源码与 lab.28 的 23 项 SQL 一致。旧包 lab.9、lab.26 的 12、22 项前缀一致但不能直接回退。双实例核对 46 表、24 序列、两份报告、两条签收，拒绝摘要、差异和备注篡改。仍缺独立盘。
 - P19、P20、P22–P24，[make test-monitoring VERSION=1.0.0-lab.28](results/full/lab28-monitoring.txt)通过 8 条规则、API 下线告警、上线恢复、零积压，以及全备、WAL、PITR、重建身份与冻结核对。网络限定为私有回环，无外部接收人。
+- P01、P23，候选前的[普通用户盘点](results/full/pre-rc-host.txt)缺少 SQLite 命令行。取包时[首次检查](results/full/pre-rc-sqlite.txt)忽略清单路径的 `./` 前缀而中止。纠正后验证 lab.28 的 RPM 清单、签名和二进制摘要，仅放在项目工具目录。[make doctor 和 make test-backup](results/full/pre-rc-sqlite-verified.txt)通过开发条件及备份脚本检查，未触碰宿主正式部署。

@@ -1,0 +1,41 @@
+./rpms/sqlite-3.51.2-3.fc44.x86_64.rpm: OK
+dist/recon-ops-1.0.0-lab.28-linux-amd64/rpms/sqlite-3.51.2-3.fc44.x86_64.rpm: digests signatures OK
+sqlite-libs-3.51.2-3.fc44.x86_64
+.local/sqlite.cclmHg2F/sqlite3: OK
+3.51.2 2026-01-09 17:27:48 b270f8339eb13b504d0b2ba154ebca966b7dde08e40c3ed7d559749818cbalt1 (64-bit)
+kernel=Linux 6.18.54.1-microsoft-standard-WSL2 x86_64 GNU/Linux uid=1000
+NAME="Fedora Linux"
+VERSION_ID=44
+UTC=2026-12-27T22:31:05Z
+cpu=32 memoryKiB=16272592
+go version go1.26.12-X:nodwarf5 linux/amd64
+openjdk 17.0.21.1 2026-11-17
+javac 17.0.21.1
+Apache Maven 3.9.11 (3e54c93a704957b63ee3494413a2b544fd3d825b)
+pg_ctl (PostgreSQL) 16.15
+psql (PostgreSQL) 16.15
+Docker version 29.10.2, build 1.fc44
+k3s version v1.34.13+k3s1 (b3bd2818)
+Client Version: v1.34.13
+nginx version: nginx/1.30.9
+ShellCheck - shell script analysis tool
+selinux=Disabled
+k3s_owner=not_detected
+port=8443 free_or_unknown
+port=6443 free_or_unknown
+sda disk 722.9M ext4
+sdb disk    97M ext4
+sdc disk     4G swap
+sdd disk     1T ext4
+Filesystem     Inodes IUsed IFree IUse% Mounted on
+/dev/sdd          64M  670K   64M    2% /
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdd       1007G  164G  793G  18% /
+development=OK
+deployment=BLOCKED root archive reports pgdata work inbox uploads instance
+production=BLOCKED A23_missing_backup_mount A18_offline_test A20_capacity A23_restore A24_shadow A25_cutover A26_signoff
+BLOCKED dry run. --apply INSTANCE or installed systemd schedule required
+mount refusal, file inventory, recovery point and damage checks OK
+online SQLite WAL copy, namespace UID, read-only checks, snapshot immutability and overwrite guard OK
+PostgreSQL 16 standalone restore point, WAL switch and read-role work inventory OK. No repository restore performed.
+isolated recovery identities, certificate match, 10 invalid archives and output privacy verified
