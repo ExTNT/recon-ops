@@ -42,6 +42,8 @@ make acceptance-report
 
 ## 工程导航
 
+- [六页门户操作实录](docs/guide/shift.md)展示更正后本版完全相符、旧差异仍待确认时的交班核查。
+
 - [输入协议](contracts/trades-v1.md)、[清单约束](contracts/manifest.schema.json)、[内部 API](contracts/openapi.yaml)、[数据库字段字典](docs/data-dictionary.md)、[引擎测试](docs/engine.md)
 - [运行边界](docs/operations-boundary.md)、[结构决策](docs/decisions/001-single-host.md)、[开发机盘点](docs/host-inventory.md)
 - [验收索引](tests/acceptance/index.yaml)、[自动汇总](docs/acceptance-results.md)、[变更演练记录](docs/changes.md)

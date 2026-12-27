@@ -1,0 +1,11 @@
+Verified source inventory, staged 1460 files
+31 offline pages and 913 relative links verified
+Heading links 58 anomalies 0
+e8c62994c66323cc55a96387900ed32007cb879eebdd870294a284f279afe41e  docs/guide/home-1440.png
+e742fbdb9c0393627e2d1b23d163fa1b67e4c8459d12df757000f4fba9ba0e4d  docs/guide/calendar-1440.png
+bbd27e2e749c8cd9a215978426d1b04054e9c4390a431bbaace3b6825466920b  docs/guide/archive-parts.png
+b56e46ffeb65d85ed60159f67dd46b0d366f9ac1264e0bc00c735e4eb9d5bb84  docs/guide/totals-candidate-r1-1280.png
+fe64b7ac2b7edb8c0e6afdc61349fe287c5ee0737196b92473fc0d27b3358c12  docs/guide/compare-reports-1440.png
+1ca094c6834bb2e43002424175c19579021b08022c1cb5dbf8efd2d637ec047e  docs/guide/cases-390.png
+b260f767edada71e90055d1841a86283e2000095bba8df60751aa8ee45263a3b  docs/guide/totals-delivery-r1-1280.png
+Seven original browser captures in the offline source tree
