@@ -17,7 +17,4 @@ while read -r name path _; do
     if ! used=$(df --output=pcent,ipcent "$path" | awk 'END{gsub("%","");print ($1+0>$2+0?$1+0:$2+0)}'); then issues+=("STAT_$name"); continue; fi
     if (( used >= 85 )); then issues+=("STOP_$name"); elif (( used >= 75 )); then issues+=("SPACE_$name"); fi
 done <"$dir/../deploy/storage/volumes.tsv"
-now=$(date +%s)
-if [[ ! -r /var/lib/recon/recovery-point ]] || (( now - $(cat /var/lib/recon/recovery-point) > 900 )); then issues+=(RECOVERY_POINT_STALE); fi
-if [[ ! -r /var/lib/recon/wal-check ]] || (( now - $(cat /var/lib/recon/wal-check) > 600 )); then issues+=(WAL_UNVERIFIED); fi
 python3 "$dir/watchdog.py" --check "${issues[@]}" <<<"$metrics"

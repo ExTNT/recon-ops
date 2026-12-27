@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "<stdin>", line 21, in <module>
+ImportError: cannot import name 'observations' from 'ops.watchdog' (ops/watchdog.py)
+make: *** [ops.mk:15: test-alerts] Error 1

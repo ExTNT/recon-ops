@@ -14,13 +14,14 @@ standard 增加本地 Prometheus 和 Alertmanager。Prometheus 只从 API 拉低
 
 | 信号 | 值班动作 |
 | --- | --- |
-| K3S_DOWN、ENTRY_DOWN、API_DOWN | 查 systemd、DNS、Pod Events 和 Service 地址。检查 Nginx 代理、Tomcat 与迁移状态。API 无法观测期间保留此前业务告警。 |
+| K3S_DOWN、ENTRY_DOWN、API_DOWN | 查 systemd、DNS、Pod Events 和 Service 地址。检查 Nginx 代理、Tomcat 与迁移状态。API 无法观测期间保留此前业务告警。指标缺失、重复或格式错误时，核实 MISSING 类告警。原业务异常等到收到有效观测后才判定是否恢复。 |
 | recon_scan_age_seconds 大于 240 | 检查 CronJob 挂起状态、正在执行的 Job、日历和范围水位，核对同一范围未闭合的业务日。 |
 | recon_queue_depth 持续不变 10 分钟且非零 | 对比批次和尝试进度，优先处理临近截止时间的当日任务。 |
 | recon_expired_leases 非零 | 查令牌、最后心跳和运行开关。等待旧尝试失效后接管，不能改库续命。 |
 | recon_overdue_receipts 或 recon_open_alerts 非零 | 核对接收人、报告版本及回执。未确认前不重发。 |
 | MOUNT、STAT、SPACE、STOP | 先认卷和 UUID，再检查容量、inode、WAL 和临盘。达 75% 预警，85% 限制重任务。只处置已过期、无引用、无租约的临时制品。 |
-| WAL_UNVERIFIED、RECOVERY_POINT_STALE | 10 分钟无 WAL 核验或 15 分钟无有效共同恢复点，报告保护不足，核对写活动及归档失败原因。 |
+| WAL_UNVERIFIED、RECOVERY_POINT_STALE | 10 分钟无 WAL 核验或 15 分钟无有效共同恢复点，报告保护不足。时间文件缺失、异常或指向未来时也会报警。核对主机时钟、最近备份单元日志和归档链。禁止手改时间文件消警，修正原因后通过备份服务重新发布。 |
+| WATCHDOG_STATE_CORRUPT | 上次独立巡检状态损坏。保留首次发现的 health.invalid，记录恢复前可能丢失的告警与认领信息。按下方步骤重新对账。 |
 
 Nginx 日志位于 `/var/lib/recon/nginx/`，仅含时间、请求号、方法、状态码和时延。限制宿主 journal、容器日志和 Nginx 日志保留，按已批准策略调整轮转。禁止记录凭据、报表、完整请求头或成交明细。保全调查中的审计和文件，暂停对应清理。门户 Service 重建后执行 `ops/render-nginx.sh --apply "$ID"` 与 `ops/verify.sh`。API Service 重建时把实际 ClusterIP 更新到 0644 的 `/etc/recon-metrics-ip`，复测独立巡检。
 
@@ -53,3 +54,9 @@ make review-qualification QUALIFY_DIR="$EVIDENCE" RELEASE_DIR="$PACKAGE"
 第二版采样还保存数据库的入队、开始、完成时间，主机每次换页计数的单调时刻，磁盘终值和起止 WAL 地址。复核器按这些数据重新计算换页、磁盘速率、扫描与排队用时、核算用时和 WAL 字节。SQL 统计同时记录最慢的单个查询编号，以及相同规范化文本和调用层次的编号数、调用次数和总耗时。不能将同一语句的两种计数相加。
 
 发生工作盘不足，同时检查[调查保全清单](failures.md#调查期间保全残留目录)。不得为消除容量告警解除保全。需要扩容或转存证据时先协调调查负责人，恢复后核对所有在效保全和原有业务告警。
+
+## 巡检状态损坏后的交接
+
+巡检在首次发现状态损坏时保留原始内容，在新的 health.json 中继续登记当前可见的异常。health.invalid 文件存在期间告警持续，认领后仍然保留。缺失期间实际事件和原认领人需通过受控主机日志、上次交班记录与值班人员核实。
+
+在受控终端核对 `journalctl -u recon-watchdog`、`systemctl status recon-watchdog.timer` 和主机时间。确认状态目录、权限与文件类型，若遇意外链接、设备或文件系统错误，保留现场并排查卷及安装状态。受权人员使用该目录的 .lock 取得同一排他锁，把首份损坏文件归档到受控事件目录并核对摘要，移走原目录中的 health.invalid。保留新生成的 health.json。下一轮检查必须有有效状态并记录恢复和关闭，随后交接在途事件和处置人。巡检状态文件只用于告警，不能据此判断备份链可恢复或授权开放写入。

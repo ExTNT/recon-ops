@@ -1,7 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # shellcheck source=ops/common.sh
-source "$(dirname "$0")/common.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+# Publish markers atomically for the independent, unprivileged watchdog.
+write_marker() (
+    local path=$1 epoch=$2 temp
+    [[ $epoch =~ ^[1-9][0-9]{0,19}$ ]] || block 'invalid checkpoint timestamp'
+    temp=$(mktemp "$path.XXXXXXXX")
+    trap 'rm -f -- "$temp"' EXIT
+    printf '%s\n' "$epoch" >"$temp"
+    chmod 0644 "$temp"
+    mv -fT "$temp" "$path"
+)
 # A replacement checkpoint runs with the caller's exclusive maintenance lock.
 # Scheduled/manual callers always obtain the shared lock below.
 backup_point() (
@@ -38,8 +48,7 @@ backup_point() (
     pgbackrest_db check
     pgbackrest_db archive-get "$wal" "/tmp/$name.wal"
     kn exec db-0 -- rm "/tmp/$name.wal"
-    date +%s >/var/lib/recon/wal-check
-    chmod 0644 /var/lib/recon/wal-check
+    write_marker /var/lib/recon/wal-check "$(date +%s)"
     previous=
     if [[ -s $repo/latest ]]; then previous=$(cat "$repo/latest"); [[ $previous =~ ^recon_[0-9]{8}T[0-9]{6}Z$ ]] || block 'invalid previous point'; fi
     # Select committed receipts at the marker only. Never copy an in-flight
@@ -61,8 +70,7 @@ backup_point() (
     echo "$name" >"$repo/.next"
     mv "$repo/.next" "$repo/latest"
     sync -f "$repo"
-    echo "$timestamp" >/var/lib/recon/recovery-point
-    chmod 0644 /var/lib/recon/recovery-point
+    write_marker /var/lib/recon/recovery-point "$timestamp"
     sql_admin "insert into recovery_point(point_key) values('$name') on conflict do nothing" >/dev/null
     echo "point=$name epoch=$timestamp"
 )
