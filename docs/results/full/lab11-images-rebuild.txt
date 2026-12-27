@@ -1,0 +1,66 @@
+#9 unpacking to localhost/recon/portal:1.0.0-lab.11 0.1s done
+#9 DONE 0.6s
+release inventory, SBOM and image configuration digests verified
+f6c9802f7a201a5e7108cdf6272e9e36c5ee11e55e597c4fbb6e206bc2d76876  dist/recon-ops-1.0.0-lab.11-linux-amd64.tar.gz
+1.0.0-lab.11 media ready
+server started
+waiting for server to shut down.... done
+server stopped
+PASS image startup, repeated migrations, JSP, portal readiness, metrics, full backup, WAL retrieval, PITR recon_20261227T121232Z, independent SQL assertions
+release inventory, SBOM and image configuration digests verified
+28 offline pages and 248 relative links verified
+238 Maven artifacts staged and verified
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------------------< cn.recon:ops >----------------------------
+[INFO] Building ops 1.0.0-rc.1
+[INFO]   from pom.xml
+[INFO] --------------------------------[ war ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.2.0:clean (default-clean) @ ops ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ops ---
+[INFO] skip non existing resourceDirectory /tmp/recon-rebuild.h64PNtOW/web/portal/src/main/resources
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ ops ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 2 source files with javac [debug release 17] to target/classes
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ops ---
+[INFO] skip non existing resourceDirectory /tmp/recon-rebuild.h64PNtOW/web/portal/src/test/resources
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ ops ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 1 source file with javac [debug release 17] to target/test-classes
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ ops ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junit4.JUnit4Provider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running cn.recon.GatewayTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.173 s -- in cn.recon.GatewayTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- war:3.4.0:war (default-war) @ ops ---
+[INFO] Packaging webapp
+[INFO] Assembling webapp [ops] in [/tmp/recon-rebuild.h64PNtOW/web/portal/target/ops]
+[INFO] Processing war project
+[INFO] Copying webapp resources [/tmp/recon-rebuild.h64PNtOW/web/portal/src/main/webapp]
+[INFO] Building war: /tmp/recon-rebuild.h64PNtOW/web/portal/target/ops.war
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  2.028 s
+[INFO] Finished at: 2026-12-27T20:12:50+08:00
+[INFO] ------------------------------------------------------------------------
+b8dd9d343a22339a1c980cf9d92abb150e1a9da06523a07440b2da5411bffcff  recon
+5d283807ec478100aa22e1a6d2979b9c12d27f6a9768d68889b5836f815e2a3e  recon-load
+8a80cbc8d90792017908107eefd60b23ed71d416ab3d6e859aa55c66fc12d297  ops.war
+dacfe5b0327dd0e5f5e1e740351066e348b482edf218b8a2fe4c2b582d952054  SOURCE.sha256
+PASS 1.0.0-lab.11 offline rebuild. Both Go binaries and the WAR are byte-identical.
