@@ -1,0 +1,26 @@
+--- FAIL: TestLocalDeadlineTransition (0.00s)
+    calendar_test.go:29: silent change of approved time on 2026-03-07
+    calendar_test.go:29: silent change of approved time on 2026-11-01
+    calendar_test.go:34: wrong post-transition deadline {true 2026-03-08 18:00:00 -0400 EDT 2026-03-09 01:30:00 -0400 EDT} <nil>
+FAIL
+FAIL	recon/internal/calendar	0.004s
+--- FAIL: TestApprovedCalendarIsUnambiguous (0.00s)
+    --- FAIL: TestApprovedCalendarIsUnambiguous/year_zero_start (0.00s)
+        config_test.go:46: accepted an invalid or ambiguous business schedule
+    --- FAIL: TestApprovedCalendarIsUnambiguous/year_zero_day (0.00s)
+        config_test.go:46: accepted an invalid or ambiguous business schedule
+    --- FAIL: TestApprovedCalendarIsUnambiguous/skipped_arrival (0.00s)
+        config_test.go:46: accepted an invalid or ambiguous business schedule
+    --- FAIL: TestApprovedCalendarIsUnambiguous/repeated_arrival (0.00s)
+        config_test.go:46: accepted an invalid or ambiguous business schedule
+    --- FAIL: TestApprovedCalendarIsUnambiguous/skipped_overnight_deadline (0.00s)
+        config_test.go:46: accepted an invalid or ambiguous business schedule
+    --- FAIL: TestApprovedCalendarIsUnambiguous/repeated_overnight_deadline (0.00s)
+        config_test.go:46: accepted an invalid or ambiguous business schedule
+FAIL
+FAIL	recon/internal/config	0.002s
+--- FAIL: TestNoYearZeroInput (0.00s)
+    intake_test.go:86: PostgreSQL cannot store year zero
+FAIL
+FAIL	recon/internal/ingest	0.455s
+FAIL

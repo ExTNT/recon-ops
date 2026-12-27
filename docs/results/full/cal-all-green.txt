@@ -1,0 +1,192 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · db
+CREATE DATABASE
+=== RUN   TestActivationGuard
+    activation_test.go:118: disabled production scope could not be enabled while open, reviewed approval won the race, stale activation left gate frozen, rechecked activation succeeded
+--- PASS: TestActivationGuard (9.79s)
+=== RUN   TestCalendarRevision
+2026/12/27 21:16:17 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=13
+    calendar_revision_test.go:113: arrived A retained across closure, B only consumed after reopening, one candidate at revised overnight deadline, prior snapshot unchanged
+--- PASS: TestCalendarRevision (14.64s)
+=== RUN   TestAccountEnrollment
+--- PASS: TestAccountEnrollment (31.42s)
+=== RUN   TestLegacyCaseHistory
+    history_test.go:50: schema 012, 257 published identities, load 48.623701ms
+    history_test.go:54: migration to 014 in 10.0029ms
+    history_test.go:74: history preserved, first appearances 2,256,1,1 closed 1, unapproved invisible, repeat migration OK
+--- PASS: TestLegacyCaseHistory (0.12s)
+=== RUN   TestShadowChain
+2026/12/27 21:17:08 INFO candidate_ready scope_id=TEST01 business_date=2024-01-04 batch_id=1 attempt_id=1 revision=1 build=shadow-test-build elapsed_ms=8
+2026/12/27 21:17:08 INFO candidate_ready scope_id=TEST01 business_date=2024-01-05 batch_id=2 attempt_id=2 revision=1 build=shadow-test-build elapsed_ms=5
+2026/12/27 21:17:08 INFO candidate_ready scope_id=TEST01 business_date=2024-01-08 batch_id=3 attempt_id=3 revision=1 build=shadow-test-build elapsed_ms=5
+2026/12/27 21:17:08 INFO candidate_ready scope_id=TEST01 business_date=2024-01-09 batch_id=4 attempt_id=4 revision=1 build=shadow-test-build elapsed_ms=6
+2026/12/27 21:17:08 INFO candidate_ready scope_id=TEST01 business_date=2024-01-10 batch_id=5 attempt_id=5 revision=1 build=shadow-test-build elapsed_ms=6
+    shadow_test.go:125: approved shadow calendar and publication isolation verified TEST01
+        checked signed records TEST01 ['2024-01-04'] independent business acceptance still required
+        checked signed records TEST01 ['2024-01-04', '2024-01-05', '2024-01-08', '2024-01-09', '2024-01-10'] independent business acceptance still required
+        TEST ONLY: 5 shadow candidates, independent offset controls, one shadow approval, zero dispatches; 11 rejection paths.
+--- PASS: TestShadowChain (19.78s)
+=== RUN   TestUpgrade
+    upgrade_test.go:17: requires independent recovery instance
+--- SKIP: TestUpgrade (0.00s)
+=== RUN   TestWorkflow
+    workflow_test.go:206: 20 real PostgreSQL claimants
+    workflow_test.go:253: worker PID 450916, takeover PID 450918
+    workflow_test.go:269: lease tokens 1 -> 2, stale progress and candidate rows 0
+    workflow_test.go:272: EVIDENCE A08
+2026/12/27 21:17:42 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=4
+    workflow_test.go:509: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:510: EVIDENCE A13
+    workflow_test.go:511: EVIDENCE A15
+    workflow_test.go:548: EVIDENCE A05
+    workflow_test.go:551: EVIDENCE A01
+    workflow_test.go:556: EVIDENCE A16
+    workflow_test.go:572: EVIDENCE A07
+2026/12/27 21:17:43 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=5 revision=3 build=integration error_code=RESOURCE_LIMIT elapsed_ms=1
+2026/12/27 21:17:43 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=6 revision=3 build=integration elapsed_ms=5
+    workflow_test.go:597: EVIDENCE A12
+    workflow_test.go:600: scratch quota 1 byte → 67108864 bytes; old current report and 3 source manifests retained
+    workflow_test.go:602: EVIDENCE A21
+2026/12/27 21:17:43 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=4 attempt_id=7 revision=4 build=integration elapsed_ms=6
+    workflow_test.go:641: EVIDENCE A02
+2026/12/27 21:17:43 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=5 attempt_id=8 revision=5 build=integration error_code=DUPLICATE_KEY elapsed_ms=1
+    workflow_test.go:651: EVIDENCE A04
+2026/12/27 21:17:43 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=6 attempt_id=9 revision=6 build=integration elapsed_ms=6
+    workflow_test.go:669: EVIDENCE A14
+    workflow_test.go:670: UNKNOWN prevented withdrawal without losing the delivery or pending request
+    workflow_test.go:670: unavailable report: bounded retry, UNKNOWN, premature restart rejected, recovery reused original outbox without a new receipt
+    workflow_test.go:683: recovery references verified and missing SENT outcome rejected
+    workflow_test.go:708: EVIDENCE A06
+attempt=1 apply=false
+attempt=1 apply=true
+2026/12/27 21:17:43 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=7 attempt_id=10 revision=7 build=integration elapsed_ms=6
+2026/12/27 21:17:43 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=8 attempt_id=11 revision=8 build=integration elapsed_ms=5
+    recovery_test.go:170: aborted publication preserved previous report, approvals and outbox
+    recovery_test.go:216: two approval responses and late receipt response [409 200 409]
+--- PASS: TestWorkflow (34.72s)
+PASS
+ok  	recon/tests/integration	111.505s
+=== RUN   TestCompiledInvariantExit
+    cli_test.go:112: compiled check returned 4 on corrupted sorted bytes, then 0 on the same original inputs
+--- PASS: TestCompiledInvariantExit (2.04s)
+=== RUN   TestCrashHelper
+    engine_test.go:33: invoked by TestInterrupt only
+--- SKIP: TestCrashHelper (0.00s)
+=== RUN   TestInterrupt
+=== RUN   TestInterrupt/sort
+=== RUN   TestInterrupt/stage
+--- PASS: TestInterrupt (0.03s)
+    --- PASS: TestInterrupt/sort (0.02s)
+    --- PASS: TestInterrupt/stage (0.02s)
+=== RUN   TestDiskQuota
+--- PASS: TestDiskQuota (0.01s)
+PASS
+ok  	recon/tests/fault	3.090s
+=== RUN   TestSessionEntropy
+--- PASS: TestSessionEntropy (0.00s)
+=== RUN   TestRequestsRejectUnknownFields
+--- PASS: TestRequestsRejectUnknownFields (0.00s)
+PASS
+ok  	recon/tests/security	1.014s
+waiting for server to shut down.... done
+server stopped
+CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-X main.version=1.0.0-rc.1" -o bin/recon ./cmd/recon
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (1.2141ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.1984ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.6106ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.641ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.4049ms)
+✔ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (7.7975ms)
+✔ 差异原因使用中文，状态菜单保留业务入口筛选并转义未知值 (0.5186ms)
+✔ 值班状态按服务器时钟分辨冻结、休市、失联和停用 (0.4345ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17.2171
+python3 -m py_compile tests/e2e/*.py
+python3 -m unittest discover -s tests/e2e -v
+test_canary_without_label (test_check_logs.LogTests.test_canary_without_label) ... ok
+test_log_canaries (test_check_logs.LogTests.test_log_canaries) ... ok
+test_portal_payload_and_report_credentials (test_check_logs.LogTests.test_portal_payload_and_report_credentials) ... ok
+test_private_directory_only (test_views.ScreenshotTests.test_private_directory_only) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+OK
+mvn -f portal/pom.xml verify
+[INFO] Scanning for projects...
+[INFO]
+[INFO] ----------------------------< cn.recon:ops >----------------------------
+[INFO] Building ops 1.0.0-rc.1
+[INFO]   from pom.xml
+[INFO] --------------------------------[ war ]---------------------------------
+[INFO]
+[INFO] --- resources:3.3.1:resources (default-resources) @ ops ---
+[INFO] skip non existing resourceDirectory /home/turing/Code/recon-ops/portal/src/main/resources
+[INFO]
+[INFO] --- compiler:3.14.0:compile (default-compile) @ ops ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO]
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ops ---
+[INFO] skip non existing resourceDirectory /home/turing/Code/recon-ops/portal/src/test/resources
+[INFO]
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ ops ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO]
+[INFO] --- surefire:3.5.3:test (default-test) @ ops ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junit4.JUnit4Provider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running cn.recon.GatewayTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.224 s -- in cn.recon.GatewayTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO]
+[INFO] --- war:3.4.0:war (default-war) @ ops ---
+[INFO] Packaging webapp
+[INFO] Assembling webapp [ops] in [/home/turing/Code/recon-ops/portal/target/ops]
+[INFO] Processing war project
+[INFO] Copying webapp resources [/home/turing/Code/recon-ops/portal/src/main/webapp]
+[INFO] Building war: /home/turing/Code/recon-ops/portal/target/ops.war
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  1.477 s
+[INFO] Finished at: 2026-12-27T21:17:48+08:00
+[INFO] ------------------------------------------------------------------------
+bash ops/tests/stack.sh
+Server version: Apache Tomcat/10.1.63
+openjdk version "17.0.21.1" 2026-11-17
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+waiting for server to start.... done
+server started
+stale activation rejected, rechecked scope state activated
+isolated log privacy checks passed for 11 files, 289 lines
+{"revisions": 2, "receipts": 2, "first": "DIFF", "second": "MATCHED", "audited_views": 12, "privacy": {"gateway_json": 137, "report_parts": 8, "cookie_checks": 12, "log_files": 11, "log_lines": 289, "api_logout_checked": true, "unauthorized_download_denied": true}, "stale_approval_guarded": true, "resumed": false, "browser": "159.0.8154.112"}
+PostgreSQL reports, receipts, current, downloads, disappeared cases, original assignments, assignment events = 2|2|1|2|2|1|1
+Handover SQL checked both deliveries and rejected duplicate, wrong mode, wrong version and premature records
+isolated log privacy checks passed for 11 files, 289 lines
+waiting for server to shut down.... done
+server stopped

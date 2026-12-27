@@ -1,0 +1,22 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · calendar-revision
+CREATE DATABASE
+=== RUN   TestCalendarRevision
+2026/12/27 21:13:02 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=7
+    calendar_revision_test.go:100: arrived A retained across closure, B only consumed after reopening, one candidate at revised overnight deadline, prior snapshot unchanged
+    testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCalendarRevision1883809609/001/reports/TEST01/2026-12-18/1/1/manifest.json: permission denied
+--- FAIL: TestCalendarRevision (0.94s)
+FAIL
+FAIL	recon/tests/integration	0.948s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:97: test-calendar-revision] Error 1

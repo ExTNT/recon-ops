@@ -16,6 +16,7 @@ import (
 	"recon/internal/cases"
 	"recon/internal/config"
 	"recon/internal/delivery"
+	"recon/internal/domain"
 	"recon/internal/publish"
 	"recon/internal/schedule"
 	"recon/internal/storage"
@@ -147,11 +148,8 @@ func requestQuery(raw string, op contracts.Operation) (url.Values, error) {
 			return nil, bad
 		}
 	}
-	if x := q.Get("business_date"); x != "" {
-		date, err := time.Parse(time.DateOnly, x)
-		if err != nil || date.Year() == 0 || date.Format(time.DateOnly) != x {
-			return nil, bad
-		}
+	if q.Has("business_date") && !domain.BusinessDate(q.Get("business_date")) {
+		return nil, bad
 	}
 	return q, nil
 }
@@ -260,6 +258,10 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request, path string, op 
 				return
 			}
 			scope = b.Scope
+			if strings.Contains(op.Fields, "business_date") && !domain.BusinessDate(b.Date) {
+				fail(bad)
+				return
+			}
 			if strings.Contains(op.Fields, "reason") && (len(strings.TrimSpace(b.Reason)) == 0 || len(b.Reason) > 2000) {
 				fail(pg.Invalid)
 				return

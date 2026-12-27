@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"recon/internal/domain"
 	"regexp"
 	"strings"
 	"time"
@@ -47,19 +47,29 @@ func (c Rule) Validate() error {
 	if c.Timezone == "" || c.Timezone == "Local" || c.Mapping != "trade-csv/v1" || !ID.MatchString(c.Owner) || len(c.Calendar) == 0 || c.Retention < 0 {
 		return errors.New("invalid policy")
 	}
-	if _, e := time.LoadLocation(c.Timezone); e != nil {
+	zone, e := time.LoadLocation(c.Timezone)
+	if e != nil {
 		return e
 	}
 	check := func(format, value string) bool {
 		t, e := time.Parse(format, value)
 		return e == nil && t.Format(format) == value
 	}
-	if !check(time.DateOnly, c.Start) || !check("15:04", c.Arrival) || !check("15:04", c.Deadline) {
+	if !domain.BusinessDate(c.Start) || !check("15:04", c.Arrival) || !check("15:04", c.Deadline) {
 		return errors.New("invalid deadline")
 	}
 	for k, v := range c.Calendar {
-		if !check(time.DateOnly, k) || (v != "OPEN" && v != "CLOSED" && !check("15:04", v)) {
-			return fmt.Errorf("invalid calendar date or time")
+		if !domain.BusinessDate(k) || (v != "OPEN" && v != "CLOSED" && !check("15:04", v)) {
+			return errors.New("invalid calendar date or time")
+		}
+		if v == "CLOSED" {
+			continue
+		}
+		if v == "OPEN" {
+			v = c.Arrival
+		}
+		if _, _, err := domain.Window(k, v, c.Deadline, zone); err != nil {
+			return err
 		}
 	}
 	return nil

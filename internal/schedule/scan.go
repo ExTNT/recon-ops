@@ -37,11 +37,17 @@ func prebuild(ctx context.Context, d *pg.DB, s string, now time.Time) error {
 			if e = t.QueryRow(ctx, `select greatest($2::text::date,coalesce(watermark-1,$2::text::date))::text from scan_cursor where scope_id=$1 for update`, s, rule.Start).Scan(&date); e != nil {
 				return e
 			}
-			start, e := time.ParseInLocation(time.DateOnly, date, zone)
+			// Iterate calendar dates independently of offset transitions. Local
+			// midnight may be repeated or not exist at all.
+			start, e := time.Parse(time.DateOnly, date)
 			if e != nil {
 				return e
 			}
-			end := now.In(zone).AddDate(0, 0, 7).Format(time.DateOnly)
+			today, e := time.Parse(time.DateOnly, now.In(zone).Format(time.DateOnly))
+			if e != nil {
+				return e
+			}
+			end := today.AddDate(0, 0, 7).Format(time.DateOnly)
 			for i := 0; start.Format(time.DateOnly) <= end; i++ {
 				if i >= 90 {
 					more = true
@@ -53,12 +59,15 @@ func prebuild(ctx context.Context, d *pg.DB, s string, now time.Time) error {
 					return pg.Alert(ctx, t, s, date, "MISSING_CALENDAR", "calendar", false)
 				}
 				if day.Open {
+					// The calendar governs both sides until the first batch fixes a
+					// snapshot. Preserve each intake status, including a side already
+					// validated when a later approval temporarily closed this date.
 					if _, e = t.Exec(ctx, `insert into day_control(scope_id,business_date) values($1,$2::text::date) on conflict do nothing`, s, date); e != nil {
 						return e
 					}
 					if _, e = t.Exec(ctx, `insert into expected_delivery(scope_id,business_date,source,rule_id,arrival,deadline) select scope_id,$2::text::date,source,$3,$4,$5 from source where scope_id=$1 on conflict(scope_id,business_date,source,file_type) do update
  set retired=false,rule_id=excluded.rule_id,arrival=excluded.arrival,deadline=excluded.deadline
- where expected_delivery.rule_id<>excluded.rule_id and expected_delivery.state='EXPECTED' and not exists
+ where (expected_delivery.rule_id<>excluded.rule_id or expected_delivery.retired) and not exists
  (select 1 from day_control d where d.scope_id=$1 and d.business_date=$2::text::date and d.target_revision>0)`, s, date, ver, day.Arrival, day.Deadline); e != nil {
 						return e
 					}

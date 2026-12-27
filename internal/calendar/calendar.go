@@ -3,6 +3,7 @@ package calendar
 import (
 	"errors"
 	"recon/internal/config"
+	"recon/internal/domain"
 	"time"
 )
 
@@ -26,17 +27,9 @@ func Resolve(c config.Rule, date string) (Day, error) {
 	if kind == "OPEN" {
 		kind = c.Arrival
 	}
-	parse := func(s string) (time.Time, error) { return time.ParseInLocation("2006-01-02 15:04", date+" "+s, zone) }
-	a, e := parse(kind)
-	if e != nil {
-		return Day{}, e
+	arrival, deadline, err := domain.Window(date, kind, c.Deadline, zone)
+	if err != nil {
+		return Day{}, err
 	}
-	b, e := parse(c.Deadline)
-	if e != nil {
-		return Day{}, e
-	}
-	if !b.After(a) {
-		b = b.AddDate(0, 0, 1)
-	}
-	return Day{true, a, b}, nil
+	return Day{Open: true, Arrival: arrival, Deadline: deadline}, nil
 }

@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"recon/internal/domain"
 	"regexp"
 	"strconv"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"recon/internal/config"
@@ -24,8 +24,7 @@ var keyRE = regexp.MustCompile("^[0-9a-f]{64}$")
 var Name = regexp.MustCompile("^(manifest[.]json|[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}[.]csv)$")
 
 func (a Identity) Valid() bool {
-	_, e := time.Parse(time.DateOnly, a.Date)
-	return e == nil && config.ID.MatchString(a.Scope) && (a.Side == "A" || a.Side == "B") && a.Version > 0 && a.Version <= 2147483647
+	return domain.BusinessDate(a.Date) && config.ID.MatchString(a.Scope) && (a.Side == "A" || a.Side == "B") && a.Version > 0 && a.Version <= 2147483647
 }
 func (a Identity) Dir(base string) (string, error) {
 	if !a.Valid() {

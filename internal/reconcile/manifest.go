@@ -202,7 +202,7 @@ func (m Manifest) valid() bool {
 	if m.SchemaVersion != SchemaVersion || !validID(m.ScopeID) || m.FileType != "trades" || (m.Source != "A" && m.Source != "B") || m.SourceVersion < 1 || m.SourceVersion > 2147483647 || m.CorrectsVersion < 0 || m.CorrectsVersion >= m.SourceVersion || (m.SourceVersion > 1 && m.CorrectsVersion == 0) {
 		return false
 	}
-	if _, e := time.Parse(time.DateOnly, m.BusinessDate); e != nil || strings.HasPrefix(m.BusinessDate, "0000-") {
+	if !domain.BusinessDate(m.BusinessDate) {
 		return false
 	}
 	if _, e := time.Parse(time.RFC3339, m.GeneratedAt); e != nil || !generatedRE.MatchString(m.GeneratedAt) {

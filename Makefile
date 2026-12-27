@@ -91,3 +91,7 @@ test-history:
 .PHONY: test-release-check test-release-load
 test-release-check test-release-load:
 	@python3 -uB tests/bench/release_load.py launch $@ "$(RELEASE_DIR)"
+
+.PHONY: test-calendar-revision
+test-calendar-revision:
+	@bash ops/test-db.sh calendar-revision

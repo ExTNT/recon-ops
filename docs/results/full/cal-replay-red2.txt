@@ -1,0 +1,21 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · calendar-revision
+CREATE DATABASE
+=== RUN   TestCalendarRevision
+2026/12/27 21:14:50 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=8
+    calendar_revision_test.go:104: request OPS replay-previews 200 != 400 body {"actor":"OPS","business_date":"2026-12-18","created_at":"2026-12-27T13:14:50.997111+00:00","expected_current_report_id":0,"id":1,"mode":"CORRECTION","request_id":"e922a76e7f999270d38242afac3dc518b02240a6c55bf33e1217ef5fc3544250","scope_id":"TEST01","snapshot_
+--- FAIL: TestCalendarRevision (1.34s)
+FAIL
+FAIL	recon/tests/integration	1.346s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:97: test-calendar-revision] Error 1

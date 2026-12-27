@@ -80,3 +80,9 @@ func TestFingerprint(t *testing.T) {
 		t.Fatal("mtime spoof missed replacement")
 	}
 }
+
+func TestNoYearZeroInput(t *testing.T) {
+	if (Identity{"TEST01", "0000-01-01", "A", 1}).Valid() {
+		t.Fatal("PostgreSQL cannot store year zero")
+	}
+}

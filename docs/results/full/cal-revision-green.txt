@@ -1,0 +1,19 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · calendar-revision
+CREATE DATABASE
+=== RUN   TestCalendarRevision
+2026/12/27 21:13:29 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=7
+    calendar_revision_test.go:109: arrived A retained across closure, B only consumed after reopening, one candidate at revised overnight deadline, prior snapshot unchanged
+--- PASS: TestCalendarRevision (0.96s)
+PASS
+ok  	recon/tests/integration	0.964s
+waiting for server to shut down.... done
+server stopped
