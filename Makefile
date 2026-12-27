@@ -42,6 +42,10 @@ acceptance:
 	@python3 ops/acceptance.py "$(CASE)"
 acceptance-report:
 	@python3 ops/acceptance.py report
+.PHONY: evidence-package verify-evidence
+verify-evidence: export EVIDENCE_PACKAGE := $(EVIDENCE_PACKAGE)
+evidence-package verify-evidence:
+	@python3 -B ops/evidence_bundle.py "$@" "$(VERSION)" "$(RELEASE_DIR)"
 source-package: build
 	bash ops/source-package.sh
 qualify:

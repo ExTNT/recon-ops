@@ -1,0 +1,58 @@
+test_alias_or_free_text_id_cannot_be_archived (test_evidence_bundle.EvidenceBundle.test_alias_or_free_text_id_cannot_be_archived) ... ERROR
+test_complete_history_is_sanitized_and_reproducible (test_evidence_bundle.EvidenceBundle.test_complete_history_is_sanitized_and_reproducible) ... ERROR
+test_rejects_wrong_release_counts_identity_and_edited_summary (test_evidence_bundle.EvidenceBundle.test_rejects_wrong_release_counts_identity_and_edited_summary) ... ERROR
+test_reporting_never_writes_through_a_link (test_evidence_bundle.EvidenceBundle.test_reporting_never_writes_through_a_link) ... ok
+
+======================================================================
+ERROR: test_alias_or_free_text_id_cannot_be_archived (test_evidence_bundle.EvidenceBundle.test_alias_or_free_text_id_cannot_be_archived)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_evidence_bundle.py", line 71, in test_alias_or_free_text_id_cannot_be_archived
+    member=self.attempt()
+  File "tests/acceptance/test_evidence_bundle.py", line 28, in attempt
+    self.assertEqual(a.execute(self.index["A18"]),3)
+                     ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "ops/acceptance.py", line 205, in execute
+    print(f"{case} {res['status']}  {d.relative_to(ROOT)}/result.json")
+                                     ~~~~~~~~~~~~~^^^^^^
+  File "/usr/lib64/python3.14/pathlib/__init__.py", line 490, in relative_to
+    raise ValueError(f"{str(self)!r} is not in the subpath of {str(other)!r}")
+ValueError: '/tmp/tmpb4hce2qa/evidence/20261227T182146.976688Z-4a5a710a/A18' is not in the subpath of '~/Code/recon-ops'
+
+======================================================================
+ERROR: test_complete_history_is_sanitized_and_reproducible (test_evidence_bundle.EvidenceBundle.test_complete_history_is_sanitized_and_reproducible)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_evidence_bundle.py", line 32, in test_complete_history_is_sanitized_and_reproducible
+    first=self.attempt()
+  File "tests/acceptance/test_evidence_bundle.py", line 28, in attempt
+    self.assertEqual(a.execute(self.index["A18"]),3)
+                     ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "ops/acceptance.py", line 205, in execute
+    print(f"{case} {res['status']}  {d.relative_to(ROOT)}/result.json")
+                                     ~~~~~~~~~~~~~^^^^^^
+  File "/usr/lib64/python3.14/pathlib/__init__.py", line 490, in relative_to
+    raise ValueError(f"{str(self)!r} is not in the subpath of {str(other)!r}")
+ValueError: '/tmp/tmpg3ekyanj/evidence/20261227T182146.980259Z-530b0118/A18' is not in the subpath of '~/Code/recon-ops'
+
+======================================================================
+ERROR: test_rejects_wrong_release_counts_identity_and_edited_summary (test_evidence_bundle.EvidenceBundle.test_rejects_wrong_release_counts_identity_and_edited_summary)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_evidence_bundle.py", line 54, in test_rejects_wrong_release_counts_identity_and_edited_summary
+    self.attempt()
+    ~~~~~~~~~~~~^^
+  File "tests/acceptance/test_evidence_bundle.py", line 28, in attempt
+    self.assertEqual(a.execute(self.index["A18"]),3)
+                     ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "ops/acceptance.py", line 205, in execute
+    print(f"{case} {res['status']}  {d.relative_to(ROOT)}/result.json")
+                                     ~~~~~~~~~~~~~^^^^^^
+  File "/usr/lib64/python3.14/pathlib/__init__.py", line 490, in relative_to
+    raise ValueError(f"{str(self)!r} is not in the subpath of {str(other)!r}")
+ValueError: '/tmp/tmp1gmey432/evidence/20261227T182146.982490Z-28f02901/A18' is not in the subpath of '~/Code/recon-ops'
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.009s
+
+FAILED (errors=3)

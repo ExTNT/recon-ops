@@ -1,0 +1,11 @@
+test_alias_or_free_text_id_cannot_be_archived (test_evidence_bundle.EvidenceBundle.test_alias_or_free_text_id_cannot_be_archived) ... ok
+test_complete_history_is_sanitized_and_reproducible (test_evidence_bundle.EvidenceBundle.test_complete_history_is_sanitized_and_reproducible) ... ok
+test_rejects_wrong_release_counts_identity_and_edited_summary (test_evidence_bundle.EvidenceBundle.test_rejects_wrong_release_counts_identity_and_edited_summary) ... ok
+test_reporting_never_writes_through_a_link (test_evidence_bundle.EvidenceBundle.test_reporting_never_writes_through_a_link) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.015s
+
+OK
+typed archive dry run
+94 NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9

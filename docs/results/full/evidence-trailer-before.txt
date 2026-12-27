@@ -1,0 +1,67 @@
+test_alias_or_free_text_id_cannot_be_archived (test_evidence_bundle.EvidenceBundle.test_alias_or_free_text_id_cannot_be_archived) ... ok
+test_complete_history_is_sanitized_and_reproducible (test_evidence_bundle.EvidenceBundle.test_complete_history_is_sanitized_and_reproducible) ... ok
+test_never_replaces_a_previous_archive (test_evidence_bundle.EvidenceBundle.test_never_replaces_a_previous_archive) ... ok
+test_rejects_hidden_trailers_and_resigned_inconsistent_markdown (test_evidence_bundle.EvidenceBundle.test_rejects_hidden_trailers_and_resigned_inconsistent_markdown) ...
+  test_rejects_hidden_trailers_and_resigned_inconsistent_markdown (test_evidence_bundle.EvidenceBundle.test_rejects_hidden_trailers_and_resigned_inconsistent_markdown) (length=4988) ... FAIL
+  test_rejects_hidden_trailers_and_resigned_inconsistent_markdown (test_evidence_bundle.EvidenceBundle.test_rejects_hidden_trailers_and_resigned_inconsistent_markdown) (length=4837) ... FAIL
+  test_rejects_hidden_trailers_and_resigned_inconsistent_markdown (test_evidence_bundle.EvidenceBundle.test_rejects_hidden_trailers_and_resigned_inconsistent_markdown) (length=4943) ... ERROR
+test_rejects_hidden_trailers_and_resigned_inconsistent_markdown (test_evidence_bundle.EvidenceBundle.test_rejects_hidden_trailers_and_resigned_inconsistent_markdown) ... FAIL
+test_rejects_wrong_release_counts_identity_and_edited_summary (test_evidence_bundle.EvidenceBundle.test_rejects_wrong_release_counts_identity_and_edited_summary) ... ok
+test_reporting_never_writes_through_a_link (test_evidence_bundle.EvidenceBundle.test_reporting_never_writes_through_a_link) ... ok
+
+======================================================================
+ERROR: test_rejects_hidden_trailers_and_resigned_inconsistent_markdown (test_evidence_bundle.EvidenceBundle.test_rejects_hidden_trailers_and_resigned_inconsistent_markdown) (length=4943)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_evidence_bundle.py", line 94, in test_rejects_hidden_trailers_and_resigned_inconsistent_markdown
+    bundle.verify(self.archive, self.index, self.trust)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ops/evidence_bundle.py", line 163, in verify
+    plain = compressed.read(LIMIT + 1)
+  File "/usr/lib64/python3.14/gzip.py", line 354, in read
+    return self._buffer.read(size)
+           ~~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/lib64/python3.14/compression/_common/_streams.py", line 74, in readinto
+    data = self.read(len(byte_view))
+  File "/usr/lib64/python3.14/gzip.py", line 566, in read
+    self._read_eof()
+    ~~~~~~~~~~~~~~^^
+  File "/usr/lib64/python3.14/gzip.py", line 608, in _read_eof
+    crc32, isize = struct.unpack("<II", _read_exact(self._fp, 8))
+                                        ~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/usr/lib64/python3.14/gzip.py", line 488, in _read_exact
+    raise EOFError("Compressed file ended before the "
+                   "end-of-stream marker was reached")
+EOFError: Compressed file ended before the end-of-stream marker was reached
+
+======================================================================
+FAIL: test_rejects_hidden_trailers_and_resigned_inconsistent_markdown (test_evidence_bundle.EvidenceBundle.test_rejects_hidden_trailers_and_resigned_inconsistent_markdown) (length=4988)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_evidence_bundle.py", line 92, in test_rejects_hidden_trailers_and_resigned_inconsistent_markdown
+    with self.subTest(length=len(corrupted)), self.assertRaises(ValueError):
+                                              ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejects_hidden_trailers_and_resigned_inconsistent_markdown (test_evidence_bundle.EvidenceBundle.test_rejects_hidden_trailers_and_resigned_inconsistent_markdown) (length=4837)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_evidence_bundle.py", line 92, in test_rejects_hidden_trailers_and_resigned_inconsistent_markdown
+    with self.subTest(length=len(corrupted)), self.assertRaises(ValueError):
+                                              ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_rejects_hidden_trailers_and_resigned_inconsistent_markdown (test_evidence_bundle.EvidenceBundle.test_rejects_hidden_trailers_and_resigned_inconsistent_markdown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_evidence_bundle.py", line 99, in test_rejects_hidden_trailers_and_resigned_inconsistent_markdown
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.025s
+
+FAILED (failures=3, errors=1)

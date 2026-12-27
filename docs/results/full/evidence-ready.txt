@@ -1,0 +1,53 @@
+All checks passed!
+2 files already formatted
+test_groups (test_core_record.CoreRecord.test_groups) ... ok
+test_legacy_requires_original_shape (test_core_record.CoreRecord.test_legacy_requires_original_shape) ... ok
+test_offset (test_core_record.CoreRecord.test_offset) ... ok
+test_reorder (test_core_record.CoreRecord.test_reorder) ... ok
+test_unique_markers (test_core_record.CoreRecord.test_unique_markers) ... ok
+test_alias_or_free_text_id_cannot_be_archived (test_evidence_bundle.EvidenceBundle.test_alias_or_free_text_id_cannot_be_archived) ... ok
+test_complete_history_is_sanitized_and_reproducible (test_evidence_bundle.EvidenceBundle.test_complete_history_is_sanitized_and_reproducible) ... ok
+test_never_replaces_a_previous_archive (test_evidence_bundle.EvidenceBundle.test_never_replaces_a_previous_archive) ... ok
+test_rejects_hidden_trailers_and_resigned_inconsistent_markdown (test_evidence_bundle.EvidenceBundle.test_rejects_hidden_trailers_and_resigned_inconsistent_markdown) ... ok
+test_rejects_wrong_release_counts_identity_and_edited_summary (test_evidence_bundle.EvidenceBundle.test_rejects_wrong_release_counts_identity_and_edited_summary) ... ok
+test_reporting_never_writes_through_a_link (test_evidence_bundle.EvidenceBundle.test_reporting_never_writes_through_a_link) ... ok
+test_recovery_markers_follow_matching_activations (test_lab_record.GuestBackupMarkers.test_recovery_markers_follow_matching_activations) ... ok
+test_require_marker_and_login_for_corresponding_shipments (test_lab_record.GuestBackupMarkers.test_require_marker_and_login_for_corresponding_shipments) ... ok
+test_do_not_archive_unbounded_log_bodies (test_lab_record.LabRecord.test_do_not_archive_unbounded_log_bodies) ... ok
+test_early_release_cannot_replace_current_privacy_checks (test_lab_record.LabRecord.test_early_release_cannot_replace_current_privacy_checks) ... ok
+test_failure_timings_cannot_appear_in_a_passing_record (test_lab_record.LabRecord.test_failure_timings_cannot_appear_in_a_passing_record) ... ok
+test_first_login_timings_include_full_browser_and_do_not_drop_failed_probes (test_lab_record.LabRecord.test_first_login_timings_include_full_browser_and_do_not_drop_failed_probes) ... ok
+test_log_rotation_witness_and_package_binding (test_lab_record.LabRecord.test_log_rotation_witness_and_package_binding) ... ok
+test_no_success_without_business_and_terminal_evidence (test_lab_record.LabRecord.test_no_success_without_business_and_terminal_evidence) ... ok
+test_portal_probe_is_strict_and_repeated (test_lab_record.LabRecord.test_portal_probe_is_strict_and_repeated) ... ok
+test_real_interrupted_workflow (test_lab_record.LabRecord.test_real_interrupted_workflow) ... ok
+test_reject_missing_resources_labels_and_counts (test_load_record.LoadRecord.test_reject_missing_resources_labels_and_counts) ... ok
+test_top_three_and_min_rate (test_load_record.LoadRecord.test_top_three_and_min_rate) ... ok
+test_manifest_and_cgroup_contract (test_native_qualification.NativeQualification.test_manifest_and_cgroup_contract) ... ok
+test_capacity_samples_both_limits_and_requires_recovery (test_pg_observation.DatabaseObservations.test_capacity_samples_both_limits_and_requires_recovery) ... ok
+test_known_database_cases_have_observation_rules (test_pg_observation.DatabaseObservations.test_known_database_cases_have_observation_rules) ... ok
+test_only_one_case_bound_measurement (test_pg_observation.DatabaseObservations.test_only_one_case_bound_measurement) ... ok
+test_reject_wrong_values_types_and_extra_fields (test_pg_observation.DatabaseObservations.test_reject_wrong_values_types_and_extra_fields) ... ok
+test_report_and_origin_are_not_interchangeable (test_pg_observation.DatabaseObservations.test_report_and_origin_are_not_interchangeable) ... ok
+test_concurrency_rejects_single_backend (test_report.Evidence.test_concurrency_rejects_single_backend) ... ok
+test_digest_and_authorship (test_report.Evidence.test_digest_and_authorship) ... ok
+test_disallow_other_commands (test_report.Evidence.test_disallow_other_commands) ... ok
+test_manual_checklist_is_blocked (test_report.Evidence.test_manual_checklist_is_blocked) ... ok
+test_manual_pass_requires_detached_review (test_report.Evidence.test_manual_pass_requires_detached_review) ... ok
+test_newest_observation_uses_execution_time (test_report.Evidence.test_newest_observation_uses_execution_time) ... ok
+test_no_pass_without_evidence (test_report.Evidence.test_no_pass_without_evidence) ... ok
+test_summary_excludes_unreviewed_raw_notes (test_report.Evidence.test_summary_excludes_unreviewed_raw_notes) ... ok
+test_browser_measurements (test_technical.Technical.test_browser_measurements) ... ok
+test_evidence_is_allowlisted (test_technical.Technical.test_evidence_is_allowlisted) ... ok
+test_handover_observation_is_strictly_test_only (test_technical.Technical.test_handover_observation_is_strictly_test_only) ... ok
+test_manual_checklist_cannot_invent_measurements (test_technical.Technical.test_manual_checklist_cannot_invent_measurements) ... ok
+test_shadow_marker_requires_one_passing_named_test (test_technical.Technical.test_shadow_marker_requires_one_passing_named_test) ... ok
+test_synthetic_shadow_cannot_be_relabelled_as_site_observations (test_technical.Technical.test_synthetic_shadow_cannot_be_relabelled_as_site_observations) ... ok
+test_target_is_never_a_shell_command (test_technical.Technical.test_target_is_never_a_shell_command) ... ok
+
+----------------------------------------------------------------------
+Ran 44 tests in 0.636s
+
+OK
+NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9
+local history and Markdown round trip (release binding tested separately) (94, {'BLOCKED': 9, 'FAIL': 0, 'NOT_RUN': 0, 'PASS': 17})

@@ -23,3 +23,32 @@
 1. 按[验收矩阵](../tests/acceptance/index.yaml)执行该项，关联实际主机、版本、输入摘要、时间及实测结果。在新目录的 result.json 中保留原结构，填入 case_id、task_ids、started_at、observed、operator、reviewer、status 等，evidence 逐项列出同目录证据文件的 file 和 sha256。原始清单一项不能支持通过。
 2. 签收人须独立核查对应附件及其摘要。现场证据须另附受控记录，仅有 checklist.md 或自动生成的 technical.json 不能签收。确认结论后在受控签署端对最终 result.json 原文使用 OpenSSL SHA-256 分离签名，文件名 review.sig。签名自身与 result.json 均无需列入 evidence。记录与附件有变化时重新走复核并保留旧运行号。
 3. 事先在验收机通过独立渠道确认可信公钥，默认路径 `/etc/recon/acceptance-review.pub`，也可通过环境变量 `RECON_ACCEPTANCE_REVIEW_KEY` 指定受控的绝对路径。签署端私钥不进入项目。运行 `make acceptance-report`，缺签名、署名冲突、附件不符或结果被改动时中止汇总并核查原件。汇总只反映技术证据和实际签收状态，无权启动正式切换。
+
+## 导出和复核验收索引
+
+在受控验收目录操作。先从独立渠道核验发行包、源码和验收公钥的来源。`make acceptance-report` 重读原始记录并按带时区的执行时间取每个场景的最新结果。历史失败仍保留。正式人工通过要求有效的独立复核签名和额外附件。运行目录和结果、附件不能是软链接。报告重新生成时，以完整文件替换各自的旧汇总。
+
+```bash
+v=1.0.0-rc.1
+pkg="$PWD/dist/recon-ops-$v-linux-amd64"
+make acceptance-report
+make evidence-package VERSION="$v" RELEASE_DIR="$pkg"
+```
+
+记下命令输出的 SHA-256 和文件名。`dist/recon-evidence-版本-摘要前缀.tar.gz` 只包含如下五份文件。只有内容改变时才产生新文件名。
+
+|文件|核对内容|
+|---|---|
+|manifest.json|本次交接的发行版本、CHECKSUMS 和 SOURCE.sha256 的 SHA-256、包内其余四个文件的摘要|
+|registry.json|26 个场景的要求、命令和证据类型，原始索引中的初始状态留作模板|
+|history.json|每次验收的运行号、场景、UTC 时刻、状态、结果文件摘要。按实际可得字段另列提交号、源码摘要、实测制品摘要和技术实测状态|
+|report.json|按场景的最新状态、计数、检查范围及可公开的数值|
+|results.md|对应的脱敏 Markdown 汇总|
+
+复核端使用同一版本的源码或组件包，以及已核验的发行目录。将收到的索引放在只读介质，先用 `sha256sum` 将文件与经独立渠道取得的摘要比对，再执行以下命令。`EVIDENCE_PACKAGE` 指向该索引文件。
+
+```bash
+make verify-evidence VERSION="$v" RELEASE_DIR="$pkg" EVIDENCE_PACKAGE="$EVIDENCE_PACKAGE"
+```
+
+复核命令在内存中读取固定文件，核查发行清单、摘要、场景及历史和最新状态的一致性。历史记录中的 `tested_release_sha256` 指当次技术验证使用的包，允许与当前交接版本不同。不能据此将旧版实测计为新版通过。受控原件、签名、执行日志、人工填写的说明和身份资料不进入此包。需要调阅时回到执行侧按运行号复核 `result.json` 及附件。跨机接收方不能仅靠索引验证签字人身份，也不能用索引授权切换。

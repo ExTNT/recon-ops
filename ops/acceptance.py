@@ -328,17 +328,29 @@ def summary(row,item,run):
     return result
 
 
-def report(index):
-    latest = {}
-    history = Counter()
+def verified_records(index):
+    """Yield verified records. Keep the original bytes private."""
+    if EVIDENCE.is_symlink() or EVIDENCE.resolve()!=EVIDENCE:
+        raise ValueError("不接受证据目录软链接")
     for path in sorted(EVIDENCE.glob("*/*/result.json")):
-        case = path.parent.name
+        case=path.parent.name
         if case not in index:
             continue
-        if path.is_symlink() or path.parent.is_symlink() or path.parent.parent.is_symlink() or not re.fullmatch(r"[a-zA-Z0-9._-]+",path.parent.parent.name):
-            raise ValueError("运行编号无效")
-        result = checked(index[case],path)
         run=path.parent.parent.name
+        if (path.resolve()!=path or not path.is_file() or
+                not re.fullmatch(r"\d{8}T\d{6}[.]\d{6}Z-[a-f0-9]{8}",run)):
+            raise ValueError("运行编号无效或证据路径不是普通文件")
+        before=digest(path)
+        result=checked(index[case],path)
+        if digest(path)!=before:
+            raise ValueError("验收记录在汇总过程中发生变化")
+        yield case,result,run,before
+
+
+def summarize(index, entries):
+    latest = {}
+    history = Counter()
+    for case,result,run,_ in entries:
         order=run_order(result,run)
         if case not in latest or order>run_order(*latest[case]):
             latest[case] = (result,run)
@@ -347,6 +359,10 @@ def report(index):
     for case,row in index.items():
         item,run = latest.get(case,({"status":"NOT_RUN"},None))
         records.append(summary(row,item,run))
+    return render(records, history)
+
+
+def render(records, history):
     counts = Counter(rec["status"] for rec in records)
     totals = " · ".join(f"{name} {counts[name]}" for name in STATUS)
     lines = ["# A01–A26 最新验收记录","",totals,"",
@@ -363,9 +379,34 @@ def report(index):
         lines.extend(f"|{r['id']}|{r['measurement']}|" for r in measurements)
     if any('measurements' in r for r in records):
         lines.extend(["","本地对账和数据库用例的分项实测保存在 `observed.json`，脱敏计数与摘要列入 `evidence/report.json` 的 measurements 字段。"])
-    (ROOT/"docs/acceptance-results.md").write_text("\n".join(lines)+"\n")
-    (ROOT/"docs/acceptance-results.md").chmod(0o644)
-    (EVIDENCE/"report.json").write_text(dump({"counts":{s:counts[s] for s in STATUS},"cases":records}))
+    return "\n".join(lines)+"\n",{"counts":{s:counts[s] for s in STATUS},"cases":records},totals
+
+
+def publish_summary(path,text,mode):
+    """A crash may leave the previous report, never a partially rewritten one."""
+    if path.resolve()!=path or path.is_symlink() or (path.exists() and not path.is_file()):
+        raise ValueError("汇总目标必须为普通文件")
+    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as f:
+        temp=Path(f.name)
+        try:
+            f.write(text.encode("utf-8"))
+            f.flush()
+            os.fchmod(f.fileno(),mode)
+            os.fsync(f.fileno())
+            os.replace(temp,path)
+            directory=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+        finally:
+            temp.unlink(missing_ok=True)
+
+
+def report(index):
+    md,summary_data,totals=summarize(index,verified_records(index))
+    publish_summary(ROOT/"docs/acceptance-results.md",md,0o644)
+    publish_summary(EVIDENCE/"report.json",dump(summary_data),0o600)
     print(totals)
     return 0
 
