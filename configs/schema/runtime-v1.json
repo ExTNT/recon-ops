@@ -1,0 +1,13 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"运行环境变量白名单",
+  "type":"object","additionalProperties":false,"required":["RECON_DSN","RECON_INSTANCE"],
+  "properties":{
+    "RECON_DSN":{"type":"string","minLength":1,"writeOnly":true},
+    "RECON_INSTANCE":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"},
+    "RECON_BOOT_ID":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"},
+    "RECON_ROOT":{"type":"string","pattern":"^/.+","default":"/srv/recon"},
+    "RECON_PROFILE":{"enum":["compact","standard"],"default":"compact"},
+    "RECON_ADDR":{"type":"string","default":":8080"}
+  }
+}

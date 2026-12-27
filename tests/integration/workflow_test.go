@@ -17,6 +17,7 @@ import (
 	"recon/internal/config"
 	"recon/internal/delivery"
 	"recon/internal/httpapi"
+	"recon/internal/metrics"
 	"recon/internal/reconcile"
 	"recon/internal/report"
 	"recon/internal/schedule"
@@ -142,6 +143,23 @@ func TestWorkflow(t *testing.T) {
 	count(t, d, "alert where code='MISSING'", 1)
 	count(t, d, "alert where code='MISSING_CALENDAR'", 1)
 	place(t, d, "B")
+	if os.Getenv("RECON_TEST_SOCKET") != "" {
+		// Race operator-requested scope scan with normal all-scope scheduling.
+		var wg sync.WaitGroup
+		for _, sc := range []string{"", scope} {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if err := schedule.Scan(ctx, d, sc, now); err != nil {
+					t.Error(err)
+				}
+			}()
+		}
+		wg.Wait()
+		count(t, d, "batch", 1)
+		count(t, d, "input_snapshot", 1)
+		t.Log("EVIDENCE A07")
+	}
 	must(t, schedule.Scan(ctx, d, scope, now))
 	must(t, schedule.Scan(ctx, d, scope, now))
 	count(t, d, "alert where closed_at is null and code='MISSING'", 0)
@@ -201,6 +219,15 @@ func TestWorkflow(t *testing.T) {
 	count(t, d, "case_work", 0)
 	api.chain(d, now)
 	api.extended(d, now)
+	probes := http.NewServeMux()
+	metrics.Register(probes, d)
+	for _, p := range []string{"/healthz", "/readyz", "/metrics", "/version"} {
+		w := httptest.NewRecorder()
+		probes.ServeHTTP(w, httptest.NewRequest("GET", p, nil))
+		if w.Code != 200 || p == "/metrics" && !strings.Contains(w.Body.String(), "recon_scan_age_seconds") {
+			t.Fatal(p, w.Code)
+		}
+	}
 }
 
 type M = pg.Object

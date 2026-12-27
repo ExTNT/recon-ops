@@ -15,3 +15,11 @@ func TestFailClosed(t *testing.T) {
 		t.Fatal("invalid wall time")
 	}
 }
+func TestAmbiguousJSON(t *testing.T) {
+	for _, b := range []string{`{"timezone":"UTC","timezone":"CET"}`, `{"calendar":{"2026-12-18":"OPEN","2026-12-18":"CLOSED"}}`, `{"timezone":"UTC","TimeZone":"CET"}`} {
+		var c Rule
+		if Decode([]byte(b), &c) == nil {
+			t.Errorf("ambiguous JSON %s", b)
+		}
+	}
+}

@@ -1,0 +1,10 @@
+{
+  "timezone":"Asia/Shanghai",
+  "start":"2026-12-18",
+  "arrival":"18:00",
+  "deadline":"01:30",
+  "owner":"operator",
+  "mapping":"trade-csv/v1",
+  "confirmed":false,
+  "calendar":{"2026-12-18":"OPEN","2026-12-19":"CLOSED","2026-12-20":"12:00"}
+}

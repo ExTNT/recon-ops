@@ -1,0 +1,20 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"证券日终对账规则版本",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["timezone","start","arrival","deadline","owner","mapping","calendar"],
+  "properties":{
+    "timezone":{"type":"string","minLength":1,"not":{"const":"Local"}},
+    "start":{"type":"string","format":"date"},
+    "arrival":{"$ref":"#/$defs/wall"},
+    "deadline":{"$ref":"#/$defs/wall"},
+    "owner":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"},
+    "mapping":{"const":"trade-csv/v1"},
+    "confirmed":{"type":"boolean","default":false},
+    "retention_days":{"type":"integer","minimum":0},
+    "calendar":{"type":"object","minProperties":1,"propertyNames":{"format":"date"},
+       "additionalProperties":{"oneOf":[{"enum":["OPEN","CLOSED"]},{"$ref":"#/$defs/wall"}]}}
+  },
+  "$defs":{"wall":{"type":"string","pattern":"^([01][0-9]|2[0-3]):[0-5][0-9]$"}}
+}

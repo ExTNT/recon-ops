@@ -30,6 +30,7 @@ test-db test-scan test-lease test-publish test-cases test-delivery test-auth:
 verify: verify-local test-db test-portal
 .PHONY: verify-local
 verify-local: test-config test-storage test-calendar test-contract test-core test-sql test-standalone test-ops test-portal-js
+	python3 -m unittest discover -s tests/acceptance -v
 	go test -race ./...
 	go vet ./...
 	@for f in ops/*.sh; do bash -n "$$f" && shellcheck -x -P ops "$$f" || exit 1; done

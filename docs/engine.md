@@ -11,7 +11,7 @@ make acceptance CASE=A10
 make acceptance-report
 ```
 
-输入约束和口径见 [trade-csv/v1](../contracts/trades-v1.md)。默认输出 JSON，差异包含原始值和行号。处理敏感文件时应加 `--summary-only`。编译程序退出 0 表示核算成功，DIFF 也属于成功。输入错误返回 2，存储或取消返回 3，内部守恒错误返回 4。A10 使用编译程序核验前三类返回值。守恒错误通过核算包注入逐项验证。
+输入约束和口径见 [trade-csv/v1](../contracts/trades-v1.md)。默认输出 JSON，差异包含原始值和行号。处理敏感文件时应加 `--summary-only`。编译程序退出 0 表示核算成功，DIFF 也属于成功。输入错误返回 2，存储或取消返回 3，内部守恒错误返回 4。A10 使用编译程序核验前三类返回值。核算包逐项注入守恒错误。另由 TestCompiledInvariantExit 在专用临时目录修改一处已写出的排序块，实测编译后的程序返回 4，并在原件重跑时恢复至 0。
 
 ## 收件与异常处理
 
@@ -56,3 +56,5 @@ go run ./tests/perf -input "$work/overload" -rows 2000000 -mode mixed -runs 1 -p
 - A11 初版手算误将 B 侧两笔 CNY 的 126 加 127 记成 254。复核原始交易和第三笔 USD 后修正为 253，差额为 122。另对每项源计数和差异贡献独立注错，均应报 INVARIANT_FAILED。
 - `go test -race ./tests/fault` 在独立子进程中于排序落盘和差异分段回调处直接退出。恢复后断言旧版仍有效、失败目录未封存、两次重试内容一致。另验证临盘限额失败与释放后重试。
 - `go test -race -v ./internal/ingest` 使用私有临时 PostgreSQL 16 实例及 recon_app 权限，覆盖归档后未登记、迟到补件、跨渠道版本 1 至 10、同大小恢复 mtime 的改写、原件留存、冻结、错误版本和坏摘要。原始多连接模式在当前受限环境无法监听 Unix socket。单用户适配器只存在于 tests/standalone，真实 SQL 通过 PostgreSQL 标准输入执行并解析其原始输出。并发、网络、扩展查询协议与认证验收仍须独立执行。
+
+- 验收报告负向回归最初使用了错误的临时目录名，身份校验提前拦截。调整为按 A 编号隔离目录后，五项负向测试均通过。可用 `python3 -m unittest discover -s tests/acceptance -v` 复核缺少证据、缺复核人、摘要不匹配、错误环境和现场命令限制。

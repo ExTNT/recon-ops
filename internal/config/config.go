@@ -17,6 +17,9 @@ import (
 var ID = regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$")
 
 func Decode(b []byte, out any) error {
+	if err := unambiguous(b); err != nil {
+		return err
+	}
 	d := json.NewDecoder(bytes.NewReader(b))
 	d.DisallowUnknownFields()
 	if e := d.Decode(out); e != nil {
@@ -73,6 +76,16 @@ type Runtime struct {
 
 func Load(version string) (Runtime, error) {
 	c := Runtime{DSN: os.Getenv("RECON_DSN"), Instance: os.Getenv("RECON_INSTANCE"), Root: os.Getenv("RECON_ROOT"), Addr: os.Getenv("RECON_ADDR"), Boot: os.Getenv("RECON_BOOT_ID"), Profile: os.Getenv("RECON_PROFILE"), Version: version}
+	for _, pair := range os.Environ() {
+		name, _, _ := strings.Cut(pair, "=")
+		if strings.HasPrefix(name, "RECON_") {
+			switch name {
+			case "RECON_DSN", "RECON_ROOT", "RECON_INSTANCE", "RECON_BOOT_ID", "RECON_PROFILE", "RECON_ADDR":
+			default:
+				return c, errors.New("unknown runtime setting")
+			}
+		}
+	}
 	if c.Root == "" {
 		c.Root = "/srv/recon"
 	}
