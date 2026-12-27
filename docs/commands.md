@@ -22,7 +22,7 @@
 |verify|verify-local、Unix 套接字、JDK 17 和 Maven|另跑独立数据库服务和正式门户构建|
 |acceptance CASE=A10、acceptance-report|Python 3，按索引要求本地工具|写 evidence/运行号/编号 和 docs/acceptance-results.md，现场项只生成清单|
 |reproduce RELEASE_DIR=/绝对路径/发行包目录|非 root、对应源码、锁定版 Go、JDK 及 Maven、RECON_MAVEN_REPO|校验发行清单和对应源码，使用空 Go 缓存、隔离的本地依赖离线重建，逐字节比对两个 Go 程序及 WAR|
-|source-package|Linux amd64、Go、Python、tar、已构建的 WAR|在 dist 生成工程组件归档与摘要，含 Go 的 OCI 镜像|
+|source-package|Linux amd64、Go、Python、tar、已构建的 WAR 或显式传入 RELEASE_DIR|在 dist 生成工程组件归档与摘要，含 Go 的 OCI 镜像。传入 RELEASE_DIR 时使用其中的 WAR 并逐字节比对程序、核对源码|
 |verify-components|普通用户、Go、Python 3.12+、PG16、已生成的本地工程包|私有目录解包、清单与物料核对、禁用 Go 代理重建程序并重放 A10、SQL 和串行链路|
 |maven-cache|锁定的 JAR 与 POM 已在 RECON_MAVEN_REPO 或 ~/.m2/repository|只打包清单所列文件并重验摘要，输出 dist/recon-maven-版本.tar.gz|
 |build-release VERSION=1.0.0-rc.1 ARCH=amd64|专用构建端 Docker、JDK 17、Maven 缓存、kubectl、受信 OFFLINE_DIR|新建五个镜像，生成 dist/recon-ops-*。不复用或覆盖同名发行包|

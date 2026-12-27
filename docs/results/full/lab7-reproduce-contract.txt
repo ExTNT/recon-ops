@@ -1,0 +1,54 @@
+release inventory, SBOM and image configuration digests verified
+27 offline pages and 163 relative links verified
+238 Maven artifacts staged and verified
+[INFO] Scanning for projects...
+[INFO]
+[INFO] ----------------------------< cn.recon:ops >----------------------------
+[INFO] Building ops 1.0.0-rc.1
+[INFO]   from pom.xml
+[INFO] --------------------------------[ war ]---------------------------------
+[INFO]
+[INFO] --- clean:3.2.0:clean (default-clean) @ ops ---
+[INFO]
+[INFO] --- resources:3.3.1:resources (default-resources) @ ops ---
+[INFO] skip non existing resourceDirectory /tmp/recon-rebuild.fvTv11aE/portal/src/main/resources
+[INFO]
+[INFO] --- compiler:3.14.0:compile (default-compile) @ ops ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 2 source files with javac [debug release 17] to target/classes
+[INFO]
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ops ---
+[INFO] skip non existing resourceDirectory /tmp/recon-rebuild.fvTv11aE/portal/src/test/resources
+[INFO]
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ ops ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 1 source file with javac [debug release 17] to target/test-classes
+[INFO]
+[INFO] --- surefire:3.5.3:test (default-test) @ ops ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junit4.JUnit4Provider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running cn.recon.GatewayTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.163 s -- in cn.recon.GatewayTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO]
+[INFO] --- war:3.4.0:war (default-war) @ ops ---
+[INFO] Packaging webapp
+[INFO] Assembling webapp [ops] in [/tmp/recon-rebuild.fvTv11aE/portal/target/ops]
+[INFO] Processing war project
+[INFO] Copying webapp resources [/tmp/recon-rebuild.fvTv11aE/portal/src/main/webapp]
+[INFO] Building war: /tmp/recon-rebuild.fvTv11aE/portal/target/ops.war
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  1.863 s
+[INFO] Finished at: 2026-12-27T18:28:08+08:00
+[INFO] ------------------------------------------------------------------------
+/tmp/recon-rebuild.fvTv11aE/portal/target/ops.war dist/recon-ops-1.0.0-lab.7-linux-amd64/ops.war differ: char 306413, line 1180
+BLOCKED different ops.war

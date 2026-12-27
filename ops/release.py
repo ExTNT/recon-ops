@@ -91,6 +91,26 @@ def check_pins(root, pins):
                 f'{name} expected {expected}')
 
 
+def stage_portal(source, dest):
+    # The WAR stores POSIX modes, including the modes of files copied from
+    # the checkout. Never inherit local umasks or a previous Maven target.
+    dest.mkdir(mode=0o700)
+    for name in ('contracts/operations.json', 'portal/pom.xml', 'portal/src'):
+        root = source / name
+        require(root.exists() and root.resolve()==root.absolute(), 'missing or linked input '+name)
+        for path in [root] if root.is_file() else root.rglob('*'):
+            require(not path.is_symlink() and (path.is_file() or path.is_dir()),
+                    'invalid portal input '+str(path))
+            if path.is_file():
+                target = dest / path.relative_to(source)
+                target.parent.mkdir(exist_ok=True, parents=True)
+                shutil.copyfile(path, target)
+                target.chmod(0o640)
+    for directory in dest.rglob('*'):
+        if directory.is_dir():
+            directory.chmod(0o750)
+
+
 def stage_maven(source, dest):
     pins = json.loads((DEPLOY / 'versions.lock').read_text())
     manifest = DEPLOY / 'maven.sha256'
@@ -172,7 +192,9 @@ def main(action, root, v):
 
 
 if __name__=='__main__':
-    if sys.argv[1]=='sources':
+    if sys.argv[1]=='portal':
+        stage_portal(DEPLOY.parent,Path(sys.argv[2]))
+    elif sys.argv[1]=='sources':
         check_sources(DEPLOY.parent,Path(sys.argv[2]))
     elif sys.argv[1]=='maven':
         stage_maven(Path(sys.argv[2]), Path(sys.argv[3]))

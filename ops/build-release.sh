@@ -39,8 +39,9 @@ printf '%s\n' "$v" >"$pkg/version"
 CGO_ENABLED=0 go build -mod=vendor -buildvcs=false -trimpath -ldflags "-X main.version=$v" -o "$pkg/recon" ./cmd/recon
 CGO_ENABLED=0 go build -mod=vendor -buildvcs=false -trimpath -o "$pkg/recon-load" ./tests/perf
 python3 -B ops/release.py maven "${RECON_MAVEN_REPO:-$HOME/.m2/repository}" "$tmp/maven"
-mvn -o -B -Dmaven.repo.local="$(realpath "$tmp/maven")" -f portal/pom.xml clean verify
-cp portal/target/ops.war "$pkg/"
+python3 -B ops/release.py portal "$tmp/web"
+mvn -o -B -Dmaven.repo.local="$(realpath "$tmp/maven")" -f "$tmp/web/portal/pom.xml" clean verify
+cp "$tmp/web/portal/target/ops.war" "$pkg/"
 cp -a deploy/images/. deploy/backup/pgbackrest.conf "$pkg"/{ops.war,recon,deb} "$tmp/images/"
 for app in engine db portal prometheus alertmanager; do
     tag="localhost/recon/$app:$v"

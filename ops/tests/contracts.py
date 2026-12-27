@@ -158,6 +158,25 @@ class Operations(unittest.TestCase):
             manifest.write_text(a[:-9])
             with self.assertRaises(SystemExit):release.check_sources(ROOT,manifest)
 
+    def test_portal_staging(self):
+        with TemporaryDirectory() as home:
+            dest=Path(home)/'web'
+            old=os.umask(0o077)
+            try:
+                release.stage_portal(ROOT,dest)
+            finally:
+                os.umask(old)
+            for path in ('contracts/operations.json','portal/pom.xml','portal/src/main/webapp/index.jsp',
+                         'portal/src/test/java/cn/recon/GatewayTest.java'):
+                self.assertEqual((dest/path).read_bytes(),(ROOT/path).read_bytes())
+                self.assertEqual((dest/path).stat().st_mode&0o777,0o640)
+            self.assertFalse((dest/'portal/target').exists())
+            self.assertEqual((dest/'portal/src/main').stat().st_mode&0o777,0o750)
+            link=dest/'portal/src/main/webapp/linked'
+            link.symlink_to(dest/'portal/pom.xml')
+            with self.assertRaises(SystemExit):
+                release.stage_portal(dest,Path(home)/'bad')
+
     def test_sbom_inputs(self):
         with TemporaryDirectory() as tmp:
             base=Path(tmp)

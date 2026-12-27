@@ -42,6 +42,7 @@ PY
  cd "$tmp/$name"
  unset GIT_DIR GIT_WORK_TREE
  export GOPROXY=off GOTOOLCHAIN=local GOWORK=off GOPATH="$tmp/gopath"
+ if [[ -s SOURCE.sha256 ]]; then python3 -B ops/release.py sources SOURCE.sha256; fi
  [[ $(./recon version) == "$v" ]]
  ./recon check --input tests/fixtures/offset --scope TEST01 --business-date 2026-12-18 >"$tmp/check.json"
  python3 - "$tmp/check.json" <<'PY'

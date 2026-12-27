@@ -1,0 +1,15 @@
+test_portal_staging (__main__.Operations.test_portal_staging) ... ERROR
+
+======================================================================
+ERROR: test_portal_staging (__main__.Operations.test_portal_staging)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 166, in test_portal_staging
+    release.stage_portal(ROOT,dest)
+    ^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'release' has no attribute 'stage_portal'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)

@@ -4,7 +4,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 v=${VERSION:-1.0.0-rc.1}
 [[ $v =~ ^[0-9]+[.][0-9]+[.][0-9]+(-[A-Za-z0-9.-]+)?$ && ${ARCH:-amd64} == amd64 && $(go env GOOS) == linux && $(go env GOARCH) == amd64 ]] || exit 2
-[[ -s portal/target/ops.war && -x bin/recon && $(bin/recon version) == "$v" ]] || { echo 'BLOCKED build ops.war and recon first'; exit 3; }
+war=portal/target/ops.war
+if [[ -n ${RELEASE_DIR:-} ]]; then
+    pkg=$(realpath -e "$RELEASE_DIR")
+    python3 -B ops/release.py verify "$pkg" "$v"
+    python3 -B ops/release.py sources "$pkg/SOURCE.sha256"
+    war=$pkg/ops.war
+fi
+[[ -s $war && -x bin/recon && $(bin/recon version) == "$v" ]] || { echo 'BLOCKED build ops.war and recon first'; exit 3; }
 mkdir -p dist
 temp=$(mktemp -d dist/.components.XXXXXXXX)
 trap 'rm -rf -- "$temp"' EXIT
@@ -15,10 +22,16 @@ cp -a Makefile .gitignore ./*.mk ./*.md go.mod go.sum cmd configs contracts db d
 rm -rf -- "$out/portal/target"
 find "$out" -type d -name __pycache__ -prune -exec rm -rf -- '{}' +
 find "$out" -type f -name '*.log' -delete
-cp bin/recon portal/target/ops.war "$out"
+cp bin/recon "$war" "$out"
 CGO_ENABLED=0 go build -buildvcs=false -mod=vendor -trimpath -o "$out/recon-load" ./tests/perf
+if [[ -n ${RELEASE_DIR:-} ]]; then
+    for file in recon recon-load ops.war; do cmp "$out/$file" "$pkg/$file"; done
+    cp "$pkg/SOURCE.sha256" "$out/"
+    python3 -B "$out/ops/release.py" sources "$out/SOURCE.sha256"
+    echo 'component sources and binaries match deployment package'
+fi
 go version -m "$out/recon" >"$out/go-modules.txt"
-printf '工程组件包 %s\n含源码、Go 静态程序及镜像、工程验证 WAR 和运维文件。正式离线安装须另运行 make build-release，缺项见 docs/acceptance.md。\n' "$v" >"$out/COMPONENTS.txt"
+printf '工程组件包 %s\n含源码、Go 静态程序和 OCI 镜像、门户 WAR 以及运维文件。正式离线安装采用完整部署包。验证范围见 docs/acceptance.md。\n' "$v" >"$out/COMPONENTS.txt"
 python3 -B ops/component.py "$out" "$v"
 (cd "$out" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) >"$temp/checks"
 mv "$temp/checks" "$out/CHECKSUMS"
