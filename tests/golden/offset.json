@@ -1,0 +1,16 @@
+{
+  "result": "DIFF",
+  "count_a": 2,
+  "count_b": 2,
+  "matched": 0,
+  "different": 2,
+  "only_a": 0,
+  "only_b": 0,
+  "total_a_minor": "30000",
+  "total_b_minor": "30000",
+  "conserved": true,
+  "differences": [
+    {"key": "TEST01/2026-12-18/XTEST/T001/01","kind":"D","reasons":["AMOUNT_MINOR"],"delta_minor":"-1000"},
+    {"key": "TEST01/2026-12-18/XTEST/T002/01","kind":"D","reasons":["AMOUNT_MINOR"],"delta_minor":"1000"}
+  ]
+}

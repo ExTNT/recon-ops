@@ -1,0 +1,81 @@
+package cases
+
+import (
+	"context"
+	"github.com/jackc/pgx/v5"
+	"recon/internal/auth"
+	"recon/internal/store/pg"
+)
+
+func Event(ctx context.Context, t pgx.Tx, s, u string, id, version int64, action, assignee, reason string) (pg.Object, error) {
+	var date string
+	if e := t.QueryRow(ctx, "select business_date::text from case_work where scope_id=$1 and id=$2", s, id).Scan(&date); e != nil {
+		return nil, e
+	}
+	if _, e := pg.Lock(ctx, t, s, date); e != nil {
+		return nil, e
+	}
+	var state, owner, submitter string
+	var current, row int64
+	var rev int
+	if e := t.QueryRow(ctx, `select state,coalesce(assignee,''),coalesce(submitter,''),version,row_version,current_revision from case_work where id=$1 and scope_id=$2`, id, s).Scan(&state, &owner, &submitter, &current, &row, &rev); e != nil {
+		return nil, e
+	}
+	if version != current {
+		return nil, pg.Conflict
+	}
+	next := state
+	switch action {
+	case "ASSIGN":
+		if state != "OPEN" && state != "REOPENED" && state != "ASSIGNED" {
+			return nil, pg.Conflict
+		}
+		if e := auth.Require(ctx, t, u, s, "HANDLER,REVIEWER"); e != nil {
+			return nil, e
+		}
+		if e := auth.Require(ctx, t, assignee, s, "HANDLER"); e != nil {
+			return nil, e
+		}
+		owner = assignee
+		next = "ASSIGNED"
+	case "SUBMIT":
+		if owner != u || state != "ASSIGNED" {
+			return nil, pg.Forbidden
+		}
+		if e := auth.Require(ctx, t, u, s, "HANDLER"); e != nil {
+			return nil, e
+		}
+		submitter = u
+		next = "SUBMITTED"
+	case "CLOSE", "RETURN":
+		if state != "SUBMITTED" && state != "DISAPPEARED" {
+			return nil, pg.Conflict
+		}
+		if e := auth.Require(ctx, t, u, s, "REVIEWER"); e != nil {
+			return nil, e
+		}
+		if e := auth.Independent(ctx, t, u, submitter); e != nil {
+			return nil, e
+		}
+		next = "CLOSED"
+		if action == "RETURN" {
+			next = "ASSIGNED"
+			if owner == "" {
+				next = "OPEN"
+			}
+		}
+	case "REOPEN":
+		if state != "CLOSED" {
+			return nil, pg.Conflict
+		}
+		next = "REOPENED"
+	case "COMMENT":
+	default:
+		return nil, pg.Invalid
+	}
+	if e := pg.One(ctx, t, `update recon_case set state=$2,assignee=nullif($3,''),submitter=nullif($4,''),handled_revision=$5,version=version+1 where id=$1 and version=$6`, id, next, owner, submitter, rev, row); e != nil {
+		return nil, e
+	}
+	_, e := t.Exec(ctx, `insert into case_event(case_id,actor,action,reason,version) values($1,$2,$3,$4,$5)`, id, u, action, reason, current)
+	return pg.Object{"id": id, "version": version + 1, "state": next}, e
+}

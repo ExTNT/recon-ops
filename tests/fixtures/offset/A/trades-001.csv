@@ -1,0 +1,3 @@
+scope_id,business_date,market,trade_id,sub_id,security_id,side,quantity,amount_minor,currency,status
+TEST01,2026-12-18,XTEST,T001,01,000001,BUY,100,10000,CNY,FILLED
+TEST01,2026-12-18,XTEST,T002,01,000001,BUY,100,20000,CNY,FILLED

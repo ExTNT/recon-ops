@@ -1,0 +1,104 @@
+package schedule
+
+import (
+	"context"
+	"errors"
+	"github.com/jackc/pgx/v5"
+	"recon/internal/store/pg"
+	"time"
+)
+
+type Lease struct {
+	Scope, Date                     string
+	Revision                        int
+	Batch, Attempt, Token, Snapshot int64
+}
+
+var Lost = errors.New("LEASE_LOST")
+
+// Lock the gate and day before the batch. Serialize only claim decisions,
+// including the global single-heavy-job capacity check.
+func Claim(ctx context.Context, d *pg.DB) (Lease, error) {
+	var l Lease
+	e := d.Tx(ctx, func(t pgx.Tx) error {
+		if e := d.Gate(ctx, t); e != nil {
+			return e
+		}
+		if _, e := t.Exec(ctx, "select pg_advisory_xact_lock(937541)"); e != nil {
+			return e
+		}
+		e := t.QueryRow(ctx, `select b.scope_id,b.business_date::text,b.revision,b.id,b.snapshot_id
+ from batch b join day_control x using(scope_id,business_date) join scope s on s.id=b.scope_id
+ where not x.frozen and b.revision=x.target_revision and s.enabled
+ and not exists(select 1 from attempt where state='RUNNING' and lease_until>clock_timestamp())
+ and ((b.state='QUEUED' and available_at<=clock_timestamp()) or b.state='RUNNING')
+ order by (deadline>=clock_timestamp()) desc,deadline,b.id for update of x skip locked limit 1`).Scan(&l.Scope, &l.Date, &l.Revision, &l.Batch, &l.Snapshot)
+		if e != nil {
+			return e
+		}
+		if e = t.QueryRow(ctx, `update batch set fence_token=fence_token+1,state='RUNNING',version=version+1 where id=$1 returning fence_token`, l.Batch).Scan(&l.Token); e != nil {
+			return e
+		}
+		if _, e = t.Exec(ctx, `update attempt set state='LEASE_LOST',finished_at=clock_timestamp() where batch_id=$1 and state='RUNNING' and lease_until<=clock_timestamp()`, l.Batch); e != nil {
+			return e
+		}
+		if e = t.QueryRow(ctx, `insert into attempt(batch_id,attempt_no,fence_token,state,lease_until,build)
+ values($1,$2::bigint,$2,'RUNNING',clock_timestamp()+interval '90 seconds',$3) returning id`, l.Batch, l.Token, d.C.Version).Scan(&l.Attempt); e != nil {
+			return e
+		}
+		return pg.Audit(ctx, t, l.Scope, "worker", pg.Token(), "CLAIM", pg.Object{"attempt": l.Attempt, "batch": l.Batch, "token": l.Token})
+	})
+	return l, e
+}
+func (l Lease) Guard(ctx context.Context, d *pg.DB, t pgx.Tx) (pg.Day, error) {
+	if e := d.Gate(ctx, t); e != nil {
+		return pg.Day{}, e
+	}
+	x, e := pg.Lock(ctx, t, l.Scope, l.Date)
+	if e != nil {
+		return x, e
+	}
+	if x.Frozen || x.Revision != l.Revision {
+		return x, Lost
+	}
+	var id int64
+	e = t.QueryRow(ctx, `select id from batch where id=$1 and scope_id=$2 and business_date=$3::text::date and revision=$4 and fence_token=$5 and state='RUNNING' for update`, l.Batch, l.Scope, l.Date, l.Revision, l.Token).Scan(&id)
+	if e == nil {
+		e = t.QueryRow(ctx, `select id from attempt where id=$1 and batch_id=$2 and fence_token=$3 and state='RUNNING' and lease_until>clock_timestamp() for update`, l.Attempt, l.Batch, l.Token).Scan(&id)
+	}
+	if errors.Is(e, pgx.ErrNoRows) {
+		return x, Lost
+	}
+	return x, e
+}
+func (l Lease) Renew(ctx context.Context, d *pg.DB) error {
+	return d.Tx(ctx, func(t pgx.Tx) error {
+		if _, e := l.Guard(ctx, d, t); e != nil {
+			return e
+		}
+		return pg.One(ctx, t, `update attempt set heartbeat_at=clock_timestamp(),lease_until=clock_timestamp()+interval '90 seconds' where id=$1 and lease_until>clock_timestamp()`, l.Attempt)
+	})
+}
+func (l Lease) Fail(ctx context.Context, d *pg.DB, code string) error {
+	return d.Tx(ctx, func(t pgx.Tx) error {
+		if _, e := l.Guard(ctx, d, t); e != nil {
+			return e
+		}
+		state := "FAILED"
+		delay := 0
+		if (code == "STORAGE_ERROR" || code == "RESOURCE_LIMIT" || code == "CANCELLED") && l.Token <= 3 {
+			state = "QUEUED"
+			delay = []int{0, 30, 120, 600}[l.Token] + int(time.Now().UnixNano()%5)
+		}
+		if e := pg.One(ctx, t, `update attempt set state='FAILED',finished_at=clock_timestamp(),error_code=$2 where id=$1 and lease_until>clock_timestamp()`, l.Attempt, code); e != nil {
+			return e
+		}
+		if e := pg.One(ctx, t, `update batch set state=$2,error_code=$3,version=version+1,available_at=now()+make_interval(secs=>$4) where id=$1`, l.Batch, state, code, float64(delay)); e != nil {
+			return e
+		}
+		if e := pg.Alert(ctx, t, l.Scope, l.Date, code, "worker", code == "INVARIANT_FAILED" || code == "BAD_DIGEST"); e != nil {
+			return e
+		}
+		return pg.Audit(ctx, t, l.Scope, "worker", pg.Token(), "ATTEMPT_FAILED", pg.Object{"attempt": l.Attempt, "code": code})
+	})
+}

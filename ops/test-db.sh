@@ -5,11 +5,16 @@ for tool in initdb pg_ctl postgres psql; do command -v "$tool" >/dev/null || { e
 unset PGHOST PGDATABASE PGUSER PGPORT PGOPTIONS PGSERVICE PGDATA PGPASSWORD
 dir=$(mktemp -d /tmp/recon-pg.XXXXXXXX)
 cleanup() {
- if [[ -s $dir/data/postmaster.pid ]]; then pg_ctl -D "$dir/data" -w -m fast stop; fi
+ if [[ -s $dir/data/postmaster.pid && -S $dir/.s.PGSQL.5432 ]]; then pg_ctl -D "$dir/data" -w -m fast stop; fi
  rm -rf -- "$dir"
 }
 trap cleanup EXIT
 initdb --no-locale -E UTF8 -D "$dir/data" -A trust -U recon_owner >/dev/null
+if [[ ${1:-} == standalone ]]; then
+ export RECON_TEST_DATA=$dir/data
+ go test -race -count=1 -v ./tests/integration
+ exit
+fi
 if [[ ${1:-} == sql ]]; then
   python3 tests/integration/sql.py "$dir/data"
   exit

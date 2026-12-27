@@ -12,7 +12,7 @@ help:
 	@cat docs/commands.md
 build:
 	@mkdir -p bin
-	CGO_ENABLED=0 go build -trimpath -ldflags "-X main.version=$(VERSION)" -o bin/recon ./cmd/recon
+	CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-X main.version=$(VERSION)" -o bin/recon ./cmd/recon
 test-config test-storage test-calendar:
 	go test -count=1 ./internal/$(@:test-%=%)
 test-db test-ingest test-scan test-lease test-publish test-cases test-delivery test-api test-auth test-fault:
@@ -35,3 +35,7 @@ qualify: build
 .PHONY: test-sql
 test-sql:
 	bash ops/test-db.sh sql
+
+.PHONY: test-standalone
+test-standalone:
+	bash ops/test-db.sh standalone

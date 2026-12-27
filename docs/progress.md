@@ -5,22 +5,22 @@
 |编号|任务|状态|主要文件|命令|结果与证据|阻塞与下一步|
 |---|---|---|---|---|---|---|
 |P01|单机基础|VERIFIED|`Makefile`、`go.mod`、`ops/preflight.sh`、`docs/host-inventory.md`|`make doctor`|开发可继续 results/doctor.txt|缺 K3s 与独立介质|
-|P02|业务约定|IN_PROGRESS|`contracts/manifest.schema.json`、`contracts/trades-v1.md`、`tests/fixtures/`、`internal/domain/`|`make test-contract`|开发中|执行模块回归|
+|P02|业务约定|VERIFIED|`contracts/manifest.schema.json`、`contracts/trades-v1.md`、`tests/fixtures/`、`internal/domain/`|`make test-contract`|通过 results/core.txt 与 A10.json|继续压力及中断回归|
 |P03|运行边界|IN_PROGRESS|`configs/schema/`、`docs/operations-boundary.md`、`internal/config/`|`make test-config`|单元通过 results/unit.txt|复测数据库及挂载|
 |P04|持久化|IN_PROGRESS|`deploy/storage/`、`ops/check-volumes.sh`、`internal/storage/`|`make test-storage`|单元通过 results/unit.txt|复测数据库及挂载|
-|P05|数据库迁移|IN_PROGRESS|`db/migrations/`、`internal/store/pg/`、`cmd/recon/migrate.go`|`make test-db`|开发中|执行模块回归|
-|P06|同机接入|TODO|`internal/ingest/`、`tests/integration/ingest/`|`make test-ingest`|待测|按依赖验证|
+|P05|数据库迁移|IN_PROGRESS|`db/migrations/`、`internal/store/pg/`、`cmd/recon/migrate.go`|`make test-db`|单用户模式通过 results/db.txt|绑定被拒 results/socket.txt，待多连接|
+|P06|同机接入|IN_PROGRESS|`internal/ingest/`、`tests/integration/ingest/`|`make test-ingest`|数据库与契约已建|验证实际交易链|
 |P07|交易日历|IN_PROGRESS|`internal/calendar/`、`tests/fixtures/calendar/`|`make test-calendar`|单元通过 results/unit.txt|复测数据库及挂载|
-|P08|调度与巡检|TODO|`internal/schedule/scan.go`、`internal/alerts/`、`cmd/recon/scan.go`|`make test-scan`|待测|按依赖验证|
-|P09|租约接管|TODO|`internal/schedule/lease.go`、`internal/schedule/replay.go`、`internal/app/worker.go`|`make test-lease`|待测|按依赖验证|
-|P10|文件处理|IN_PROGRESS|`internal/reconcile/parser.go`、`sort.go`、`merge.go`、`cmd/recon/check.go`|`make test-parser`|开发中|执行模块回归|
-|P11|逐笔对账|IN_PROGRESS|`internal/reconcile/match.go`、`internal/reconcile/diff.go`、`tests/golden/`|`make test-match`|开发中|执行模块回归|
-|P12|守恒校验|IN_PROGRESS|`internal/reconcile/control.go`、`internal/reconcile/summary.go`|`make test-core`|开发中|执行模块回归|
-|P13|报告版本|TODO|`internal/report/`、`internal/publish/`、`tests/integration/publish/`|`make test-publish`|待测|按依赖验证|
-|P14|差异处置|TODO|`internal/cases/`、`db/queries/cases/`|`make test-cases`|待测|按依赖验证|
-|P15|回执管理|TODO|`internal/delivery/`、`cmd/recon/dispatch.go`|`make test-delivery`|待测|按依赖验证|
-|P16|Go API|TODO|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|待测|按依赖验证|
-|P17|身份权限|TODO|`internal/auth/`、`internal/audit/`、`docs/rbac.md`、`tests/security/`|`make test-auth`|待测|按依赖验证|
+|P08|调度与巡检|IN_PROGRESS|`internal/schedule/scan.go`、`internal/alerts/`、`cmd/recon/scan.go`|`make test-scan`|数据库与契约已建|验证实际交易链|
+|P09|租约接管|IN_PROGRESS|`internal/schedule/lease.go`、`internal/schedule/replay.go`、`internal/app/worker.go`|`make test-lease`|数据库与契约已建|验证实际交易链|
+|P10|文件处理|VERIFIED|`internal/reconcile/parser.go`、`sort.go`、`merge.go`、`cmd/recon/check.go`|`make test-parser`|通过 results/core.txt 与 A10.json|继续压力及中断回归|
+|P11|逐笔对账|VERIFIED|`internal/reconcile/match.go`、`internal/reconcile/diff.go`、`tests/golden/`|`make test-match`|通过 results/core.txt 与 A10.json|继续压力及中断回归|
+|P12|守恒校验|VERIFIED|`internal/reconcile/control.go`、`internal/reconcile/summary.go`|`make test-core`|通过 results/core.txt 与 A10.json|继续压力及中断回归|
+|P13|报告版本|IN_PROGRESS|`internal/report/`、`internal/publish/`、`tests/integration/publish/`|`make test-publish`|数据库与契约已建|验证实际交易链|
+|P14|差异处置|IN_PROGRESS|`internal/cases/`、`db/queries/cases/`|`make test-cases`|数据库与契约已建|验证实际交易链|
+|P15|回执管理|IN_PROGRESS|`internal/delivery/`、`cmd/recon/dispatch.go`|`make test-delivery`|数据库与契约已建|验证实际交易链|
+|P16|Go API|IN_PROGRESS|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|数据库与契约已建|验证实际交易链|
+|P17|身份权限|IN_PROGRESS|`internal/auth/`、`internal/audit/`、`docs/rbac.md`、`tests/security/`|`make test-auth`|数据库与契约已建|验证实际交易链|
 |P18|运维门户|IN_PROGRESS|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发中|执行模块回归|
 |P19|单节点 K3s|IN_PROGRESS|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|开发中|执行模块回归|
 |P20|入口联调|TODO|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|待测|按依赖验证|
