@@ -31,6 +31,8 @@ Worker 正常退出会清理本次排序目录。在挂载对应 work 卷的受�
 
 ## 逐条核实 UNKNOWN 待发项
 
+遇到 `DELIVERY_REVIEW_REQUIRED` 时，撤回审批没有提交，当前版、未决申请和 UNKNOWN 都保留。核实前不能用撤回或替代消除待查项。先保持冻结，按下述流程确认结果，重新查阅报告、签收和申请版本，再决定是否继续。已撤回或替代的报告在领取记录更新状态，同时为已签收和未签收对象追加对应事件。超时提醒只在相关投递关闭时一起结束。
+
 1. 先执行已获批的整机冻结和排空。若冻结流程报告 unknown delivery，保持冻结，核对 CronJob 已挂起，scan、worker、dispatch 无活动 Pod 且无有效尝试。通过已核准的只读账号对照 outbox、当前报告、业务日、delivery、下载事件和 receipt，逐接收人查清实际去向。保留对方确认和排障底稿，禁止把客户资料、原文或口令写入变更记录。无法确认时保留 UNKNOWN。
 2. 每个对象使用一个新变更号。按 [变更手册](change.md) 准备 root 所有、0600 的 `/etc/recon/changes/变更号.json`，actions 包含 `review-outbox`。实例和目标版本必须与实机相同，operator 和 reviewer 是不同的人员编号。增加 scope_id、outbox_id、report_id、recipient、tries、evidence、decision。ID 和原尝试次数 outbox_id、report_id、tries 用 JSON 整数。evidence 填独立证据编号。人员与证据编号为 1–128 个字符，以英文或数字开头，其余可用英数、下划线、点、斜线或减号。独立复核人对完整原始字节执行 SHA-256 分离签名，把同名追加 .sig 的文件置于记录旁，验签使用受控公钥 `/etc/recon/incident-review.pub`。
 3. 确认实例、范围、待发编号、当前报告编号、接收人账号和旧尝试次数与签署数据完全一致。每次仅核实一项。执行下列命令。

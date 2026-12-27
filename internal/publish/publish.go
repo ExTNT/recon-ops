@@ -18,13 +18,34 @@ func Approval(ctx context.Context, t pgx.Tx, s, u, typ, action string, b Binding
 	return e
 }
 func Freeze(ctx context.Context, t pgx.Tx, id int64, actor, action, reason string) error {
+	// The caller holds the day lock shared with dispatch. Review of an
+	// unknown outcome must still be possible against the current pointer.
+	var unresolved bool
+	if e := t.QueryRow(ctx, "select exists(select from outbox where report_id=$1 and state='UNKNOWN')", id).Scan(&unresolved); e != nil {
+		return e
+	}
+	if unresolved {
+		return pg.Problem{Status: 409, Code: "DELIVERY_REVIEW_REQUIRED"}
+	}
 	if e := pg.One(ctx, t, `update report set state=$2,version=version+1 where id=$1 and state='CURRENT'`, id, action); e != nil {
 		return e
 	}
-	if _, e := t.Exec(ctx, `update outbox set state='FROZEN' where report_id=$1 and state in ('PENDING','UNKNOWN')`, id); e != nil {
+	if _, e := t.Exec(ctx, `update outbox set state='FROZEN' where report_id=$1 and state='PENDING'`, id); e != nil {
 		return e
 	}
-	if _, e := t.Exec(ctx, `with changed as(update delivery set state='FROZEN' where report_id=$1 and state in ('AVAILABLE','OVERDUE') returning id) insert into delivery_event(delivery_id,action,actor) select id,'FROZEN',$2 from changed`, id, actor); e != nil {
+	if _, e := t.Exec(ctx, `with changed as (
+		update delivery set state='FROZEN' where report_id=$1 and state in ('AVAILABLE','OVERDUE') returning id
+	), logged as (
+		insert into delivery_event(delivery_id,action,actor) select id,'FROZEN',$2 from changed
+	)
+	update alert a set state='CLOSED',closed_at=now()
+	from changed d,report r where r.id=$1 and a.scope_id=r.scope_id and a.business_date=r.business_date
+	and a.code='OVERDUE' and a.object_key=d.id::text and a.closed_at is null`, id, actor); e != nil {
+		return e
+	}
+	// Keep a per-recipient history even for deliveries already signed for.
+	if _, e := t.Exec(ctx, `insert into delivery_event(delivery_id,action,actor)
+		select id,$2,$3 from delivery where report_id=$1`, id, action, actor); e != nil {
 		return e
 	}
 	_, e := t.Exec(ctx, `insert into report_event(report_id,action,actor,reason) values($1,$2,$3,$4)`, id, action, actor, reason)

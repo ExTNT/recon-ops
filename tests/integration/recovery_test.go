@@ -18,7 +18,7 @@ import (
 
 // Use the actual incident SQL under its owner role. Substitutions are fixed
 // test arguments. The operator entry point separately verifies authorization.
-func interruptedDispatch(t *testing.T, d *pg.DB) {
+func interruptedDispatch(t *testing.T, d *pg.DB, c client) {
 	t.Helper()
 	ctx := t.Context()
 	var key string
@@ -39,6 +39,18 @@ func interruptedDispatch(t *testing.T, d *pg.DB) {
 	count(t, d, "delivery where report_id=3", 0)
 	count(t, d, "day_control where current_report_id=3 and frozen", 1)
 	count(t, d, "receipt", 2)
+	// Withdrawal must not erase an unresolved delivery or make the signed
+	// operator reconciliation impossible by removing the current pointer.
+	c.call("OPS", "reports/3/withdrawals", M{"reason": "withdraw", "version": 1}, "", 200)
+	rejected := c.call("REVIEWER", "withdrawals/1/approve", M{"reason": "pending investigation", "version": 1}, "", 409)
+	if rejected["code"] != "DELIVERY_REVIEW_REQUIRED" {
+		t.Fatalf("ambiguous dispatch response: %v", rejected["code"])
+	}
+	count(t, d, "withdrawal where report_id=3 and state='PENDING'", 1)
+	count(t, d, "approval where object_type='withdrawal'", 0)
+	count(t, d, "day_control where current_report_id=3 and frozen", 1)
+	count(t, d, "outbox where report_id=3 and state='UNKNOWN'", 1)
+	t.Log("UNKNOWN prevented withdrawal without losing the delivery or pending request")
 	must(t, os.Rename(path+".offline", path))
 	owner := d
 	if os.Getenv("RECON_TEST_SOCKET") != "" {

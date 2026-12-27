@@ -7,6 +7,7 @@ let csrf, user, scope, roles=[], zone="Asia/Shanghai", rows=[], active, serial=0
 const caseDrafts=new Map();
 const can = action=>allowed(roles,action);
 const errors = {
+    DELIVERY_REVIEW_REQUIRED:"存在结果未知的投递。请先核查投递记录，再处理撤回或替代。",
     DOWNLOAD_REQUIRED:"请先下载报告再签收。",SESSION_REQUIRED:"会话过期，请重新登录。",CSRF_INVALID:"表单已失效，请刷新后重新登录。",
     LOGIN_THROTTLED:"登录次数过多，请稍后重试。",IDENTITY_FAILED:"身份校验失败，请核对账号和密码。",
     UPSTREAM_UNAVAILABLE:"内部服务连接异常。",UPSTREAM_TIMEOUT:"内部服务超时。",PAYLOAD_LIMIT:"数据超过限制。",

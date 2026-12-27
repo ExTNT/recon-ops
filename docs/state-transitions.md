@@ -48,8 +48,8 @@
 |---|---|---|---|
 |REVIEW_PENDING → REJECTED|REVIEWER 独立于提交人和两侧登记人，绑定候选、摘要、快照、预期当前报告和日版本|approval、batch、接口审计，原当前报告不变|FORBIDDEN 或 STALE_VERSION。保留被退回的制品和意见|
 |REVIEW_PENDING → PUBLISHED，报告 → CURRENT|独立 REVIEWER 核对制品与绑定条件，允许明确批准含已知差异的完整报告|同事务写 approval、report、report_event、day_control 指针和 outbox，接口审计。正式差异通过已封存出现记录关联，影子范围跳过发件|STALE_VERSION、FORBIDDEN、ARTIFACT_INVALID。事务失败不切指针|
-|CURRENT → SUPERSEDED|新报告批准时替代当日旧版|原报告加版本、追加 report_event，旧 PENDING 或 UNKNOWN 待发冻结，未签收投递冻结并留事件|旧链接失效，重放旧审批仅取首次结果。保留旧 ACKED 和回执|
-|CURRENT → 撤回申请 PENDING → WITHDRAWN|OPS 按当前报告版本申请，另一 REVIEWER 批准，报告仍为当前|withdrawal 置 APPROVED，记录审批、报告事件及接口审计，清空当前指针，冻结旧发件与未签收投递并告警|STALE_VERSION 或 FORBIDDEN。核查已下载和已签收对象，后续走更正版|
+|CURRENT → SUPERSEDED|新报告批准时替代当日旧版|原报告加版本、追加 report_event，仅冻结旧 PENDING 待发和未签收投递，关闭相应逾期告警，所有原接收记录追加替代事件|有 UNKNOWN 时禁止切换。旧链接失效，重放旧审批仅取首次结果。保留旧 ACKED 和回执|
+|CURRENT → 撤回申请 PENDING → WITHDRAWN|OPS 按当前报告版本申请，另一 REVIEWER 批准，报告仍为当前|withdrawal 置 APPROVED，记录审批、报告事件及接口审计，清空当前指针，冻结旧发件与未签收投递并告警|STALE_VERSION、FORBIDDEN 或 DELIVERY_REVIEW_REQUIRED。UNKNOWN 未核实保留当前指针及待批申请。撤回时向已有接收记录追加撤回事件，不抹掉签收|
 |outbox PENDING → SENT，投递 → AVAILABLE|dispatch 核验摘要、有效指针、领取角色和冻结条件|唯一领取记录、delivery_event、outbox 和 AVAILABLE 审计。已有领取记录时核对同一业务键|失去领取资格且无原登记时冻结待发。不可把响应丢失当作重新投递依据|
 |PENDING → 延后重试或 UNKNOWN|发件检查失败。前三次失败分别延后 30、120、600 秒|更新 tries、next_at，追加或更新 ARTIFACT_UNAVAILABLE 告警。第四次失败转 UNKNOWN 并冻结业务日|UNKNOWN 需逐对象核实，禁止盲目重新发件|
 |AVAILABLE → OVERDUE|dispatch 到领取截止仍未签收|delivery、delivery_event 和 OVERDUE 告警|未撤回且仍为当前报告时可继续下载、签收|

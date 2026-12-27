@@ -101,3 +101,4 @@
 - 2026-12-27 P21、P30 提交 838d485 构建 lab.8。make test-images、make reproduce、make source-package RELEASE_DIR=…、make verify-components 全部通过。将组件包、部署包及 238 件 Maven 缓存同时解到新目录，以普通账号在仅回环网络、空用户目录下再次执行 make reproduce，三个制品字节均相同。见 results/full/lab8-{images,reproduce,source-package,verify-components,airgap}.txt。此版为隔离验证用途。
 - 2026-12-27 P26 新增五批测量的完整性校验，按尝试完成时间测量 Worker，分别汇总最慢候选日与最慢处理日。一次超时保留其他峰值测量，整体验收仍失败。守恒和资源异常立即停止。make test-ops 29 项通过。见 results/full/peak-rounds-{red,green,ops}.txt。原生服务和隔离客机的实测另记。
 - 2026-12-27 P05、P19、P21、P29 隔离 V02 从 lab.6 回到 lab.5，用时 309 秒完成冻结替换。恢复调度后旧门户可读新版未批准申请，28 行账目和申请行摘要前后一致。见 lab-validation.md、results/full/cold2-rollback5.txt、cold2-oldinventory5.txt。两份只读盘点通过，源虚拟机已安全关机。
+- 2026-12-27 P13、P15、P18、P24 复现发件连续四次失败后可撤回并丢失 UNKNOWN 复核入口的问题。改为当日报告锁内拒绝撤回或替代，返回 DELIVERY_REVIEW_REQUIRED，保持申请与当前指针。核实后重新审批，原签收保留，每个接收对象追加相应事件，未签收旧记录冻结并关闭逾期提醒。make test-standalone test-portal-js test-delivery 通过，见 results/full/unknown-withdrawal-{red,green}.txt。
