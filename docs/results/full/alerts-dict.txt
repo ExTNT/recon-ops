@@ -1,0 +1,8 @@
+bash ops/test-db.sh dictionary
+在 PostgreSQL 16 的空库执行 19 次迁移后读取系统目录。共 44 张表、6 个视图、384 个字段。
+bash ops/test-db.sh check-dictionary
+在 PostgreSQL 16 的空库执行 19 次迁移后读取系统目录。共 44 张表、6 个视图、384 个字段。
+bash ops/test-db.sh sql
+PostgreSQL 16 standalone schema, grants and constraints PASS 19
+ok  	recon/tests/contract	0.079s
+ok  	recon/db	0.001s

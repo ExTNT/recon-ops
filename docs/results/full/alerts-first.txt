@@ -1,0 +1,21 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · alert-events
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestBusinessAlerts
+    alert_test.go:124: Two scans, single acknowledgment, correction, separate actors, one concurrent reminder, protected closure and recurrence verified through PostgreSQL and the API.
+--- PASS: TestBusinessAlerts (2.20s)
+PASS
+ok  	recon/tests/integration	2.206s
+waiting for server to shut down.... done
+server stopped

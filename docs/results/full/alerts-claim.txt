@@ -1,0 +1,46 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · alert-events
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestBusinessAlerts
+    alert_test.go:147: Concurrent claim responses 200, 409
+    alert_test.go:158: Two scans, single acknowledgment, correction, separate actors, one concurrent reminder, protected closure and recurrence verified through PostgreSQL and the API.
+--- PASS: TestBusinessAlerts (2.66s)
+PASS
+ok  	recon/tests/integration	2.669s
+waiting for server to shut down.... done
+server stopped
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · calendar-revision
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestCalendarRevision
+2026/12/28 02:52:47 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=10
+    calendar_revision_test.go:135: arrived A retained across closure, B only consumed after reopening, one candidate at revised overnight deadline, prior snapshot unchanged
+--- PASS: TestCalendarRevision (1.40s)
+PASS
+ok  	recon/tests/integration	1.410s
+waiting for server to shut down.... done
+server stopped
+bash ops/test-db.sh check-dictionary
+在 PostgreSQL 16 的空库执行 19 次迁移后读取系统目录。共 44 张表、6 个视图、384 个字段。

@@ -1,0 +1,23 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · alert-events
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestBusinessAlerts
+    alert_test.go:121: unverified change of history update alert set state='CLOSED' where code='MISSING' and closed_at is null
+--- FAIL: TestBusinessAlerts (2.24s)
+FAIL
+FAIL	recon/tests/integration	2.247s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:104: test-alert-events] Error 1

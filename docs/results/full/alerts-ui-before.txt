@@ -1,0 +1,45 @@
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✔ 处置历史区分操作人和前后责任人，历史缺项保留未知并转义完整意见 (8.923101ms)
+✔ 领取记录分别显示服务端写入、未知和签收状态 (0.8075ms)
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (0.1514ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.3183ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.4093ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.3371ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.4088ms)
+✔ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (0.5724ms)
+✔ 差异原因使用中文，状态菜单保留业务入口筛选并转义未知值 (0.4195ms)
+✔ 值班状态按服务器时钟分辨冻结、休市、失联和停用 (0.414ms)
+✔ 日历仅接受唯一日期，拒绝被 JSON 覆盖的重复键和不存在的日期 (9.1564ms)
+✔ 月历以周一为首列，按公历处理闰年、年界和缺失日 (0.4615ms)
+✔ 日历区间显式生效并逐日列出新增、覆盖和清除，原快照保持不变 (0.5843ms)
+✖ 告警历史区分检测、提醒、人工认领、旧时间缺失和恢复 (2.2184ms)
+✔ 连续覆盖从启用日期开始，保留空缺，不猜测开休市 (0.1785ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 14
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36.173701
+
+✖ failing tests:
+
+test at portal/src/test/model.test.mjs:167:1
+✖ 告警历史区分检测、提醒、人工认领、旧时间缺失和恢复 (2.2184ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /value="UNCLOSED" selected>未结告警/. Input:
+
+  '<option value="">全部状态</option><option value="OPEN">待处理</option><option value="ACKNOWLEDGED">已认领</option><option value="CLOSED">已关闭</option><option value="UNCLOSED" selected>未结案</option>'
+
+      at TestContext.<anonymous> (file://portal/src/test/model.test.mjs:169:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '<option value="">全部状态</option><option value="OPEN">待处理</option><option value="ACKNOWLEDGED">已认领</option><option value="CLOSED">已关闭</option><option value="UNCLOSED" selected>未结案</option>',
+    expected: /value="UNCLOSED" selected>未结告警/,
+    operator: 'match',
+    diff: 'simple'
+  }
+make: *** [portal.mk:7: test-portal-js] Error 1
