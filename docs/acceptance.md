@@ -57,4 +57,4 @@ make acceptance-report
 
 在开发机执行三轮峰值[纯核算](../tests/perf/six-parts.ndjson)，每轮 A、B 合计 300 万行共 12 片、150 万处差异。最慢 9.322 秒。直接触发扫描的[单用户数据库全差异链](../tests/bench/full-stage.ndjson)最慢 78.227 秒。两者均不含实际定时等待。
 
-第二组[独立服务压测](../tests/bench/service-20261227T091657Z.ndjson)使用定时扫描与 HTTPS 入口。三轮峰值齐件至候选最慢 177.637 秒，Worker 最慢 60.879 秒，均满足开发机指标。末两批有换出。每轮的资源、WAL、查询计划和保护结果见[测量记录](../tests/bench/README.md)。不同环境的计时分别保留。后续按[变更演练](changes.md)和[交接手册](../runbooks/handover.md)关闭剩余项目。
+第三组[独立服务压测](../tests/bench/service-20261227T105720Z.ndjson)使用定时扫描与 HTTPS 入口。五批合计 1500 万行，落库 453 万条差异。三轮峰值均通过，最慢一轮齐件至候选 174.860 秒，含扫描校验 114.299 秒、排队 0.212 秒、Worker 60.299 秒和轮询余量。该轮 Worker 内存高水位 70.8 MiB、临盘采样 306.8 MiB、WAL 3.34 GiB，门户 P95 为 25.83 毫秒。二倍档低配额拒绝后同一输入正常处理。无 OOM，全机连续换页采样最长 1.438 秒。每轮的资源、WAL、查询计划和保护结果见[测量记录](../tests/bench/README.md)。不同环境的计时分别保留。后续按[变更演练](changes.md)和[交接手册](../runbooks/handover.md)关闭剩余项目。
