@@ -1,5 +1,5 @@
 import {panels, roleNames, route, link, allowed, text, badge, time, esc, label, columns,
-    details, compareTrades, candidateBody, receiptBody, uploadFiles, unackedLabel, filterChoices} from "./model.js";
+    details, compareTrades, candidateBody, receiptBody, uploadFiles, unackedLabel, filterChoices, dutyStatus} from "./model.js";
 
 const $ = id=>document.getElementById(id);
 const modal=$("modal"), body=$("body"), notice=$("notice");
@@ -227,17 +227,28 @@ function summary(d) {
     const cards=pairs.map(([title,key,page,view,f])=>
         `<a class="metric ${["late","due","open_cases"].includes(key)&&d[key]>0?"warn":""}"
             ${visible(view)?`href="${esc(link(page,view,f))}"`:'title="当前角色仅可查看统计量"'}>${title}<b>${esc(d[key]??"—")}</b></a>`).join("");
-    const calendar = d.calendar==="CLOSED"?"休市":d.calendar==="OPEN"?"开市":!d.calendar||d.calendar==="MISSING"?"日历缺失":d.calendar;
-    const late=!d.scan_at || Date.now()-Date.parse(d.scan_at)>240000;
+    const {calendar,title,warnings}=dutyStatus(d);
     const info=[
         ["范围模式",({TEST:"测试",SHADOW:"影子",PRODUCTION:"正式"})[d.mode]||"未提供"],["业务日历",calendar],["最近扫描",d.scan_at?time(d.scan_at,zone):"无扫描记录"],
         ["可用空间",d.disk_free_bytes!=null?(Number(d.disk_free_bytes)/1073741824).toFixed(1)+" GiB":"无磁盘数据"],
         ["最近备份",d.backup_at?time(d.backup_at,zone):"未收到备份证据"]
     ];
-    return `${late?'<div class="message attention">扫描未就绪或已连续两轮失联，请核对扫描任务。</div>':""}
+    return `${warnings.length?'<div role="status" class="message attention">'+esc(warnings.join(" "))+'</div>':""}
         <div class="tiles">${cards}</div><section class="panel">
-        <div class="line"><h2>运行状态 · ${d.enabled?"已启用":"范围停用"}</h2><span class="muted">${esc(zone)}</span></div>
+        <div class="line"><h2>运行状态 · ${esc(title)}</h2><span class="muted">${esc(zone)} · ${esc(time(d.server_time,zone))}</span></div>
         <dl class="info">${info.map(([name,v])=>`<div><dt>${name}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></section>`;
+}
+function recentBatches(items) {
+    const rows=items.map(item=>`<a class="recent" data-batch="${esc(item.id)}"
+        href="${esc(link("batches","batches",{business_date:item.business_date}))}">
+        <strong>${esc(item.business_date)}<span class="muted"> · R${esc(item.revision)}</span></strong>
+        <span>${badge(item.report_state||item.state)}</span>
+        <span>${esc(item.result?text(item.result,"result"):item.error_code||"—")}</span>
+        <small>交付截止 ${esc(time(item.deadline,zone))}</small>
+        <span class="go">查看当日批次 ›</span></a>`).join("");
+    return `<section class="panel"><div class="line"><h2>最近批次</h2>
+        <a href="#batches?view=batches">全部批次 ›</a></div>
+        ${rows||"<p>暂无批次，双方文件校验通过后将在此显示对账进度。</p>"}</section>`;
 }
 async function render(message="") {
     if(!user || !scope) return;
@@ -271,10 +282,10 @@ async function render(message="") {
         if(endpoint==="dashboard") {
             body.innerHTML=tabs+summary(data)+`<section class="panel">
                 <div class="line"><h2>值班操作</h2><div class="actions">
-                <a class="btn" href="#home?view=alerts&amp;state=OPEN">未结告警</a>
-                <a class="btn" href="#batches?view=batches&amp;state=REVIEW_PENDING">待复核候选</a>
+                <a class="btn" href="#home?view=alerts&amp;state=OPEN">未结告警 (${esc(data.open_alerts??"—")})</a>
+                <a class="btn" href="#batches?view=batches&amp;state=REVIEW_PENDING">待复核候选 (${esc(data.pending_reviews??"—")})</a>
                 ${action("lookup","按请求号查询")}</div></div>
-                <p>候选通过独立复核后才会成为正式报告。下载与签收分别记录。</p></section>`;
+                <p>候选通过独立复核后才会成为正式报告。下载与签收分别记录。</p></section>${recentBatches(data.recent_batches||[])}`;
             return;
         }
         rows=data.items||[];

@@ -1,0 +1,21 @@
+bash ops/test-db.sh standalone
+PostgreSQL 16 standalone · serial transactions only
+=== RUN   TestActivationGuard
+    activation_test.go:24: make test-db requires multiple PostgreSQL clients
+--- SKIP: TestActivationGuard (0.00s)
+=== RUN   TestAccountEnrollment
+    enrollment_test.go:21: requires private PostgreSQL service
+--- SKIP: TestAccountEnrollment (0.00s)
+=== RUN   TestShadowChain
+    shadow_test.go:27: requires private PostgreSQL service
+--- SKIP: TestShadowChain (0.00s)
+=== RUN   TestUpgrade
+    upgrade_test.go:17: requires independent recovery instance
+--- SKIP: TestUpgrade (0.00s)
+=== RUN   TestWorkflow
+    workflow_test.go:338: dashboard must report actual gate, scan age, server time and pending reviews
+--- FAIL: TestWorkflow (2.90s)
+FAIL
+FAIL	recon/tests/integration	2.900s
+FAIL
+make: *** [Makefile:53: test-standalone] Error 1

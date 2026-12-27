@@ -67,3 +67,20 @@ test("差异原因使用中文，状态菜单保留业务入口筛选并转义�
     assert.doesNotMatch(filterChoices("reports","state","<svg>"),/<svg>|UNCLOSED/);
     assert.doesNotMatch(details({reasons:["<img>"]}),/<img>/);
 });
+
+test("值班状态按服务器时钟分辨冻结、休市、失联和停用", async () => {
+    const {dutyStatus}=await import("../main/webapp/assets/model.js");
+    const ready={enabled:true,gate_frozen:false,calendar:"OPEN",scan_age_seconds:12,disk_ready:true};
+    assert.equal(dutyStatus(ready).title,"运行中");
+    assert.equal(dutyStatus({...ready,calendar:"CLOSED"}).calendar,"休市");
+    assert.equal(dutyStatus({...ready,calendar:"11:00"}).calendar,"特殊时段 11:00");
+    assert.equal(dutyStatus({...ready,scan_age_seconds:240}).warnings.length,0);
+    assert.match(dutyStatus({...ready,scan_age_seconds:241}).warnings.join(""),/失联/);
+    assert.match(dutyStatus({...ready,scan_age_seconds:null}).warnings.join(""),/扫描记录/);
+    assert.match(dutyStatus({...ready,calendar:"MISSING"}).warnings.join(""),/日历/);
+    assert.match(dutyStatus({...ready,disk_ready:false}).warnings.join(""),/报告卷/);
+    const frozen=dutyStatus({...ready,gate_frozen:true,scan_age_seconds:400});
+    assert.equal(frozen.title,"已冻结");
+    assert.doesNotMatch(frozen.warnings.join(""),/失联/);
+    assert.equal(dutyStatus({...ready,enabled:false}).title,"范围停用");
+});

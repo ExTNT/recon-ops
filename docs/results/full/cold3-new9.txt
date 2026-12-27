@@ -1,0 +1,45 @@
+Sun Dec 27 11:30:47 UTC 2026
+recon_20261227T112943Z
+Isolated TEST fixture QA_C3_NEW9 activate 1.0.0-lab.9 to 1.0.0-lab.9 recon_20261227T112943Z
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+point=recon_20261227T112943Z age=104 base=20261227-112022F
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+kernel_started=2026-12-27 11:06:29 UTC checked=2026-12-27T11:31:51Z current_boot=a198b4a1-5453-46e3-aca1-6301d3fbe089
+a198b4a1-5453-46e3-aca1-6301d3fbe089|t|4
+0
+read-only check complete. Resume requires confirmed writer, change and boot review.
+portal healthz OK
+portal readyz OK
+deployment.apps/worker scaled
+deployment.apps/dispatch scaled
+Waiting for deployment "worker" rollout to finish: 0 of 1 updated replicas are available...
+deployment "worker" successfully rolled out
+deployment "dispatch" successfully rolled out
+runtime 1.0.0-lab.9 prepared verified 6 controllers, image IDs, volumes, policies, settings and local routing
+cronjob.batch/scan patched
+runtime 1.0.0-lab.9 active verified 6 controllers, image IDs, volumes, policies, settings and local routing
+2026-12-27T11:32:27Z READY_FROZEN lab_cold3_20e424
+job.batch/maintenance-open-b9crb
+job.batch/maintenance-open-b9crb condition met
+{"time":"2026-12-27T11:32:35.690900151Z","level":"WARN","msg":"database_connect_pending","attempt":1,"version":"1.0.0-lab.9"}
+{"boot_id":"a198b4a1-5453-46e3-aca1-6301d3fbe089","frozen":false,"instance_id":"lab_cold3_20e424","reason":"open","singleton":true,"version":5}
+2026-12-27T11:32:45Z ACTIVE lab_cold3_20e424

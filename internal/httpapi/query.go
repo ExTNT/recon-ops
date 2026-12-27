@@ -32,7 +32,19 @@ var lists = map[string]string{
 func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id int64, q url.Values) (pg.Object, error) {
 	switch path {
 	case "dashboard":
-		m, e := pg.Get(ctx, t, `select s.mode,s.enabled,(select max(created_at) from recovery_point) as backup_at,r.config->>'timezone' as timezone,c.scan_at,
+		m, e := pg.Get(ctx, t, `select s.mode,s.enabled,now() as server_time,
+ (g.frozen or g.boot_id<>$3 or g.instance_id<>$4) as gate_frozen,
+ ceil(extract(epoch from now()-c.scan_at))::bigint scan_age_seconds,
+ (select count(*) from batch where scope_id=$1 and state='REVIEW_PENDING') pending_reviews,
+ (select count(*) from alert where scope_id=$1 and state='OPEN') open_alerts,
+ coalesce((select jsonb_agg(to_jsonb(recent) order by recent.id desc) from (
+   select b.id,b.business_date,b.revision,b.state,b.deadline,b.error_code,
+          k.summary->>'result' result,r.state report_state
+   from batch b left join attempt a on a.batch_id=b.id and a.fence_token=b.fence_token
+   left join candidate k on k.attempt_id=a.id left join report r on r.candidate_id=k.id
+   where b.scope_id=$1 order by b.id desc limit 5
+ ) recent),'[]'::jsonb) recent_batches,
+ (select max(created_at) from recovery_point) as backup_at,r.config->>'timezone' as timezone,c.scan_at,
  coalesce(r.config->'calendar'->>to_char(now() at time zone (r.config->>'timezone'),'YYYY-MM-DD'),'MISSING') as calendar,
  (select count(*) from expected_delivery where scope_id=$1 and not retired and state<>'VALIDATED') expected,
  (select count(*) from expected_delivery where scope_id=$1 and not retired and state<>'VALIDATED' and arrival<now()) late,
@@ -45,11 +57,12 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
  where v.scope_id=$1 and (v.state<>'CLOSED' or v.handled_revision<current_batch.revision)
  and exists(select from case_occurrence o join candidate k on k.attempt_id=o.attempt_id
  join report history on history.candidate_id=k.id where o.case_id=v.id)) open_cases
- from scope s left join rule_version r on r.id=s.rule_id left join scan_cursor c on s.id=c.scope_id where s.id=$1`, s, u)
+ from scope s cross join system_gate g left join rule_version r on r.id=s.rule_id left join scan_cursor c on s.id=c.scope_id where s.id=$1`, s, u, d.C.Boot, d.C.Instance)
 		if e != nil {
 			return nil, e
 		}
-		free, _ := storage.Space(d.C.Root + "/reports")
+		free, ok := storage.Space(d.C.Root + "/reports")
+		m["disk_ready"] = ok
 		m["disk_free_bytes"] = free
 		m["instance_id"] = d.C.Instance
 		return m, nil

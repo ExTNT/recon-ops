@@ -105,6 +105,9 @@ func TestActivationGuard(t *testing.T) {
 	}
 	count(t, owner, "system_gate where frozen", 1)
 	count(t, owner, "scope where enabled and version=2", 1)
+	if view := api.call("REVIEWER", "dashboard", nil, "", 200); view["enabled"] != true || view["gate_frozen"] != true {
+		t.Fatal("approved scope must still display maintenance freeze")
+	}
 	if checked == fingerprint() {
 		t.Fatal("approval not bound to activation")
 	}

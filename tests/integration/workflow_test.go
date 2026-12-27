@@ -333,6 +333,14 @@ func (c client) chain(d *pg.DB, now time.Time) {
 		}
 		return a
 	}
+	summary := get("OPS", "dashboard")
+	if summary["gate_frozen"] != false || summary["pending_reviews"] != float64(1) || summary["server_time"] == nil || summary["scan_age_seconds"] == nil {
+		t.Fatal("dashboard must report actual gate, scan age, server time and pending reviews")
+	}
+	recent, ok := summary["recent_batches"].([]any)
+	if !ok || len(recent) != 1 || recent[0].(M)["result"] != "DIFF" || recent[0].(M)["state"] != "REVIEW_PENDING" {
+		t.Fatal("dashboard missing current candidate")
+	}
 	first := approve(1)
 	if len(list("REVIEWER", "candidates/1/differences")) != 2 {
 		t.Fatal("not visible to reviewer")
@@ -427,6 +435,11 @@ func (c client) chain(d *pg.DB, now time.Time) {
 	c.call("REVIEWER", "candidates/2/approve", approve(2), "publish2", 200)
 	c.call("REVIEWER", "candidates/1/approve", first, "publish1", 200)
 	count(t, d, "day_control where current_report_id=2", 1)
+	summary = get("OPS", "dashboard")
+	recent, ok = summary["recent_batches"].([]any)
+	if !ok || len(recent) != 2 || recent[0].(M)["result"] != "MATCHED" || recent[0].(M)["report_state"] != "CURRENT" || recent[1].(M)["report_state"] != "SUPERSEDED" {
+		t.Fatal("dashboard latest revisions or report status")
+	}
 	count(t, d, "case_work where state='DISAPPEARED'", 2)
 	if get("HANDLER", "dashboard")["open_cases"] != float64(2) {
 		t.Fatal("disappeared cases need confirmation")

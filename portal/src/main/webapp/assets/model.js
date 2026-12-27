@@ -188,3 +188,20 @@ export function uploadFiles(files) {
     }
     return [...files].sort((a,b)=>Number(a.name==="manifest.json")-Number(b.name==="manifest.json"));
 }
+
+// Use the database snapshot for freshness. Workstation clocks can differ from the server.
+export function dutyStatus(d) {
+    const calendar=d.calendar==="CLOSED"?"休市":d.calendar==="OPEN"?"开市":
+        !d.calendar||d.calendar==="MISSING"?"日历缺失":"特殊时段 "+d.calendar;
+    const title=d.gate_frozen?"已冻结":!d.enabled?"范围停用":"运行中";
+    const warnings=[];
+    if(d.gate_frozen) warnings.push("系统处于维护冻结，对账与交付暂停。");
+    if(d.enabled && !d.gate_frozen) {
+        if(d.scan_age_seconds==null) warnings.push("尚无扫描记录，请核对扫描任务。");
+        else if(d.scan_age_seconds>240) warnings.push("扫描已连续两轮失联，请核对扫描任务。");
+        else if(d.scan_age_seconds< -5) warnings.push("扫描时间晚于服务器时间，请核对授时。");
+        if(calendar==="日历缺失") warnings.push("当天交易日历缺失，请核对配置。");
+    }
+    if(d.disk_ready===false) warnings.push("报告卷无法读取，或剩余空间、可用文件节点已触发保护。");
+    return {calendar,title,warnings};
+}

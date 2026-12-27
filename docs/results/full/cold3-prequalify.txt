@@ -1,0 +1,13 @@
+Sun Dec 27 11:34:32 UTC 2026
+1.0.0-lab.9
+{"frozen" : false, "principals" : 7, "recipient_grants" : 0, "expected" : 10, "batches" : 0, "attempts" : 0, "candidates" : 0, "reports" : 0, "deliveries" : 0, "outbox" : 0, "receipts" : 0}
+ActiveState=inactive
+Result=success
+recon_20261227T112943Z
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vdg         32G  116M   31G   1% /srv/recon/pgdata
+/dev/vdd         17G  2.1M   17G   1% /srv/recon/archive
+/dev/vdb        4.9G  1.4M  4.8G   1% /srv/recon/inbox
+/dev/vdf         17G  2.1M   17G   1% /srv/recon/work
+/dev/vde         17G  2.1M   17G   1% /srv/recon/reports
+/dev/vdh         61G  1.9G   59G   4% /mnt/recon-backup

@@ -1,0 +1,28 @@
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (1.215601ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.2167ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.5504ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.653ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.2569ms)
+✔ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (17.1271ms)
+✔ 差异原因使用中文，状态菜单保留业务入口筛选并转义未知值 (0.4414ms)
+✖ 值班状态按服务器时钟分辨冻结、休市、失联和停用 (0.3816ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 7
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26.086301
+
+✖ failing tests:
+
+test at portal/src/test/model.test.mjs:71:1
+✖ 值班状态按服务器时钟分辨冻结、休市、失联和停用 (0.3816ms)
+  TypeError: dutyStatus is not a function
+      at TestContext.<anonymous> (file:///home/turing/Code/recon-ops/portal/src/test/model.test.mjs:74:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+make: *** [portal.mk:7: test-portal-js] Error 1

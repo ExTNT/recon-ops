@@ -126,3 +126,18 @@ nav svg{width:1rem;height:1rem}
 .list td .actions{flex-wrap:wrap}
 .list td button,.list td .btn{padding:.42rem .72rem}
 }
+.recent{display:grid;grid-template-columns:1.2fr .8fr 1fr 1.6fr auto;align-items:center;gap:.6rem;padding:.85rem 1.3rem;color:inherit;font-variant-numeric:tabular-nums}
+.recent+.recent{border-top:1px solid var(--line)}
+.recent:hover{background:#f5faf9}
+.recent:focus-visible{outline-offset:-3px}
+.recent .go{color:var(--teal);font-size:.94rem}
+@media(max-width:1000px){
+.recent{grid-template-columns:1.5fr 1fr 1fr}
+.recent small{grid-column:span 2}
+.recent .go{text-align:right}
+}
+@media(max-width:540px){
+.recent{grid-template-columns:1fr auto;padding:1rem;gap:.35rem}
+.recent span:nth-child(2){text-align:right}
+.recent small{grid-row:3}
+}

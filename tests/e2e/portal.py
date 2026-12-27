@@ -52,6 +52,11 @@ def audit_views(page, directory):
             page.locator(selector).click()
             page.locator(selector+'[aria-current=page]').wait_for()
             page.locator("#body .tiles" if tab=="home" else "#body tbody tr").first.wait_for()
+            if tab=="home":
+                recent=page.locator("#body [data-batch]")
+                check(recent.count()==2 and "当前版" in recent.first.inner_text() and "已替代" in recent.last.inner_text(),
+                      "首页批次次序或报告状态有误")
+                check("business_date=" in recent.first.get_attribute("href"), "当日批次入口缺少业务日")
             page.evaluate("document.fonts.ready.then(()=>true)")
             if directory:
                 page.screenshot(path=str(directory / f"{tab}-{width}.png"), animations="disabled")
