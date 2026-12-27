@@ -22,7 +22,7 @@
 |test-download|非 root，Go、PG16、psql 与本机回环|只向子进程传入私有套接字和合成账号。传输第一字节后终止子进程，核对中断、签收和人工复核 SQL|
 |test-space|Linux 普通用户、PG16、Go、unshare、mount、umount，启用非特权用户与挂载命名空间|仅在私有 8 MiB 内存卷制造空间和文件节点耗尽，各用新数据库。验证错误退出、保护及两次复算|
 |test-publish-crash|非 root，PG16、Go、私有 Unix 套接字与本机回环|测试自己初始化独立库，停在提交最后一步时强制停止该库。另分别在审批或签收提交成功、HTTP 状态行尚未写出时退出子进程并立即再停该库。检查三次重启、重复请求和正式指针|
-|test-fault|上述三项的全部依赖及 Python、C 编译器|包含 test-download、test-space、test-publish-crash，另验证应用配额限制、部分迁移失败和故障后恢复|
+|test-fault|上述三项的全部依赖及 Python、C 编译器|包含 test-download、test-space、test-publish-crash、test-worker-pause，另验证应用配额限制、部分迁移失败和故障后恢复|
 |test-db、test-lease|同上，另需 Unix 套接字、C 编译器|新建隔离 PG 服务，测试双扫描、20 个领取竞争者和失租保护|
 |test-worker-pause|普通用户、Linux、Go、PostgreSQL 16、Unix 套接字|启动私有数据库和独立领取进程。仅暂停该子进程，等待完整 90 秒租约，接管发布后恢复它，核对五类旧操作均被拒绝。已纳入 test-lease 和 test-fault|
 |test-activation|非 root，PG16、Go|私有数据库中并发审批、状态摘要、等待行锁跨过批准窗口及重新核对放行。仅使用冻结的测试范围验证|

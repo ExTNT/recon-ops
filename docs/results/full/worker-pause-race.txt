@@ -1,0 +1,26 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · worker-pause
+CREATE DATABASE
+=== RUN   TestWorkerPause
+2026/12/28 06:13:29 WARN request_slow operation=sessions elapsed_ms=4878 pool_max=6 pool_in_use=0 pool_idle=1 pool_connecting=0
+2026/12/28 06:13:34 WARN request_slow operation=sessions elapsed_ms=4814 pool_max=6 pool_in_use=0 pool_idle=1 pool_connecting=0
+2026/12/28 06:13:39 WARN request_slow operation=sessions elapsed_ms=4777 pool_max=6 pool_in_use=0 pool_idle=1 pool_connecting=0
+2026/12/28 06:13:44 WARN request_slow operation=sessions elapsed_ms=4858 pool_max=6 pool_in_use=0 pool_idle=1 pool_connecting=0
+    worker_pause_test.go:136: SIGSTOP observed, concurrent claim refused, waiting 89992 ms for PostgreSQL lease expiry
+    worker_pause_test.go:191: SIGCONT after publication. Renewal, calculation, staging, seal and failure writes fenced. One report and one outbox row.
+    worker_pause_test.go:192: Verified published artifact against pre-resume digest. No stale report, temporary seal or sort directory.
+--- PASS: TestWorkerPause (130.40s)
+PASS
+ok  	recon/tests/integration	131.444s
+waiting for server to shut down.... done
+server stopped
