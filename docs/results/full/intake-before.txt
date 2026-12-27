@@ -1,0 +1,25 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · input-progress
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestInputProgress
+    input_progress_test.go:54: request OPS pending-inputs?scope_id=TEST01&business_date=2026-12-18&state=WAITING_MANIFEST 404 != 200 body 404 page not found
+--- FAIL: TestInputProgress (1.68s)
+FAIL
+FAIL	recon/tests/integration	1.684s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:113: test-input-progress] Error 1

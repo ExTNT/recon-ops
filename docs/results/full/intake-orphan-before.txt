@@ -1,0 +1,18 @@
+=== RUN   TestIngestDatabase
+    database_test.go:115: pending_input got 1 want 0
+    database_test.go:137: pending_input got 1 want 0
+    database_test.go:150: pending_input got 1 want 0
+    database_test.go:198: OBSERVED A03 {"archive_sha256":"4ebf87316915980107a9b6a23080c4f27a4f90951d2efc3c09183753d280f95e","bad_digests":1,"incomplete_received":0,"invalid_manifests":1,"missing_part_alerts":1,"version_conflicts":1}
+    database_test.go:200: EVIDENCE A03
+--- FAIL: TestIngestDatabase (0.68s)
+=== RUN   TestArchive
+--- PASS: TestArchive (0.00s)
+=== RUN   TestRejectedSourcePermissions
+--- PASS: TestRejectedSourcePermissions (0.00s)
+=== RUN   TestFingerprint
+--- PASS: TestFingerprint (0.00s)
+=== RUN   TestNoYearZeroInput
+--- PASS: TestNoYearZeroInput (0.00s)
+FAIL
+FAIL	recon/internal/ingest	0.685s
+FAIL

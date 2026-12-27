@@ -1,0 +1,49 @@
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✖ 分片进度区分观察、声明和校验，归档显示来源版次与逐片摘要 (2.0946ms)
+✔ 批次按业务时区展示预计完工，区分暂无基准、预计超时和已逾期 (3.7204ms)
+✔ 处置历史区分操作人和前后责任人，历史缺项保留未知并转义完整意见 (0.43ms)
+✔ 领取记录分别显示服务端写入、未知和签收状态 (0.625ms)
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (0.1706ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.183ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.3205ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.2622ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.9059ms)
+✔ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (0.4803ms)
+✔ 差异原因使用中文，状态菜单保留业务入口筛选并转义未知值 (0.3626ms)
+✔ 值班状态按服务器时钟分辨冻结、休市、失联和停用 (0.335ms)
+✔ 日历仅接受唯一日期，拒绝被 JSON 覆盖的重复键和不存在的日期 (0.8474ms)
+✔ 月历以周一为首列，按公历处理闰年、年界和缺失日 (0.331ms)
+✔ 日历区间显式生效并逐日列出新增、覆盖和清除，原快照保持不变 (0.4361ms)
+✔ 告警历史区分检测、提醒、人工认领、旧时间缺失和恢复 (0.4553ms)
+✔ 连续覆盖从启用日期开始，保留空缺，不猜测开休市 (0.1835ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 16
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18.1051
+
+✖ failing tests:
+
+test at portal/src/test/model.test.mjs:5:1
+✖ 分片进度区分观察、声明和校验，归档显示来源版次与逐片摘要 (2.0946ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /&lt;img src=x&gt;.*23.*249.*a{64}/. Input:
+
+  '<dl class="details"><dt>编号</dt><dd>13</dd><dt>来源版本</dt><dd>2</dd><dt>状态</dt><dd>通过校验</dd></dl><h3>清单声明</h3><dl class="details"><dt>清单版本</dt><dd>—</dd><dt>清单生成时间</dt><dd>—</dd><dt>声明零成交</dt><dd>否</dd><dt>更正前版本</dt><dd>1</dd></dl><h3>清单分片（1）</h3><ol class="manifest-parts"><li><div class="line"><strong>#1 · &lt;img src=x&gt;</strong>\n' +
+    '        <span>23 笔 · 249 字节</span></div>\n' +
+    '        <code>SHA-256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</code></li></ol>'
+
+      at TestContext.<anonymous> (file://portal/src/test/model.test.mjs:21:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '<dl class="details"><dt>编号</dt><dd>13</dd><dt>来源版本</dt><dd>2</dd><dt>状态</dt><dd>通过校验</dd></dl><h3>清单声明</h3><dl class="details"><dt>清单版本</dt><dd>—</dd><dt>清单生成时间</dt><dd>—</dd><dt>声明零成交</dt><dd>否</dd><dt>更正前版本</dt><dd>1</dd></dl><h3>清单分片（1）</h3><ol class="manifest-parts"><li><div class="line"><strong>#1 · &lt;img src=x&gt;</strong>\n        <span>23 笔 · 249 字节</span></div>\n        <code>SHA-256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</code></li></ol>',
+    expected: /&lt;img src=x&gt;.*23.*249.*a{64}/,
+    operator: 'match',
+    diff: 'simple'
+  }
+make: *** [portal.mk:7: test-portal-js] Error 1

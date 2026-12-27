@@ -1,0 +1,96 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · input-progress
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestInputProgress
+2026/12/28 03:19:31 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=7
+    input_progress_test.go:212: Observed missing #2 and #4 across scans, ignored temporary names, recovered original totals. Upload receipt, physical observation and validation stayed distinct.
+--- PASS: TestInputProgress (1.89s)
+PASS
+ok  	recon/tests/integration	1.898s
+waiting for server to shut down.... done
+server stopped
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · file-point
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestFilePoint
+2026/12/28 03:19:34 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=1.0.0-point-test elapsed_ms=9
+    file_point_test.go:42: quarantine classifications ,,BAD_DIGEST,INVALID_MANIFEST
+    file_point_test.go:76: Dashboard distinguished earlier version and instance, missing evidence, old and current WAL epochs, and rejected duplicate registration
+    file_point_test.go:127: rsync included committed portal bytes, excluded interrupted and post-marker uploads
+    file_point_test.go:167: 7 WAL-aligned references: 2 accepted, 2 quarantined, 1 candidate, 1 pending upload and 1 conflict. Missing or altered bytes blocked.
+--- PASS: TestFilePoint (2.43s)
+PASS
+ok  	recon/tests/integration	2.436s
+waiting for server to shut down.... done
+server stopped
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✔ 分片进度区分观察、声明和校验，归档显示来源版次与逐片摘要 (1.7148ms)
+✔ 批次按业务时区展示预计完工，区分暂无基准、预计超时和已逾期 (4.1912ms)
+✔ 处置历史区分操作人和前后责任人，历史缺项保留未知并转义完整意见 (0.4822ms)
+✔ 领取记录分别显示服务端写入、未知和签收状态 (0.6989ms)
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (0.1784ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.1903ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.4126ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.2621ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.3869ms)
+✔ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (0.627ms)
+✔ 差异原因使用中文，状态菜单保留业务入口筛选并转义未知值 (0.4041ms)
+✔ 值班状态按服务器时钟分辨冻结、休市、失联和停用 (0.3401ms)
+✔ 日历仅接受唯一日期，拒绝被 JSON 覆盖的重复键和不存在的日期 (1.0174ms)
+✔ 月历以周一为首列，按公历处理闰年、年界和缺失日 (0.3802ms)
+✔ 日历区间显式生效并逐日列出新增、覆盖和清除，原快照保持不变 (0.4084ms)
+✔ 告警历史区分检测、提醒、人工认领、旧时间缺失和恢复 (0.545ms)
+✔ 连续覆盖从启用日期开始，保留空缺，不猜测开休市 (0.2194ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23.6888
+python3 -m py_compile tests/e2e/*.py
+python3 -m unittest discover -s tests/e2e -v
+test_canary_without_label (test_check_logs.LogTests.test_canary_without_label) ... ok
+test_log_canaries (test_check_logs.LogTests.test_log_canaries) ... ok
+test_portal_payload_and_report_credentials (test_check_logs.LogTests.test_portal_payload_and_report_credentials) ... ok
+test_receipt_after_reload_is_for_this_exact_assignment (test_check_logs.LogTests.test_receipt_after_reload_is_for_this_exact_assignment) ... ok
+test_age_and_registration (test_views.BackupClock.test_age_and_registration) ... ok
+test_only_record_allowlisted_events_and_non_sensitive_status (test_views.LoginTimings.test_only_record_allowlisted_events_and_non_sensitive_status) ... ok
+test_summary_cannot_include_later_business_requests (test_views.LoginTimings.test_summary_cannot_include_later_business_requests) ... ok
+test_private_directory_only (test_views.ScreenshotTests.test_private_directory_only) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.002s
+
+OK
+go test -count=1 ./internal/domain ./internal/reconcile -run 'TestContract|TestAmount'
+ok  	recon/internal/domain	0.001s
+ok  	recon/internal/reconcile	0.003s

@@ -1,0 +1,26 @@
+bash ops/test-db.sh dictionary
+在 PostgreSQL 16 的空库执行 21 次迁移后读取系统目录。共 46 张表、6 个视图、408 个字段。
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · input-progress
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestInputProgress
+2026/12/28 03:10:00 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=11
+    input_progress_test.go:119: Observed missing #2 and #4 across restarts of the scanner, ignored temporary names, recovered original totals. Upload receipt, physical observation and validation stayed distinct.
+--- PASS: TestInputProgress (1.79s)
+PASS
+ok  	recon/tests/integration	1.798s
+waiting for server to shut down.... done
+server stopped

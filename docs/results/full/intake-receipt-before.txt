@@ -1,0 +1,26 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · input-progress
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestInputProgress
+2026/12/28 03:16:26 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=9
+    input_progress_test.go:164: request SOURCE_B uploads?scope_id=TEST01&business_date=2026-12-18&source=B&source_version=3&name=trades-001.csv 200 != 409 body {"created_at":"2026-12-27T19:16:26.724924+00:00","digest":"6ad2fd19ef2e9cfa0e83524f98f69505ee1cbae0531dc8e979856cc708f314d1","id":6,"name":"trades-001.csv","request_id":"different-content","source_version":3}
+--- FAIL: TestInputProgress (1.94s)
+FAIL
+FAIL	recon/tests/integration	1.946s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:113: test-input-progress] Error 1

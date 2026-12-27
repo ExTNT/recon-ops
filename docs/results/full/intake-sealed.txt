@@ -1,0 +1,26 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · input-progress
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestInputProgress
+2026/12/28 03:19:18 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=9
+    input_progress_test.go:197: open /tmp/TestInputProgress1611192594/001/uploads/TEST01/2026-12-18/B/3/trades-001.csv: permission denied
+--- FAIL: TestInputProgress (1.91s)
+FAIL
+FAIL	recon/tests/integration	1.916s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:113: test-input-progress] Error 1

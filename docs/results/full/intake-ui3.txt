@@ -1,0 +1,42 @@
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✔ 分片进度区分观察、声明和校验，归档显示来源版次与逐片摘要 (1.4205ms)
+✔ 批次按业务时区展示预计完工，区分暂无基准、预计超时和已逾期 (3.5229ms)
+✔ 处置历史区分操作人和前后责任人，历史缺项保留未知并转义完整意见 (0.4388ms)
+✔ 领取记录分别显示服务端写入、未知和签收状态 (0.5944ms)
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (0.1662ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.1875ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.2984ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.2432ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.8342ms)
+✔ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (0.4671ms)
+✔ 差异原因使用中文，状态菜单保留业务入口筛选并转义未知值 (0.3602ms)
+✔ 值班状态按服务器时钟分辨冻结、休市、失联和停用 (0.3545ms)
+✔ 日历仅接受唯一日期，拒绝被 JSON 覆盖的重复键和不存在的日期 (0.9115ms)
+✔ 月历以周一为首列，按公历处理闰年、年界和缺失日 (0.3373ms)
+✔ 日历区间显式生效并逐日列出新增、覆盖和清除，原快照保持不变 (0.3558ms)
+✔ 告警历史区分检测、提醒、人工认领、旧时间缺失和恢复 (0.4121ms)
+✔ 连续覆盖从启用日期开始，保留空缺，不猜测开休市 (0.1869ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16.98
+python3 -m py_compile tests/e2e/*.py
+python3 -m unittest discover -s tests/e2e -v
+test_canary_without_label (test_check_logs.LogTests.test_canary_without_label) ... ok
+test_log_canaries (test_check_logs.LogTests.test_log_canaries) ... ok
+test_portal_payload_and_report_credentials (test_check_logs.LogTests.test_portal_payload_and_report_credentials) ... ok
+test_receipt_after_reload_is_for_this_exact_assignment (test_check_logs.LogTests.test_receipt_after_reload_is_for_this_exact_assignment) ... ok
+test_age_and_registration (test_views.BackupClock.test_age_and_registration) ... ok
+test_only_record_allowlisted_events_and_non_sensitive_status (test_views.LoginTimings.test_only_record_allowlisted_events_and_non_sensitive_status) ... ok
+test_summary_cannot_include_later_business_requests (test_views.LoginTimings.test_summary_cannot_include_later_business_requests) ... ok
+test_private_directory_only (test_views.ScreenshotTests.test_private_directory_only) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.002s
+
+OK
