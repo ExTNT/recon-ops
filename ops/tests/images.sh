@@ -84,9 +84,12 @@ sql -c "UPDATE system_gate SET reason='after_marker'"
 sql -c 'SELECT pg_switch_wal()' >/dev/null
 docker exec "$db" pgbackrest --stanza=recon check
 docker exec "$db" pgbackrest --stanza=recon archive-get "$wal" /tmp/check.wal
-docker exec "$db" pgbackrest --stanza=recon --pg1-path=/tmp/restore --type=name --target="$point" --target-action=pause restore
-docker exec "$db" pg_ctl -D /tmp/restore -l /tmp/recovery.log -o "-c listen_addresses='' -c unix_socket_directories=/tmp -c archive_mode=off -c default_transaction_read_only=on" -w start
-recovered() { docker exec -i "$db" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -h /tmp -d recon "$@"; }
+docker exec "$db" mkdir -m 0700 /tmp/restore /tmp/restore/tmp /tmp/restore/spool
+python3 -B ops/point.py restore-config /tmp/restore |
+    docker exec -i "$db" sh -ec 'umask 077; cat >/tmp/restore/restore.conf'
+docker exec "$db" pgbackrest --config=/tmp/restore/restore.conf --stanza=recon --type=name --target="$point" --target-action=pause restore
+docker exec "$db" pg_ctl -D /tmp/restore/data -l /tmp/recovery.log -o "-c listen_addresses='' -c unix_socket_directories=/tmp/restore -c archive_mode=off -c default_transaction_read_only=on" -w start
+recovered() { docker exec -i "$db" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -h /tmp/restore -d recon "$@"; }
 for ((attempt=0;attempt<60;attempt++)); do
     if [[ $(recovered -c 'select pg_get_wal_replay_pause_state()') == paused ]]; then break; fi
     sleep 1
@@ -95,5 +98,9 @@ done
 [[ $(recovered -c 'select instance_id, reason from system_gate') == "$instance|before_marker" ]]
 [[ $(sql -c 'select reason from system_gate') == after_marker ]]
 [[ $(recovered <deploy/backup/assert.sql) == $'0\n0\n0\n0\n0\n0' ]]
-docker exec "$db" pg_ctl -D /tmp/restore -m fast -w stop
+[[ $(recovered <deploy/backup/relationships.sql) == t ]]
+[[ $(recovered -c "select pg_is_in_recovery() and current_setting('transaction_read_only')='on' and current_setting('listen_addresses')=''") == t ]]
+identity=$(docker exec "$db" pgbackrest --stanza=recon --output=json info | python3 -B ops/point.py database-id '')
+[[ $(recovered -c 'select system_identifier from pg_control_system()') == "$identity" ]]
+docker exec "$db" pg_ctl -D /tmp/restore/data -m fast -w stop
 echo "PASS image startup, repeated migrations, JSP, portal readiness, metrics, full backup, WAL retrieval, PITR $point, independent SQL assertions"

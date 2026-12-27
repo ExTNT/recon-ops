@@ -26,6 +26,7 @@ done
 src=$backup/points/$point
 [[ $(realpath -e "$src") == "$src" ]] || block 'point path'
 label=$(python3 "$RELEASE_ROOT/ops/point.py" verify "$src" "$old")
+database_id=$(python3 -B "$RELEASE_ROOT/ops/point.py" database-id "$label" <"$src/pg-info.json")
 [[ $(cat "$src/config/installed") == "$version" ]] || block 'point requires matching recovery tools'
 require_change "$change" "$new" restore "$version" "$point"
 [[ $(postgres --version) == *" 16."* ]] || block 'need PostgreSQL 16'
@@ -37,24 +38,23 @@ IFS=: read -r dbuser _ uid gid _ _ shell <<<"$account"
     block 'dedicated primary database group required'
 echo "restore account uid=$uid gid=$gid"
 mkdir -m 0711 "$dest"
-age -d -i "$agekey" -o "$dest/recovery.tar" "$src/recovery.tar.age"
-for item in var/lib/rancher/k3s/server/{token,cred/encryption-config.json} etc/recon/{credentials/database,portal.key}; do
-    tar -tf "$dest/recovery.tar" | grep -Fx "$item" >/dev/null
-done
+age -d -i "$agekey" "$src/recovery.tar.age" |
+    python3 -B "$RELEASE_ROOT/ops/recovery_identity.py" "$src/config/portal.crt"
 python3 "$RELEASE_ROOT/ops/point.py" verify-cluster "$src/k3s.db"
 cp -a "$src"/{archive,reports,config,releases,k3s.db} "$dest/"
 python3 "$RELEASE_ROOT/ops/point.py" refs "$dest" < <(head -n-1 "$src/refs")
 db=$dest/isolated
-install -d -m 0700 -o 999 -g "$gid" "$db" "$db/tmp"
+install -d -m 0700 -o 999 -g "$gid" "$db" "$db/tmp" "$db/spool"
 as_db() {
     setpriv --reuid 999 --regid "$gid" --clear-groups --no-new-privs \
         env -i HOME="$db" USER="$dbuser" LOGNAME="$dbuser" PATH=/usr/bin:/usr/sbin:/bin \
         LC_ALL=C TMPDIR="$db/tmp" "$@" 9>&-
 }
-cp "$RELEASE_ROOT/deploy/backup/pgbackrest.conf" "$db/restore.conf"
-chown "999:$gid" "$db/restore.conf"
+# Both the restore command and the later archive-get run as the isolated
+# account. Fedora's system spool is private to the packaged PostgreSQL user.
+python3 -B "$RELEASE_ROOT/ops/point.py" restore-config "$db" | as_db tee "$db/restore.conf" >/dev/null
 as_db test -x "$backup/pg" || block 'recovery account cannot access repository'
-as_db pgbackrest --config="$db/restore.conf" --lock-path="$db/tmp" --pg1-path="$db/data" --stanza=recon --repo1-path="$backup/pg" --set="$label" --type=name --target="$point" --target-action=pause restore
+as_db pgbackrest --config="$db/restore.conf" --stanza=recon --set="$label" --type=name --target="$point" --target-action=pause restore
 stop_db() { if [[ -s $db/data/postmaster.pid ]]; then as_db pg_ctl -D "$db/data" -w -m fast stop; fi; }
 trap stop_db EXIT
 as_db pg_ctl -D "$db/data" -l "$db/recovery.log" -o "-c listen_addresses='' -c unix_socket_directories=$db -c archive_mode=off -c default_transaction_read_only=on" -t 3600 -w start
@@ -64,8 +64,16 @@ for ((i=0;i<3600;i++)); do
     sleep 1
 done
 [[ $(query 'select pg_get_wal_replay_pause_state()') == paused && $(query 'select instance_id from system_gate') == "$old" ]] || block 'target unreachable or wrong database'
+[[ $(query "select pg_is_in_recovery() and current_setting('transaction_read_only')='on' and current_setting('listen_addresses')=''") == t &&
+   $(query 'select system_identifier from pg_control_system()') == "$database_id" ]] || block 'unexpected PostgreSQL identity or writable recovery'
+diff -u <(sha256sum "$RELEASE_ROOT"/db/migrations/*.sql | awk '{print $1}') <(query 'select checksum from schema_migration order by version')
 [[ $(query "$(cat "$RELEASE_ROOT/deploy/backup/assert.sql")") == $'0\n0\n0\n0\n0\n0' ]] || block 'inconsistent reports, receipts or unknown outcomes'
+[[ $(query "$(cat "$RELEASE_ROOT/deploy/backup/relationships.sql")") == t ]] || block 'inconsistent differences, approvals or deliveries'
 query "select 'archive',archive_key,digest from input_manifest where state='VALIDATED' union all select 'reports',artifact,digest from candidate" | python3 "$RELEASE_ROOT/ops/point.py" refs "$dest"
+echo "Verified read-only database identity, migrations, references, approvals, differences and deliveries"
+inventory=$(query "$(cat "$RELEASE_ROOT/deploy/backup/book.sql")" | sha256sum | cut -d' ' -f1)
+echo "work inventory sha256: $inventory"
+echo 'principals|reports|case_identities|receipts|approvals|audit_events|batches'
 query 'select (select count(*) from principal),(select count(*) from report),(select count(*) from recon_case),(select count(*) from receipt),(select count(*) from approval),(select count(*) from audit_event),(select count(*) from batch)'
 echo "protected_restore_id=$new original_instance=$old elapsed_seconds=$(($(date +%s)-start))"
 echo 'Review required before any promotion. No writer or scheduler started.'

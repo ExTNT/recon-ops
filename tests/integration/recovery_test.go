@@ -215,3 +215,39 @@ func (c client) publicationBoundary(d *pg.DB) {
 	c.call("RECIPIENT", download, nil, "", 404)
 	t.Logf("two approval responses and late receipt response %v", status)
 }
+
+// Confirm a recovered database can be checked without granting writes or
+// changing existing reports. A mismatched delivery must not look healthy.
+func restoredRelationships(t *testing.T, d *pg.DB) {
+	t.Helper()
+	ctx := t.Context()
+	raw, err := os.ReadFile("../../deploy/backup/relationships.sql")
+	must(t, err)
+	query := string(raw)
+	var perfect bool
+	must(t, d.QueryRow(ctx, query).Scan(&perfect))
+	if !perfect {
+		t.Fatal("consistent recovery set rejected")
+	}
+	abort := errors.New("end isolated corruption check")
+	err = d.Tx(ctx, func(tx pgx.Tx) error {
+		if e := pg.One(ctx, tx, "update outbox set state='FROZEN' where report_id=1 and state='SENT'"); e != nil {
+			return e
+		}
+		if e := tx.QueryRow(ctx, query).Scan(&perfect); e != nil {
+			return e
+		}
+		if perfect {
+			return errors.New("orphaned delivery accepted")
+		}
+		return abort
+	})
+	if !errors.Is(err, abort) {
+		t.Fatal(err)
+	}
+	must(t, d.QueryRow(ctx, query).Scan(&perfect))
+	if !perfect {
+		t.Fatal("recovery verification after rollback")
+	}
+	t.Log("recovery references verified and missing SENT outcome rejected")
+}

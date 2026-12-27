@@ -1,0 +1,148 @@
+compact 37 resources checked
+standard 41 resources checked
+python3 tests/e2e/portal.py
+release E2E entry, inventory and offset fixtures OK
+27 offline pages and 187 relative links verified
+27 offline pages and 187 relative links verified
+Certificate will not expire
+/tmp/recon-nginx.cVGgDnqK/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.cVGgDnqK/.nginx.JngLrJ9Y syntax is ok
+nginx: configuration file /tmp/recon-nginx.cVGgDnqK/.nginx.JngLrJ9Y test is successful
+Certificate will not expire
+/tmp/recon-nginx.cVGgDnqK/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.cVGgDnqK/.nginx.J7MCR3S2 syntax is ok
+nginx: configuration file /tmp/recon-nginx.cVGgDnqK/.nginx.J7MCR3S2 test is successful
+watchdog incident/gap/stall checks OK
+BLOCKED dry run. --apply INSTANCE or installed systemd schedule required
+mount refusal, file inventory, recovery point and damage checks OK
+online SQLite WAL copy, namespace UID, read-only checks, snapshot immutability and overwrite guard OK
+PostgreSQL 16 standalone restore point, WAL switch and read-role work inventory OK. No repository restore performed.
+isolated recovery identities, certificate match, 10 invalid archives and output privacy verified
+test_approval_binding (__main__.Operations.test_approval_binding) ... ok
+test_architecture_and_tag (__main__.Operations.test_architecture_and_tag) ... ok
+test_backup_parents (__main__.Operations.test_backup_parents) ... ok
+test_backup_release_switch (__main__.Operations.test_backup_release_switch) ... ok
+test_capacity (__main__.Operations.test_capacity) ... ok
+test_capacity_all_rounds (__main__.Operations.test_capacity_all_rounds) ... ok
+test_change_backup_release (__main__.Operations.test_change_backup_release) ... ok
+test_consecutive_and_missing_calendar (__main__.Operations.test_consecutive_and_missing_calendar) ... ok
+test_detached_approval (__main__.Operations.test_detached_approval) ... ok
+test_drill_entry_missing_input (__main__.Operations.test_drill_entry_missing_input) ... ok
+test_explicit_approvals (__main__.Operations.test_explicit_approvals) ... ok
+test_handover_record (__main__.Operations.test_handover_record) ... ok
+test_initial_handoff (__main__.Operations.test_initial_handoff) ... ok
+test_input_validation (__main__.Operations.test_input_validation) ... ok
+test_manifests_current (__main__.Operations.test_manifests_current) ... ok
+test_no_implicit_action (__main__.Operations.test_no_implicit_action) ... ok
+test_outbox_existing_delivery (__main__.Operations.test_outbox_existing_delivery) ... ok
+test_pinned_material (__main__.Operations.test_pinned_material) ... ok
+test_portal_staging (__main__.Operations.test_portal_staging) ... ok
+test_private_restore_settings (__main__.Operations.test_private_restore_settings) ... ok
+test_qualification_staging (__main__.Operations.test_qualification_staging) ... ok
+test_qualification_swap_samples (__main__.Operations.test_qualification_swap_samples) ... ok
+test_rebuild_sources (__main__.Operations.test_rebuild_sources) ... ok
+test_resolved_runtime (__main__.Operations.test_resolved_runtime) ... ok
+test_rpm_signer_is_bound_to_package (__main__.Operations.test_rpm_signer_is_bound_to_package) ... ok
+test_sbom_inputs (__main__.Operations.test_sbom_inputs) ... ok
+test_shadow_ledger_structure (__main__.Operations.test_shadow_ledger_structure) ... ok
+test_shadow_target_and_review (__main__.Operations.test_shadow_target_and_review) ... ok
+test_signed_outbox_review (__main__.Operations.test_signed_outbox_review) ... ok
+test_syntax (__main__.Operations.test_syntax) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 2.220s
+
+OK
+linux/amd64 999:999 sha256:39c779fdcc99aa16b4f7900641814a822aded7c21a5960b6cebfe5260569e2bb
+linux/amd64 10001:10001 sha256:e51c3e82a902b75ae5a5da0be30f7719a1c4353b108ddd8c6c099c870477e04f
+linux/amd64 10001:10001 sha256:825ae034f8b420d25ea5746a73a5a2910b1a1d16e1690bb9ff352683ebb12517
+database collation/ctype/encoding=C|C|UTF8
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+t
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+recon_scan_age_seconds 0
+recon_queue_depth 0
+recon_expired_leases 0
+recon_overdue_receipts 0
+recon_open_alerts 0
+waiting for server to start.... done
+server started
+waiting for server to shut down.... done
+server stopped
+PASS image startup, repeated migrations, JSP, portal readiness, metrics, full backup, WAL retrieval, PITR recon_20261227T105530Z, independent SQL assertions
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · db
+=== RUN   TestActivationGuard
+    activation_test.go:115: disabled production scope could not be enabled while open, reviewed approval won the race, stale activation left gate frozen, rechecked activation succeeded
+--- PASS: TestActivationGuard (9.78s)
+=== RUN   TestUpgrade
+    upgrade_test.go:17: requires independent recovery instance
+--- SKIP: TestUpgrade (0.00s)
+=== RUN   TestWorkflow
+    workflow_test.go:182: 20 real PostgreSQL claimants
+    workflow_test.go:229: worker PID 371494, takeover PID 371499
+    workflow_test.go:245: lease tokens 1 -> 2, stale progress and candidate rows 0
+    workflow_test.go:248: EVIDENCE A08
+2026/12/27 18:56:21 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=8
+    workflow_test.go:429: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:430: EVIDENCE A13
+    workflow_test.go:431: EVIDENCE A15
+    workflow_test.go:468: EVIDENCE A05
+    workflow_test.go:471: EVIDENCE A01
+    workflow_test.go:476: EVIDENCE A16
+    workflow_test.go:492: EVIDENCE A07
+2026/12/27 18:56:21 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=5 revision=3 build=integration error_code=RESOURCE_LIMIT elapsed_ms=1
+2026/12/27 18:56:21 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=6 revision=3 build=integration elapsed_ms=5
+    workflow_test.go:517: EVIDENCE A12
+    workflow_test.go:520: scratch quota 1 byte → 67108864 bytes; old current report and 3 source manifests retained
+    workflow_test.go:522: EVIDENCE A21
+2026/12/27 18:56:21 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=4 attempt_id=7 revision=4 build=integration elapsed_ms=6
+    workflow_test.go:561: EVIDENCE A02
+2026/12/27 18:56:21 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=5 attempt_id=8 revision=5 build=integration error_code=DUPLICATE_KEY elapsed_ms=1
+    workflow_test.go:571: EVIDENCE A04
+2026/12/27 18:56:21 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=6 attempt_id=9 revision=6 build=integration elapsed_ms=6
+    workflow_test.go:584: EVIDENCE A14
+    workflow_test.go:585: UNKNOWN prevented withdrawal without losing the delivery or pending request
+    workflow_test.go:585: unavailable report: bounded retry, UNKNOWN, premature restart rejected, recovery reused original outbox without a new receipt
+    workflow_test.go:595: recovery references verified and missing SENT outcome rejected
+    workflow_test.go:620: EVIDENCE A06
+attempt=1 apply=false
+attempt=1 apply=true
+2026/12/27 18:56:21 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=7 attempt_id=10 revision=7 build=integration elapsed_ms=9
+2026/12/27 18:56:21 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=8 attempt_id=11 revision=8 build=integration elapsed_ms=6
+    recovery_test.go:170: aborted publication preserved previous report, approvals and outbox
+    recovery_test.go:216: two approval responses and late receipt response [200 409 200]
+--- PASS: TestWorkflow (34.88s)
+PASS
+ok  	recon/tests/integration	45.674s
+=== RUN   TestCompiledInvariantExit
+    cli_test.go:112: compiled check returned 4 on corrupted sorted bytes, then 0 on the same original inputs
+--- PASS: TestCompiledInvariantExit (1.13s)
+=== RUN   TestCrashHelper
+    engine_test.go:33: invoked by TestInterrupt only
+--- SKIP: TestCrashHelper (0.00s)
+=== RUN   TestInterrupt
+=== RUN   TestInterrupt/sort
+=== RUN   TestInterrupt/stage
+--- PASS: TestInterrupt (0.04s)
+    --- PASS: TestInterrupt/sort (0.02s)
+    --- PASS: TestInterrupt/stage (0.02s)
+=== RUN   TestDiskQuota
+--- PASS: TestDiskQuota (0.01s)
+PASS
+ok  	recon/tests/fault	2.179s
+=== RUN   TestSessionEntropy
+--- PASS: TestSessionEntropy (0.00s)
+=== RUN   TestRequestsRejectUnknownFields
+--- PASS: TestRequestsRejectUnknownFields (0.00s)
+PASS
+ok  	recon/tests/security	1.013s
+waiting for server to shut down.... done
+server stopped

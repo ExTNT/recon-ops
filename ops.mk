@@ -15,6 +15,7 @@ test-alerts:
 	@ops/tests/watchdog.sh
 test-backup:
 	@ops/tests/backup.sh
+	@ops/tests/recovery-secrets.sh
 test-ops: test-deploy test-entry-local test-alerts test-backup
 	@python3 -B ops/tests/contracts.py
 	@for f in ops/*.sh ops/tests/*.sh deploy/images/*.sh; do bash -n "$$f" || exit; done

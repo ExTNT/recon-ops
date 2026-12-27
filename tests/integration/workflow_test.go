@@ -592,6 +592,7 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	count(t, d, "alert where code='OVERDUE' and closed_at is null", 0)
 	count(t, d, "receipt", 2)
 	c.call("RECIPIENT", "reports/3/download", nil, "", 404)
+	restoredRelationships(t, d)
 	c.call("ADMIN", "config-versions", M{"grant": M{"username": "AUDITOR", "role": "AUDITOR", "enabled": false}, "reason": "revoke"}, "", 200)
 	c.call("REVIEWER", "config-versions/2/approve", M{"reason": "confirmed", "version": 2}, "", 200)
 	c.call("AUDITOR", "me", nil, "", 401)

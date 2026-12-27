@@ -1,0 +1,18 @@
+Sun Dec 27 10:55:55 AM UTC 2026
+26 26 700 /var/spool/pgbackrest
+999 990 700 /srv/recon-drill/recheck_1798368743/spool
+Sun Dec 27 10:56:15 AM UTC 2026
+2026-12-27 10:56:15.240 P00   WARN: unknown user 'postgres' in backup manifest mapped to current user
+2026-12-27 10:56:15.240 P00   WARN: unknown group 'postgres' in backup manifest mapped to current group
+waiting for server to start..... done
+server started
+Verified read-only database identity, migrations, references, approvals, differences and deliveries
+work inventory sha256: 89f164d11b7dd2161a598f65b266a345e448e15267ff709fce8b1ca044cc1f47
+principals|reports|case_identities|receipts|approvals|audit_events|batches
+8|2|30022|2|5|99|5
+Sun Dec 27 10:56:43 AM UTC 2026
+waiting for server to shut down..... done
+server stopped
+2026-12-27 10:56:41.079 UTC [4468] LOG:  recovery stopping at restore point "recon_20261227T103122Z", time 2026-12-27 10:31:26.199959+00
+2026-12-27 10:56:44.962 UTC [4465] LOG:  database system is shut down
+26 26 700 /var/spool/pgbackrest

@@ -26,8 +26,8 @@
 |P20|入口联调|VERIFIED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|入口 TLS、API 正向探针、数据库负向探针通过，见 results/full/cold2-verify5.txt|Service 重建及告警通过，见 results/full/cold2-service.txt|
 |P21|离线发布|IMPLEMENTED|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|空机全程离线安装，见 results/full/cold2-init5.txt|隔离升级与回退已验证，待最终交接包|
 |P22|监控|VERIFIED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`runbooks/alerts.md`|`make test-alerts`|主机巡检中断和恢复测试，见 results/local-final.txt|停扫、停 Worker、停 K3s 及恢复已实测，见 lab-validation.md|
-|P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`|WAL 切换、清单及损坏检测，见 results/local-final.txt|A23 待异盘与完整制品链，容器内 WAL 恢复已通过|
-|P24|重启恢复|IMPLEMENTED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore`|启动核对和复核 SQL 通过，见 results/local-final.txt|原盘完整重启耗时 352 秒，见 lab-validation.md，A23 待异盘|
+|P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`|WAL 切换、清单及损坏检测，见 results/local-final.txt|空白虚拟机 WAL、文件、凭据与业务账核验通过。A23 待独立物理介质|
+|P24|重启恢复|IMPLEMENTED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore`|启动核对和复核 SQL 通过，见 results/local-final.txt|原盘 352 秒，空机至首次只读复核 402 秒。见 lab-validation.md，A23 待异盘|
 |P25|故障测试|IMPLEMENTED|`tests/fault/`、`runbooks/failures.md`|`make test-fault`|中断、错误、重试与容量回归通过，见 results/fault-final.txt|已实测并发、进程中断和整机重启，见 lab-validation.md。未物理断电|
 |P26|性能与权限|IMPLEMENTED|`tests/perf/`、`tests/security/`、`ops/capacity.sh`|`make qualify`|多档纯引擎及三轮数据库压测，见 ../tests/bench/README.md|A17、A20 待目标机|
 |P27|开始影子运行|BLOCKED|`ops/shadow.sh`、`docs/shadow/baseline.md`|`make shadow-check`|已实现影子验证与签名核对，见 results/blocked.txt|缺获批基准和首日独立证据|
@@ -102,3 +102,4 @@
 - 2026-12-27 P26 新增五批测量的完整性校验，按尝试完成时间测量 Worker，分别汇总最慢候选日与最慢处理日。一次超时保留其他峰值测量，整体验收仍失败。守恒和资源异常立即停止。make test-ops 29 项通过。见 results/full/peak-rounds-{red,green,ops}.txt。原生服务和隔离客机的实测另记。
 - 2026-12-27 P05、P19、P21、P29 隔离 V02 从 lab.6 回到 lab.5，用时 309 秒完成冻结替换。恢复调度后旧门户可读新版未批准申请，28 行账目和申请行摘要前后一致。见 lab-validation.md、results/full/cold2-rollback5.txt、cold2-oldinventory5.txt。两份只读盘点通过，源虚拟机已安全关机。
 - 2026-12-27 P13、P15、P18、P24 复现发件连续四次失败后可撤回并丢失 UNKNOWN 复核入口的问题。改为当日报告锁内拒绝撤回或替代，返回 DELIVERY_REVIEW_REQUIRED，保持申请与当前指针。核实后重新审批，原签收保留，每个接收对象追加相应事件，未签收旧记录冻结并关闭逾期提醒。make test-standalone test-portal-js test-delivery 通过，见 results/full/unknown-withdrawal-{red,green}.txt。
+- 2026-12-27 P23–P25 新建隔离客机 dr1，从只读副本重建源端 lab.6。首次受阻于系统 pgBackRest 目录仅 UID 26 可读。保持系统权限不变，另用专用暂存区重试，命名点和 28 行账目摘要一致。源码修复改为工作卷内私有配置、临时与暂存目录，用真实卷复核通过。新增流式校验密钥、数据库系统标识及候选、差异、审批、送达与回执关联，真实 PostgreSQL 验证错误发件状态拒绝。见 lab-validation.md、results/full/dr1-*.txt、dr-{config,secrets,relations}-red.txt、restore-matrix.txt。make test-ops test-images test-db 通过。仍缺独立物理介质，未执行正式晋升。

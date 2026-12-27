@@ -1,5 +1,7 @@
 """Check file references in a WAL-aligned recovery point, with a separate byte inventory."""
 from contextlib import closing
+import configparser
+import io
 import sqlite3
 import json
 import os
@@ -13,6 +15,19 @@ if __package__:
 else:
     from release import checksum, inventory, require
 
+
+
+def restore_config(root):
+    """Keep the dedicated UID out of the database service account's paths."""
+    require(re.fullmatch(r'(?:/[a-zA-Z0-9_-]+)+',str(root)), 'invalid restore directory')
+    settings = configparser.ConfigParser(interpolation=None)
+    settings.read_string((Path(__file__).resolve().parents[1]/'deploy/backup/pgbackrest.conf').read_text())
+    settings['global'].update({'lock-path':str(root/'tmp'), 'spool-path':str(root/'spool'),
+                               'log-path':str(root/'tmp')})
+    settings['recon'].update({'pg1-path':str(root/'data'), 'pg1-socket-path':str(root)})
+    out = io.StringIO()
+    settings.write(out, space_around_delimiters=False)
+    return out.getvalue()
 
 
 def verify_cluster(db, namespace=None):
@@ -88,6 +103,15 @@ def latest(info, label=None):
     return selected
 
 
+def database_id(info, label):
+    backup=latest(info,label)
+    ref=backup['database']
+    cluster,=(row for row in info[0]['db'] if row['id']==ref['id'] and row['repo-key']==ref['repo-key'])
+    require(str(cluster['version'])=='16' and re.fullmatch('[1-9][0-9]{0,19}',str(cluster['system-id'])),
+            'database identity or major version')
+    return str(cluster['system-id'])
+
+
 def seal(root):
     rows=(root/'refs').read_text().splitlines()
     _,timestamp,target=rows.pop().split('|')
@@ -123,7 +147,9 @@ def verify(root, instance):
 
 
 if __name__=='__main__':
-    if sys.argv[1]=='snapshot-cluster':
+    if sys.argv[1]=='restore-config':
+        print(restore_config(Path(sys.argv[2])),end='')
+    elif sys.argv[1]=='snapshot-cluster':
         dest = Path(sys.argv[3])
         snapshot_cluster(Path(sys.argv[2]),dest,(dest.parent/'config/namespace-uid').read_text().strip())
     elif sys.argv[1]=='verify-cluster':
@@ -131,6 +157,8 @@ if __name__=='__main__':
         verify_cluster(db,(db.parent/'config/namespace-uid').read_text().strip())
     elif sys.argv[1]=='chain':
         latest(json.load(sys.stdin),sys.argv[2])
+    elif sys.argv[1]=='database-id':
+        print(database_id(json.load(sys.stdin),sys.argv[2]))
     elif sys.argv[1]=='seal':
         seal(Path(sys.argv[2]))
     elif sys.argv[1]=='refs':

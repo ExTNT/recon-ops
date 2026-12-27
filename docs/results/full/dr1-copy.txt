@@ -1,0 +1,6 @@
+Sun Dec 27 10:42:08 UTC 2026
+[ 2957.964089] reboot: Power down
+2.1G	cold2/backup.raw
+2.1G	dr1/backup.raw
+Backup volume copied. Original VM is powered off. Separate disk images share one host filesystem.
+Sun Dec 27 10:42:09 UTC 2026

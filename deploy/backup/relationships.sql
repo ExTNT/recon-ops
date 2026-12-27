@@ -1,0 +1,43 @@
+-- Full read-only check for the isolated copy. A killed worker may have
+-- partial, non-visible chunks. Only sealed attempts count toward a summary.
+WITH differences AS (
+  SELECT c.id,
+    count(*) FILTER (WHERE f.kind='D') AS different,
+    count(*) FILTER (WHERE f.kind='L') AS only_a,
+    count(*) FILTER (WHERE f.kind='R') AS only_b,
+    count(*) FILTER (WHERE f.key IS NOT NULL AND
+      (i.id IS NULL OR (i.scope_id,i.business_date,i.key,i.kind,i.reasons)
+       IS DISTINCT FROM (b.scope_id,b.business_date,f.key,f.kind,f.reasons))) AS broken
+  FROM candidate c JOIN batch b ON b.id=c.batch_id
+  LEFT JOIN stage_diff f ON f.attempt_id=c.attempt_id
+  LEFT JOIN case_occurrence o ON o.attempt_id=f.attempt_id AND o.key=f.key
+  LEFT JOIN recon_case i ON i.id=o.case_id
+  GROUP BY c.id
+)
+SELECT NOT EXISTS (
+  SELECT FROM candidate c JOIN differences d USING(id)
+    JOIN attempt a ON a.id=c.attempt_id
+   WHERE a.state<>'SUCCEEDED' OR d.broken<>0 OR a.progress<>d.different+d.only_a+d.only_b
+      OR (c.summary->>'different')::bigint IS DISTINCT FROM d.different
+      OR (c.summary->>'only_a')::bigint IS DISTINCT FROM d.only_a
+      OR (c.summary->>'only_b')::bigint IS DISTINCT FROM d.only_b
+      OR (c.summary->>'matched') IS NULL OR (c.summary->>'matched')::bigint<0
+      OR (c.summary->>'count_a')::bigint IS DISTINCT FROM (c.summary->>'matched')::bigint+d.different+d.only_a
+      OR (c.summary->>'count_b')::bigint IS DISTINCT FROM (c.summary->>'matched')::bigint+d.different+d.only_b
+) AND NOT EXISTS (
+  SELECT FROM report r JOIN candidate c ON c.id=r.candidate_id
+   WHERE (SELECT count(*) FROM approval p WHERE p.object_type='candidate' AND p.object_id=c.id
+           AND p.action='PUBLISHED' AND p.scope_id=r.scope_id AND p.digest=c.digest AND p.version=c.version)<>1
+) AND NOT EXISTS (
+  SELECT FROM delivery d
+   WHERE NOT EXISTS (SELECT FROM outbox o WHERE o.report_id=d.report_id AND o.recipient=d.recipient
+                      AND o.event_type='REPORT' AND o.state='SENT')
+      OR (d.state='ACKED' AND (
+        NOT EXISTS (SELECT FROM delivery_event e WHERE e.delivery_id=d.id AND e.action='DOWNLOAD' AND e.actor=d.recipient)
+        OR NOT EXISTS (SELECT FROM delivery_event e WHERE e.delivery_id=d.id AND e.action='ACKED' AND e.actor=d.recipient)))
+) AND NOT EXISTS (
+  SELECT FROM outbox o JOIN report r ON r.id=o.report_id JOIN scope s ON s.id=r.scope_id
+   WHERE s.mode='SHADOW'
+      OR (o.state='SENT' AND o.event_type='REPORT'
+          AND NOT EXISTS (SELECT FROM delivery d WHERE d.report_id=o.report_id AND d.recipient=o.recipient))
+);

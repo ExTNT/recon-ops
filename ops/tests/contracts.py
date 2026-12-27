@@ -356,6 +356,17 @@ class Operations(unittest.TestCase):
         for update in (dict(instance='other'),dict(name='other'),dict(release='1.2.4')):
             with self.assertRaises(ValueError): change.check_point(change_record,point_record|update)
 
+    def test_private_restore_settings(self):
+        root=Path('/srv/recon-drill/restore_20261227/isolated')
+        config=point.restore_config(root)
+        for line in ('spool-path='+str(root/'spool'),'lock-path='+str(root/'tmp'),'pg1-path='+str(root/'data'),
+                     'pg1-socket-path='+str(root),'repo1-path=/mnt/recon-backup/pg','log-level-file=off'):
+            self.assertEqual(config.splitlines().count(line),1)
+        for old in ('/tmp/pgbackrest','/srv/recon/pgdata','/var/run/postgresql'):
+            self.assertNotIn(old,config)
+        for bad in ('../db','/root/../db','/srv/foo\\nprocess-max=4','/','/tmp/-bad$'):
+            with self.assertRaises(SystemExit): point.restore_config(Path(bad))
+
     def test_backup_parents(self):
         ref=dict(error=False,label='diff',archive={'start':'A','stop':'B'},reference=['full'])
         info=[dict(status=dict(code=0),name='recon',backup=[ref])]

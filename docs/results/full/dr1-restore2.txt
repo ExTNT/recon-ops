@@ -1,0 +1,20 @@
+Sun Dec 27 10:49:09 AM UTC 2026
+Isolated TEST fixture QA_DR1_2 target lab_dr1_c750ab 1.0.0-lab.6 recon_20261227T103122Z
+26 26 700 /var/spool/pgbackrest
+Legacy lab.6 restore only. Temporary private spool in an isolated mount namespace
+999 990 700 /var/spool/pgbackrest
+restore account uid=999 gid=990
+2026-12-27 10:49:43.512 P00   WARN: unknown user 'postgres' in backup manifest mapped to current user
+2026-12-27 10:49:43.512 P00   WARN: unknown group 'postgres' in backup manifest mapped to current group
+waiting for server to start..... done
+server started
+8|2|30022|2|5|99|5
+protected_restore_id=lab_dr1_c750ab original_instance=lab_cold2_28ed2d elapsed_seconds=62
+Review required before any promotion. No writer or scheduler started.
+waiting for server to shut down..... done
+server stopped
+26 26 700 /var/spool/pgbackrest
+2026-12-27 10:50:00.823 UTC [3777] LOG:  database system is ready to accept read-only connections
+2026-12-27 10:50:11.381 UTC [3781] LOG:  recovery stopping at restore point "recon_20261227T103122Z", time 2026-12-27 10:31:26.199959+00
+2026-12-27 10:50:14.437 UTC [3777] LOG:  database system is shut down
+Sun Dec 27 10:50:14 AM UTC 2026

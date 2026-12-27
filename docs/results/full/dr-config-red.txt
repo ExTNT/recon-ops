@@ -1,0 +1,15 @@
+test_private_restore_settings (__main__.Operations.test_private_restore_settings) ... ERROR
+
+======================================================================
+ERROR: test_private_restore_settings (__main__.Operations.test_private_restore_settings)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 361, in test_private_restore_settings
+    config=point.restore_config(root)
+           ^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'point' has no attribute 'restore_config'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)

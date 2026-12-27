@@ -1,0 +1,5 @@
+Sun Dec 27 10:47:00 AM UTC 2026
+Isolated TEST fixture QA_DR1_1 target lab_dr1_abce13 1.0.0-lab.6 recon_20261227T103122Z
+restore account uid=999 gid=990
+2026-12-27 10:47:38.743 P00  ERROR: [053]: unable to list file info for path '/var/spool/pgbackrest/archive/recon': [13] Permission denied
+make: *** [ops.mk:27: drill-restore] Error 53
