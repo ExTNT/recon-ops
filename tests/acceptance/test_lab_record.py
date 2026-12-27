@@ -1,11 +1,63 @@
 import json
 import unittest
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 from ops import lab_record
 
 
 class LabRecord(unittest.TestCase):
+    def test_measured_schema_matches_both_release_directories(self):
+        with TemporaryDirectory() as tmp:
+            old,new=(Path(tmp)/tag for tag in ('old','new'))
+            for folder in (old,new):
+                (folder/'db/migrations').mkdir(parents=True)
+                (folder/'db/migrations/001_initial.sql').write_text('select 1;\n')
+            same=dict(unchanged_migrations=1)
+            lab_record.verify_migrations('test-lab-upgrade',same,old,new)
+            with self.assertRaises(ValueError):
+                lab_record.verify_migrations('test-lab-upgrade',dict(unchanged_migrations=2),old,new)
+            (new/'db/migrations/002_extra.sql').write_text('select 2;\n')
+            with self.assertRaises(ValueError):
+                lab_record.verify_migrations('test-lab-upgrade',same,old,new)
+            forward=dict(schema_before=1,schema_after=2)
+            lab_record.verify_migrations('test-lab-migrate',forward,old,new)
+            with self.assertRaises(ValueError):
+                lab_record.verify_migrations('test-lab-migrate',forward|dict(schema_after=3),old,new)
+            (new/'db/migrations/001_initial.sql').write_text('select 3;\n')
+            with self.assertRaises(ValueError):
+                lab_record.verify_migrations('test-lab-migrate',forward,old,new)
+
+    def test_each_upgrade_leg_needs_its_own_schema_and_reader_checks(self):
+        source='1.0.0-lab.12'
+        target='1.0.0-lab.13'
+        history=(Path(__file__).parents[1]/'fixtures/lab/reboot.txt').read_text().splitlines()
+        start=history[:history.index(lab_record.LEDGER)+1]
+        state=next(s for s in history if s.startswith('runtime '+source+' active '))
+        schema='Verified unchanged migration ledger 12'
+        read='HTTPS independent REVIEWER and RECIPIENT read one PENDING replay and two receipts '+'a'*64
+        def step(change,v1,v2):
+            return f'PASS QA_{change} {v1} to {v2}. Ledger, delivery, identities and credentials unchanged. '+'b'*64
+        after=state.replace(source,target)
+        cycle=f'PASS TEST release cycle {source} {target} {source} {target} '+lab_record.DRAIN
+        events=[schema,step('UPGRADE',source,target),after,step('OPEN_NEXT',target,target),read,
+                schema,step('ROLLBACK',target,source),state,step('BACK',source,source),read,
+                schema,step('REAPPLY',source,target),after,step('RETURN',target,target),read,
+                after,step('CUTOVER',target,target),read,cycle]
+        def measure(rows):
+            return lab_record.measured(start+rows+[lab_record.FINAL],'test-lab-upgrade','compact',target,source)
+        # Four reads in one phase cannot attest to work present after every switch.
+        baseline=[e for e in events if e!=schema]
+        with self.assertRaises(ValueError):
+            measure([read]*4+[e for e in baseline if e!=read])
+        self.assertEqual(measure(events)['unchanged_migrations'],12)
+        self.assertTrue(lab_record.safe_line(schema))
+        for bad in (events[1:],events[:5]+[schema[:-1]+'3']+events[6:],
+                    events[:7]+[after]+events[8:],events[:14]+[read,read]+events[15:17]+events[18:],
+                    [read]*4+[e for e in events if e!=read],events[:12]+events[13:]):
+            with self.assertRaises(ValueError):
+                measure(bad)
+
     def test_upgrade_browser_visits_prior_version_not_cold_target(self):
         self.assertNotIn('A18',lab_record.ACTIONS['test-lab-upgrade'])
         self.assertEqual(set(lab_record.ACTIONS['test-lab-upgrade']),{'A19','A25'})

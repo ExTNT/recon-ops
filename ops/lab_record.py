@@ -59,6 +59,7 @@ REPORT=rf'([0-9-]{{10}}) per source ([0-9]+) different ([0-9]+) conserved ({HEX}
 ROLLBACK=rf'PASS (QA_[A-Z_]+) ({VERSION}) to ({VERSION})\. Ledger, delivery, identities and credentials unchanged\. ({HEX})'
 REPLAY=rf'HTTPS independent REVIEWER and RECIPIENT read one PENDING replay and two receipts ({HEX})'
 PREFIX=r'Verified migration prefix ([0-9]+) through ([0-9]+) and backfilled history'
+UNCHANGED=r'Verified unchanged migration ledger ([1-9][0-9]{0,4})'
 FORWARD=(rf'PASS forward-only TEST migration ({VERSION}) ({VERSION}) '
          'published cases, roles, encrypted enrollment, password rotation, revocation and receipts verified')
 REVOKED='Two account audit actions, no temporary secrets, live sessions or grants, two receipts'
@@ -77,7 +78,7 @@ FIXED=PHASES+[FINAL,LEDGER,MONITOR,CONNECTION,PRESSURE,HOLD,LIFT,ACCOUNT,REVOKED
              'Verified schema, accounts, approvals, deliveries, audit, references, book and session revocation',
              'Replacement verified and frozen. Separate output ownership, review and activation required.']
 HANDOVER=rf'Guest handover checked 27 files ({VERSION}) ({HEX})'
-PATTERNS=[HANDOVER,HOME,ROTATED,GATEWAY,LOGINS,SUBMISSIONS,CHECKPOINT,ENTRY_TRACE,LOGIN_TRACE,COUNTS,FORWARD,PREFIX,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
+PATTERNS=[HANDOVER,HOME,ROTATED,GATEWAY,LOGINS,SUBMISSIONS,CHECKPOINT,ENTRY_TRACE,LOGIN_TRACE,COUNTS,FORWARD,PREFIX,UNCHANGED,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
           rf'ACTIVE {ID}',r'(?:k3s|containerd) [0-9]+ log lines, no external registry requests detected',
           r'[0-9-]{10}[|](?:LEASE_LOST|SUCCEEDED)[|][0-9]+[|][0-9]+[|][01]',
           rf'WITNESS recon_[0-9]{{8}}T[0-9]{{6}}Z {HEX} [0-9]+ [0-9]+ {HEX} {HEX}',
@@ -285,7 +286,21 @@ def measured(lines, action, profile, version, previous):
         keys=found(lines,REPLAY)
         check(len(keys)==4 and len(set(keys))==1,'pending row or receipt mismatch')
         check(one(lines,CYCLE)==(previous,version,previous,version),'incomplete change')
-        out.update(ledger=pairs[0][3],pending=keys[0][0])
+        same=found(lines,UNCHANGED)
+        check(len(same)==3 and len(set(same))==1,'migration ledger missing or changed')
+        schema=next(line for line in lines if re.fullmatch(UNCHANGED,line))
+        read=next(line for line in lines if re.fullmatch(REPLAY,line))
+        steps=[line for line in lines if re.fullmatch(ROLLBACK,line)]
+        sequence=[LEDGER]
+        for label,step in zip(pairs,steps,strict=True):
+            if label[1]!=label[2]:
+                sequence.extend([schema,step])
+            else:
+                active=(f'runtime {label[2]} active verified {n} controllers, image IDs, '
+                        'volumes, policies, settings and local routing')
+                sequence.extend([active,step,read])
+        phases(lines,sequence+[next(line for line in lines if re.fullmatch(CYCLE,line)),FINAL])
+        out.update(ledger=pairs[0][3],pending=keys[0][0],unchanged_migrations=int(same[0][0]))
     if action=='test-lab-rebuild':
         points=[r.split()[1:] for r in lines if r.startswith('WITNESS ')]
         check([len(p) for p in points]==[6,2,3,4],'incomplete transfer evidence')
@@ -363,6 +378,19 @@ def portal_observations(data, package):
         check(data['observed'].get('portal_probes',0)>=2,'missing portal content checks')
 
 
+def verify_migrations(action,observed,previous,target):
+    def migrations(folder):
+        return [(f.name,checksum(f)) for f in sorted((folder/'db/migrations').glob('*.sql'))]
+    before,after=migrations(previous),migrations(target)
+    if action=='test-lab-upgrade':
+        check(before and before==after and len(before)==observed.get('unchanged_migrations'),
+              'unchanged migration ledger differs from packages')
+    elif action=='test-lab-migrate':
+        check(before and len(before)<len(after) and before==after[:len(before)] and
+              (len(before),len(after))==(observed.get('schema_before'),observed.get('schema_after')),
+              'migration prefix differs from packages')
+
+
 def proof_for(case,path):
     try:
         check(path.is_absolute() and path.resolve()==path and path.is_file() and
@@ -378,6 +406,7 @@ def proof_for(case,path):
             prior=Path(os.getenv('RECON_LAB_PREVIOUS') or
                        ROOT/'dist'/('recon-ops-'+data['previous']+'-linux-amd64')).resolve()
             verify_package(prior,data['previous'],data['prior_sha256'])
+            verify_migrations(action,data['observed'],prior,target)
         receipt_observations(data, prior if action in TWO_PACKAGES else target)
         return dict(data,case=case)
     except (SystemExit,TypeError,AttributeError,KeyError) as exc:
@@ -437,6 +466,8 @@ def launch(argv):
             if action in TWO_PACKAGES:
                 check(checksum(older/'CHECKSUMS')==data['prior_sha256'],'changed prior release')
             data['observed']=measured(data['events'],action,profile,version,data['previous'])
+            if action in TWO_PACKAGES:
+                verify_migrations(action,data['observed'],older,package)
             portal_observations(data,package)
             receipt_observations(data,older if action in TWO_PACKAGES else package)
             validate(dict(data,status='PASS'))
