@@ -45,3 +45,9 @@ export E2E_CONFIG="$HOME/recon-e2e-private/e2e.json"
 交付前复查发现，每次切换列表都等待值班首页统计，大量差异可能使审批和签收页面同时超时。修复后仅首页请求 dashboard，其他列表单独读取目标接口，按响应的 timezone 显示业务时间。缺省时区为 Asia/Shanghai。业务时间按年月日和 24 小时制展示，跨午夜保持原业务日期字段。受限语言环境的初次回归显示两位年份，现已修正，并加入午夜与 UTC 对照测试。
 
 2026-12-27 交付前复跑 `make test-portal-local`，六组页面模型测试、38 项网关路由矩阵和内存 Servlet 容器检查通过。已核对 JS 模块导入、每次列表渲染仅查询一次目标接口、WAR 资源与源码一致、Java 类版本号 61。两次本地构建所得开发 WAR SHA-256 均为 `2ebfd89bc859d6de79f089be7745e07e62d616583f36c65665cf5851d1f6f576`。前后记录见[门户交付前测试](results/portal-final.txt)。真实浏览器和断网安装验收仍需隔离主机。
+
+## 开发端一次性服务栈
+
+Linux 普通用户使用 JDK 17、Maven 3.9、Tomcat 10.1、Go、PostgreSQL 16、Nginx、OpenSSL、certutil、Node.js、Playwright 和 Chromium。设置 `JAVA_HOME` 与 `CATALINA_HOME`。可以将 `E2E_CHROMIUM` 指向已安装的可信 Chromium 可执行文件的绝对路径。使用 Playwright 管理浏览器时设置 `PLAYWRIGHT_BROWSERS_PATH` 为已安装的浏览器缓存绝对路径，测试用户目录是临时的。
+
+留空回环端口 8443 与 18080–18083，执行 `make test-stack`。脚本在私有临时目录中生成证书、NSS 信任库、账号、数据库和制品。它以迁移和运行身份分别连接仅监听私有 Unix 套接字的 PostgreSQL。经真实 HTTPS 入口执行同一套浏览器流程，再用 SQL 核对报告、下载、回执和差异单，检查临时日志里是否出现测试口令、会话值或样本成交。结束时只停止本次进程并移除本次临时数据。此项不验证 K3s 的卷、调度周期或断网安装。

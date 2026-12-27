@@ -1,0 +1,2 @@
+195 RPM signatures, package identities and architectures verified
+5bbd027b7bfcd07eeb667536f5885565f24080e721bf4a40a50c117635b7b1ca  SHA256SUMS

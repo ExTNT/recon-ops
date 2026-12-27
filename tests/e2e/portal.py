@@ -279,9 +279,10 @@ if __name__ == "__main__":
     try:
         playwright, accounts = setup()
         with playwright() as engine:
-            if not Path(engine.chromium.executable_path).is_file():
-                block("缺少 Playwright Chromium")
-            browser = engine.chromium.launch()
+            executable = os.getenv("E2E_CHROMIUM")
+            if executable and (not Path(executable).is_absolute() or not Path(executable).is_file() or not os.access(executable, os.X_OK)):
+                block("需指定 Chromium 可执行文件的绝对路径")
+            browser = engine.chromium.launch(executable_path=executable)
             try:
                 test_flow(browser, accounts)
             finally:

@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Disposable, unprivileged Linux integration stack. No existing service or browser profile is used.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+umask 077
+block() { echo "BLOCKED $*" >&2; exit 3; }
+[[ $EUID != 0 ]] || block 'non-root only'
+for dep in nginx certutil psql pg_ctl initdb openssl python3 curl java; do
+    command -v "$dep" >/dev/null || block "$dep"
+done
+[[ $(pg_ctl --version) == *' 16.'* && -x ${CATALINA_HOME:-}/bin/catalina.sh && -f portal/target/ops.war && -x bin/recon ]] || block 'PostgreSQL 16, CATALINA_HOME, compiled WAR and Go binary required'
+"$CATALINA_HOME/bin/version.sh" | grep -F 'Tomcat/10.1.' || block 'Tomcat 10.1'
+java -version 2>&1 | grep -F '"17.' || block 'JDK 17'
+# Prevent two test runs sharing the browser URL or sending credentials to an existing listener.
+python3 - <<'PY'
+import socket
+listeners=[]
+for port in (8443,18080,18081,18082,18083):
+    listener=socket.socket()
+    listener.bind(('127.0.0.1',port))
+    listeners.append(listener)
+PY
+for name in ${!PG@} ${!RECON_@}; do unset "$name"; done
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy
+d=$(mktemp -d /tmp/recon-stack.XXXXXXXX)
+pids=()
+cleanup() {
+    local pid
+    for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || :; done
+    for pid in "${pids[@]}"; do wait "$pid" 2>/dev/null || :; done
+    if [[ -s $d/data/postmaster.pid && -S $d/.s.PGSQL.5432 ]]; then pg_ctl -D "$d/data" -m fast -w stop; fi
+    rm -rf -- "$d"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+export PGHOST=$d PGUSER=postgres PGDATABASE=recon
+export RECON_INSTANCE=stack_${d##*.} RECON_ROOT=$d/volumes RECON_PROFILE=compact
+export E2E_INSTANCE=$RECON_INSTANCE E2E_CONFIG=$d/seed/e2e.json
+mkdir -p "$d"/{log,state,home} "$RECON_ROOT"/{inbox,uploads,archive,reports,work}
+for vol in "$RECON_ROOT"/*; do echo "$RECON_INSTANCE" >"$vol/.recon-instance"; done
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=stack-test-root -addext 'basicConstraints=critical,CA:true' -addext 'keyUsage=critical,keyCertSign,cRLSign' -keyout "$d/ca.key" -out "$d/ca.crt" 2>/dev/null
+openssl req -newkey rsa:2048 -nodes -subj /CN=localhost -keyout "$d/portal.key" -out "$d/request" 2>/dev/null
+openssl x509 -req -in "$d/request" -CA "$d/ca.crt" -CAkey "$d/ca.key" -CAcreateserial -days 1 -out "$d/portal.crt" \
+    -extfile <(printf 'basicConstraints=critical,CA:false\nsubjectAltName=IP:127.0.0.1\nextendedKeyUsage=serverAuth\n')
+for dir in "$d/home"/{.pki,.local/share/pki}/nssdb; do
+    mkdir -p "$dir"
+    certutil -d "sql:$dir" -N --empty-password
+    certutil -d "sql:$dir" -A -n stack-test-root -t 'C,,' -i "$d/ca.crt"
+done
+python3 tests/e2e/prepare.py --instance "$E2E_INSTANCE" --ca-file "$d/ca.crt" --output "$d/seed"
+initdb -D "$d/data" -U postgres -A trust --data-checksums --no-locale -E UTF8 >/dev/null
+pg_ctl -D "$d/data" -l "$d/log/postgres" -o "-h '' -k $d -c max_connections=48" -w start
+createdb recon
+OWNER_PASSWORD=$(openssl rand -hex 24) APP_PASSWORD=$(openssl rand -hex 24) \
+READ_PASSWORD=$(openssl rand -hex 24) BACKUP_PASSWORD=$(openssl rand -hex 24) bash deploy/images/init-db.sh >/dev/null
+export RECON_DSN="host=$d dbname=recon user=recon_owner sslmode=disable"
+bin/recon migrate --init
+bin/recon migrate
+bin/recon bootstrap --config "$d/seed/bootstrap.json"
+bin/recon gate open >/dev/null
+export RECON_DSN="host=$d dbname=recon user=recon_app sslmode=disable"
+for spec in api:18081 worker:18082 dispatch:18083; do
+    RECON_ADDR=127.0.0.1:${spec#*:} bin/recon "${spec%:*}" >"$d/log/${spec%:*}" 2>&1 &
+    pids+=("$!")
+done
+(while :; do bin/recon scan >>"$d/log/scan" 2>&1 || :; sleep 2; done) &
+pids+=("$!")
+export CATALINA_BASE=$d/tomcat
+mkdir -p "$CATALINA_BASE"/{logs,temp,webapps,work}
+cp -r "$CATALINA_HOME/conf" "$CATALINA_BASE/"
+cp portal/target/ops.war "$CATALINA_BASE/webapps/"
+cat >"$CATALINA_BASE/conf/server.xml" <<'XML'
+<Server port="-1">
+  <Service name="Catalina">
+    <Connector address="127.0.0.1" port="18080" protocol="HTTP/1.1"/>
+    <Engine name="Catalina" defaultHost="localhost">
+      <Host name="localhost" appBase="webapps" unpackWARs="false" autoDeploy="false"/>
+    </Engine>
+  </Service>
+</Server>
+XML
+RECON_API=http://127.0.0.1:18081 "$CATALINA_HOME/bin/catalina.sh" run >"$d/log/tomcat" 2>&1 &
+pids+=("$!")
+sed -e "s|@IP@:8080|127.0.0.1:18080|g;s|@TLS@|$d|g;s|@STATE@|$d/state|g" deploy/nginx/recon.conf >"$d/nginx.conf"
+nginx -e stderr -c "$d/nginx.conf" -p "$d/state" -g 'daemon off;' >"$d/log/nginx" 2>&1 &
+pids+=("$!")
+for ((i=0;i<120;i++)); do
+    for pid in "${pids[@]}"; do kill -0 "$pid" 2>/dev/null || block "service failed to start"; done
+    if curl -f -s --max-time 3 --cacert "$d/ca.crt" https://127.0.0.1:8443/ops/readyz >/dev/null; then break; fi
+    sleep 0.5
+done
+((i<120)) || block "stack readiness"
+HOME="$d/home" XDG_DATA_HOME="$d/home/.local/share" XDG_CONFIG_HOME="$d/home/.config" python3 tests/e2e/portal.py
+counts=$(psql -XAtq -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM report), (SELECT count(*) FROM receipt), (SELECT count(*) FROM report WHERE state='CURRENT'), (SELECT count(*) FROM delivery_event WHERE action='DOWNLOAD'), (SELECT count(*) FROM recon_case WHERE state='DISAPPEARED')")
+[[ $counts == '2|2|1|2|2' ]] || { echo "unexpected database counts $counts"; exit 1; }
+echo "PostgreSQL reports, receipts, current, downloads, disappeared cases = $counts"
+python3 tests/e2e/check_logs.py "$E2E_CONFIG" "$d/log" "$d/state" "$CATALINA_BASE/logs"

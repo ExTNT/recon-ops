@@ -62,3 +62,4 @@
 
 - 2026-12-27 端到端镜像自检暴露 pgBackRest 父目录权限缺少执行位，见 results/full/pgbackrest-red.txt。修复后 ops/tests/images.sh check2 localhost/recon-qa 成功。容器非 root、根文件系统只读，无外网，实际运行 PostgreSQL 16.16、Go、JSP 与指标，做全量备份，恢复到命名 WAL 标记，标记前后写入值分别核对，见 results/full/images-1.txt。此处复用开发机存储，不能作为 A23 异盘验收。
 - 2026-12-27 新增 ops/rpms.py，实测 195 个 RPM 签名和架构，DNF 空根仅本地仓库解决依赖，见 results/full/rpms.txt。打包夹具文件数断言先失败，改为校验完整路径集合，保留目录外敏感资料排除限制。make test-ops 通过，见 results/full/packaging-red.txt、packaging.txt。
+- 2026-12-27 完整 make verify 通过，见 results/full/verify-1.txt。Go 模块摘要与 govulncheck 本次结果见 results/full/dependency-audit.txt。K3s 及离线组件均经发布清单比对。四个基础镜像按仓库摘要固定，目标 linux/amd64。构建输入清单摘要见 results/full/offline-inputs.txt。非 root 实际全链回归入口为 make test-stack。
