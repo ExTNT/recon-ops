@@ -15,6 +15,14 @@ assert observe(v,0,s)==[] and observe(v,600,s)==['QUEUE_STALLED']
 v['recon_scan_age_seconds']=241
 assert 'recon_scan_age_seconds' in observe(v,900,s)
 assert 'MISSING_queue' in observe({},901,s)
+for metric in ('recon_deadline_risks','recon_stale_forecasts'):
+    zero=dict.fromkeys(LIMITS,0)|{'recon_queue_depth':0}
+    assert observe(zero|{metric:1},1000,{})==[metric]
+    assert 'MISSING_'+metric in observe({},1001,{})
+    fault={}
+    assert [e['event'] for e in events(fault,1002,observe(zero|{metric:1},1002,{}))]==['OPEN']
+    assert [e['event'] for e in events(fault,1003,observe(zero,1003,{}))]==['RECOVERED','CLOSED']
+print('watchdog early deadline warning and stale forecast lifecycle OK')
 boot={}
 assert list(events(boot,100,[],boot_id='first'))==[]
 assert list(events(boot,110,[],boot_id='second'))==[dict(event='GAP',reason='BOOT',start=100,time=110)]

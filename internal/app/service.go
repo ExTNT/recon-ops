@@ -9,6 +9,7 @@ import (
 	"recon/internal/delivery"
 	"recon/internal/httpapi"
 	"recon/internal/metrics"
+	"recon/internal/schedule"
 	"recon/internal/store/pg"
 	"time"
 )
@@ -35,6 +36,11 @@ func Serve(parent context.Context, d *pg.DB, mode string) error {
 			} else {
 				if time.Now().After(next) {
 					err = delivery.Overdue(ctx, d)
+					if err == nil {
+						if e := schedule.Forecast(ctx, d); e != nil && !errors.Is(e, pg.Frozen) && ctx.Err() == nil {
+							slog.Error("batch_forecast_failed", "mode", mode, "type", "dependency_or_job")
+						}
+					}
 					next = time.Now().Add(time.Minute)
 				}
 				if err == nil {

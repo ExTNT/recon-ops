@@ -8,7 +8,8 @@ import sys
 import tempfile
 import time
 
-LIMITS={'recon_scan_age_seconds':240,'recon_expired_leases':0,'recon_overdue_receipts':0,'recon_open_alerts':0}
+LIMITS={'recon_scan_age_seconds':240,'recon_expired_leases':0,'recon_overdue_receipts':0,
+        'recon_open_alerts':0,'recon_deadline_risks':0,'recon_stale_forecasts':0}
 
 
 def observe(metrics, now, state):

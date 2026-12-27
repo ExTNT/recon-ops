@@ -37,6 +37,7 @@
 |无批次或新快照 → QUEUED|scan 确认双侧齐件，或已批准更正。日控制未冻结，先找出 A、B 各自最新在链版本，再要求两者均校验通过。快照锁定两侧版本、规则及有序文件|input_snapshot、snapshot_file、batch，目标修订与日版本递增，QUEUED。自动扫描同一快照复用批次|FROZEN 或 STALE_VERSION。禁止混用两版分片|
 |QUEUED、RUNNING、REVIEW_PENDING → SUPERSEDED|新修订成为目标，旧批尚未正式发布|旧批更新状态，在途旧尝试置 CANCELLED，保留阶段数据和原审批证据|旧目标续约失败。已发布版在新修订获批前仍为当前版|
 |QUEUED → RUNNING|Worker 领取当前修订，到达可领时间、无有效重任务、范围和业务日可用|batch 令牌和版本递增，建立 RUNNING 尝试，租约 90 秒，CLAIM|没有可领项时等待。并发领取由队列锁及唯一索引保护|
+|QUEUED 或 RUNNING → 批次状态不变|dispatch 按当前构建、实际吞吐量和已知队列预测完工|按批次版本写入 batch_forecast。预计超时登记 BATCH_AT_RISK，预计恢复或升级到 BATCH_OVERDUE 时保留原告警事件与审计|预测不会修改令牌、修订、审批或交付。缺少新样本不能作为恢复证据，见[时限预警](../runbooks/alerts.md#提前发现批次超时)|
 |RUNNING → RUNNING|持有人每 20 秒续约。进度、分段写和封存均核对修订、批次、尝试、令牌及数据库时钟|heartbeat_at、lease_until，stage_diff 和进度按尝试隔离。预建差异身份和出现索引|过期不得续活。更新零行、LEASE_LOST 或 FROZEN 时停止当前计算|
 |过期 RUNNING → LEASE_LOST，另建 RUNNING|下一领取者确认旧租约已过期且仍为目标修订|失效旧尝试，分配新令牌和新尝试，记录新 CLAIM|旧尝试不能更新进度或封存，其阶段结果不会进入新尝试|
 |RUNNING → FAILED，批次 → QUEUED 或 FAILED|有效持有人报告失败。STORAGE_ERROR、RESOURCE_LIMIT、CANCELLED 在令牌 1 至 3 时允许退避|尝试保留错误码和结束时间，批次写下次可领时刻，分别退避 30、120、600 秒并加小幅抖动。记录 ATTEMPT_FAILED 和告警|超过次数或不可重试错误转人工。INVARIANT_FAILED、BAD_DIGEST 触发当日保护|

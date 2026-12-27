@@ -46,6 +46,8 @@ export const fields = {
     closed_at:"关闭时间",resolved_by:"恢复复核人",reviewable:"允许独立核查",
     actor:"操作人",action:"动作",detail:"详情",reason:"说明",reasons:"差异原因",assignee:"责任人",key:"成交键",
     a:"A 侧",b:"B 侧",attempt_id:"尝试编号",attempt_no:"尝试次数",lease_until:"租约截止",heartbeat_at:"最近心跳",
+    observed_at:"估算时间",input_rows:"双边输入行数",sample_count:"历史样本数",projected_at:"预计核算完成",
+    beyond_window:"预计超过 30 天",forecast_state:"时限预警",
     fence_token:"防旧令牌",revision:"修订",batch_id:"批次编号",target_revision:"目标修订",candidate_id:"候选编号",
     snapshot_id:"快照编号",result:"核算结果",version:"控制版本",report_id:"报告编号",delivery_id:"领取编号",
     report_state:"报告状态",current_report_id:"当前报告",expected_current_report_id:"预期当前报告",summary:"对账摘要",content_digest:"内容摘要",
@@ -62,6 +64,7 @@ export const fields = {
     available_at:"可领取时间",progress:"已处理笔数",build:"构建版本",frozen:"已冻结"
 };
 const names = {EXPECTED:"应到",RECEIVED:"已接收",VALIDATED:"通过校验",QUARANTINED:"已隔离",
+    NO_HISTORY:"暂无基准",ON_TIME:"预计按时",AT_RISK:"预计超时",OUT_OF_WINDOW:"超出估算期",
     QUEUED:"已排队",RUNNING:"计算中",REVIEW_PENDING:"待复核",PUBLISHED:"已发布",FAILED:"失败",LEASE_LOST:"租约失效",
     CANCELLED:"已取消",REJECTED:"已退回",SUPERSEDED:"已替代",MATCHED:"完全相符",DIFF:"存在差异",CURRENT:"当前版",
     WITHDRAWN:"已撤回",PENDING:"待处理",AVAILABLE:"可领取",ACKED:"已确认",FROZEN:"已冻结",OPEN:"待处理",
@@ -97,7 +100,7 @@ export function filterChoices(endpoint,field,selected) {
 export const columns = {
     deliveries:["business_date","source","file_type","state","arrival","deadline","due_at","source_version","manifest_id"],
     files:["id","business_date","source","source_version","state","part_count","digest","error_code","created_at"],
-    batches:["id","business_date","revision","target_revision","state","result","current_report_id","candidate_id",
+    batches:["id","business_date","revision","target_revision","state","forecast_state","projected_at","deadline","result","current_report_id","candidate_id",
         "attempt_no","lease_until","error_code","created_at"],
     attempts:["id","attempt_no","state","started_at","created_at","heartbeat_at","lease_until","finished_at","error_code"],
     "replay-requests":["id","business_date","mode","state","snapshot_id","actor","submitted_by","reason","created_at"],
@@ -137,6 +140,7 @@ export function time(value,zone="Asia/Shanghai") {
 const alertCodes = Object.freeze({
     MISSING:"缺少到件",MISSING_PART:"缺少分片",MISSING_PREDECESSOR:"缺少前一版本",
     MISSING_CALENDAR:"缺少批准日历",BATCH_OVERDUE:"批次逾期",OVERDUE:"签收逾期",
+    BATCH_AT_RISK:"预计核算超时",
     DOWNLOAD_UNKNOWN:"下载结果未知",ARTIFACT_UNAVAILABLE:"暂时无法读取报告",
     ARTIFACT_INVALID:"报告校验失败",SOURCE_CHANGED:"来源文件变化",UNSAFE_PATH:"路径不安全",
     VERSION_CONFLICT:"同版内容冲突",INVALID_CORRECTION:"更正引用无效",BAD_DIGEST:"摘要不符",
@@ -151,13 +155,13 @@ export function text(value,key="",zone="Asia/Shanghai") {
     if(typeof value==="object") return JSON.stringify(value,null,2);
     if(key==="code" && Object.hasOwn(alertCodes,value)) return alertCodes[value]+"（"+value+"）";
     if(/(_at|_until)$/.test(key) || (["due","deadline","arrival","last_seen"].includes(key) && String(value).includes("T"))) return time(value,zone);
-    if(["state","kind","mode","result","report_state","download_status"].includes(key) && Object.hasOwn(names,value)) return names[value];
+    if(["state","kind","mode","result","report_state","download_status","forecast_state"].includes(key) && Object.hasOwn(names,value)) return names[value];
     return String(value);
 }
 export function badge(value,key="state") {
     const tone = ["MATCHED","PUBLISHED","APPROVED","VALIDATED","CURRENT","CLOSED","ACKED","RESOLVED"].includes(value)
-        ? "ok" : ["FAILED","WITHDRAWN","QUARANTINED","FROZEN","LEASE_LOST"].includes(value)
-        ? "bad" : ["DIFF","REVIEW_PENDING","UNKNOWN","REOPENED","OPEN","PENDING"].includes(value) ? "attention":"";
+        ? "ok" : ["FAILED","WITHDRAWN","QUARANTINED","FROZEN","LEASE_LOST","OVERDUE"].includes(value)
+        ? "bad" : ["DIFF","REVIEW_PENDING","UNKNOWN","REOPENED","OPEN","PENDING","AT_RISK","OUT_OF_WINDOW"].includes(value) ? "attention":"";
     return '<span class="mark '+tone+'">'+esc(text(value,key))+'</span>';
 }
 const alertEvents = {OPEN:"首次发现",ACKNOWLEDGED:"运维认领",RECOVERED:"确认恢复",CLOSED:"关闭告警"};

@@ -19,7 +19,7 @@ import (
 
 func calendarFixture(t *testing.T, database string) (*pg.DB, client, time.Time, *config.Rule, func(string)) {
 	t.Helper()
-	if database != "recon_calendar_test" && database != "recon_versions_test" && database != "recon_points_test" && database != "recon_alert_test" {
+	if database != "recon_calendar_test" && database != "recon_versions_test" && database != "recon_points_test" && database != "recon_alert_test" && database != "recon_forecast_test" {
 		t.Fatal("private test DB required")
 	}
 	sock := os.Getenv("RECON_TEST_SOCKET")

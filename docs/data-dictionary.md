@@ -1,6 +1,6 @@
 # PostgreSQL 数据字典
 
-在 PostgreSQL 16 的空库执行 19 次迁移后读取系统目录。共 44 张表、6 个视图、384 个字段。
+在 PostgreSQL 16 的空库执行 20 次迁移后读取系统目录。共 45 张表、6 个视图、396 个字段。
 
 按范围授权，业务日按范围时区解释。时间戳保存绝对时刻。视图空值由来源和连接方式决定。编号字段的序列不承诺连续。
 
@@ -352,9 +352,44 @@
 - 约束 `UNIQUE (scope_id, business_date, revision)`
 - 约束 `FOREIGN KEY (scope_id, business_date, snapshot_id) REFERENCES input_snapshot(scope_id, business_date, id)`
 - 约束 `CHECK (state = ANY (ARRAY['QUEUED'::text, 'RUNNING'::text, 'FAILED'::text, 'REVIEW_PENDING'::text, 'PUBLISHED'::text, 'REJECTED'::text, 'SUPERSEDED'::text, 'CANCELLED'::text]))`
+- 附加索引 `CREATE INDEX forecast_work ON public.batch USING btree (id) WHERE (state = ANY (ARRAY['QUEUED'::text, 'RUNNING'::text]))`
 - 附加索引 `CREATE INDEX list_batch ON public.batch USING btree (scope_id, id DESC)`
 - 附加索引 `CREATE INDEX per_day_revision ON public.batch USING btree (scope_id, business_date, revision DESC) INCLUDE (id)`
 - 附加索引 `CREATE INDEX queue ON public.batch USING btree (available_at, deadline, id) WHERE (state = 'QUEUED'::text)`
+
+### `batch_forecast`
+
+按批次保存最近一次排队和完工预测。仅当前构建及未过期的相同批次版本可展示，不参与领取和发布决策。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`batch_id`|`bigint`|是|—|所属批次|
+|`batch_version`|`bigint`|是|—|估计时观察到的批次行版本|
+|`observed_at`|`timestamp with time zone`|是|—|数据库取样时刻|
+|`build`|`text`|是|—|执行程序的构建版本|
+|`input_rows`|`bigint`|是|—|该快照双方全部分片记录数|
+|`sample_count`|`integer`|是|—|采用的同构建近期成功尝试数|
+|`history_rows`|`bigint`|是|—|吞吐量样本输入总行数|
+|`history_us`|`bigint`|是|—|吞吐量样本处理总微秒数|
+|`floor_us`|`bigint`|是|—|样本最短处理微秒数，给零成交和极小批次保留封存时间|
+|`projected_at`|`timestamp with time zone`|否|—|预计完成核算的时刻。无样本或超过估计窗口时为空|
+|`beyond_window`|`boolean`|是|—|预计完成时间超过 720 小时观察窗口|
+|`status`|`text`|是|—|暂无基准、预计按时、预计超时、窗口外或已逾期|
+
+- 约束 `FOREIGN KEY (batch_id) REFERENCES batch(id)`
+- 约束 `CHECK (batch_version > 0)`
+- 约束 `CHECK (sample_count = 0 AND history_rows = 0 AND history_us = 0 AND floor_us = 0 AND (status = ANY (ARRAY['NO_HISTORY'::text, 'OVERDUE'::text])) AND NOT beyond_window AND projected_at IS NULL OR sample_count > 0 AND history_rows > 0 AND history_us >= floor_us AND floor_us > 0 AND status <> 'NO_HISTORY'::text AND beyond_window = (projected_at IS NULL))`
+- 约束 `CHECK (projected_at IS NULL OR projected_at > observed_at AND projected_at <= (observed_at + '720:00:00'::interval))`
+- 约束 `CHECK (status <> 'OUT_OF_WINDOW'::text OR beyond_window)`
+- 约束 `CHECK (status <> 'ON_TIME'::text OR NOT beyond_window)`
+- 约束 `CHECK (floor_us >= 0)`
+- 约束 `CHECK (history_rows >= 0)`
+- 约束 `CHECK (history_us >= 0)`
+- 约束 `CHECK (input_rows >= 0)`
+- 约束 `PRIMARY KEY (batch_id)`
+- 约束 `CHECK (sample_count >= 0 AND sample_count <= 20)`
+- 约束 `CHECK (status = ANY (ARRAY['NO_HISTORY'::text, 'ON_TIME'::text, 'AT_RISK'::text, 'OUT_OF_WINDOW'::text, 'OVERDUE'::text]))`
+- 附加索引 `CREATE INDEX recent_forecast ON public.batch_forecast USING btree (observed_at) WHERE (status = ANY (ARRAY['AT_RISK'::text, 'OVERDUE'::text]))`
 
 ### `attempt`
 
@@ -385,6 +420,7 @@
 - 约束 `CHECK (state = ANY (ARRAY['RUNNING'::text, 'FAILED'::text, 'LEASE_LOST'::text, 'CANCELLED'::text, 'SUCCEEDED'::text]))`
 - 附加索引 `CREATE UNIQUE INDEX active_attempt ON public.attempt USING btree (batch_id) WHERE (state = 'RUNNING'::text)`
 - 附加索引 `CREATE INDEX expired ON public.attempt USING btree (lease_until) WHERE (state = 'RUNNING'::text)`
+- 附加索引 `CREATE INDEX recent_service ON public.attempt USING btree (build, finished_at DESC, id DESC) WHERE ((state = 'SUCCEEDED'::text) AND (finished_at > created_at))`
 
 ### `replay_preview`
 
@@ -979,12 +1015,14 @@
 - 约束 `FOREIGN KEY (scope_id) REFERENCES scope(id)`
 - 约束 `CHECK ((state = ANY (ARRAY['OPEN'::text, 'ACKNOWLEDGED'::text, 'CLOSED'::text])) AND (state = 'CLOSED'::text) = (closed_at IS NOT NULL) AND (state <> 'ACKNOWLEDGED'::text OR actor IS NOT NULL) AND (reminder_count = 0) = (last_reminded_at IS NULL))`
 - 约束 `TRIGGER DEFERRABLE INITIALLY DEFERRED`
+- 约束 `TRIGGER DEFERRABLE INITIALLY DEFERRED`
 - 附加索引 `CREATE INDEX alert_due ON public.alert USING btree (COALESCE(last_reminded_at, created_at), id) WHERE (closed_at IS NULL)`
 - 附加索引 `CREATE INDEX list_alert ON public.alert USING btree (scope_id, id DESC)`
 - 附加索引 `CREATE UNIQUE INDEX ongoing ON public.alert USING btree (scope_id, business_date, code, object_key) WHERE (closed_at IS NULL)`
 - 触发器 `check_alert`
 - 触发器 `record_alert`
 - 触发器 `verify_automatic_recovery`
+- 触发器 `verify_forecast_alert`
 
 ### `alert_event`
 
@@ -1072,3 +1110,4 @@
 |[017_downloads.sql](../db/migrations/017_downloads.sql)|`ffdc001846fc8b5e0bd0fb0e07022e340cb1eaf71475c8f77160e133fa12548f`|
 |[018_case_transitions.sql](../db/migrations/018_case_transitions.sql)|`feb9b76752c76dd195ebb1c706fa98f669a4935f901e559afdf7d07396a96c5b`|
 |[019_alert_events.sql](../db/migrations/019_alert_events.sql)|`54424554fb50ad3754baeb45b475b4dddafa6596945f6344cf12c7f56bad774e`|
+|[020_batch_forecast.sql](../db/migrations/020_batch_forecast.sql)|`04578e055a2595771a25e8887f78d22fe932ff202b2c24c2d35a2100e7ac3cc9`|

@@ -117,6 +117,10 @@ batch_fields = dict(**versioned, revision=positive, target_revision=positive, sn
                     frozen=boolean, current_report_id=nullable(positive), attempt_id=nullable(positive),
                     attempt_no=nullable(positive), lease_until=dict(nullable(timestamp),
                         description="仅展示未冻结业务日的目标修订中仍在运行且未过期的尝试租约。历史截止时间见尝试明细。"),
+                    observed_at=nullable(timestamp), input_rows=nullable(count), sample_count=nullable(count),
+                    projected_at=nullable(timestamp), beyond_window=nullable(boolean),
+                    forecast_state=dict(nullable(enum("NO_HISTORY ON_TIME AT_RISK OUT_OF_WINDOW OVERDUE")),
+                        description="相同构建及批次版本最近 150 秒的核算预测。无可用样本为 NO_HISTORY，超过 720 小时不返回具体时刻。待复核或已结束的批次无当前预测。"),
                     candidate_id=nullable(positive),
                     report_id=nullable(positive), result=nullable(result), error_code=nullable(string))
 models["Trade"] = obj(dict(

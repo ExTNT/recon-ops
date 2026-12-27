@@ -2033,6 +2033,80 @@
                       ],
                       "description": "仅展示未冻结业务日的目标修订中仍在运行且未过期的尝试租约。历史截止时间见尝试明细。"
                     },
+                    "observed_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "input_rows": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "format": "int64",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sample_count": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "format": "int64",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "projected_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "beyond_window": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "forecast_state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "NO_HISTORY",
+                            "ON_TIME",
+                            "AT_RISK",
+                            "OUT_OF_WINDOW",
+                            "OVERDUE"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "相同构建及批次版本最近 150 秒的核算预测。无可用样本为 NO_HISTORY，超过 720 小时不返回具体时刻。待复核或已结束的批次无当前预测。"
+                    },
                     "candidate_id": {
                       "anyOf": [
                         {
@@ -2102,6 +2176,12 @@
                     "attempt_id",
                     "attempt_no",
                     "lease_until",
+                    "observed_at",
+                    "input_rows",
+                    "sample_count",
+                    "projected_at",
+                    "beyond_window",
+                    "forecast_state",
                     "candidate_id",
                     "report_id",
                     "result",
@@ -11522,6 +11602,80 @@
             ],
             "description": "仅展示未冻结业务日的目标修订中仍在运行且未过期的尝试租约。历史截止时间见尝试明细。"
           },
+          "observed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "input_rows": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sample_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "projected_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "beyond_window": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "forecast_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NO_HISTORY",
+                  "ON_TIME",
+                  "AT_RISK",
+                  "OUT_OF_WINDOW",
+                  "OVERDUE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "相同构建及批次版本最近 150 秒的核算预测。无可用样本为 NO_HISTORY，超过 720 小时不返回具体时刻。待复核或已结束的批次无当前预测。"
+          },
           "candidate_id": {
             "anyOf": [
               {
@@ -11590,6 +11744,12 @@
           "attempt_id",
           "attempt_no",
           "lease_until",
+          "observed_at",
+          "input_rows",
+          "sample_count",
+          "projected_at",
+          "beyond_window",
+          "forecast_state",
           "candidate_id",
           "report_id",
           "result",

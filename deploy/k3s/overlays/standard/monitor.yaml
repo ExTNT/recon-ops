@@ -15,7 +15,9 @@ data:
     \     expr: recon_expired_leases > 0\n      - alert: QueueStalled\n        expr:\
     \ recon_queue_depth > 0 and changes(recon_queue_depth[10m]) == 0\n        for:\
     \ 10m\n      - alert: ReceiptOverdue\n        expr: recon_overdue_receipts > 0\n\
-    \      - alert: ReconciliationAlert\n        expr: recon_open_alerts > 0\n"
+    \      - alert: ReconciliationAlert\n        expr: recon_open_alerts > 0\n   \
+    \   - alert: DeadlineAtRisk\n        expr: recon_deadline_risks > 0\n      - alert:\
+    \ ForecastStale\n        expr: recon_stale_forecasts > 0\n"
 ---
 apiVersion: v1
 kind: Service

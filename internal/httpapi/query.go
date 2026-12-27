@@ -12,13 +12,22 @@ import (
 const batchQuery = `select b.*,x.current_report_id,x.frozen,x.target_revision,a.id attempt_id,a.attempt_no,
  case when b.state='RUNNING' and a.state='RUNNING' and not x.frozen and b.revision=x.target_revision
            and a.lease_until>statement_timestamp() then a.lease_until end as lease_until,
- c.id candidate_id,c.summary->>'result' as result,r.id report_id from batch b join day_control x using(scope_id,business_date) left join attempt a on a.batch_id=b.id and a.fence_token=b.fence_token left join candidate c on c.attempt_id=a.id left join report r on r.candidate_id=c.id`
+ c.id candidate_id,c.summary->>'result' as result,r.id report_id,
+ f.observed_at,f.input_rows,f.sample_count,f.projected_at,f.beyond_window,f.status as forecast_state
+ from batch b join day_control x using(scope_id,business_date)
+ left join attempt a on a.batch_id=b.id and a.fence_token=b.fence_token
+ left join candidate c on c.attempt_id=a.id left join report r on r.candidate_id=c.id
+ left join batch_forecast f on f.batch_id=b.id and f.batch_version=b.version
+    and b.state in ('QUEUED','RUNNING') and not x.frozen and b.revision=x.target_revision
+    and f.observed_at between statement_timestamp()-interval '150 seconds' and statement_timestamp()
+    and exists(select from scope s where s.id=b.scope_id and s.enabled)
+    and f.build=`
 const fileQuery = `select id,scope_id,business_date,source,source_version,state,error_code,part_no,line,actor,created_at,digest,manifest->'part_count' part_count,manifest from input_manifest`
 
 var lists = map[string]string{
 	"deliveries":            `select e.*,m.id manifest_id,m.source_version from expected_delivery e left join lateral(select id,source_version from input_manifest where scope_id=e.scope_id and business_date=e.business_date and source=e.source order by id desc limit 1)m on true where not e.retired`,
 	"files":                 fileQuery,
-	"batches":               batchQuery,
+	"batches":               batchQuery + "$9::text",
 	"batches/{id}/attempts": `select b.scope_id,b.business_date,a.* from attempt a join batch b on a.batch_id=b.id where b.id=$8`,
 	"reports":               `select r.*,b.revision,c.summary,c.summary->>'result' as result,c.digest,c.content_digest from report r join batch b on b.id=r.batch_id join candidate c on c.id=r.candidate_id`,
 	"cases":                 "select * from case_work",
@@ -86,7 +95,7 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
 	case "candidates/{id}":
 		return pg.Get(ctx, t, `select c.id,c.batch_id,c.attempt_id,c.digest,c.content_digest,c.summary,c.version,c.expected_current_report_id,b.revision,b.snapshot_id,b.business_date,b.state,b.actor from candidate c join batch b on b.id=c.batch_id where b.scope_id=$1 and c.id=$2`, s, id)
 	case "batches/{id}":
-		return pg.Get(ctx, t, batchQuery+" where b.scope_id=$1 and b.id=$2", s, id)
+		return pg.Get(ctx, t, batchQuery+"$3::text where b.scope_id=$1 and b.id=$2", s, id, d.C.Version)
 	case "files/{id}":
 		return pg.Get(ctx, t, fileQuery+" where scope_id=$1 and id=$2", s, id)
 	case "requests/{id}":
@@ -195,6 +204,8 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
 	dayFilter := "($4::text='' or x.business_date=nullif($4::text,'')::date)"
 	args := []any{s, cursor, state, q.Get("business_date"), q.Get("reason"), limit + 1, u, id}
 	switch path {
+	case "batches":
+		args = append(args, d.C.Version)
 	case "config-versions":
 		dayFilter = "$4::text=''"
 	case "audit":

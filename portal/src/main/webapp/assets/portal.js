@@ -207,7 +207,7 @@ function table(endpoint,list,withActions=true) {
         const cells=keys.map(k=>{
             const v=row[k];
             const cell='<td data-label="'+esc(label(k))+'">';
-            if(["state","kind","result","report_state","download_status"].includes(k)) return cell+badge(v,k)+"</td>";
+            if(["state","kind","result","report_state","download_status","forecast_state"].includes(k)) return cell+badge(v,k)+"</td>";
             const display=esc(text(v,k,zone));
             const title=k==="reasons" && Array.isArray(v)?esc(v.join(", ")):display;
             return `${cell}<span class="clip" title="${title}">${display}</span></td>`;

@@ -15,3 +15,7 @@ groups:
         expr: recon_overdue_receipts > 0
       - alert: ReconciliationAlert
         expr: recon_open_alerts > 0
+      - alert: DeadlineAtRisk
+        expr: recon_deadline_risks > 0
+      - alert: ForecastStale
+        expr: recon_stale_forecasts > 0

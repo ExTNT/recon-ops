@@ -2,6 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {allowed, panels, compareTrades, details, route, candidateBody, receiptBody, uploadFiles, columns, badge, text, caseHistory} from "../main/webapp/assets/model.js";
 
+test("批次按业务时区展示预计完工，区分暂无基准、预计超时和已逾期", () => {
+    assert.equal(text("NO_HISTORY","forecast_state"),"暂无基准");
+    assert.match(badge("AT_RISK","forecast_state"),/attention.*预计超时/);
+    assert.match(badge("OVERDUE","forecast_state"),/bad.*逾期/);
+    assert.equal(text("BATCH_AT_RISK","code"),"预计核算超时（BATCH_AT_RISK）");
+    const html=details({projected_at:"2026-12-18T17:32:00Z",input_rows:250},"Asia/Shanghai");
+    assert.match(html,/预计核算完成.*2026-12-19 01:32:00/);
+    assert.match(html,/双边输入行数.*250/);
+});
+
 test("处置历史区分操作人和前后责任人，历史缺项保留未知并转义完整意见", () => {
     const entry={id:9,history_format:"TRANSITION",version:7,actor:"Lead",action:"ASSIGN",
         created_at:"2026-12-18T12:00:00Z",reason:"已核对\n<script>1</script>",report_id:22,revision:4,
