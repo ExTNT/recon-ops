@@ -16,16 +16,16 @@
 |---|---|---|
 |A01–A06|PASS|真实 PostgreSQL 16，休市、跨日、缺件、零成交、分片、非法与重复键、历史原件、停机 100 天后的补建和告警去重。|
 |A07、A08|PASS|[独立 PostgreSQL 服务](results/full/pg-service-1.txt)上运行双扫描、人工补跑和 20 个竞争者，验证失租接管、旧令牌拒绝及单次生效。|
-|A09–A11|PASS|编译程序和对账引擎覆盖乱序、抵消、单边、币种及证券守恒，见[用例](results/local-final.txt)。|
+|A09–A11|PASS|编译程序和对账引擎覆盖乱序、抵消、单边、币种及证券守恒，见[分项实测](results/full/renew-core.txt)。|
 |A12–A16|PASS|真实单用户数据库及 Go HTTP 处理器，覆盖故障重试、审批、更正、意见与回执保留、权限及拒绝审计。中断下载后的首次签收被拒绝。|
-|A17|BLOCKED|[门户及日志采样](results/full/cold2-privacy.txt)通过，安全复核人尚未核对目标环境的接口、日志和下载路径。|
+|A17|BLOCKED|[空机日志采样](results/full/cold2-privacy.txt)及[最新门户和下载脱敏检查](results/full/renew-a17-a24.txt)通过，安全复核人尚未核对目标环境的接口、日志和下载路径。|
 |A18|BLOCKED|[空机断网安装及浏览器流转](lab-validation.md)通过，目标主机的信任链、发行摘要与独立复核记录待补。|
 |A19|BLOCKED|隔离环境 lab.5 与 lab.6 双向切换保留业务账与待审批记录。未提供上一个正式包或其数据副本。见[V01、V02](changes.md)。|
 |A20|BLOCKED|[非特权 K3s 五批](../tests/bench/README.md)达标，三轮峰值中最慢 187.142 秒。[K3s 纯软件仿真](results/full/cold3-peaks.json)三轮峰值均 FAIL。专用主机实测与容量批准仍待完成。|
 |A21|PASS|临盘配额 1 字节时触发 RESOURCE_LIMIT 和告警，恢复到 64 MiB 后同批成功。另在[隔离 K3s](../tests/fixtures/lab/reboot.txt)将临盘可用比例压至 13%，恢复后自动重试成功。|
 |A22|BLOCKED|[原盘首次演练](results/full/cold2-reboot.txt)用时 352 秒。[lab.12 复测](../tests/fixtures/lab/reboot.txt)303.46 秒恢复读写，349.75 秒完成追补及回执核验。待目标主机复核。|
 |A23|BLOCKED|[lab.21 三机重建](results/full/lab21-rebuild.json)关闭源机后 2224.40 秒内完成只读回放、新库接管、两批核算和关机，停机时共同点距当时 65 秒。宿主物理介质共享，无正式 RPO 或 RTO 结论。|
-|A24|BLOCKED|[五个合成日的核对及冻结目标配置](results/full/shadow-technical-run1.txt)通过。缺双方确认的口径、授权的独立基准及连续五个有效业务日的人工对照。|
+|A24|BLOCKED|[五个合成日的核对及冻结目标配置](results/full/renew-a17-a24.txt)通过。缺双方确认的口径、授权的独立基准及连续五个有效业务日的人工对照。|
 |A25|BLOCKED|[V06 测试范围排空及恢复](results/full/cold2-cutover.txt)用时 133 秒，V07 尚无获批窗口及输出归属。|
 |A26|BLOCKED|[27 份交接文件及两次 TEST 签收](results/full/handover-a26.txt)已检查。[签名与清单错配测试](results/full/handover-bind3.txt)通过。缺正式两批观察、独立值班员操作记录和签字。|
 

@@ -1,0 +1,13 @@
+A17 隔离技术实测 PASS 独立复核待办
+A17 BLOCKED  evidence/20261227T203817.599264Z-3cc74535/A17/result.json
+需授权人员复核门户、下载、脱敏和日志
+make: *** [Makefile:47: acceptance] Error 3
+evidence/20261227T203817.599264Z-3cc74535/A17/result.json BLOCKED PASS
+{'browser': '159.0.8154.112', 'revisions': 2, 'receipts': 2, 'first': 'DIFF', 'second': 'MATCHED', 'stale_approval_guarded': True, 'resumed': False, 'audited_views': 12, 'privacy': {'gateway_json': 182, 'cookie_checks': 12, 'report_parts': 8, 'log_files': 12, 'log_lines': 350, 'receipt_reloads': 2, 'api_logout_checked': True, 'unauthorized_download_denied': True}}
+A24 隔离技术实测 PASS 独立复核待办
+A24 BLOCKED  evidence/20261227T203904.846806Z-f5518084/A24/result.json
+需五个连续有效业务日的独立人工复核
+make: *** [Makefile:47: acceptance] Error 3
+evidence/20261227T203904.846806Z-f5518084/A24/result.json BLOCKED PASS
+{'synthetic': True, 'valid_days': 5, 'first_day': '2024-01-04', 'last_day': '2024-01-10', 'differences': 10, 'shadow_reports': 1, 'dispatched': 0, 'receipts': 0, 'reviewed_mapping': True, 'eligible_after_invalidation': 3}
+NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9

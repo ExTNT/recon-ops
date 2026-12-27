@@ -1,0 +1,16 @@
+Sun Dec 27 20:39:22 UTC 2026
+A09 PASS  evidence/20261227T203922.667402Z-da5312b9/A09/result.json
+A09 PASS local 458b24a50c 580 ms
+{}
+Sun Dec 27 20:39:23 UTC 2026
+A10 PASS  evidence/20261227T203923.342818Z-f9ac3174/A10/result.json
+A10 PASS local 458b24a50c 1025 ms
+{}
+Sun Dec 27 20:39:24 UTC 2026
+A11 PASS  evidence/20261227T203924.460766Z-cf6e9f1c/A11/result.json
+A11 PASS local 458b24a50c 311 ms
+{}
+NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9
+A09 {'count_a': 2, 'count_b': 2, 'matched': 2, 'different': 0, 'only_a': 0, 'only_b': 0, 'conserved': True, 'content_digest': 'aab9a8b808e830a975d3a08d369c2abf0b0d744b2a1dd98402244ae67c01f8d4', 'runs': 2}
+A10 {'count_a': 2, 'count_b': 2, 'matched': 0, 'different': 2, 'only_a': 0, 'only_b': 0, 'conserved': True, 'deltas_minor': ['-1000', '1000']}
+A11 {'count_a': 3, 'count_b': 3, 'matched': 0, 'different': 2, 'only_a': 1, 'only_b': 1, 'conserved': True, 'control_groups': 4}
