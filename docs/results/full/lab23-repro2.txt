@@ -1,0 +1,67 @@
+Sun Dec 27 20:15:56 UTC 2026
+lo               DOWN
+isolated outer network, no routes, clean build home
+go1.26.12-X:nodwarf5
+Apache Maven 3.9.11 (3e54c93a704957b63ee3494413a2b544fd3d825b)
+Maven home: .local/tools/maven
+Java version: 17.0.21.1, vendor: Eclipse Adoptium, runtime: .local/tools/jdk
+Default locale: en, platform encoding: UTF-8
+OS name: "linux", version: "6.18.54.1-microsoft-standard-wsl2", arch: "amd64", family: "unix"
+release inventory, SBOM and image configuration digests verified
+29 offline pages and 738 relative links verified
+238 Maven artifacts staged and verified
+[INFO] Scanning for projects...
+[INFO]
+[INFO] ----------------------------< cn.recon:ops >----------------------------
+[INFO] Building ops 1.0.0-rc.1
+[INFO]   from pom.xml
+[INFO] --------------------------------[ war ]---------------------------------
+[INFO]
+[INFO] --- clean:3.2.0:clean (default-clean) @ ops ---
+[INFO]
+[INFO] --- resources:3.3.1:resources (default-resources) @ ops ---
+[INFO] skip non existing resourceDirectory /tmp/recon-rebuild.cY1RPFPO/web/portal/src/main/resources
+[INFO]
+[INFO] --- compiler:3.14.0:compile (default-compile) @ ops ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 2 source files with javac [debug release 17] to target/classes
+[INFO]
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ops ---
+[INFO] skip non existing resourceDirectory /tmp/recon-rebuild.cY1RPFPO/web/portal/src/test/resources
+[INFO]
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ ops ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 1 source file with javac [debug release 17] to target/test-classes
+[INFO]
+[INFO] --- surefire:3.5.3:test (default-test) @ ops ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junit4.JUnit4Provider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running cn.recon.GatewayTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.267 s -- in cn.recon.GatewayTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO]
+[INFO] --- war:3.4.0:war (default-war) @ ops ---
+[INFO] Packaging webapp
+[INFO] Assembling webapp [ops] in [/tmp/recon-rebuild.cY1RPFPO/web/portal/target/ops]
+[INFO] Processing war project
+[INFO] Copying webapp resources [/tmp/recon-rebuild.cY1RPFPO/web/portal/src/main/webapp]
+[INFO] Building war: /tmp/recon-rebuild.cY1RPFPO/web/portal/target/ops.war
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  2.165 s
+[INFO] Finished at: 2026-12-28T04:16:13+08:00
+[INFO] ------------------------------------------------------------------------
+07a18f6f78be29f8899167af274c677ecdad71043bf848a94d4015a9bc52e693  recon
+31c3d936a4e6f954bd60c29cf64003565a3ec5cb01e304063546e48efd1912a5  recon-load
+e64af9c6b46695fcf3e66ab83afa23a74669e983395db874dd33f85c21f668b3  ops.war
+f306b5595c3952b776d5d38276057c53e5ba7a656869a168865fc21c9ee7b05a  SOURCE.sha256
+PASS 1.0.0-lab.23 offline rebuild. Both Go binaries and the WAR are byte-identical.
+Sun Dec 27 20:16:13 UTC 2026
