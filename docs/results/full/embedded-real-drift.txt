@@ -1,0 +1,4 @@
+Changed only the isolated copy of ops/install.sh and refreshed CHECKSUMS. SOURCE.sha256 unchanged.
+BLOCKED ops/install.sh expected ba8eda072b332fb7fd22956cc9f4e47096ee52bc4cdd03c2ce20c018bf299d27
+release inventory, SBOM and image configuration digests verified
+PASS altered copy rejected, original release accepted

@@ -1,5 +1,6 @@
 """Read-only or isolated regression checks for operator entry points."""
 import ast
+from copy import deepcopy
 import csv
 import hashlib
 import datetime as dt
@@ -17,6 +18,7 @@ import sys
 import tarfile
 from tempfile import TemporaryDirectory
 import unittest
+import zipfile
 import yaml
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -338,6 +340,54 @@ class Operations(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 release.stage_portal(dest,Path(home)/'bad')
 
+    def test_embedded_sources_and_dependencies(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            def index(name,paths):
+                data={p:hashlib.sha256(p.encode()).hexdigest() for p in paths}
+                (root/name).write_text(''.join(f'{v}  ./{k}\n' for k,v in data.items()))
+                return data
+            inputs=index('SHA256SUMS',['k3s','images.json','install.sh','rpms/a.rpm','deb/pg.deb'])
+            source=index('SOURCE.sha256',['go.mod','ops/install.sh','db/migrations/001_first.sql',
+                                         'contracts/t.csv','configs/schema/test','Makefile','ops.mk','portal.mk',
+                                         'deploy/images/DBfile','tests/e2e/portal.py','portal/pom.xml'])
+            files=inputs|source|{'pom.xml':source['portal/pom.xml'],'tests/bench/results.ndjson':'0'*64}
+            del files['portal/pom.xml'],files['go.mod']
+            release.embedded_inputs(root,files)
+            for name in files:
+                if name.endswith('.ndjson'):continue
+                with self.subTest(name=name),self.assertRaisesRegex(SystemExit,'expected'):
+                    release.embedded_inputs(root,files|{name:'0'*64})
+            for name in ('ops/extra.sh','deploy/k3s/a.yaml','tests/extra.py','rpms/local.rpm','deb/a.deb'):
+                with self.subTest(name=name),self.assertRaises(SystemExit):
+                    release.embedded_inputs(root,files|{name:'0'*64})
+            for name in ('ops/install.sh','k3s','db/migrations/001_first.sql','Makefile','pom.xml','tests/e2e/portal.py'):
+                with self.subTest(name=name),self.assertRaisesRegex(SystemExit,'expected'):
+                    release.embedded_inputs(root,{k:v for k,v in files.items() if k!=name})
+
+    def test_materials_must_describe_what_is_delivered(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/'deploy').mkdir()
+            jar='WEB-INF/lib/dependency.jar'
+            with zipfile.ZipFile(root/'ops.war','w') as archive:
+                archive.writestr(jar,b'library')
+            (root/'images.json').write_text('{"db":"db-pinned"}')
+            (root/'SHA256SUMS').write_text('offline\n')
+            (root/'go-modules.txt').write_text('build\n')
+            manifest=root/'deploy/maven.sha256'
+            manifest.write_text('locked\n')
+            pins=dict(base_images={'db':'db-pinned'},maven_manifest_sha256=release.checksum(manifest))
+            sbom=dict(bases=dict(pins['base_images']),tools=deepcopy(pins),maven=['locked'],
+                      offline_inputs=['offline'],go=['build'],java_archives={jar:hashlib.sha256(b'library').hexdigest()})
+            release.check_materials(root,sbom,pins)
+            for name in sbom:
+                with self.subTest(field=name),self.assertRaises(SystemExit):
+                    release.check_materials(root,sbom|{name:None},pins)
+            manifest.write_text('changed\n')
+            with self.assertRaisesRegex(SystemExit,'expected'):
+                release.check_materials(root,sbom|dict(maven=['changed']),pins)
+
     def test_sbom_inputs(self):
         with TemporaryDirectory() as tmp:
             base=Path(tmp)
@@ -454,7 +504,6 @@ class Operations(unittest.TestCase):
                                              {'type':'Complete','status':'True'}]}),valid=False)
 
     def test_resolved_runtime(self):
-        from copy import deepcopy
         for profile in ('compact','standard'):
             raw=subprocess.check_output([sys.executable,'ops/render.py',profile,'node01','test_day','1.2.3'])
             expected=list(yaml.safe_load_all(raw))

@@ -88,6 +88,47 @@ def inventory(root, name):
     return hashes
 
 
+def embedded_inputs(root, files):
+    """Check copies against the independent input and source inventories."""
+    offline = checksum_entries(root, 'SHA256SUMS')
+    for name, digest in offline.items():
+        require(files.get(name) == digest, name + ' expected ' + digest)
+    for name in files:
+        if name.startswith(('rpms/', 'deb/')):
+            require(name in offline, 'undeclared offline package ' + name)
+    # Earlier retained packages did not ship a source manifest.
+    if not (root/'SOURCE.sha256').exists():
+        return
+    source = checksum_entries(root, 'SOURCE.sha256')
+    copied = ('ops/', 'deploy/', 'db/', 'configs/', 'contracts/')
+    required = {'Makefile', 'portal.mk', 'ops.mk', 'pom.xml',
+                'tests/e2e/check_logs.py', 'tests/e2e/portal.py', 'tests/e2e/prepare.py'}
+    for name, digest in source.items():
+        dest = 'pom.xml' if name == 'portal/pom.xml' else name
+        if dest in files or name.startswith(copied) or dest in required:
+            require(files.get(dest) == digest, dest + ' expected ' + digest)
+    for name in files:
+        if name.startswith(copied) or (name.startswith('tests/') and name.endswith(('.py','.sh','.sql'))):
+            require(name in source, 'undeclared release source ' + name)
+
+
+def check_materials(root, materials, pins):
+    fields = {'go': 'go-modules.txt', 'maven': 'deploy/maven.sha256', 'offline_inputs': 'SHA256SUMS'}
+    for key, name in fields.items():
+        require(materials.get(key) == (root/name).read_text().splitlines(), name+' differs from SBOM')
+    images = json.loads((root/'images.json').read_bytes())
+    require(materials.get('tools') == pins and materials.get('bases') == images == pins['base_images'],
+            'release dependencies differ from SBOM or version lock')
+    if 'maven_manifest_sha256' in pins:
+        expected = pins['maven_manifest_sha256']
+        require(checksum(root/'deploy/maven.sha256') == expected, 'deploy/maven.sha256 expected '+expected)
+    with zipfile.ZipFile(root/'ops.war') as web:
+        archives = {e.filename:hashlib.sha256(web.read(e)).hexdigest()
+                    for e in web.infolist() if e.filename.endswith('.jar')}
+        require(len(archives) == sum(e.filename.endswith('.jar') for e in web.infolist())
+                and materials.get('java_archives') == archives, 'WAR dependencies differ from SBOM')
+
+
 DEPLOY = Path(__file__).resolve().parents[1] / 'deploy'
 
 
@@ -156,6 +197,7 @@ def config_digest(file,tag):
 
 
 def main(action, root, v):
+    require(action in ('inputs','verify','lock'), 'unknown release operation')
     require(re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+(-[a-zA-Z0-9.-]+)?',v),'version')
     if action=='inputs':
         check_pins(root, json.loads((DEPLOY/'versions.lock').read_text()))
@@ -170,7 +212,8 @@ def main(action, root, v):
             require(re.fullmatch(r'[a-zA-Z0-9./:_-]+@sha256:[0-9a-f]{64}',images[i]),'unpinned '+i)
         return
     if action=='verify':
-        inventory(root,'CHECKSUMS')
+        files=inventory(root,'CHECKSUMS')
+        embedded_inputs(root,files)
         # Older retained versions may predate the pinned Maven input manifest.
         pins=json.loads((root/'deploy/versions.lock').read_text())
         if 'input_manifest_sha256' in pins:
@@ -196,7 +239,9 @@ def main(action, root, v):
         require(lock==json.loads((root/'images.lock.json').read_text()),'images.lock')
         for p in ['ops.war','recon','k3s','install.sh','sbom.json','k3s-airgap-images-amd64.tar.zst']:
             require((root/p).stat().st_size>0,'missing '+p)
-        check_artifacts(root,json.loads((root/'sbom.json').read_text()),v,lock)
+        sbom=json.loads((root/'sbom.json').read_text())
+        check_artifacts(root,sbom,v,lock)
+        check_materials(root,sbom,pins)
         print('release inventory, SBOM and image configuration digests verified')
 
 
