@@ -1,0 +1,14 @@
+bash ops/source-package.sh
+release inventory, SBOM and image configuration digests verified
+Verified source inventory, staged 1401 files
+component sources and binaries match deployment package
+e0a4204d42e0f1935312b17342606109714114d36e5862b8484db76a8cc9eae2  recon-components-1.0.0-lab.26-linux-amd64.tar.gz
+bash ops/verify-components.sh
+archive and inventory verified, files 1409
+packaged CLI output equals A10
+CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-X main.version=1.0.0-lab.26" -o bin/recon ./cmd/recon
+offline Go rebuild identical
+--- PASS: TestWorkflow (3.96s)
+unpacked engineering components verified
+238 Maven artifacts staged and verified
+a9fe6a62618b9eb0ac1f52548923b2af7901159ec425f21bd5725467e1d59beb  dist/recon-maven-1.0.0-lab.26.tar.gz
