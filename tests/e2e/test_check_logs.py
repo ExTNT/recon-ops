@@ -26,3 +26,23 @@ class LogTests(unittest.TestCase):
                 with self.assertRaises(ValueError) as exc:
                     check_logs(cfg, [folder])
                 self.assertNotIn(item, str(exc.exception))
+
+    def test_portal_payload_and_report_credentials(self):
+        from portal import private_value, safe_payload
+        secrets = [b"synthetic-secret-a", b"opaque-session-1"]
+        self.assertTrue(safe_payload({"grants":[{"scope_id":"TEST01","role":"OPS"}],"fence_token":2}, secrets))
+        for data in ({"rows":[{"Token":"opaque"}]}, {"key":"prefix synthetic-secret-a"},
+                     {"API_token":"value"}, {"authorization":"anything"}, {"password":"p"},
+                     {"audit":{"token_hash":"sensitive"}}):
+            self.assertFalse(safe_payload(data,secrets))
+        self.assertTrue(private_value(b"csv,opaque-session-1,1",secrets))
+        self.assertFalse(private_value(b"csv,T001,1",secrets))
+
+    def test_canary_without_label(self):
+        cfg = {"environment":"isolated","mode":"TEST","scope_id":"TEST01","users":[{"password":"abc"}]}
+        with tempfile.TemporaryDirectory() as path:
+            folder = Path(path)
+            (folder/"gateway").write_text("unlabelled opaque-value here")
+            with self.assertRaises(ValueError) as exc:
+                check_logs(cfg, [folder], [b"opaque-value"])
+            self.assertNotIn("opaque-value", str(exc.exception))

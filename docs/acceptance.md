@@ -29,7 +29,7 @@
 |A25|BLOCKED|[V06 测试范围排空及恢复](results/full/cold2-cutover.txt)用时 133 秒，V07 尚无获批窗口及输出归属。|
 |A26|BLOCKED|交接清单可检查，缺正式两批观察、独立值班员操作记录和签字。|
 
-现场项执行 `make acceptance CASE=…` 只生成核对清单。`make acceptance-report` 按运行号核实命令、实际结果、复核及证据摘要。受控日志单独保存。复核所需材料及责任人见[限制清单](known-limitations.md)。
+现场项执行 `make acceptance CASE=…` 生成核对清单，A17 还会执行隔离服务脱敏复测。`make acceptance-report` 按运行号核实命令、实际结果、复核及证据摘要。受控日志单独保存。复核所需材料及责任人见[限制清单](known-limitations.md)。
 
 ## 关键业务结果
 

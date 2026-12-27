@@ -137,7 +137,7 @@ if [[ $mode != browser ]]; then
     python3 tests/e2e/check_logs.py "$E2E_CONFIG" "$d/log" "$d/state" "$CATALINA_BASE/logs"
     exit
 fi
-HOME="$d/home" XDG_DATA_HOME="$d/home/.local/share" XDG_CONFIG_HOME="$d/home/.config" python3 tests/e2e/portal.py
+RECON_STACK_PRIVACY=1 HOME="$d/home" XDG_DATA_HOME="$d/home/.local/share" XDG_CONFIG_HOME="$d/home/.config" python3 tests/e2e/portal.py
 counts=$(psql -XAtq -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM report), (SELECT count(*) FROM receipt), (SELECT count(*) FROM report WHERE state='CURRENT'), (SELECT count(*) FROM delivery_event WHERE action='DOWNLOAD'), (SELECT count(*) FROM case_work WHERE state='DISAPPEARED'), (SELECT count(*) FROM recon_case WHERE state='ASSIGNED'), (SELECT count(*) FROM case_event WHERE action='ASSIGN')")
 [[ $counts == '2|2|1|2|2|1|1' ]] || { echo "unexpected database counts $counts"; exit 1; }
 echo "PostgreSQL reports, receipts, current, downloads, disappeared cases, original assignments, assignment events = $counts"

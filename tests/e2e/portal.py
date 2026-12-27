@@ -133,8 +133,28 @@ def fixture(side, revision):
             {"name": csv_path.name, "mimeType": "text/csv", "buffer": data}]
 
 
+def private_value(raw, secrets):
+    return any(secret in raw for secret in secrets)
+
+
+def safe_payload(payload, secrets):
+    """Disallow authentication material in any nested browser response."""
+    if isinstance(payload, dict):
+        forbidden = {"token","tokenhash","password","sessiontoken","sessionid","sessioncookie",
+                     "apitoken","authorization","bearer","csrftoken","privatekey","secret"}
+        return all(key.casefold().replace("_","").replace("-","") not in forbidden and
+                   not private_value(key.encode(),secrets) and safe_payload(value,secrets)
+                   for key,value in payload.items())
+    if isinstance(payload, list):
+        return all(safe_payload(value,secrets) for value in payload)
+    return not isinstance(payload,str) or not private_value(payload.encode(),secrets)
+
+
 def test_flow(browser, users):
     security = []
+    secrets = [u["password"].encode() for u in users.values()]
+    observed = {"gateway_json":0, "report_parts":0, "cookie_checks":0}
+
     directory = output_dir()
 
     def login(role):
@@ -146,14 +166,36 @@ def test_flow(browser, users):
         page.on("pageerror", lambda _: security.append("页面脚本异常"))
 
         def guard(response):
-            if response.url.startswith(BASE+"gateway/") and response.ok:
-                if "no-store" not in response.headers.get("cache-control",""):
-                    security.append("网关响应允许缓存")
-            if response.url.endswith("/gateway/sessions") and response.ok:
-                if set(response.json()) - {"username", "request_id", "grants"}:
-                    security.append("登录响应存在多余字段")
+            if not response.url.startswith(BASE+"gateway/"):
+                return
+            if "no-store" not in response.headers.get("cache-control",""):
+                security.append("网关响应允许缓存")
+            if private_value(response.url.encode(), secrets) or response.request.headers.get("authorization"):
+                security.append("浏览器请求泄漏凭据")
+            if csrf := response.headers.get("x-csrf-token"):
+                if csrf.encode() not in secrets:
+                    secrets.append(csrf.encode())
+
+        def inspect(request):
+            if not request.url.startswith(BASE+"gateway/"):
+                return
+            response = request.response()
+            if response and response.status != 204 and "application/json" in response.headers.get("content-type",""):
+                try:
+                    payload = response.json()
+                except Exception as exc:
+                    endpoint=response.url.split("/gateway/")[-1].split("?")[0].split("/")[0]
+                    security.append("网关返回不可读 JSON "+endpoint+" "+str(response.status)+" "+type(exc).__name__)
+                    return
+                if not safe_payload(payload,secrets):
+                    security.append("网关返回敏感字段")
+                observed["gateway_json"] += 1
+                if response.url.endswith("/gateway/sessions") and response.ok:
+                    if set(payload) - {"username", "request_id", "grants"}:
+                        security.append("登录响应存在多余字段")
 
         page.on("response", guard)
+        page.on("requestfinished", inspect)
         page.goto(BASE)
         page.locator("input[name=username]").fill(users[role]["username"])
         page.locator("input[name=password]").fill(users[role]["password"])
@@ -163,7 +205,10 @@ def test_flow(browser, users):
         cookies = [c for c in context.cookies() if c["name"] == "RECONSESSION"]
         check(len(cookies) == 1 and cookies[0]["secure"] and cookies[0]["httpOnly"]
               and cookies[0]["sameSite"] == "Strict", "门户会话 Cookie 属性不完整")
-        check(not security, "登录响应泄漏凭据或非必要信息")
+        secrets.append(cookies[0]["value"].encode())
+        observed["cookie_checks"] += 1
+        check(not private_value(page.locator("body").inner_text().encode(),secrets), "页面显示凭据")
+        check(not security, "登录检查未通过 " + "、".join(sorted(set(security))))
         check(not page.evaluate("() => localStorage.length || sessionStorage.length"), "浏览器不应持久化业务数据")
         return page
 
@@ -244,6 +289,11 @@ def test_flow(browser, users):
             page.get_by_text("下载报告", exact=True).first.click()
         with zipfile.ZipFile(event.value.path()) as archive:
             check(archive.testzip() is None, "报告 ZIP 读取失败")
+            check(set(archive.namelist())=={"manifest.json","control-totals.csv","summary.json","differences.csv"}
+                  and len(archive.namelist())==4, "下载包含额外文件或缺少报告内容")
+            for name in archive.namelist():
+                check(not private_value(archive.read(name),secrets), "制品包含会话材料")
+                observed["report_parts"] += 1
             manifest = json.loads(archive.read("manifest.json"))
             check(manifest["revision"] == revision, "报告修订不符")
             for part in manifest["files"]:
@@ -349,9 +399,14 @@ def test_flow(browser, users):
     auditor = login("AUDITOR")
     views = audit_views(auditor, directory)
     logout(auditor)
-    check(not security, "敏感信息检查失败")
+    check(not security and observed["report_parts"]==8 and observed["gateway_json"]>0,
+          "敏感信息检查失败 "+"、".join(sorted(set(security))))
+    if os.environ.get("RECON_STACK_PRIVACY") == "1":
+        # Additional checks only in the disposable local test process.
+        from local_privacy import verify
+        observed.update(verify(users,secrets))
     print(json.dumps({"revisions": 2, "receipts": 2, "first": "DIFF", "second": "MATCHED",
-                      "audited_views": views, "stale_approval_guarded": True, "resumed": bool(resume), "browser": browser.version}))
+                      "audited_views": views, "privacy": observed, "stale_approval_guarded": True, "resumed": bool(resume), "browser": browser.version}))
 
 
 if __name__ == "__main__":

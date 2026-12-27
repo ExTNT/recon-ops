@@ -11,11 +11,12 @@ PATTERN = re.compile(
 )
 
 
-def check_logs(config, directories):
+def check_logs(config, directories, extra_secrets=()):
     if config.get("environment") != "isolated" or config.get("mode") != "TEST" or config.get("scope_id") != "TEST01":
         raise ValueError("need synthetic, isolated TEST01 credentials")
     secrets = [user["password"].encode() for user in config["users"]]
-    if not secrets or not all(secrets):
+    secrets.extend(extra_secrets)
+    if not config["users"] or not all(isinstance(v,bytes) and v for v in secrets):
         raise ValueError("empty password checks")
     files = lines = 0
     for directory in directories:
@@ -35,6 +36,7 @@ def check_logs(config, directories):
     if not lines:
         raise ValueError("missing log evidence")
     print(f"isolated log privacy checks passed for {files} files, {lines} lines")
+    return files,lines
 
 
 if __name__ == "__main__":

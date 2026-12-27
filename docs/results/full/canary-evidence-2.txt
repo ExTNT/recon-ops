@@ -1,0 +1,4 @@
+A17 隔离脱敏实测 PASS 独立复核待办
+A17 BLOCKED  evidence/20261227T121004.302515Z-dd1f1d47/A17/result.json
+需授权人员复核门户、下载、脱敏和日志
+make: *** [Makefile:40: acceptance] Error 3

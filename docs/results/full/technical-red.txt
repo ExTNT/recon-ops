@@ -1,0 +1,27 @@
+test_concurrency_rejects_single_backend (test_report.Evidence.test_concurrency_rejects_single_backend) ... ok
+test_digest_and_authorship (test_report.Evidence.test_digest_and_authorship) ... ok
+test_disallow_other_commands (test_report.Evidence.test_disallow_other_commands) ... ok
+test_manual_checklist_is_blocked (test_report.Evidence.test_manual_checklist_is_blocked) ... ok
+test_manual_pass_requires_detached_review (test_report.Evidence.test_manual_pass_requires_detached_review) ... ok
+test_no_pass_without_evidence (test_report.Evidence.test_no_pass_without_evidence) ... ok
+test_technical (unittest.loader._FailedTest.test_technical) ... ERROR
+
+======================================================================
+ERROR: test_technical (unittest.loader._FailedTest.test_technical)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_technical
+Traceback (most recent call last):
+  File "/usr/lib64/python3.14/unittest/loader.py", line 433, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/usr/lib64/python3.14/unittest/loader.py", line 374, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/home/turing/Code/recon-ops/tests/acceptance/test_technical.py", line 4, in <module>
+    from ops import technical
+ImportError: cannot import name 'technical' from 'ops' (unknown location)
+
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.018s
+
+FAILED (errors=1)

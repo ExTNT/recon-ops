@@ -14,9 +14,9 @@ import tempfile
 import time
 
 if __package__:
-    from . import signed_record
+    from . import signed_record, technical
 else:
-    import signed_record
+    import signed_record, technical
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "evidence"
@@ -94,6 +94,13 @@ def acquire(row, directory, result):
 本次仅生成核对清单。相关入口为 `{row['runner']}`。
 """
         (directory/"checklist.md").write_text(checklist)
+        if case=="A17":
+            proof = technical.run(case)
+            result["technical"]=proof
+            (directory/"technical.json").write_text(dump(proof))
+            if proof["status"] == "FAIL":
+                result.update(status="FAIL",blocker="隔离浏览器或脱敏检查失败，须定位并复验")
+            print("A17 隔离脱敏实测",proof['status'],"独立复核待办")
         return
     cmd = runner(row)
     result["command"] = " ".join(cmd)
@@ -190,6 +197,7 @@ def checked(row,path,review_key=None):
         raise ValueError("验收记录格式异常或含有重复字段") from e
     if r["status"] not in STATUS or r["case_id"] != path.parent.name or r["case_id"] != row["id"] or r["task_ids"] != row["task_ids"]:
         raise ValueError("验收记录身份或状态不匹配")
+    technical.checked(r,path)
     if r["status"] == "PASS":
         manual = row["environment"] == "operator"
         if row["id"] in ("A07","A08") and r.get("environment") != "postgres":
@@ -241,15 +249,17 @@ def report(index):
     for case,row in index.items():
         item,run = latest.get(case,({"status":"NOT_RUN"},None))
         records.append({"id":case,"status":item["status"],"run":run,"environment":item.get("environment",row["environment"]),
-                        "scenario":row["scenario"],"runner":row["runner"]})
+                        "scenario":row["scenario"],"runner":row["runner"],
+                        "technical":item.get("technical",{}).get("status")})
     counts = Counter(rec["status"] for rec in records)
     totals = " · ".join(f"{name} {counts[name]}" for name in STATUS)
     lines = ["# A01–A26 最新验收记录","",totals,"",
              "postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 多连接项须独立启动服务。","",
              f"共保留 {sum(history.values())} 次执行记录，含 {history['FAIL']} 次失败。下表逐项取最新运行，独立于生产签收。",
              "", "受控证据位于 `evidence/<运行号>/<编号>/result.json`。执行 `make acceptance CASE=A10` 可单项复测。",
-             "", "|编号|环境|场景|状态|运行号|","|---|---|---|---|---|"]
-    lines.extend(f"|{r['id']}|{r['environment']}|{r['scenario']}|{r['status']}|{r['run'] or '—'}|" for r in records)
+             "", "技术实测栏是人工验收前另行执行的自动检查。签收项仍需独立复核，详细测量见同一运行目录的 technical.json。",
+             "", "|编号|环境|场景|状态|技术实测|运行号|","|---|---|---|---|---|---|"]
+    lines.extend(f"|{r['id']}|{r['environment']}|{r['scenario']}|{r['status']}|{r['technical'] or '—'}|{r['run'] or '—'}|" for r in records)
     (ROOT/"docs/acceptance-results.md").write_text("\n".join(lines)+"\n")
     (ROOT/"docs/acceptance-results.md").chmod(0o644)
     (EVIDENCE/"report.json").write_text(dump({"counts":{s:counts[s] for s in STATUS},"cases":records}))

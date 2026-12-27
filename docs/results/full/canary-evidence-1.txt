@@ -1,0 +1,4 @@
+A17 隔离脱敏实测 FAIL 独立复核待办
+A17 FAIL  evidence/20261227T120928.356046Z-88c82997/A17/result.json
+隔离浏览器或脱敏检查失败，须定位并复验
+make: *** [Makefile:40: acceptance] Error 1

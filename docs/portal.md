@@ -66,3 +66,9 @@ Linux 普通用户使用 JDK 17、Maven 3.9、Tomcat 10.1、Go、PostgreSQL 16�
 [OpenAPI 3.1](../contracts/openapi.yaml) 与 [Go 路由表](../contracts/operations.json) 由同一个 [生成器](../contracts/openapi.py) 维护。接口变更后运行 `python3 -B contracts/openapi.py`。`make test-api` 检查两份文件的一致性，并按真实服务返回的数据校验响应、错误结构和成功写入的 JSON。校验工具只用于测试，依赖与源码一起离线交付。会话令牌只从内网 API 返回给网关。浏览器收到的登录对象另由 Java 白名单过滤。
 
 业务写入使用新的请求号与幂等键。超时后按初始请求号查询已提交结果，同一操作重试沿用相同幂等键和请求体。查询无记录时先核实实际状态。明细分页使用服务端 next_cursor。审计事件按范围时区的操作日期过滤，尚未配置时默认 Asia/Shanghai。其余有业务日的列表按核对日过滤。文件列表仅显示摘要和分片数，完整清单从文件详情读取。
+
+## 隔离环境的隐私复测
+
+`make test-stack` 在本机私有目录验证 HTTPS 端到端流程。网络检查在请求完成后递归检查浏览器收到的网关 JSON，核对 Cookie 属性、页面、报告内每个文件及日志。额外的本机探针只连接临时服务，使用本次创建的合成审计员。核对未授权下载被拒、登出后令牌失效，并检查普通日志有无本次口令、会话 Cookie、CSRF 值、内网令牌和合成成交键。检测值只在测试进程内存中使用，失败时不输出实际字段值。安装机的 `make test-e2e` 仅经 HTTPS 访问门户，不在目标机启用测试探针。
+
+`make acceptance CASE=A17` 执行上述本地检查，结果包括两个实际制品摘要、时间、退出码、检查计数与断言。结果保存在该次证据目录的 technical.json。命令还生成独立核验清单，未获签收时 A17 仍为 BLOCKED，自动检查失败时为 FAIL。`make acceptance-report` 重新核验记录和附件摘要，不替任何人员签名。
