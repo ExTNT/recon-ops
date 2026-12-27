@@ -134,8 +134,29 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
 		state = ""
 		filter += extra
 	}
-	query := `select to_jsonb(x),x.id from (` + sql + `) x where x.scope_id=$1 and ($2::bigint=0 or x.id<$2) and ($3::text='' or to_jsonb(x)->>'state'=$3) and ($4::text='' or to_jsonb(x)->>'business_date'=$4) and $5::text is not null and $7::text is not null and $8::bigint is not null` + filter + " order by x.id desc limit $6"
-	rows, e := t.Query(ctx, query, s, cursor, state, q.Get("business_date"), q.Get("reason"), limit+1, u, id)
+	// Bind typed fields directly instead of serializing each row before
+	// applying filters. Audit events have an operation timestamp only.
+	stateFilter := "($3::text='' or x.state=$3)"
+	if path == "audit" || path == "receipts" || path == "cases/{id}/events" {
+		stateFilter = "$3::text=''"
+	}
+	dayFilter := "($4::text='' or x.business_date=nullif($4::text,'')::date)"
+	args := []any{s, cursor, state, q.Get("business_date"), q.Get("reason"), limit + 1, u, id}
+	switch path {
+	case "config-versions":
+		dayFilter = "$4::text=''"
+	case "audit":
+		if zone == "" {
+			zone = "Asia/Shanghai"
+		}
+		args = append(args, zone)
+		// Convert each local midnight independently, including on DST transitions.
+		dayFilter = `($4::text='' or (x.created_at >= (nullif($4::text,'')::date::timestamp at time zone $9::text)
+	     and x.created_at < ((nullif($4::text,'')::date+1)::timestamp at time zone $9::text)))`
+	}
+	query := `select to_jsonb(x),x.id from (` + sql + `) x where x.scope_id=$1 and ($2::bigint=0 or x.id<$2) and ` +
+		stateFilter + " and " + dayFilter + ` and $5::text is not null and $7::text is not null and $8::bigint is not null` + filter + " order by x.id desc limit $6"
+	rows, e := t.Query(ctx, query, args...)
 	if e != nil {
 		return nil, e
 	}

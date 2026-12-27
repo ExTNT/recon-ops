@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"recon/contracts"
 	"recon/internal/auth"
@@ -24,6 +25,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 type body struct {
@@ -124,6 +126,36 @@ func decode(r *http.Request, fields string, dst any) error {
 	}
 	return nil
 }
+
+// Never let URL.Query discard malformed pairs or silently pick one of two
+// scopes. Both the API and the router use the generated operation register.
+func requestQuery(raw string, op contracts.Operation) (url.Values, error) {
+	if len(raw) > 8192 {
+		return nil, bad
+	}
+	q, err := url.ParseQuery(raw)
+	if err != nil {
+		return nil, bad
+	}
+	for name, values := range q {
+		if _, ok := op.Query[name]; !ok || len(values) != 1 || !utf8.ValidString(values[0]) || strings.ContainsRune(values[0], 0) {
+			return nil, bad
+		}
+	}
+	for name, required := range op.Query {
+		if required && q.Get(name) == "" {
+			return nil, bad
+		}
+	}
+	if x := q.Get("business_date"); x != "" {
+		date, err := time.Parse(time.DateOnly, x)
+		if err != nil || date.Year() == 0 || date.Format(time.DateOnly) != x {
+			return nil, bad
+		}
+	}
+	return q, nil
+}
+
 func (s *Server) loginAllowed() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -138,7 +170,7 @@ func (s *Server) loginAllowed() bool {
 func (s *Server) handle(w http.ResponseWriter, r *http.Request, path string, op contracts.Operation) {
 	d := s.DB
 	ctx := r.Context()
-	q := r.URL.Query()
+	q, queryErr := requestQuery(r.URL.RawQuery, op)
 	req := r.Header.Get("X-Request-ID")
 	if !safeKey.MatchString(req) {
 		req = pg.Token()
@@ -164,6 +196,10 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request, path string, op 
 	if r.Method == http.MethodHead && path == "reports/{id}/download" {
 		w.Header().Set("Allow", http.MethodGet)
 		fail(pg.Problem{Status: http.StatusMethodNotAllowed, Code: "METHOD_NOT_ALLOWED"})
+		return
+	}
+	if queryErr != nil || len(r.Header.Values("Authorization")) > 1 || len(r.Header.Values("Idempotency-Key")) > 1 || len(r.Header.Values("X-Request-ID")) > 1 {
+		fail(bad)
 		return
 	}
 	if path == "sessions" {
@@ -199,6 +235,10 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request, path string, op 
 	raw := r.PathValue("id")
 	var id int64
 	var e error
+	if path == "requests/{id}" && !safeKey.MatchString(raw) {
+		fail(bad)
+		return
+	}
 	if raw != "" && path != "requests/{id}" {
 		id, e = strconv.ParseInt(raw, 10, 64)
 		if e != nil || id < 1 {

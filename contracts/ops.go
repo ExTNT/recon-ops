@@ -8,7 +8,10 @@ import (
 //go:embed operations.json
 var encoded []byte
 
-type Operation struct{ Roles, Fields string }
+type Operation struct {
+	Roles, Fields string
+	Query         map[string]bool // explicitly permitted name -> required
+}
 
 var Operations map[string]Operation
 

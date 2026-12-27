@@ -19,7 +19,7 @@
 |P13|报告版本|VERIFIED|`internal/report/`、`internal/publish/`、`tests/integration/workflow_test.go`|`make test-publish`|指针切换、重放、撤回通过，见 results/download.txt|已测审批故障回滚、并发、断续与重启，见 lab-validation.md。未物理断电|
 |P14|差异处置|VERIFIED|`internal/cases/`、`db/migrations/008_case_visibility.sql`|`make test-cases`|消失、复发、事件和陈旧版本通过，见 results/download.txt|浏览器分派、更正与消失历史已测，见 results/full/cold2-published.txt|
 |P15|回执管理|VERIFIED|`internal/delivery/`、`internal/app/service.go`|`make test-delivery`|签收重放与下载中断通过，见 results/download.txt|并发更正与签收已测，见 results/full/pg-service-1.txt|
-|P16|Go API|VERIFIED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|Go 处理器、幂等与契约测试，见 results/local-final.txt|实际 HTTPS 链通过，见 results/full/browser-green1.txt|
+|P16|Go API|VERIFIED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|38 条路由、幂等、实库响应契约，见 results/full/schema-db.txt|实际 HTTPS 链通过，见 results/full/browser-green1.txt|
 |P17|身份权限|IMPLEMENTED|`internal/auth/`、`internal/store/pg/db.go`、`docs/rbac.md`、`tests/security/`|`make test-auth`|只读拒绝、自审、撤权和审计通过，见 results/download.txt|A17 待独立脱敏审查|
 |P18|运维门户|VERIFIED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发 WAR 及脚本通过，见 results/portal-final.txt|断网 Chromium 双修订通过，见 results/full/cold2-e2e5.txt|
 |P19|单节点 K3s|VERIFIED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见 results/local-final.txt|隔离机数据库 Pod 重建和启动恢复通过，见 lab-validation.md|
@@ -114,3 +114,4 @@
 - 2026-12-27 P15、P16 单独验证仅读取头部的 HTTP 请求。Go GET 路由此前也会处理 HEAD，数据库产生一条无实际下载的事件。改为下载接口只接受 GET，HEAD 返回 405，DOWNLOAD 和 DOWNLOAD_UNKNOWN 均为零，签收仍被拒绝。make test-standalone 通过。见 results/full/download-head-{red,green}.txt。修复晚于 lab.10。
 - 2026-12-27 P21、P26 cold3 保留 7 个独立测试账号从 lab.8 升级到 lab.9。11:24:09–11:29:35 UTC 共 326 秒，12 项迁移摘要不变。匹配新版的备份完成后 11:32:45 激活。管理员与复核人分别提交、批准 TEST01 合成日历，巡检生成 10 个应到项，正式接收角色为零。启动 make qualify，计时结果待核。见 results/full/cold3-{upgrade9,new9,calendar,prequalify}.txt。
 - 2026-12-27 P16、P18 值班首页单独显示系统冻结和范围启用状态。按数据库时钟判断巡检间隔，补卷保护、待审、告警及最近五批的历史版本入口。新增冻结后启用的并发断言、发布前后摘要、时钟偏差与页面两版顺序测试。make test-standalone、test-db、test-portal-js、test-stack 通过，Chromium 12 个视图正常，见 results/full/duty-*.txt、views-5.txt。
+- 2026-12-27 P16、P18 完成 38 条路由的 OpenAPI 3.1 响应、参数、事件和错误约束。生成同源查询参数登记表。Go 测试用锁定的 JSON Schema 校验库逐次检查集成请求、实际响应和授权错误。先发现文件列表不能与文件详情共用清单字段，再复现审计日期过滤无结果。改为在范围时区分别换算两个当地午夜，覆盖跨日边界。拒绝重复范围、重复分页参数、损坏的编码和未登记参数。make test-api 全部通过，独立 PostgreSQL 集成耗时 99.912 秒，make test-stack 核对双版、双回执，11 份日志共 285 行。见 results/full/schema-*.txt、query-red.txt。

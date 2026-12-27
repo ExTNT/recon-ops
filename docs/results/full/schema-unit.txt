@@ -1,0 +1,1 @@
+ok  	recon/tests/contract	0.063s

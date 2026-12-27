@@ -22,6 +22,7 @@ import (
 	"recon/internal/report"
 	"recon/internal/schedule"
 	"recon/internal/store/pg"
+	"recon/tests/contract/validation"
 	"recon/tests/standalone"
 	"strings"
 	"sync"
@@ -149,6 +150,29 @@ func TestWorkflow(t *testing.T) {
 	api.call("AUDITOR", "replay-previews", M{"business_date": day, "mode": "RETRY"}, "no", 403)
 	api.call("AUDITOR", "cases?scope_id=OTHER", nil, "", 403)
 	api.call("OPS", "dashboard", nil, "", 200)
+	// Audit pages filter the local date of the operation. There is no
+	// business_date column on audit_event, including for config approvals.
+	_, e = d.Exec(ctx, `insert into audit_event(scope_id,actor,request_id,action,detail,created_at)
+        values('TEST01','OPS','audit-midnight','TEST','{}','2000-01-02T16:00:00Z'),
+              ('TEST01','OPS','audit-earlier','TEST','{}','2000-01-02T15:59:59Z')`)
+	must(t, e)
+	items := api.call("AUDITOR", "audit?scope_id=TEST01&business_date=2000-01-03", nil, "", 200)["items"].([]any)
+	if len(items) != 1 || items[0].(M)["request_id"] != "audit-midnight" {
+		t.Fatal("audit history did not use operation date in business timezone")
+	}
+	for _, path := range []string{
+		"audit?scope_id=TEST01&business_date=2026-02-30",
+		"dashboard?scope_id=TEST01&scope_id=OTHER",
+		"reports?scope_id=TEST01&limit=1&limit=80",
+		"cases?scope_id=TEST01&bad=%gg",
+		"cases?scope_id=TEST01&unregistered=foo",
+		"config-versions?scope_id=TEST01&business_date=2026-12-18",
+		"requests/invalid%20id",
+	} {
+		api.call("AUDITOR", path, nil, "", 400)
+	}
+	api.call("ADMIN", "config-versions?scope_id=OTHER", M{"config": cfg, "reason": "ambiguous"}, "", 400)
+	count(t, d, "config_version", 1)
 	place(t, d, "A")
 	must(t, schedule.Scan(ctx, d, scope, now))
 	count(t, d, "expected_delivery", 2)
@@ -285,7 +309,7 @@ func (c client) call(user, path string, b any, key string, want int) M {
 		} else {
 			payload = string(b.([]byte))
 		}
-	} else if !strings.Contains(path, "?") {
+	} else if path != "me" && !strings.Contains(path, "?") {
 		path += "?scope_id=" + scope
 	}
 	r := httptest.NewRequest(method, "/v1/"+path, strings.NewReader(payload))
@@ -300,6 +324,7 @@ func (c client) call(user, path string, b any, key string, want int) M {
 	if w.Code != want {
 		c.t.Fatalf("request %s %s %d != %d body %.260s", user, path, w.Code, want, w.Body.String())
 	}
+	validation.Exchange(c.t, r, payload, w)
 	if w.Header().Get("Content-Type") == "application/zip" {
 		z, e := zip.NewReader(bytes.NewReader(w.Body.Bytes()), int64(w.Body.Len()))
 		must(c.t, e)

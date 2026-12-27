@@ -209,7 +209,7 @@ function table(endpoint,list,withActions=true) {
     return `<div class="scroller list" tabindex="0" role="region" aria-label="${esc(panels[active.page]?.[endpoint] || "记录明细")}"><table><thead><tr>${withActions?"<th>操作</th>":""}${head}</tr></thead><tbody>${items}</tbody></table></div>`;
 }
 function filterBar(endpoint,f) {
-    const date=endpoint==="config-versions"?"":`<label>业务日<input name="business_date" type="date" value="${esc(f.business_date)}"></label>`;
+    const date=endpoint==="config-versions"?"":`<label>${endpoint==="audit"?"操作日期":"业务日"}<input name="business_date" type="date" value="${esc(f.business_date)}"></label>`;
     const state=["audit","receipts"].includes(endpoint)?"":`<label>状态<select name="state">${filterChoices(endpoint,"state",f.state)}</select></label>`;
     const reason=endpoint==="cases"?`<label>差异原因<select name="reason">${filterChoices(endpoint,"reason",f.reason)}</select></label>`:"";
     return `<form id="filter" class="filters">${date}${state}${reason}

@@ -24,6 +24,7 @@ test-ingest: test-storage
 	go test -count=1 -v ./internal/ingest
 test-scan: test-calendar
 test-api: test-auth
+	python3 -B contracts/openapi.py --check
 	go test -count=1 ./tests/contract
 test-db test-scan test-lease test-publish test-cases test-delivery test-auth:
 	@bash ops/test-db.sh $(@:test-%=%)

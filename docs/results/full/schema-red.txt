@@ -1,0 +1,139 @@
+--- FAIL: TestWriteAndResponseContracts (0.01s)
+    --- FAIL: TestWriteAndResponseContracts/get/v1/alerts (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 400 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/cases (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 400 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/post/v1/replay-requests/{id}/approve (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:92: 503 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/post/v1/alerts/{id}/ack (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:92: 400 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/deliveries (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 401 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/files/{id} (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 409 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/reports (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 400 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/reports/{id}/download (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:92: 403 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/candidates/{id}/differences (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 401 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/post/v1/uploads (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:92: 400 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/post/v1/config-versions/{id}/approve (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:92: 409 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/post/v1/candidates/{id}/reject (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:92: 404 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/post/v1/cases/{id}/events (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:92: 413 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/cases/{id}/events (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 400 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/candidates/{id} (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 401 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/assignments (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 409 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/post/v1/withdrawals/{id}/approve (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:92: 422 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/me (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 400 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/delete/v1/sessions/current (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:92: 404 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/files (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 400 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/batches (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 404 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/batches/{id} (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 404 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/dashboard (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 400 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/replay-requests (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 400 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/post/v1/replay-requests (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:92: 403 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/receipts (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 400 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/post/v1/receipts (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:96: 200 allowed empty response
+    --- FAIL: TestWriteAndResponseContracts/post/v1/reports/{id}/withdrawals (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:92: 400 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/post/v1/sessions (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:96: 200 allowed empty response
+    --- FAIL: TestWriteAndResponseContracts/get/v1/withdrawals (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 401 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/batches/{id}/attempts (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 400 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/config-versions (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 404 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/post/v1/config-versions (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:92: 404 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/post/v1/batches/{id}/cancel (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:96: 200 allowed empty response
+    --- FAIL: TestWriteAndResponseContracts/get/v1/audit (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 503 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/get/v1/requests/{id} (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:92: 401 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/post/v1/replay-previews (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:92: 401 missing JSON schema
+    --- FAIL: TestWriteAndResponseContracts/post/v1/candidates/{id}/approve (0.00s)
+        contract_test.go:73: missing trace header
+        contract_test.go:79: no event contract
+        contract_test.go:96: 200 allowed empty response
+    contract_test.go:103: missing login rate limit
+    contract_test.go:106: missing HEAD protection
+--- FAIL: TestConfigAlternatives (0.00s)
+    contract_test.go:114: config or grant is required
+FAIL
+FAIL	recon/tests/contract	0.013s
+FAIL

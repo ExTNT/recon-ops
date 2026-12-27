@@ -32,21 +32,21 @@ deployment.apps/dispatch scaled
 2026-12-27T11:25:59Z DRAINED lab_cold3_20e424
 deployment.apps/api scaled
 deployment.apps/portal scaled
-localhost/recon/engine:1.0.0 lab.9      	saved	
+localhost/recon/engine:1.0.0 lab.9      	saved
 application/vnd.oci.image.manifest.v1+json sha256:d4b2ff50d3bb4d172acb104c0802d54fcdb6a82f153e2def52ac2f9fbee453e7
-Importing	elapsed: 5.0 s	total:   0.0 B	(0.0 B/s)	
-localhost/recon/db:1.0.0 lab.9          	saved	
+Importing	elapsed: 5.0 s	total:   0.0 B	(0.0 B/s)
+localhost/recon/db:1.0.0 lab.9          	saved
 application/vnd.oci.image.manifest.v1+json sha256:7b9b48d778e987c24ee6b0d87079f7f6ce7330f441c59698b0a56fe27f5863c9
-Importing	elapsed: 23.6s	total:   0.0 B	(0.0 B/s)	
-localhost/recon/portal:1.0.0 lab.9      	saved	
+Importing	elapsed: 23.6s	total:   0.0 B	(0.0 B/s)
+localhost/recon/portal:1.0.0 lab.9      	saved
 application/vnd.oci.image.manifest.v1+json sha256:8c4a9034eba94c22a8a2b22dcdd8fb70079fb22a5df990e37b44460df99dc013
-Importing	elapsed: 28.9s	total:   0.0 B	(0.0 B/s)	
-localhost/recon/prometheus:1.0.0 lab.9  	saved	
+Importing	elapsed: 28.9s	total:   0.0 B	(0.0 B/s)
+localhost/recon/prometheus:1.0.0 lab.9  	saved
 application/vnd.docker.distribution.manifest.v2+json sha256:8672a850efe2f9874702406c8318704edb363587f8c2ca88586b4c8fdb5cea24
-Importing	elapsed: 15.6s	total:   0.0 B	(0.0 B/s)	
-localhost/recon/alertmanager:1.0.0 lab.9	saved	
+Importing	elapsed: 15.6s	total:   0.0 B	(0.0 B/s)
+localhost/recon/alertmanager:1.0.0 lab.9	saved
 application/vnd.docker.distribution.manifest.v2+json sha256:220da6995a919b9ee6e0d3da7ca5f09802f3088007af56be22160314d2485b54
-Importing	elapsed: 5.6 s	total:   0.0 B	(0.0 B/s)	
+Importing	elapsed: 5.6 s	total:   0.0 B	(0.0 B/s)
 namespace/recon unchanged
 storageclass.storage.k8s.io/recon-local unchanged
 serviceaccount/recon unchanged

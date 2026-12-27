@@ -1,154 +1,295 @@
 {
   "POST /v1/sessions": {
     "roles": "",
-    "fields": "username password"
+    "fields": "username password",
+    "query": {}
   },
   "GET /v1/me": {
     "roles": "",
-    "fields": ""
+    "fields": "",
+    "query": {}
   },
   "DELETE /v1/sessions/current": {
     "roles": "",
-    "fields": ""
+    "fields": "",
+    "query": {}
   },
   "GET /v1/deliveries": {
     "roles": "",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "business_date": false,
+      "state": false
+    }
   },
   "GET /v1/files": {
     "roles": "",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "business_date": false,
+      "state": false
+    }
   },
   "GET /v1/files/{id}": {
     "roles": "",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true
+    }
   },
   "GET /v1/batches": {
     "roles": "",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "business_date": false,
+      "state": false
+    }
   },
   "GET /v1/batches/{id}": {
     "roles": "",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true
+    }
   },
   "GET /v1/batches/{id}/attempts": {
     "roles": "",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "business_date": false,
+      "state": false
+    }
   },
   "GET /v1/reports": {
     "roles": "",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "business_date": false,
+      "state": false
+    }
   },
   "GET /v1/dashboard": {
     "roles": "",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true
+    }
   },
   "GET /v1/alerts": {
     "roles": "",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "business_date": false,
+      "state": false
+    }
   },
   "GET /v1/replay-requests": {
     "roles": "",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "business_date": false,
+      "state": false
+    }
   },
   "GET /v1/withdrawals": {
     "roles": "",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "business_date": false,
+      "state": false
+    }
   },
   "GET /v1/config-versions": {
     "roles": "ADMIN,REVIEWER,AUDITOR",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "state": false
+    }
   },
   "GET /v1/audit": {
     "roles": "ADMIN,AUDITOR",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "business_date": false
+    }
   },
   "GET /v1/cases": {
     "roles": "HANDLER,REVIEWER,AUDITOR",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "business_date": false,
+      "state": false,
+      "reason": false
+    }
   },
   "GET /v1/cases/{id}/events": {
     "roles": "HANDLER,REVIEWER,AUDITOR",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "business_date": false
+    }
   },
   "GET /v1/candidates/{id}": {
     "roles": "REVIEWER",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true
+    }
   },
   "GET /v1/assignments": {
     "roles": "RECIPIENT",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "business_date": false,
+      "state": false
+    }
   },
   "GET /v1/receipts": {
     "roles": "RECIPIENT",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "business_date": false
+    }
   },
   "GET /v1/reports/{id}/download": {
     "roles": "RECIPIENT",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true
+    }
   },
   "GET /v1/requests/{id}": {
     "roles": "",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true
+    }
   },
   "GET /v1/candidates/{id}/differences": {
     "roles": "REVIEWER",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false
+    }
   },
   "POST /v1/uploads": {
     "roles": "SOURCE_A,SOURCE_B",
-    "fields": ""
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "name": true,
+      "business_date": true,
+      "source": true,
+      "source_version": true
+    }
   },
   "POST /v1/config-versions": {
     "roles": "ADMIN",
-    "fields": "scope_id config grant reason"
+    "fields": "scope_id config grant reason",
+    "query": {}
   },
   "POST /v1/cases/{id}/events": {
     "roles": "HANDLER,REVIEWER",
-    "fields": "scope_id action assignee version reason"
+    "fields": "scope_id action assignee version reason",
+    "query": {}
   },
   "POST /v1/receipts": {
     "roles": "RECIPIENT",
-    "fields": "scope_id delivery_id report_id"
+    "fields": "scope_id delivery_id report_id",
+    "query": {}
   },
   "POST /v1/replay-previews": {
     "roles": "OPS",
-    "fields": "scope_id business_date mode"
+    "fields": "scope_id business_date mode",
+    "query": {}
   },
   "POST /v1/replay-requests": {
     "roles": "OPS",
-    "fields": "scope_id business_date mode snapshot_id preview_id expected_current_report_id reason"
+    "fields": "scope_id business_date mode snapshot_id preview_id expected_current_report_id reason",
+    "query": {}
   },
   "POST /v1/config-versions/{id}/approve": {
     "roles": "REVIEWER",
-    "fields": "scope_id version reason"
+    "fields": "scope_id version reason",
+    "query": {}
   },
   "POST /v1/replay-requests/{id}/approve": {
     "roles": "REVIEWER",
-    "fields": "scope_id version reason"
+    "fields": "scope_id version reason",
+    "query": {}
   },
   "POST /v1/withdrawals/{id}/approve": {
     "roles": "REVIEWER",
-    "fields": "scope_id version reason"
+    "fields": "scope_id version reason",
+    "query": {}
   },
   "POST /v1/reports/{id}/withdrawals": {
     "roles": "OPS",
-    "fields": "scope_id version reason"
+    "fields": "scope_id version reason",
+    "query": {}
   },
   "POST /v1/batches/{id}/cancel": {
     "roles": "OPS",
-    "fields": "scope_id version reason"
+    "fields": "scope_id version reason",
+    "query": {}
   },
   "POST /v1/alerts/{id}/ack": {
     "roles": "OPS",
-    "fields": "scope_id version reason"
+    "fields": "scope_id version reason",
+    "query": {}
   },
   "POST /v1/candidates/{id}/approve": {
     "roles": "REVIEWER",
-    "fields": "scope_id version reason snapshot_id digest expected_current_report_id"
+    "fields": "scope_id version reason snapshot_id digest expected_current_report_id",
+    "query": {}
   },
   "POST /v1/candidates/{id}/reject": {
     "roles": "REVIEWER",
-    "fields": "scope_id version reason snapshot_id digest expected_current_report_id"
+    "fields": "scope_id version reason snapshot_id digest expected_current_report_id",
+    "query": {}
   }
 }
