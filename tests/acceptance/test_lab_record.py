@@ -1,0 +1,53 @@
+import json
+import unittest
+from pathlib import Path
+
+from ops import lab_record
+
+
+class LabRecord(unittest.TestCase):
+    def test_do_not_archive_unbounded_log_bodies(self):
+        self.assertIsNone(lab_record.safe_line('login secret: do not store'))
+        self.assertIsNone(lab_record.safe_line('Verified absent /etc/recon/instance ?cookie=private'))
+        self.assertIsNone(lab_record.safe_line('{"revisions": 2,"users":["do not store"]}'))
+        record = dict(revisions=2,receipts=2,first='DIFF',second='MATCHED',audited_views=12,
+                      privacy=dict(gateway_json=160,cookie_checks=22,report_parts=8,password='private'),
+                      stale_approval_guarded=True,resumed=False,browser='150.0.101.21',users=['private'])
+        line = lab_record.safe_line(json.dumps(record))
+        self.assertIsNotNone(line)
+        self.assertNotIn('private',line)
+        self.assertEqual(lab_record.safe_line(line),line)
+
+    def test_no_success_without_business_and_terminal_evidence(self):
+        for action in lab_record.ACTIONS:
+            with self.assertRaises(ValueError):
+                lab_record.measured(['Only loopback, no external route','PASS isolated TEST only. Cold install, browser, privacy, network policy and reinstall.'],
+                                    action,'compact','1.0.0-lab.13',None)
+        with self.assertRaises(ValueError):
+            lab_record.phases(['ready','stale'],['stale','ready'])
+
+    def test_real_interrupted_workflow(self):
+        path=Path(__file__).parents[1]/'fixtures/lab/reboot.txt'
+        lines=path.read_text().splitlines()
+
+        def replay(events):
+            return lab_record.measured(events,'test-lab-reboot','compact','1.0.0-lab.12',None)
+        evidence=replay(lines)
+        self.assertEqual(evidence['interrupted_rows'],2000)
+        self.assertEqual(evidence['catchup_seconds'],349.75)
+        self.assertEqual(evidence['work_available_percent'],[98.847,13,98.847])
+        for fragment in ['LEASE_LOST','2026-12-20|SUCCEEDED','Catch-up','initial epoch','portal reached',
+                         'abrupt stop','ACTIVE lab_check','2026-12-19 per','containerd','2|SUCCEEDED|MATCHED']:
+            changed=[line for line in lines if fragment not in line]
+            with self.subTest(missing=fragment),self.assertRaises(ValueError):
+                replay(changed)
+        for before,after in [('349.75','900.01'),('349.75','40.0'),('pct 13.0','pct 19.0'),
+                             ('|2000|0','|30000|0'),('30000 different 30000','30000 different 1000'),
+                             ('reserved epoch 1798385266','reserved epoch 1797385266')]:
+            changed=[line.replace(before,after) for line in lines]
+            with self.subTest(tampered=before), self.assertRaises(ValueError):
+                replay(changed)
+        with self.assertRaises(ValueError):
+            replay(lines+[next(line for line in lines if 'Catch-up' in line)])
+        with self.assertRaises(ValueError):
+            lab_record.measured(lines,'test-lab-reboot','standard','1.0.0-lab.12',None)

@@ -47,3 +47,5 @@
 |handover-local、handover-check|工程文件，后者另需独立签署的交接记录|核对清单和人员证据，禁止自动签收|
 
 运维命令按 runbooks/install.md 和 runbooks/change.md 的实例号、目录与授权范围执行。所有测试结果均应注明环境。
+
+运行隔离客机后，可用 `make acceptance CASE=A22 RECON_LAB_RECORD="$RECON_LAB_RECORD"` 附入相符的重启测量文件。其他场景与包路径见[客机实测记录](../tests/lab/README.md#保存和复核客机实测)。保留原始运行号，技术结果与现场审批分别记录。

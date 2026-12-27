@@ -14,9 +14,9 @@ import tempfile
 import time
 
 if __package__:
-    from . import signed_record, technical
+    from . import signed_record, technical, lab_record
 else:
-    import signed_record, technical
+    import signed_record, technical, lab_record
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "evidence"
@@ -94,6 +94,11 @@ def acquire(row, directory, result):
 本次仅生成核对清单。相关入口为 `{row['runner']}`。
 """
         (directory/"checklist.md").write_text(checklist)
+        if os.getenv("RECON_LAB_RECORD") and case in ("A18","A19","A22","A23","A25"):
+            proof=lab_record.proof_for(case,Path(os.environ["RECON_LAB_RECORD"]).absolute())
+            result["technical"]=proof
+            (directory/"technical.json").write_text(dump(proof))
+            print(case,"隔离客机实测",proof["status"],proof["command"],proof["version"],"现场复核待办")
         if case=="A17":
             proof = technical.run(case)
             result["technical"]=proof

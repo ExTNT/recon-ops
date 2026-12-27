@@ -89,7 +89,7 @@ RECON_LAB_PREVIOUS ?=
 RECON_LAB_SCRATCH ?= $(HOME)
 RECON_LAB_RELEASE ?= $(CURDIR)/dist/recon-ops-$(VERSION)-linux-amd64
 test-lab test-lab-media test-lab-reboot test-lab-rebuild test-lab-upgrade:
-	@tests/lab/network.sh "$(VERSION)" "$(RECON_LAB_BASE)" "$(RECON_LAB_RELEASE)" "$(RECON_LAB_SCRATCH)" "$@" "$(PROFILE)" "$(RECON_LAB_PREVIOUS)"
+	@python3 -B ops/lab_record.py "$(VERSION)" "$(RECON_LAB_BASE)" "$(RECON_LAB_RELEASE)" "$(RECON_LAB_SCRATCH)" "$@" "$(PROFILE)" "$(RECON_LAB_PREVIOUS)"
 
 .PHONY: test-history
 test-history:

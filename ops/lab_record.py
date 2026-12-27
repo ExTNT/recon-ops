@@ -1,0 +1,327 @@
+"""Retain only checked, bounded observations from offline TEST guest executions."""
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import sys
+import time
+
+if __package__:
+    from .release import checksum
+    from .signed_record import record
+else:
+    from release import checksum
+    from signed_record import record
+
+
+ROOT=Path(__file__).resolve().parents[1]
+ACTIONS={'test-lab':('A18',), 'test-lab-reboot':('A18','A21','A22'),
+         'test-lab-rebuild':('A18','A23'), 'test-lab-upgrade':('A18','A19','A25')}
+HEX=r'[0-9a-f]{64}'
+ID=r'lab_check_[0-9a-f]{12}'
+VERSION=r'[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?'
+DATE=r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:Z|[+]00:00)'
+STAMP=re.compile('^'+DATE+' ')
+FINAL='PASS isolated TEST only. Cold install, browser, privacy, network policy and reinstall.'
+LEDGER='Database identity, gate, users, credentials, watermark, tasks, reports, receipts, PVC, Secret and CronJob unchanged'
+MONITOR='PASS standard K3s scrape, ApiDown, alert resolution and original reports'
+PRESSURE='A21 isolated guest. Automatic retry, conservation, report digests and receipt IDs verified.'
+DRAIN='same migrations, credentials, ledger and pending request, drain and resume'
+PHASES=['Only loopback, no external route','Guest SSH host key matched, clock synchronized',
+        'Verified absent /etc/rancher/k3s','Verified absent /var/lib/rancher/k3s',
+        'Verified absent /usr/local/bin/k3s','Verified absent /etc/recon/instance',
+        'Verified absent /srv/recon','portal healthz OK','portal readyz OK',
+        'Installed frozen. Bootstrap identities and complete change approval before activation.']
+CONNECTION='portal reached API and direct PostgreSQL connection was denied'
+LOGS=r'isolated log privacy checks passed for ([0-9]+) files, ([0-9]+) lines'
+RUNTIME=rf'runtime ({VERSION}) (frozen|prepared|active|observe) verified ([0-9]+) controllers, image IDs, volumes, policies, settings and local routing'
+REPORT=rf'([0-9-]{{10}}) per source ([0-9]+) different ([0-9]+) conserved ({HEX})'
+ROLLBACK=rf'PASS (QA_[A-Z_]+) ({VERSION}) to ({VERSION})\. Ledger, delivery, identities and credentials unchanged\. ({HEX})'
+REPLAY=rf'HTTPS independent REVIEWER and RECIPIENT read one PENDING replay and two receipts ({HEX})'
+CYCLE=rf'PASS TEST release cycle ({VERSION}) ({VERSION}) ({VERSION}) ({VERSION}) '+DRAIN
+TRANSFER=(r'PASS three TEST guests, frozen replacement, independent new backup, two batches, two historical receipts\. '
+          r'Source point age ([0-9]+) s, elapsed through final shutdown ([0-9.]+) s\. Guest storage shares one host\.')
+RESERVATION=r'(initial|reserved|released) epoch ([0-9]+) work bytes ([0-9]+) available ([0-9]+) pct ([0-9.]+)'
+TIMES=['SSH and synchronized clock','Business read/write reactivated','Catch-up and historical receipts verified']
+FIXED=PHASES+[FINAL,LEDGER,MONITOR,CONNECTION,PRESSURE,
+             'Sending reboot request to isolated guest','abrupt stop limited to the one TEST worker inside QEMU',
+             '1|FAILED|||','2|SUCCEEDED|MATCHED|1200|true',
+             'first attempt, candidates, alerts, validated manifests QUEUED|FAILED|RESOURCE_LIMIT|0|1|2',
+             'Verified schema, accounts, approvals, deliveries, audit, references, book and session revocation',
+             'Replacement verified and frozen. Separate output ownership, review and activation required.']
+PATTERNS=[RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
+          rf'ACTIVE {ID}',r'(?:k3s|containerd) [0-9]+ log lines, no external registry requests detected',
+          r'[0-9-]{10}[|](?:LEASE_LOST|SUCCEEDED)[|][0-9]+[|][0-9]+[|][01]',
+          rf'WITNESS recon_[0-9]{{8}}T[0-9]{{6}}Z {HEX} [0-9]+ [0-9]+ {HEX} {HEX}',
+          rf'WITNESS {HEX} {HEX}',rf'WITNESS recon_[0-9]{{8}}T[0-9]{{6}}Z [0-9]+ {HEX}',
+          rf'WITNESS {HEX} [0-9]+ {HEX} {HEX}', rf'FULL_BACKUP recon_[0-9]{{8}}T[0-9]{{6}}Z',
+          *[phrase+r' [0-9.]+ s' for phrase in TIMES]]
+
+
+def check(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def browser(raw):
+    try:
+        data=record(raw.encode())
+        counts={k:data['privacy'][k] for k in ('gateway_json','cookie_checks','report_parts')}
+        expected={'revisions':2,'receipts':2,'first':'DIFF','second':'MATCHED',
+                  'audited_views':12,'stale_approval_guarded':True,'resumed':False}
+        if not (all(type(data[k]) is type(v) and data[k]==v for k,v in expected.items())
+                and re.fullmatch(r'[0-9]+(?:[.][0-9]+){1,3}',data['browser'])
+                and all(type(v) is int and 0<v<10000000 for v in counts.values())
+                and counts['cookie_checks']>=8 and counts['report_parts']==8):
+            return None
+        return json.dumps(dict(expected,privacy=counts,browser=data['browser']),separators=(',',':'))
+    except (KeyError,TypeError,SystemExit,ValueError,RecursionError):
+        return None
+
+
+def safe_line(line):
+    if not isinstance(line,str) or len(line)>2048:
+        return None
+    if line.startswith('{"revisions":'):
+        return browser(line)
+    line=STAMP.sub('',line,count=1)
+    if line in FIXED or any(re.fullmatch(pattern,line) for pattern in PATTERNS):
+        return line
+    return None
+
+
+def phases(lines, expected):
+    where=0
+    for item in expected:
+        try:
+            where=lines.index(item,where)+1
+        except ValueError:
+            raise ValueError('missing or out-of-order evidence '+item[:65]) from None
+
+
+def found(lines,pattern):
+    return [m.groups() for line in lines if (m:=re.fullmatch(pattern,line))]
+
+
+def one(lines,pattern):
+    values=found(lines,pattern)
+    check(len(values)==1,'missing or duplicate observation '+pattern[:50])
+    return values[0]
+
+
+def measured(lines, action, profile, version, previous):
+    check(action in ACTIONS and profile in ('compact','standard') and re.fullmatch(VERSION,version),
+          'unsupported guest identity')
+    check(0<len(lines)<=512 and all(line and safe_line(line)==line for line in lines),'unsafe or missing observations')
+    check(action=='test-lab-upgrade' or previous is None,'unexpected previous version')
+    phases(lines,PHASES)
+    source=previous if action=='test-lab-upgrade' else version
+    n='6' if profile=='compact' else '8'
+    snapshots=found(lines,RUNTIME)
+    check(all((source,phase,n) in snapshots for phase in ('frozen','active','observe')), 'runtime not checked')
+    raw=[x for x in lines if x.startswith('{"revisions":')]
+    check(len(raw)==1,'browser result missing')
+    files,count=map(int,one(lines,LOGS))
+    check(files>0 and count>0,'missing log sample')
+    for service in ('k3s','containerd'):
+        samples=found(lines,service+r' ([0-9]+) log lines, no external registry requests detected')
+        check(samples and all(int(x[0])>0 for x in samples),'missing registry verification')
+    first_activation=found(lines,rf'(ACTIVE {ID})')
+    check(first_activation,'initial writer activation missing')
+    phases(lines,[first_activation[0][0],raw[0],CONNECTION,LEDGER,FINAL])
+    out=dict(browser=json.loads(raw[0]),controllers=int(n),log_files=files,log_lines=count)
+    if profile=='standard':
+        phases(lines,[LEDGER,MONITOR,FINAL])
+        out['alert']='ApiDown'
+    if action in ('test-lab-reboot','test-lab-rebuild'):
+        batches=found(lines,REPORT)
+        check([b[:3] for b in batches]==[('2026-12-19','30000','30000'),('2026-12-20','1200','0')]
+              and batches[0][3]!=batches[1][3], 'candidate checks')
+        out['candidate_digests']=[b[3] for b in batches]
+    if action=='test-lab-reboot':
+        times=[float(one(lines,phrase+r' ([0-9.]+) s')[0]) for phrase in TIMES]
+        check(0<times[0]<=times[1]<=times[2]<=900,'reboot budget')
+        lost=one(lines,r'2026-12-19[|]LEASE_LOST[|]1[|]([0-9]+)[|]0')
+        check(0<int(lost[0])<30000,'not a partially written attempt')
+        space=found(lines,RESERVATION)
+        check([s[0] for s in space]==['initial','reserved','released'] and len({s[2] for s in space})==1
+              and 0<int(space[0][1])<=int(space[1][1])<=int(space[2][1]),'space phases')
+        marks=[line for line in lines if re.fullmatch(RESERVATION,line)]
+        phases(lines,[LEDGER,'abrupt stop limited to the one TEST worker inside QEMU',
+                      'Sending reboot request to isolated guest',
+                      *[next(line for line in lines if line.startswith(s+' ')) for s in TIMES],
+                      '2026-12-18|SUCCEEDED|1|2|1','2026-12-18|SUCCEEDED|1|0|1',
+                      '2026-12-19|LEASE_LOST|1|'+lost[0]+'|0','2026-12-19|SUCCEEDED|2|30000|1',
+                      '2026-12-20|SUCCEEDED|1|0|1',marks[0],marks[1],
+                      'first attempt, candidates, alerts, validated manifests QUEUED|FAILED|RESOURCE_LIMIT|0|1|2',
+                      marks[2],'1|FAILED|||','2|SUCCEEDED|MATCHED|1200|true',PRESSURE,FINAL])
+        pct=[100*int(s[3])/int(s[2]) for s in space if int(s[2])>0]
+        check(len(pct)==3 and pct[0]>15 and 10<pct[1]<15 and 15<pct[2]<=100 and pct[0]<=100
+              and all(abs(float(s[4])-pct[i])<=0.001 for i,s in enumerate(space)), 'watermark')
+        out.update(host_seconds=times[0],write_seconds=times[1],catchup_seconds=times[2],
+                   interrupted_rows=int(lost[0]),work_available_percent=[round(p,3) for p in pct])
+    if action=='test-lab-upgrade':
+        check(previous and re.fullmatch(VERSION,previous) and previous!=version,'two versions required')
+        pairs=found(lines,ROLLBACK)
+        check([p[0] for p in pairs]==['QA_UPGRADE','QA_OPEN_NEXT','QA_ROLLBACK','QA_BACK','QA_REAPPLY',
+              'QA_RETURN','QA_CUTOVER'] and len({p[3] for p in pairs})==1,'release ledger changed')
+        route=[previous,version,version,previous,previous,version,version,version]
+        check([p[1:3] for p in pairs]==list(zip(route,route[1:])),'inconsistent release order')
+        keys=found(lines,REPLAY)
+        check(len(keys)==4 and len(set(keys))==1,'pending row or receipt mismatch')
+        check(one(lines,CYCLE)==(previous,version,previous,version),'incomplete change')
+        out.update(ledger=pairs[0][3],pending=keys[0][0])
+    if action=='test-lab-rebuild':
+        points=[r.split()[1:] for r in lines if r.startswith('WITNESS ')]
+        check([len(p) for p in points]==[6,2,3,4],'incomplete transfer evidence')
+        old,transfer,fresh,bound=points
+        check(old[1]==transfer[1]==bound[0] and old[2]!=fresh[1] and old[4]!=fresh[2] and
+              bound[1:3]==fresh[1:] and old[5]==bound[3], 'handoff mismatch')
+        phases(lines,[FINAL,'Verified schema, accounts, approvals, deliveries, audit, references, book and session revocation',
+                      'Replacement verified and frozen. Separate output ownership, review and activation required.'])
+        full=one(lines,r'FULL_BACKUP (recon_[0-9]{8}T[0-9]{6}Z)')[0]
+        lag,elapsed=one(lines,TRANSFER)
+        check(0<=int(lag)<=900 and 0<float(elapsed)<=14400 and full>fresh[0],'transfer time or checkpoint')
+        out.update(source_point=old[0],point_age_seconds=int(lag),elapsed_seconds=float(elapsed),
+                   book=old[1],transfer=transfer[0],replacement_point=full,shared_host=True)
+    return out
+
+
+def validate(data):
+    fields={'schema','environment','status','command','profile','version','previous','started_at',
+            'exit_code','elapsed_ms','harness_sha256','release_sha256','prior_sha256','transcript_sha256',
+            'events','observed'}
+    check(isinstance(data,dict) and set(data)==fields and data['schema']=='guest-1'
+          and data['environment']=='isolated-guest' and data['status']=='PASS'
+          and type(data['exit_code']) is int and data['exit_code']==0
+          and type(data['elapsed_ms']) is int and data['elapsed_ms']>0 and
+          datetime.fromisoformat(data['started_at']).tzinfo is not None,'invalid guest record')
+    command=data['command']
+    action=command.removeprefix('make ')
+    check(action in ACTIONS and command=='make '+action,'unknown guest command')
+    check(all(re.fullmatch(HEX,data[k]) for k in ('harness_sha256','release_sha256','transcript_sha256')),
+          'digest missing')
+    if action=='test-lab-upgrade':
+        check(re.fullmatch(HEX,data['prior_sha256']) and data['prior_sha256']!=data['release_sha256'],
+              'previous release missing')
+    else:
+        check(data['prior_sha256'] is None,'unexpected prior release')
+    metrics=measured(data['events'],action,data['profile'],data['version'],data['previous'])
+    check(json.dumps(metrics,sort_keys=True)==json.dumps(data['observed'],sort_keys=True),
+          'observations and evidence differ')
+    if action=='test-lab-reboot':
+        check(metrics['catchup_seconds']*1000 < data['elapsed_ms'],'impossible elapsed time')
+    if action=='test-lab-rebuild':
+        check(metrics['elapsed_seconds']*1000 < data['elapsed_ms'],'impossible elapsed time')
+    return action
+
+
+def verify_package(package,version,sha):
+    check(package.is_dir() and package.name=='recon-ops-'+version+'-linux-amd64'
+          and (package/'version').read_text().strip()==version and
+          checksum(package/'CHECKSUMS')==sha,'release does not match measurement')
+    subprocess.run([sys.executable,'-B',ROOT/'ops/release.py','verify',package,version],
+                   check=True,timeout=600,stdout=subprocess.DEVNULL)
+
+
+def proof_for(case,path):
+    try:
+        check(path.is_absolute() and path.resolve()==path and path.is_file() and
+              0<path.stat().st_size<=1048576,'expected bounded guest record')
+        data=record(path.read_bytes())
+        action=validate(data)
+        check(case in ACTIONS[action],'guest action does not exercise this case')
+        target=Path(os.getenv('RECON_LAB_RELEASE') or
+                    ROOT/'dist'/('recon-ops-'+data['version']+'-linux-amd64')).resolve()
+        verify_package(target,data['version'],data['release_sha256'])
+        if action=='test-lab-upgrade':
+            prior=Path(os.getenv('RECON_LAB_PREVIOUS') or
+                       ROOT/'dist'/('recon-ops-'+data['previous']+'-linux-amd64')).resolve()
+            verify_package(prior,data['previous'],data['prior_sha256'])
+        return dict(data,case=case)
+    except (SystemExit,TypeError,AttributeError,KeyError) as exc:
+        raise ValueError('invalid guest measurement') from exc
+
+
+def harness_digest():
+    h=hashlib.sha256()
+    for p in sorted((ROOT/'tests/lab').iterdir()):
+        if p.is_file() and p.suffix in ('.py','.yaml','.sh'):
+            h.update((p.name+' '+checksum(p)+'\n').encode())
+    for p in (ROOT/'ops/tests/monitoring.py',ROOT/'tests/bench/live.py',ROOT/'ops/lab_record.py'):
+        h.update((str(p.relative_to(ROOT))+' '+checksum(p)+'\n').encode())
+    return h.hexdigest()
+
+
+def launch(argv):
+    version,_,release,_,action,profile,prior=argv
+    cmd=[ROOT/'tests/lab/network.sh',*argv]
+    if action=='test-lab-media':
+        return subprocess.call(cmd)
+    check(action in ACTIONS and profile in ('compact','standard') and re.fullmatch(VERSION,version),
+          'use a supported lab action')
+    check(os.geteuid()!=0,'ordinary user required')
+    os.umask(0o077)
+    start=datetime.now(timezone.utc)
+    t0=time.monotonic()
+    run_id=start.strftime('lab-%Y%m%dT%H%M%S.%fZ-')+secrets.token_hex(4)
+    folder=ROOT/'evidence'/run_id
+    check(folder.parent.resolve()==folder.parent,'unexpected evidence root')
+    folder.mkdir(mode=0o700,parents=True)
+    data=dict(schema='guest-1',environment='isolated-guest',status='FAIL',command='make '+action,
+              profile=profile,version=version,started_at=start.isoformat(),previous=None,
+              events=[],observed={},harness_sha256=harness_digest(),prior_sha256=None,exit_code=None)
+    transcript=hashlib.sha256()
+    try:
+        package=Path(release).resolve()
+        data['release_sha256']=checksum(package/'CHECKSUMS')
+        if action=='test-lab-upgrade':
+            check(prior,'provide RECON_LAB_PREVIOUS')
+            older=Path(prior).resolve()
+            before=(older/'version').read_text().strip()
+            check(re.fullmatch(VERSION,before),'invalid prior version')
+            data.update(previous=before,prior_sha256=checksum(older/'CHECKSUMS'))
+        with subprocess.Popen(cmd,cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.STDOUT) as child:
+            for raw in child.stdout:
+                transcript.update(raw)
+                sys.stdout.buffer.write(raw)
+                sys.stdout.buffer.flush()
+                item=safe_line(raw.decode(errors='replace').rstrip('\r\n'))
+                if item is not None and len(data['events'])<=512:
+                    data['events'].append(item)
+            data['exit_code']=child.wait()
+        data.update(transcript_sha256=transcript.hexdigest(),elapsed_ms=int((time.monotonic()-t0)*1000))
+        if data['exit_code']==0:
+            check(checksum(package/'CHECKSUMS')==data['release_sha256'],'changed release')
+            if action=='test-lab-upgrade':
+                check(checksum(older/'CHECKSUMS')==data['prior_sha256'],'changed prior release')
+            data['observed']=measured(data['events'],action,profile,version,data['previous'])
+            validate(dict(data,status='PASS'))
+            data['status']='PASS'
+    except (OSError,ValueError,subprocess.SubprocessError) as exc:
+        print('Guest verification stopped:',type(exc).__name__,str(exc)[:160] if isinstance(exc,ValueError) else '',
+              file=sys.stderr)
+        data['failure']=type(exc).__name__
+    finally:
+        if data['status']!='PASS' and data.get('exit_code')!=0 and PHASES[1] not in data['events']:
+            data['status']='BLOCKED'
+        data.setdefault('transcript_sha256',transcript.hexdigest())
+        data.setdefault('elapsed_ms',int((time.monotonic()-t0)*1000))
+        path=folder/'measurement.json'
+        with path.open('x') as out:
+            json.dump(data,out,indent=2)
+            out.write('\n')
+            out.flush()
+            os.fsync(out.fileno())
+        print('Guest measurement',data['status'],path.relative_to(ROOT),flush=True)
+    return 0 if data['status']=='PASS' else 1
+
+
+if __name__=='__main__':
+    if len(sys.argv)!=8:
+        raise SystemExit('Use make test-lab, test-lab-reboot, test-lab-upgrade or test-lab-rebuild')
+    raise SystemExit(launch(sys.argv[1:]))

@@ -84,6 +84,23 @@ def checked(record, path):
     proof = record.get('technical')
     if proof is None:
         return
+    if isinstance(proof,dict) and proof.get('environment')=='isolated-guest':
+        if __package__:
+            from . import lab_record
+        else:
+            import lab_record
+        item=path.parent/'technical.json'
+        if item.is_symlink() or not item.is_file() or item.stat().st_size>1048576:
+            raise ValueError("客机证据缺失")
+        raw=item.read_bytes()
+        if ([e['sha256'] for e in record['evidence'] if e['file']==item.name] !=
+                [hashlib.sha256(raw).hexdigest()] or json.loads(raw)!=proof):
+            raise ValueError("客机证据摘要错误")
+        data=proof.copy()
+        case=data.pop("case",None)
+        if case!=record["case_id"] or case not in lab_record.ACTIONS[lab_record.validate(data)]:
+            raise ValueError("客机证据场景不匹配")
+        return
     if (not isinstance(proof,dict) or proof.get('status') not in ('PASS','BLOCKED','FAIL') or
             proof.get('case') != record['case_id'] or proof.get('environment') != "isolated-stack" or
             proof.get('command') != " ".join(command(record['case_id']))):

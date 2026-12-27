@@ -1,0 +1,17 @@
+E
+======================================================================
+ERROR: test_lab_record (unittest.loader._FailedTest.test_lab_record)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_lab_record
+Traceback (most recent call last):
+  File "/usr/lib64/python3.14/unittest/loader.py", line 141, in loadTestsFromName
+    module = __import__(module_name)
+  File "tests/acceptance/test_lab_record.py", line 4, in <module>
+    from ops import lab_record
+ImportError: cannot import name 'lab_record' from 'ops' (unknown location)
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)

@@ -1,0 +1,56 @@
+Only loopback, no external route
+Guest SSH host key matched, clock synchronized
+Verified absent /etc/rancher/k3s
+Verified absent /var/lib/rancher/k3s
+Verified absent /usr/local/bin/k3s
+Verified absent /etc/recon/instance
+Verified absent /srv/recon
+portal healthz OK
+portal readyz OK
+runtime 1.0.0-lab.12 frozen verified 6 controllers, image IDs, volumes, policies, settings and local routing
+Installed frozen. Bootstrap identities and complete change approval before activation.
+portal healthz OK
+portal readyz OK
+runtime 1.0.0-lab.12 prepared verified 6 controllers, image IDs, volumes, policies, settings and local routing
+runtime 1.0.0-lab.12 active verified 6 controllers, image IDs, volumes, policies, settings and local routing
+ACTIVE lab_check_97f8704db274
+{"revisions":2,"receipts":2,"first":"DIFF","second":"MATCHED","audited_views":12,"stale_approval_guarded":true,"resumed":false,"privacy":{"gateway_json":182,"cookie_checks":12,"report_parts":8},"browser":"159.0.8154.112"}
+k3s 980 log lines, no external registry requests detected
+containerd 451 log lines, no external registry requests detected
+runtime 1.0.0-lab.12 observe verified 6 controllers, image IDs, volumes, policies, settings and local routing
+portal healthz OK
+portal readyz OK
+portal healthz OK
+portal readyz OK
+portal reached API and direct PostgreSQL connection was denied
+isolated log privacy checks passed for 1 files, 494 lines
+runtime 1.0.0-lab.12 observe verified 6 controllers, image IDs, volumes, policies, settings and local routing
+portal healthz OK
+portal readyz OK
+Database identity, gate, users, credentials, watermark, tasks, reports, receipts, PVC, Secret and CronJob unchanged
+abrupt stop limited to the one TEST worker inside QEMU
+Sending reboot request to isolated guest
+SSH and synchronized clock 96.91 s
+portal healthz OK
+portal readyz OK
+runtime 1.0.0-lab.12 active verified 6 controllers, image IDs, volumes, policies, settings and local routing
+Business read/write reactivated 303.46 s
+2026-12-19 per source 30000 different 30000 conserved 5c07e28e3939c9a6efe1b85531ba2dd9b9e97403dece6cf80847d869292ed243
+2026-12-20 per source 1200 different 0 conserved 7b7a200ffd0fef543282ba0913fb19b86db2b6c5bf6b739898e5a3065d377ba6
+Catch-up and historical receipts verified 349.75 s
+portal healthz OK
+portal readyz OK
+runtime 1.0.0-lab.12 active verified 6 controllers, image IDs, volumes, policies, settings and local routing
+2026-12-18|SUCCEEDED|1|2|1
+2026-12-18|SUCCEEDED|1|0|1
+2026-12-19|LEASE_LOST|1|2000|0
+2026-12-19|SUCCEEDED|2|30000|1
+2026-12-20|SUCCEEDED|1|0|1
+initial epoch 1798385265 work bytes 17786748928 available 17581740032 pct 98.847
+reserved epoch 1798385266 work bytes 17786748928 available 2312269824 pct 13.0
+first attempt, candidates, alerts, validated manifests QUEUED|FAILED|RESOURCE_LIMIT|0|1|2
+released epoch 1798385291 work bytes 17786748928 available 17581740032 pct 98.847
+1|FAILED|||
+2|SUCCEEDED|MATCHED|1200|true
+A21 isolated guest. Automatic retry, conservation, report digests and receipt IDs verified.
+PASS isolated TEST only. Cold install, browser, privacy, network policy and reinstall.
