@@ -1,0 +1,57 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · shadow
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestShadowChain
+2026/12/28 04:51:13 INFO candidate_ready scope_id=TEST01 business_date=2024-01-04 batch_id=1 attempt_id=1 revision=1 build=shadow-test-build elapsed_ms=7
+2026/12/28 04:51:13 INFO candidate_ready scope_id=TEST01 business_date=2024-01-05 batch_id=2 attempt_id=2 revision=1 build=shadow-test-build elapsed_ms=5
+2026/12/28 04:51:13 INFO candidate_ready scope_id=TEST01 business_date=2024-01-08 batch_id=3 attempt_id=3 revision=1 build=shadow-test-build elapsed_ms=3
+2026/12/28 04:51:13 INFO candidate_ready scope_id=TEST01 business_date=2024-01-09 batch_id=4 attempt_id=4 revision=1 build=shadow-test-build elapsed_ms=5
+2026/12/28 04:51:13 INFO candidate_ready scope_id=TEST01 business_date=2024-01-10 batch_id=5 attempt_id=5 revision=1 build=shadow-test-build elapsed_ms=3
+    shadow_test.go:162: approved shadow calendar and publication isolation verified TEST01
+        checked signed records TEST01 ['2024-01-04'] independent business acceptance still required
+        checked signed records TEST01 ['2024-01-04', '2024-01-05', '2024-01-08', '2024-01-09', '2024-01-10'] independent business acceptance still required
+        checked signed records TEST01 ['2024-01-04', '2024-01-05', '2024-01-08', '2024-01-09', '2024-01-10'] independent business acceptance still required
+        TEST ONLY: 5 shadow candidates, independent offset controls, one shadow approval, zero dispatches; 15 rejection paths including replaced baseline and mixed ledger, frozen target comparison.
+    shadow_test.go:219: verified: 5 eligible shadow days
+    shadow_test.go:222: correction part before manifest: 4 eligible shadow days
+    shadow_test.go:225: complete correction before scan: 4 eligible shadow days
+    shadow_test.go:228: quarantined correction: 4 eligible shadow days
+    shadow_test.go:232: withdrawal and correction: 3 eligible shadow days
+    shadow_test.go:233: withdrawal and newly quarantined source invalidated two earlier shadow days
+    shadow_test.go:234: OBSERVED A24 {"differences":10,"dispatched":0,"eligible_after_invalidation":3,"first_day":"2024-01-04","last_day":"2024-01-10","receipts":0,"reviewed_mapping":true,"shadow_reports":1,"synthetic":true,"valid_days":5}
+--- PASS: TestShadowChain (4.36s)
+PASS
+ok  	recon/tests/integration	4.391s
+waiting for server to shut down.... done
+server stopped
+test_shadow_ledger_structure (__main__.Operations.test_shadow_ledger_structure) ... ok
+test_shadow_target_and_review (__main__.Operations.test_shadow_target_and_review) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+OK
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 0.854s
+
+OK
