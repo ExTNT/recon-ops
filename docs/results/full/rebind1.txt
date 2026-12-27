@@ -1,0 +1,49 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · rebuild
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestWorkflow
+    workflow_test.go:207: 20 real PostgreSQL claimants
+    workflow_test.go:272: worker PID 849181, takeover PID 849182
+    workflow_test.go:288: lease tokens 1 -> 2, stale progress and candidate rows 0
+    workflow_test.go:291: OBSERVED A08 {"candidates":1,"current_token":2,"separate_backends":true,"stale_candidates":0,"stale_progress":0,"stale_token":1}
+    workflow_test.go:291: EVIDENCE A08
+2026/12/28 04:10:15 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=6
+    workflow_test.go:594: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:595: OBSERVED A13 {"before_approval":1,"current":1,"current_report":2,"published_outbox":2,"superseded":1}
+    workflow_test.go:595: EVIDENCE A13
+    workflow_test.go:596: OBSERVED A15 {"distinct_deliveries":2,"downloads":2,"incomplete":1,"receipts":2}
+    workflow_test.go:596: EVIDENCE A15
+waiting for server to start.... done
+server started
+waiting for server to shut down.... done
+server stopped
+Boot and isolated recovery accepted both actual reports and refused mismatched bindings and malformed data
+Source export checked manifest against candidate content digest, not just file digests
+BLOCKED rebuild audit or gate mismatch
+    workflow_test.go:302: exit status 1
+--- FAIL: TestWorkflow (5.69s)
+FAIL
+FAIL	recon/tests/integration	5.697s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [ops.mk:53: test-rebuild] Error 1
