@@ -1,0 +1,15 @@
+ac8ce09
+IPv4 and IPv6 routing tables empty
+238 Maven artifacts staged and verified
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+bash ops/source-package.sh
+Verified source inventory, staged 1377 files
+2200417bc35657c28e3eb9967ef78a082ad69a5930fece7a3d4a4315d5de46b8  recon-components-1.0.0-check.1-linux-amd64.tar.gz
+Git entries: 1377 generated entries: 7 independent ambient files excluded: 6
+bash ops/source-package.sh
+Verified source inventory, staged 1377 files
+2200417bc35657c28e3eb9967ef78a082ad69a5930fece7a3d4a4315d5de46b8  recon-components-1.0.0-check.1-linux-amd64.tar.gz
+PASS offline rebuild from extracted engineering package matched compressed archive byte-for-byte
+BLOCKED component source digest mismatch
+PASS changed source refused, previous output unchanged
