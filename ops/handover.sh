@@ -11,15 +11,30 @@ done
 echo 'handover files present'
 [[ ${1:-} == --local ]] && exit 0
 [[ -n ${RECON_HANDOVER_RECORD:-} && -s ${RECON_HANDOVER_RECORD:-} && -f /etc/recon/handover-review.pub ]] || block 'A26 requires RECON_HANDOVER_RECORD, independent signature and evidence'
-openssl dgst -sha256 -verify /etc/recon/handover-review.pub -signature "$RECON_HANDOVER_RECORD.sig" "$RECON_HANDOVER_RECORD"
-python3 - "$RECON_HANDOVER_RECORD" <<'PY'
+require_root
+instance=$(cat /etc/recon/instance)
+release=$(cat /etc/recon/installed)
+instance_id "$instance"
+release_id "$release"
+[[ $(cat "$RELEASE_ROOT/version") == "$release" && $(realpath -e /srv/recon/current) == "$RELEASE_ROOT" ]] || block 'run from installed release'
+[[ $(timedatectl show -p NTPSynchronized --value) == yes ]] || block 'clock'
+args=$(python3 "$RELEASE_ROOT/ops/handover.py" "$RECON_HANDOVER_RECORD" "$instance" "$release")
+read -r point first second completed <<<"$args"
+"$RELEASE_ROOT/ops/check-backup.sh" "$instance"
+dir=/mnt/recon-backup/points/$point
+[[ $(realpath -e "$dir") == "$dir" ]] || block 'recovery point path'
+base=$(python3 "$RELEASE_ROOT/ops/point.py" verify "$dir" "$instance")
+kn exec db-0 -- pgbackrest --stanza=recon --output=json info | python3 "$RELEASE_ROOT/ops/point.py" chain "$base"
+python3 "$RELEASE_ROOT/ops/point.py" verify-cluster "$dir/k3s.db"
+python3 - "$dir/point.json" "$completed" "$release" <<'POINT'
 import json,sys
 from pathlib import Path
-e=json.load(open(sys.argv[1]))
-fields=['operator','reviewer','completed_at','instance','release','backup_point','boot_review','recovery_test','failure_test','batch_one','batch_two','issues_register']
-if not all(e.get(k) for k in fields) or e['operator']==e['reviewer'] or e['batch_one']==e['batch_two']:
-    raise SystemExit('BLOCKED incomplete independent record')
-if e['instance']!=Path('/etc/recon/instance').read_text().strip() or e['release']!=Path('/etc/recon/installed').read_text().strip():
-    raise SystemExit('BLOCKED different release or instance')
-print('handover record and signature checked, formal acceptance remains external')
-PY
+p=json.loads(Path(sys.argv[1]).read_text())
+if not 0<p['epoch']<=float(sys.argv[2]) or p['release']!=sys.argv[3]:
+    raise SystemExit('BLOCKED incompatible handover point')
+POINT
+batches=$(kn exec -i db-0 -- psql -XAtq -d recon -U postgres -v ON_ERROR_STOP=1 \
+    -v batch_one="$first" -v batch_two="$second" -v mode=PRODUCTION \
+    -v release="$release" -v completed="$completed" <"$RELEASE_ROOT/deploy/backup/handover.sql")
+[[ $batches == 2 ]] || block 'two completed production batches with delivery receipts required'
+echo 'handover signature, inventory and two batches checked, formal acceptance remains external'

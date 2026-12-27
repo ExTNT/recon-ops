@@ -26,6 +26,7 @@ import rpms
 import runtime
 import shadow
 import signed_record
+import handover
 
 
 class Operations(unittest.TestCase):
@@ -102,6 +103,18 @@ class Operations(unittest.TestCase):
         self.assertEqual(len(shadow.ledger(header+'\n'+values+'\n')),1)
         for s in (header+',operator\n'+values+',unknown',header+'\n'+values+',extra',header+'\nmissing'):
             with self.assertRaises(SystemExit):shadow.ledger(s)
+
+    def test_handover_record(self):
+        now=dt.datetime(2026,12,27,tzinfo=dt.timezone.utc)
+        sample=dict(instance='test',release='1.0.0',operator='OP1',reviewer='OP2',batch_one='8',batch_two=9,
+                    backup_point='recon_20261226T120025Z',completed_at='2026-12-26T21:00:00+08:00',
+                    boot_review='review',recovery_test='case',failure_test='ticket',issues_register='list')
+        self.assertEqual(handover.validate(sample,'test','1.0.0',now)[1:3],('8','9'))
+        for bad in (dict(batch_two=8),dict(batch_one=0),dict(batch_one='01'),dict(batch_one=2**63),
+                    dict(completed_at='2026-12-28T00:00:00Z'),dict(completed_at='2026-12-26T10:00:00'),
+                    dict(boot_review=' '),dict(reviewer='op1'),dict(instance='elsewhere'),
+                    dict(backup_point='unknown'),dict(release='1.0.1')):
+            with self.assertRaises(SystemExit):handover.validate(sample|bad,'test','1.0.0',now)
 
     def test_detached_approval(self):
         with TemporaryDirectory() as tmp:

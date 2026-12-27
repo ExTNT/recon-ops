@@ -137,4 +137,17 @@ HOME="$d/home" XDG_DATA_HOME="$d/home/.local/share" XDG_CONFIG_HOME="$d/home/.co
 counts=$(psql -XAtq -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM report), (SELECT count(*) FROM receipt), (SELECT count(*) FROM report WHERE state='CURRENT'), (SELECT count(*) FROM delivery_event WHERE action='DOWNLOAD'), (SELECT count(*) FROM case_work WHERE state='DISAPPEARED'), (SELECT count(*) FROM recon_case WHERE state='ASSIGNED'), (SELECT count(*) FROM case_event WHERE action='ASSIGN')")
 [[ $counts == '2|2|1|2|2|1|1' ]] || { echo "unexpected database counts $counts"; exit 1; }
 echo "PostgreSQL reports, receipts, current, downloads, disappeared cases, original assignments, assignment events = $counts"
+# Verify the same inventory query that the signed onsite handover uses.
+handover_batches() {
+    psql -XAtq -v ON_ERROR_STOP=1 -v batch_one="$1" -v batch_two="$2" -v mode="$3" \
+        -v release="$4" -v completed="$5" -f deploy/backup/handover.sql
+}
+release=$(bin/recon version)
+completed=$(date +%s.%N)
+[[ $(handover_batches 1 2 TEST "$release" "$completed") == 2 ]]
+[[ $(handover_batches 1 1 TEST "$release" "$completed") == 1 ]]
+[[ $(handover_batches 1 2 PRODUCTION "$release" "$completed") == 0 ]]
+[[ $(handover_batches 1 2 TEST different-version "$completed") == 0 ]]
+[[ $(handover_batches 1 2 TEST "$release" 1) == 0 ]]
+echo "Handover SQL checked both deliveries and rejected duplicate, wrong mode, wrong version and premature records"
 python3 tests/e2e/check_logs.py "$E2E_CONFIG" "$d/log" "$d/state" "$CATALINA_BASE/logs"

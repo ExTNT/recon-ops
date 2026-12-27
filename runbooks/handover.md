@@ -7,3 +7,11 @@
 3. 依据 [告警](alerts.md)、[备份](backup.md)、[恢复](recovery.md) 核对当前积压、最近失败、未结对象、未知回执、回扫水位、共同恢复点、异盘介质和实际恢复耗时。独立完成一次 [故障处置](failures.md) 与交接演练。
 4. 对照 [变更](change.md) 和 [回退](rollback.md) 复核 V01–V07。列出两个完整业务批次的核对结果、未关闭的 A 项、遗留风险、责任人及复测日期。未取得现场证明时如实标明。
 5. `make handover-local` 仅查交付文档。独立执行后在受控 JSON 填写 operator、reviewer、completed_at、instance、release、backup_point、boot_review、recovery_test、failure_test、batch_one、batch_two、issues_register。人员、批次分别不同，证据项填检索编号。独立复核人在站外签署生成同路径追加 .sig 的签名文件。核准公钥保存在 /etc/recon/handover-review.pub。设置 RECON_HANDOVER_RECORD 指向记录后运行 `make handover-check` 验证签名、版本和字段。最终签收由授权人员完成。
+
+## 受控记录校验
+
+- 从已安装的 `/srv/recon/current` 执行。记录及同路径追加 `.sig` 的文件用绝对路径指定，禁止软链接。独立复核人签署原始 UTF-8 JSON 字节，使用 OpenSSL 的 SHA-256 分离签名格式。签署后不重新排版。现场须先核对公钥归属、复核人的实际身份和授权。
+- operator 和 reviewer 使用人员编号，3 至 64 位英数字、下划线或短横线，首位英数字，两者不得仅大小写不同。completed_at 采用带时区的 ISO 8601 时间，不能晚于受控主机当前时刻。instance 和 release 分别取自现场实例与已安装的版本文件。
+- backup_point 记录已复核的共同恢复点名称。程序另核查最新共同点、所列备份版本、时间、清单、备份链和集群状态。boot_review、recovery_test、failure_test 和 issues_register 填非空的受控证据索引。人工复核人应能独立调阅各项材料。
+- batch_one、batch_two 使用不同的数据库批次 ID，均为正整数。以安装版本运行、实际发布并已完成签收的两个正式批次为准。已签收的历史更正版可以留作证据，已撤回的版本不能用于交接。脚本逐接收方比对发件、送达与回执，未完成或在交接记录时间之后才签收的批次不能通过。
+- `make handover-local` 仅核对交付文档清单。`make handover-check` 不替代独立操作、批准窗口、异盘介质证明或正式上线授权。
