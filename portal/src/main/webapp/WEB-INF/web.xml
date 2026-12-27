@@ -11,6 +11,16 @@
     <servlet-class>cn.recon.Gateway</servlet-class>
     <load-on-startup>1</load-on-startup>
   </servlet>
+  <!-- Compile the entry JSP while the web application starts. -->
+  <servlet>
+    <servlet-name>home</servlet-name>
+    <jsp-file>/index.jsp</jsp-file>
+    <load-on-startup>2</load-on-startup>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>home</servlet-name>
+    <url-pattern>/index.jsp</url-pattern>
+  </servlet-mapping>
   <servlet-mapping>
     <servlet-name>gateway</servlet-name>
     <url-pattern>/gateway/*</url-pattern>

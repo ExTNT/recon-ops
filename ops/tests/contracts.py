@@ -33,6 +33,31 @@ import handover
 
 
 class Operations(unittest.TestCase):
+    def test_open_limit(self):
+        now=dt.datetime(2026,12,27,tzinfo=dt.timezone.utc)
+        x=dict(instance='sample',to_version='V2',from_version='V2',
+               expires=(now+dt.timedelta(seconds=700,microseconds=999999)).isoformat())
+        name='recon_20261226T235500Z'
+        epoch=int(now.timestamp())
+        point=dict(instance='sample',release='V2',name=name,epoch=epoch-300)
+        # Activation cannot outlive the shorter of the approved window and RPO.
+        self.assertEqual(change.gate_until(x,'activate',name,point,now),epoch+600)
+        self.assertEqual(change.gate_until(x,'drill',name,point|{'epoch':epoch},now),epoch+700)
+        # An intact disk can reboot after an extended outage with explicit approval.
+        self.assertEqual(change.gate_until(x,'resume','',None,now),epoch+700)
+        for action, point_id, latest in [('activate','',None),('resume',name,point),('freeze',name,point),
+                                        ('activate','elsewhere',point),('activate',name,None)]:
+            with self.assertRaises(ValueError):
+                change.gate_until(x,action,point_id,latest,now)
+        for wrong in (dict(instance='elsewhere'),dict(release='V3'),dict(epoch=epoch-900),
+                      dict(epoch=epoch+1),dict(epoch='123'),dict(epoch=True),dict(name='elsewhere')):
+            with self.assertRaises(ValueError):
+                change.gate_until(x,'activate',name,point|wrong,now)
+        for action in ('activate','resume'):
+            with self.assertRaises(ValueError):
+                change.gate_until(x|{'expires':now.isoformat()},action,
+                                  name if action=='activate' else '', point if action=='activate' else None, now)
+
     def test_explicit_approvals(self):
         now=dt.datetime.now(dt.timezone.utc)
         a=dict(instance='sample',change='CH01',operator='A',reviewer='B',reason='isolation',
@@ -325,6 +350,33 @@ class Operations(unittest.TestCase):
                 else:
                     with self.assertRaises(SystemExit): release.config_digest(image,'approved')
 
+    def test_warm_portal_and_asset_validation(self):
+        import portal_check
+        from xml.etree import ElementTree
+        app=ROOT/"portal/src/main/webapp"
+        doc=ElementTree.parse(app/"WEB-INF/web.xml")
+        jsp=doc.find(".//{*}servlet[{*}jsp-file='/index.jsp']")
+        self.assertIsNotNone(jsp)
+        self.assertGreaterEqual(int(jsp.findtext("{*}load-on-startup")),0)
+        assets=sorted(p.name for p in (app/"assets").iterdir() if p.is_file())
+        self.assertEqual(assets, sorted(portal_check.ASSETS))
+        with TemporaryDirectory() as tmp:
+            import zipfile
+            archive=Path(tmp)/"assets.war"
+            with zipfile.ZipFile(archive, "w") as z:
+                for name in assets:
+                    z.write(app/"assets"/name,"assets/"+name)
+            with zipfile.ZipFile(archive) as z:
+                for name in assets:
+                    raw=(app/"assets"/name).read_bytes()
+                    portal_check.check_asset(z,name,raw)
+                    with self.assertRaises(ValueError):
+                        portal_check.check_asset(z,name,raw+b" ")
+                with self.assertRaises(ValueError):
+                    portal_check.check_asset(z,"../index.jsp",b"")
+        with self.assertRaises(ValueError):
+            portal_check.check_home((app/"index.jsp").read_bytes())
+
     def test_backup_release_switch(self):
         # Use real flock and the ExecStart arguments, substituting only test
         # filesystem paths. The command must resolve current after unlock.
@@ -341,6 +393,7 @@ class Operations(unittest.TestCase):
             lock=root/'ops.lock'
             args=shlex.split(start.replace('/run/recon-ops.lock',str(lock)).replace('/srv/recon/',home+'/'))
             self.assertEqual(args[-1],'--scheduled')
+            self.assertEqual(int(args[args.index('--timeout')+1]),600)
             with lock.open('w') as stream:
                 fcntl.flock(stream,fcntl.LOCK_EX)
                 with subprocess.Popen(args) as task:
@@ -709,7 +762,7 @@ with qualify.measurements(Path(sys.argv[1]),'2026-12-20',1500000,'all') as write
         raw=subprocess.check_output([sys.executable,'ops/render.py','standard','node01','01234','1.2.3','--stage','migration','--upgrade'])
         self.assertEqual(yaml.safe_load(raw)['spec']['template']['spec']['containers'][0]['args'],['migrate'])
         for action in ['status','open','freeze','bootstrap','rotate','enroll']:
-            extra=['a'*64] if action=='open' else []
+            extra=['a'*64,'1800000000'] if action=='open' else []
             if action in ('bootstrap','rotate','enroll'):
                 secret='maintenance-'+action+'-'+'1'*32
                 extra=[secret]+(['member'] if action=='rotate' else [])
@@ -717,7 +770,7 @@ with qualify.measurements(Path(sys.argv[1]),'2026-12-20',1500000,'all') as write
                     self.assertNotEqual(subprocess.run([sys.executable,'ops/maintenance.py',action,*invalid],
                         input=raw,capture_output=True).returncode,0)
             if action=='open':
-                for invalid in ([],['false'],['F'*64]):
+                for invalid in ([],['false'],['F'*64],['a'*64],['a'*64,'0'],['a'*64,'12s'],['a'*64,'1'*13]):
                     self.assertNotEqual(subprocess.run([sys.executable,'ops/maintenance.py',action,*invalid],
                         input=raw,capture_output=True).returncode,0)
             result=subprocess.run([sys.executable,'ops/maintenance.py',action,*extra],input=raw,capture_output=True,check=True)

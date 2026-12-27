@@ -38,7 +38,7 @@ if [[ ${1:-} == --resume ]]; then
     if [[ $(sql_read "select boot_id from system_gate") != "$current" ]]; then
         require_change "$3" "$instance" resume "$installed"
         [[ $(cat /etc/recon/output-owner) == "$instance" ]] || block 'output ownership changed'
-        maintenance "$instance" open "$reviewed"
+        open_gate "$instance" "$reviewed" "$3" resume
     fi
     [[ $(sql_read "select not frozen and boot_id='$current' from system_gate") == t ]] || block 'resume incomplete'
     echo "resumed=$(date -u +%FT%TZ)"

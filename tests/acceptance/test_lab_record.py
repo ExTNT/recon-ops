@@ -18,6 +18,21 @@ class LabRecord(unittest.TestCase):
         self.assertNotIn('private',line)
         self.assertEqual(lab_record.safe_line(line),line)
 
+    def test_portal_probe_is_strict_and_repeated(self):
+        event="portal JSP, six tabs and 5 WAR assets verified. Home 100.5 ms, total 244.1 ms"
+        self.assertEqual(lab_record.safe_line(event),event)
+        self.assertIsNone(lab_record.safe_line(event+" one more field"))
+        self.assertIsNone(lab_record.safe_line(event.replace("5 WAR","4 WAR")))
+        lines=(Path(__file__).parents[1]/'fixtures/lab/reboot.txt').read_text().splitlines()
+        def parse(events):
+            return lab_record.measured(events,'test-lab-reboot','compact','1.0.0-lab.12',None)
+        data=parse(lines+[event,event.replace("100.5","111.7")])
+        self.assertEqual(data["portal_probes"],2)
+        self.assertEqual(data["max_home_ms"],111.7)
+        for extra in [[event],[event,event.replace("244.1","4.8")],[event,event.replace("100.5","0.0")]]:
+            with self.assertRaises(ValueError):
+                parse(lines+extra)
+
     def test_no_success_without_business_and_terminal_evidence(self):
         for action in lab_record.ACTIONS:
             with self.assertRaises(ValueError):

@@ -13,6 +13,7 @@ import (
 	"recon/internal/config"
 	"recon/internal/schedule"
 	"recon/internal/store/pg"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -119,14 +120,20 @@ func run(ctx context.Context, args []string) error {
 		}
 		return pg.Invalid
 	case "gate":
-		if len(args) < 2 || len(args) > 3 || (len(args) == 3) != (args[1] == "open") {
+		if (len(args) != 2 && len(args) != 4) || (len(args) == 4) != (args[1] == "open") {
 			return pg.Invalid
 		}
 		expected := ""
-		if len(args) == 3 {
+		var deadline int64
+		if len(args) == 4 {
 			expected = args[2]
+			var err error
+			deadline, err = strconv.ParseInt(args[3], 10, 64)
+			if err != nil || strconv.FormatInt(deadline, 10) != args[3] {
+				return pg.Invalid
+			}
 		}
-		m, err := d.ControlGate(ctx, args[1], expected)
+		m, err := d.ControlGate(ctx, args[1], expected, deadline)
 		if err == nil {
 			fmt.Println(pg.JSON(m))
 		}

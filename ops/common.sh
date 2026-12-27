@@ -70,6 +70,13 @@ activation_snapshot() {
     [[ $state =~ ^[a-f0-9]{64}$ ]] || block 'missing activation state'
     printf '%s\n' "$state"
 }
+open_gate() {
+    local instance=$1 reviewed=$2 ticket=$3 operation=$4 point=${5:-} deadline
+    [[ $ticket =~ ^[A-Za-z0-9_-]{3,64}$ ]] || block 'approved change required'
+    deadline=$(python3 "$RELEASE_ROOT/ops/change.py" --gate-until "/etc/recon/changes/$ticket.json" \
+        "$instance" "$operation" "$(cat /etc/recon/installed)" "$point") || block 'activation window or verified point expired'
+    maintenance "$instance" open "$reviewed" "$deadline"
+}
 maintenance() {
     local job id=$1
     shift

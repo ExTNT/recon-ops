@@ -87,6 +87,44 @@ def check_point(record, point):
         raise ValueError('wrong backup or release')
 
 
+def gate_until(approved, action, name, point, now):
+    # Jobs can queue after the last shell check. Carry an absolute bound to
+    # the gate transaction, rounded down so it can never extend the window.
+    expiry = dt.datetime.fromisoformat(approved['expires'])
+    if expiry.tzinfo is None:
+        raise ValueError('change expiry')
+    limit = int(expiry.timestamp())
+    if action in ('activate', 'drill'):
+        if not re.fullmatch('recon_[0-9]{8}T[0-9]{6}Z', name):
+            raise ValueError('verified recovery point required')
+        check_point(approved | {'backup': name}, point)
+        epoch = point.get('epoch')
+        if type(epoch) is not int or epoch <= 0 or epoch > now.timestamp():
+            raise ValueError('invalid recovery time')
+        limit = min(limit, epoch + 900)
+    elif action != 'resume' or name or point is not None:
+        raise ValueError('unrecognized gate action')
+    if limit <= now.timestamp():
+        raise ValueError('gate window expired')
+    return limit
+
+
+def gate_command(path, instance, action, target, name):
+    approval = main(path, instance, action, target)
+    point = None
+    if action in ('activate', 'drill'):
+        # The caller holds the exclusive maintenance lock from before
+        # check-backup.sh through the end of the maintenance Job.
+        repo = Path('/mnt/recon-backup')
+        if not re.fullmatch('recon_[0-9]{8}T[0-9]{6}Z', name) or (repo/'latest').read_text().strip()!=name:
+            raise ValueError('verified point changed')
+        metadata = repo/'points'/name/'point.json'
+        if metadata.resolve(strict=True) != metadata:
+            raise ValueError('invalid point path')
+        point = decode(metadata.read_bytes())
+    print(gate_until(approval,action,name,point,dt.datetime.now(dt.timezone.utc)))
+
+
 def reviewed_transfer(path, action, public_key):
     if __package__:
         from .signed_record import verified_bytes, checked_file
@@ -132,6 +170,9 @@ def main(path, instance, action, target, restore_point=None):
 
 if __name__ == '__main__':
     try:
-        main(Path(sys.argv[1]), *sys.argv[2:])
+        if sys.argv[1] == '--gate-until':
+            gate_command(Path(sys.argv[2]), *sys.argv[3:])
+        else:
+            main(Path(sys.argv[1]), *sys.argv[2:])
     except (KeyError, ValueError, TypeError, OSError, IndexError) as exc:
         raise SystemExit('BLOCKED invalid change, window or backup binding (' + type(exc).__name__ + ')')

@@ -13,14 +13,14 @@ import (
 // ControlGate is the privileged maintenance transaction. Configuration
 // approvals share-lock the gate first, even during a freeze. Once we hold the
 // exclusive gate lock a fresh read must still match the reviewed snapshot.
-func (d *DB) ControlGate(ctx context.Context, action, expected string) (Object, error) {
+func (d *DB) ControlGate(ctx context.Context, action, expected string, deadline int64) (Object, error) {
 	switch action {
 	case "open":
-		if b, err := hex.DecodeString(expected); err != nil || len(b) != 32 {
+		if b, err := hex.DecodeString(expected); err != nil || len(b) != 32 || deadline <= 0 || deadline > 253402300799 {
 			return nil, Invalid
 		}
 	case "freeze", "status":
-		if expected != "" {
+		if expected != "" || deadline != 0 {
 			return nil, Invalid
 		}
 	default:
@@ -56,12 +56,20 @@ func (d *DB) ControlGate(ctx context.Context, action, expected string) (Object, 
 			}
 		}
 		if action != "status" {
-			if err := One(ctx, t, `update system_gate set frozen=$1,boot_id=$2,reason=$3,version=version+1 where instance_id=$4`, action == "freeze", d.C.Boot, action, d.C.Instance); err != nil {
+			// Use wall time after all lock waits, never the time the Job or its
+			// transaction started. An emergency freeze has no opening deadline.
+			if err := One(ctx, t, `update system_gate set frozen=$1,boot_id=$2,reason=$3,version=version+1
+				where instance_id=$4 and ($1 or clock_timestamp() < to_timestamp($5::bigint::double precision))`,
+				action == "freeze", d.C.Boot, action, d.C.Instance, deadline); err != nil {
+				if action == "open" && err == Conflict {
+					return Frozen
+				}
 				return err
 			}
 			detail := Object{"boot": d.C.Boot, "at": time.Now().UTC()}
 			if action == "open" {
 				detail["reviewed_state"] = expected
+				detail["open_before_epoch"] = deadline
 			}
 			if err := Audit(ctx, t, "", "system", Token(), "GATE_"+action, detail); err != nil {
 				return err

@@ -1,0 +1,25 @@
+test_do_not_archive_unbounded_log_bodies (test_lab_record.LabRecord.test_do_not_archive_unbounded_log_bodies) ... ok
+test_early_release_cannot_replace_current_privacy_checks (test_lab_record.LabRecord.test_early_release_cannot_replace_current_privacy_checks) ... ok
+test_no_success_without_business_and_terminal_evidence (test_lab_record.LabRecord.test_no_success_without_business_and_terminal_evidence) ... ok
+test_portal_probe_is_strict_and_repeated (test_lab_record.LabRecord.test_portal_probe_is_strict_and_repeated) ... ok
+test_real_interrupted_workflow (test_lab_record.LabRecord.test_real_interrupted_workflow) ... ok
+test_reject_missing_resources_labels_and_counts (test_load_record.LoadRecord.test_reject_missing_resources_labels_and_counts) ... ok
+test_top_three_and_min_rate (test_load_record.LoadRecord.test_top_three_and_min_rate) ... ok
+test_concurrency_rejects_single_backend (test_report.Evidence.test_concurrency_rejects_single_backend) ... ok
+test_digest_and_authorship (test_report.Evidence.test_digest_and_authorship) ... ok
+test_disallow_other_commands (test_report.Evidence.test_disallow_other_commands) ... ok
+test_manual_checklist_is_blocked (test_report.Evidence.test_manual_checklist_is_blocked) ... ok
+test_manual_pass_requires_detached_review (test_report.Evidence.test_manual_pass_requires_detached_review) ... ok
+test_no_pass_without_evidence (test_report.Evidence.test_no_pass_without_evidence) ... ok
+test_browser_measurements (test_technical.Technical.test_browser_measurements) ... ok
+test_evidence_is_allowlisted (test_technical.Technical.test_evidence_is_allowlisted) ... ok
+test_handover_observation_is_strictly_test_only (test_technical.Technical.test_handover_observation_is_strictly_test_only) ... ok
+test_manual_checklist_cannot_invent_measurements (test_technical.Technical.test_manual_checklist_cannot_invent_measurements) ... ok
+test_shadow_marker_requires_one_passing_named_test (test_technical.Technical.test_shadow_marker_requires_one_passing_named_test) ... ok
+test_synthetic_shadow_cannot_be_relabelled_as_site_observations (test_technical.Technical.test_synthetic_shadow_cannot_be_relabelled_as_site_observations) ... ok
+test_target_is_never_a_shell_command (test_technical.Technical.test_target_is_never_a_shell_command) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.038s
+
+OK

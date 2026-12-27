@@ -1,0 +1,24 @@
+test_warm_portal_and_asset_validation (__main__.Operations.test_warm_portal_and_asset_validation) ... ERROR
+test_backup_release_switch (__main__.Operations.test_backup_release_switch) ... FAIL
+
+======================================================================
+ERROR: test_warm_portal_and_asset_validation (__main__.Operations.test_warm_portal_and_asset_validation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 329, in test_warm_portal_and_asset_validation
+    import portal_check
+ModuleNotFoundError: No module named 'portal_check'
+
+======================================================================
+FAIL: test_backup_release_switch (__main__.Operations.test_backup_release_switch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 371, in test_backup_release_switch
+    self.assertEqual(int(args[args.index('--timeout')+1]),600)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 180 != 600
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+FAILED (failures=1, errors=1)

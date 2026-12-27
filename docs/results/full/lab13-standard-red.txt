@@ -1,0 +1,18 @@
+portal healthz OK
+portal readyz OK
+runtime 1.0.0-lab.13 frozen verified 8 controllers, image IDs, volumes, policies, settings and local routing
+Waiting for active maintenance after contention 1
+Waiting for active maintenance after contention 2
+point=recon_20261227T160055Z age=211 base=20261227-155030F
+portal healthz OK
+portal readyz OK
+runtime 1.0.0-lab.13 prepared verified 8 controllers, image IDs, volumes, policies, settings and local routing
+runtime 1.0.0-lab.13 active verified 8 controllers, image IDs, volumes, policies, settings and local routing
+2026-12-27T16:08:21Z READY_FROZEN lab_check_df457de98e98
+2026-12-27T16:09:06Z ACTIVE lab_check_df457de98e98
+2026-12-27T16:09:07+00:00 Running the shipped browser suite
+FAIL: TimeoutError at portal.py:199
+Guest measurement FAIL evidence/lab-20261227T152925.308231Z-e8a9d7e9/measurement.json
+  "elapsed_ms": 2403820
+   163	        page.set_default_timeout(20000)
+   199	        page.goto(BASE)

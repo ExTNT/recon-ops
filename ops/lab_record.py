@@ -39,6 +39,7 @@ PHASES=['Only loopback, no external route','Guest SSH host key matched, clock sy
         'Verified absent /srv/recon','portal healthz OK','portal readyz OK',
         'Installed frozen. Bootstrap identities and complete change approval before activation.']
 CONNECTION='portal reached API and direct PostgreSQL connection was denied'
+HOME=r'portal JSP, six tabs and 5 WAR assets verified\. Home ([0-9]{1,8}\.[0-9]) ms, total ([0-9]{1,8}\.[0-9]) ms'
 LOGS=r'isolated log privacy checks passed for ([0-9]+) files, ([0-9]+) lines'
 RUNTIME=rf'runtime ({VERSION}) (frozen|prepared|active|observe) verified ([0-9]+) controllers, image IDs, volumes, policies, settings and local routing'
 REPORT=rf'([0-9-]{{10}}) per source ([0-9]+) different ([0-9]+) conserved ({HEX})'
@@ -62,7 +63,7 @@ FIXED=PHASES+[FINAL,LEDGER,MONITOR,CONNECTION,PRESSURE,HOLD,LIFT,ACCOUNT,REVOKED
              'first attempt, candidates, alerts, validated manifests QUEUED|FAILED|RESOURCE_LIMIT|0|1|2',
              'Verified schema, accounts, approvals, deliveries, audit, references, book and session revocation',
              'Replacement verified and frozen. Separate output ownership, review and activation required.']
-PATTERNS=[FORWARD,PREFIX,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
+PATTERNS=[HOME,FORWARD,PREFIX,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
           rf'ACTIVE {ID}',r'(?:k3s|containerd) [0-9]+ log lines, no external registry requests detected',
           r'[0-9-]{10}[|](?:LEASE_LOST|SUCCEEDED)[|][0-9]+[|][0-9]+[|][01]',
           rf'WITNESS recon_[0-9]{{8}}T[0-9]{{6}}Z {HEX} [0-9]+ [0-9]+ {HEX} {HEX}',
@@ -154,6 +155,11 @@ def measured(lines, action, profile, version, previous):
     check(first_activation,'initial writer activation missing')
     phases(lines,[first_activation[0][0],raw[0],CONNECTION,LEDGER,FINAL])
     out=dict(browser=json.loads(raw[0]),controllers=int(n),log_files=files,log_lines=count)
+    probes=[(float(home),float(total)) for home,total in found(lines,HOME)]
+    if probes:
+        check(len(probes)>=2 and all(0<home<=total for home,total in probes),'incomplete JSP and asset checks')
+        out.update(portal_probes=len(probes),max_home_ms=max(x[0] for x in probes),
+                   max_portal_assets_ms=max(x[1] for x in probes))
     if profile=='standard':
         phases(lines,[LEDGER,MONITOR,FINAL])
         out['alert']='ApiDown'
@@ -262,6 +268,11 @@ def verify_package(package,version,sha):
                    check=True,timeout=600,stdout=subprocess.DEVNULL)
 
 
+def portal_observations(data, package):
+    if (package/'ops/portal_check.py').is_file():
+        check(data['observed'].get('portal_probes',0)>=2,'missing portal content checks')
+
+
 def proof_for(case,path):
     try:
         check(path.is_absolute() and path.resolve()==path and path.is_file() and
@@ -272,6 +283,7 @@ def proof_for(case,path):
         target=Path(os.getenv('RECON_LAB_RELEASE') or
                     ROOT/'dist'/('recon-ops-'+data['version']+'-linux-amd64')).resolve()
         verify_package(target,data['version'],data['release_sha256'])
+        portal_observations(data,target)
         if action in TWO_PACKAGES:
             prior=Path(os.getenv('RECON_LAB_PREVIOUS') or
                        ROOT/'dist'/('recon-ops-'+data['previous']+'-linux-amd64')).resolve()
@@ -334,6 +346,7 @@ def launch(argv):
             if action in TWO_PACKAGES:
                 check(checksum(older/'CHECKSUMS')==data['prior_sha256'],'changed prior release')
             data['observed']=measured(data['events'],action,profile,version,data['previous'])
+            portal_observations(data,package)
             validate(dict(data,status='PASS'))
             data['status']='PASS'
     except (OSError,ValueError,subprocess.SubprocessError) as exc:

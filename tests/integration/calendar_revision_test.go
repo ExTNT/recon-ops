@@ -61,7 +61,7 @@ func calendarFixture(t *testing.T, database string) (*pg.DB, client, time.Time, 
 	must(t, auth.Bootstrap(ctx, owner, []byte(pg.JSON(seed))))
 	var digest string
 	must(t, owner.QueryRow(ctx, db.ActivationSQL).Scan(&digest))
-	_, e = owner.ControlGate(ctx, "open", digest)
+	_, e = owner.ControlGate(ctx, "open", digest, time.Now().Add(time.Minute).Unix())
 	must(t, e)
 	cfg.DSN = strings.Replace(cfg.DSN, "user=recon_owner", "user=recon_app", 1)
 	d, e := pg.Open(ctx, cfg)

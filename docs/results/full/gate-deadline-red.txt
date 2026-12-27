@@ -1,0 +1,15 @@
+test_open_limit (__main__.Operations.test_open_limit) ... ERROR
+
+======================================================================
+ERROR: test_open_limit (__main__.Operations.test_open_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 44, in test_open_limit
+    self.assertEqual(change.gate_until(x,'activate',name,point,now),epoch+600)
+                     ^^^^^^^^^^^^^^^^^
+AttributeError: module 'change' has no attribute 'gate_until'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)

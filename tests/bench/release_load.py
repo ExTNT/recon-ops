@@ -296,7 +296,9 @@ class Stack:
         self.verify_identity()
         digest = self.sql((self.release / "db/activation.sql").read_text())
         require(re.fullmatch("[0-9a-f]{64}", digest), "gate fingerprint")
-        self.job("migrate", args=["gate", "open", digest])
+        # This lifetime is only for the isolated TEST fixture. The installed
+        # maintenance flow derives the gate deadline from the reviewed change.
+        self.job("migrate", args=["gate", "open", digest, str(int(time.time()) + 120)])
         log("isolated TEST database", self.sql("show server_version"), "migrated, bootstrapped and activated")
 
     def sql(self, statement, *, verify=False):

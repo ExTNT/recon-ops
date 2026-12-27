@@ -87,10 +87,14 @@ prior=$(gate_snapshot)
 bin/recon bootstrap --config "$d/seed/bootstrap.json"
 checked=$(gate_snapshot)
 [[ $prior != "$checked" && $checked =~ ^[a-f0-9]{64}$ ]]
-if bin/recon gate open "$prior" >"$d/gate-out" 2>"$d/gate-denial"; then exit 1; fi
+deadline=$(($(date +%s) + 120))
+if bin/recon gate open "$prior" "$deadline" >"$d/gate-out" 2>"$d/gate-denial"; then exit 1; fi
 grep -Fq '"code":"STALE_VERSION"' "$d/gate-denial" || block 'stale approval did not return the expected error'
 [[ $(gate_snapshot) == "$checked" && $(psql -XAtq -d recon -c 'select frozen from system_gate') == t ]]
-bin/recon gate open "$checked" >/dev/null
+if bin/recon gate open "$checked" 1 >"$d/gate-out" 2>"$d/gate-denial"; then exit 1; fi
+grep -Fq '"code":"FROZEN"' "$d/gate-denial" || block 'expired activation was not refused'
+[[ $(gate_snapshot) == "$checked" && $(psql -XAtq -d recon -c 'select frozen from system_gate') == t ]]
+bin/recon gate open "$checked" "$deadline" >/dev/null
 echo 'stale activation rejected, rechecked scope state activated'
 
 export RECON_DSN="host=$d dbname=recon user=recon_app sslmode=disable"
@@ -128,6 +132,9 @@ for ((i=0;i<120;i++)); do
     sleep 0.5
 done
 ((i<120)) || block "stack readiness"
+# The first anonymous navigation must never have to trigger compilation.
+[[ -n $(find "$CATALINA_BASE/work" -name index_jsp.class -print -quit) ]] || block "JSP not compiled at startup"
+python3 -IB ops/portal_check.py portal/target/ops.war "$d/ca.crt"
 if [[ $mode != browser ]]; then
     if [[ $mode == load ]]; then
         python3 -B -u tests/bench/live.py "${worker_pid:?}"

@@ -25,7 +25,8 @@ if action in ('bootstrap','enroll','rotate'):
 else:
     container['args']=['gate',action]
     if action=='open':
-        if len(sys.argv)!=3 or not re.fullmatch('[a-f0-9]{64}',sys.argv[2]):
-            raise SystemExit('BLOCKED reviewed gate state required')
-        container['args'].append(sys.argv[2])
+        if (len(sys.argv)!=4 or not re.fullmatch('[a-f0-9]{64}',sys.argv[2])
+                or not re.fullmatch('[1-9][0-9]{0,11}',sys.argv[3])):
+            raise SystemExit('BLOCKED reviewed gate state and expiry required')
+        container['args'].extend(sys.argv[2:4])
 yaml.safe_dump(job,sys.stdout)

@@ -76,7 +76,7 @@ instance_id "$instance"
 exec 7>/run/recon-ops.lock
 if [[ $1 == --scheduled ]]; then
     # A short activation must not discard the entire five-minute checkpoint.
-    flock -w 180 -s 7 || block 'maintenance still active after 180 seconds'
+    flock -w 600 -s 7 || block 'maintenance still active after 600 seconds'
     [[ $(realpath -e /srv/recon/current) == "$RELEASE_ROOT" ]] || block 'release changed during wait'
 else
     flock -n -s 7 || block 'change in progress'

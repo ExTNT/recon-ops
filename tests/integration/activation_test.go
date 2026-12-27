@@ -53,10 +53,10 @@ func TestActivationGuard(t *testing.T) {
 	}
 	rule := config.Rule{Timezone: "Asia/Shanghai", Start: day, Arrival: "18:00", Deadline: "22:00", Owner: "ops", Confirmed: true, Retention: 1, Mapping: "trade-csv/v1", Calendar: map[string]string{day: "OPEN"}}
 	api.call("ADMIN", "config-versions", M{"config": rule, "reason": "isolated approval race"}, "", 200)
-	if _, err := owner.ControlGate(ctx, "open", ""); !errors.Is(err, pg.Invalid) {
+	if _, err := owner.ControlGate(ctx, "open", "", time.Now().Add(time.Minute).Unix()); !errors.Is(err, pg.Invalid) {
 		t.Fatal("missing reviewed state accepted")
 	}
-	_, err = owner.ControlGate(ctx, "open", fingerprint())
+	_, err = owner.ControlGate(ctx, "open", fingerprint(), time.Now().Add(time.Minute).Unix())
 	must(t, err)
 	// A new production scope cannot be activated while another scope is live.
 	m := api.call("REVIEWER", "config-versions/1/approve", M{"version": 1, "reason": "before freeze"}, "", 409)
@@ -64,7 +64,7 @@ func TestActivationGuard(t *testing.T) {
 		t.Fatal(m["code"])
 	}
 	count(t, owner, "scope where enabled", 0)
-	_, err = owner.ControlGate(ctx, "freeze", "")
+	_, err = owner.ControlGate(ctx, "freeze", "", 0)
 	must(t, err)
 	checked := fingerprint()
 	hold, err := owner.Begin(ctx)
@@ -94,7 +94,7 @@ func TestActivationGuard(t *testing.T) {
 	go func() { w := httptest.NewRecorder(); api.h.ServeHTTP(w, post); decision <- w.Code }()
 	approvalPID := waitOn(int(hold.Conn().PgConn().PID()))
 	gate := make(chan error, 1)
-	go func() { _, e := owner.ControlGate(ctx, "open", checked); gate <- e }()
+	go func() { _, e := owner.ControlGate(ctx, "open", checked, time.Now().Add(time.Minute).Unix()); gate <- e }()
 	waitOn(approvalPID)
 	must(t, hold.Commit(ctx))
 	if code := <-decision; code != 200 {
@@ -111,9 +111,33 @@ func TestActivationGuard(t *testing.T) {
 	if checked == fingerprint() {
 		t.Fatal("approval not bound to activation")
 	}
-	_, err = owner.ControlGate(ctx, "open", fingerprint())
+	// Queue a valid approval before the deadline and unblock it only
+	// after expiry. A now() check would erroneously pass in this case.
+	checked = fingerprint()
+	if _, err := owner.ControlGate(ctx, "open", checked, 0); !errors.Is(err, pg.Invalid) {
+		t.Fatal("gate accepted a missing deadline")
+	}
+	late, err := owner.Begin(ctx)
+	must(t, err)
+	defer late.Rollback(ctx)
+	_, err = late.Exec(ctx, "select 1 from system_gate for update")
+	must(t, err)
+	var expiry int64
+	must(t, late.QueryRow(ctx, "select floor(extract(epoch from clock_timestamp()))::bigint+2").Scan(&expiry))
+	go func() { _, e := owner.ControlGate(ctx, "open", checked, expiry); gate <- e }()
+	waitOn(int(late.Conn().PgConn().PID()))
+	_, err = late.Exec(ctx, `select pg_sleep(greatest(0, $1::bigint - extract(epoch from clock_timestamp()) + 0.05))`, expiry)
+	must(t, err)
+	must(t, late.Commit(ctx))
+	if e := <-gate; !errors.Is(e, pg.Frozen) {
+		t.Fatalf("late activation should stay frozen, got %v", e)
+	}
+	count(t, owner, "system_gate where frozen", 1)
+	count(t, owner, "audit_event where action='GATE_open'", 1)
+	t.Log("gate waiting on another transaction missed the approval window and was refused without writes")
+	_, err = owner.ControlGate(ctx, "open", fingerprint(), time.Now().Add(time.Minute).Unix())
 	must(t, err)
 	count(t, owner, "system_gate where not frozen", 1)
-	count(t, owner, "audit_event where action='GATE_open' and detail ? 'reviewed_state'", 2)
+	count(t, owner, "audit_event where action='GATE_open' and detail ? 'reviewed_state' and detail ? 'open_before_epoch'", 2)
 	t.Log("disabled production scope could not be enabled while open, reviewed approval won the race, stale activation left gate frozen, rechecked activation succeeded")
 }

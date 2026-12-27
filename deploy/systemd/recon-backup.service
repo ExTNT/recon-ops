@@ -5,7 +5,7 @@ RequiresMountsFor=/mnt/recon-backup /srv/recon/pgdata /srv/recon/archive /srv/re
 [Service]
 Type=oneshot
 # Resolve current only after a pending release change drops the exclusive lock.
-ExecStart=/usr/bin/flock --shared --timeout 180 --close /run/recon-ops.lock /srv/recon/current/ops/backup.sh --scheduled
+ExecStart=/usr/bin/flock --shared --timeout 600 --close /run/recon-ops.lock /srv/recon/current/ops/backup.sh --scheduled
 UMask=0077
 Nice=10
 TimeoutStartSec=4h

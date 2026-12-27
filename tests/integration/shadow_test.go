@@ -67,7 +67,7 @@ func TestShadowChain(t *testing.T) {
 		count(t, owner, "scope where enabled and mode<>'SHADOW'", 0)
 		var state string
 		must(t, owner.QueryRow(ctx, db.ActivationSQL).Scan(&state))
-		_, err := owner.ControlGate(ctx, "open", state)
+		_, err := owner.ControlGate(ctx, "open", state, time.Now().Add(time.Minute).Unix())
 		must(t, err)
 	}
 	openOnlyShadow()
@@ -130,7 +130,7 @@ func TestShadowChain(t *testing.T) {
 	}
 	// Compare the actual double-approved target against the synthetic five-day
 	// ledger under an administrative freeze. Never run it or grant any recipient.
-	_, err = owner.ControlGate(ctx, "freeze", "")
+	_, err = owner.ControlGate(ctx, "freeze", "", 0)
 	must(t, err)
 	target := auth.Seed{Scope: "NO_LIVE_SCOPE", Mode: "PRODUCTION"}
 	for _, role := range []string{"ADMIN", "REVIEWER"} {

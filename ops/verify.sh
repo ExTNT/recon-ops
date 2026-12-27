@@ -35,3 +35,5 @@ for name in healthz readyz; do
         sleep 1
     done
 done
+root=$(cd "$(dirname "$0")/.." && pwd -P)
+python3 -IB "$root/ops/portal_check.py" "$root/ops.war" /etc/recon/ca.crt

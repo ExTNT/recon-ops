@@ -1,0 +1,14 @@
+F
+======================================================================
+FAIL: test_portal_probe_is_strict_and_repeated (tests.acceptance.test_lab_record.LabRecord.test_portal_probe_is_strict_and_repeated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_lab_record.py", line 23, in test_portal_probe_is_strict_and_repeated
+    self.assertEqual(lab_record.safe_line(event),event)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 'portal JSP, six tabs and 5 WAR assets verified. Home 100.5 ms, total 244.1 ms'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+FAILED (failures=1)

@@ -18,7 +18,7 @@
 |PENDING → APPROVED|REVIEWER 独立复核且范围版本未变化。授权复核还须与目标人员独立|写 approval、提升 scope.version。配置写不可变 rule_version、calendar_day，更新范围指针、启用状态并清空扫描水位。授权更新角色、核查治理约束并撤销目标账号旧会话，接口审计|STALE_VERSION、FORBIDDEN 或 GOVERNANCE_REQUIRED。旧草稿不能直接复用|
 |停用 ↔ 启用|配置审批生效。PRODUCTION 除有效配置还要求 confirmed 为真且 retention_days 大于零|scope.enabled，既有快照保留原规则|范围停用时普通业务写入和领取返回 FROZEN。配置、告警认领和授权查询保留|
 |初始冻结或运行 → 冻结|受控维护 gate freeze。启动代号改变也会使运行校验失败|system_gate 的冻结原因、boot_id、版本，GATE_freeze|实例不符或未恢复时返回 FROZEN。冻结本身不抹掉在途尝试|
-|冻结 → 允许受控运行|主机完成核对后通过维护 Job 执行 gate open，附已复核的配置摘要。不得有 UNKNOWN 待发或错误的当前指针|system_gate 绑定本次启动代号并加版本，GATE_open|STALE_VERSION 表示复核后配置已变，重新复核。FROZEN。先核对介质、时钟、制品、指针、接收方，再按手册恢复调度和发件|
+|冻结 → 允许受控运行|主机完成核对后通过维护 Job 执行 gate open，附已复核的配置摘要和[截止时间](../runbooks/change.md#放行窗口与排队)，在锁等待后复验。不得有 UNKNOWN 待发或错误的当前指针|system_gate 绑定本次启动代号并加版本，GATE_open|STALE_VERSION 表示复核后配置已变，重新复核。FROZEN。先核对介质、时钟、制品、指针、接收方，再按手册恢复调度和发件|
 |业务日可用 → 冻结|同版冲突、归档缺失、守恒失败、摘要损坏或投递反复失败等保护条件|day_control.frozen、reason、version 和 alert。保留旧报告和回执|FROZEN、STALE_VERSION 或 LEASE_LOST。全局开闸和认领告警都不会清除此标记|
 |无告警 → OPEN → ACKNOWLEDGED|后台按范围、日、原因、对象去重。OPS 仅认领版本相符的 OPEN|alert 记录首次、最近发现时间、责任人和版本，认领有接口审计|STALE_VERSION。认领只表示有人跟进|
 |OPEN 或 ACKNOWLEDGED → CLOSED|扫描补齐日历、有效到件、确认签收等对应恢复条件|更新匹配告警的 closed_at 和状态。再次发生创建新记录|不能以签收消除其他业务原因。无自动恢复分支的事件须人工查证并留存处理单|
