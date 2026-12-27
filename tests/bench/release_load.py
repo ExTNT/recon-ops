@@ -421,6 +421,7 @@ def workspace(mode, release):
 def proxy(stack):
     state = stack.work / "state"
     state.mkdir()
+    (state / "logs").mkdir(mode=0o700)
     conf = stack.work / "nginx.conf"
     template = (stack.release / "deploy/nginx/recon.conf").read_text()
     conf.write_text(

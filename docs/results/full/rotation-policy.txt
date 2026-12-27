@@ -1,0 +1,18 @@
+./python3-setools-4.6.0-6.fc44.x86_64.rpm: digests signatures OK
+./setools-console-4.6.0-6.fc44.x86_64.rpm: digests signatures OK
+selinux-policy-targeted-44.13-1.fc44.noarch
+bbd76de1633fe1af38b6ea8b0e5b7faf663e0ae0045f167eae7ff1a8b05765e3  /etc/selinux/targeted/policy/policy.35
+Querying local Fedora policy for logrotate_t against httpd_var_lib_t
+allow logrotate_t file_type:dir { getattr open search };
+allow domain file_type:file map; [ domain_can_mmap_files ]:True
+Querying local Fedora policy for logrotate_t against httpd_log_t
+allow logrotate_t file_type:dir { getattr open search };
+allow logrotate_t logfile:dir { add_name create ioctl link lock read remove_name rename reparent rmdir setattr unlink watch watch_reads write };
+allow daemon logfile:file { append getattr ioctl lock };
+allow domain file_type:file map; [ domain_can_mmap_files ]:True
+allow logrotate_t logfile:file { create execute execute_no_trans link map open read rename setattr unlink watch watch_reads write };
+type_transition init_t logrotate_exec_t:process logrotate_t;
+allow logrotate_t domain:process signal;
+allow daemon logfile:file { append getattr ioctl lock };
+allow domain file_type:file map; [ domain_can_mmap_files ]:True
+allow httpd_t httpd_log_t:file { create open read setattr };

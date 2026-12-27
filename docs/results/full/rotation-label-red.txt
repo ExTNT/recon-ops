@@ -1,0 +1,9 @@
+Certificate will not expire
+/tmp/recon-nginx.RmkU6BNF/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.RmkU6BNF/.nginx.Ikr2Ga8y syntax is ok
+nginx: configuration file /tmp/recon-nginx.RmkU6BNF/.nginx.Ikr2Ga8y test is successful
+Certificate will not expire
+/tmp/recon-nginx.RmkU6BNF/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.RmkU6BNF/.nginx.MuaenS3A syntax is ok
+nginx: configuration file /tmp/recon-nginx.RmkU6BNF/.nginx.MuaenS3A test is successful
+make: *** [ops.mk:13: test-entry-local] Error 1

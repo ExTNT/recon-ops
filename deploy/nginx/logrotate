@@ -1,5 +1,6 @@
-/var/lib/recon/nginx/access.log /var/lib/recon/nginx/error.log {
+/var/lib/recon/nginx/logs/access.log /var/lib/recon/nginx/logs/error.log {
     daily
+    nodateext
     rotate 14
     maxsize 128M
     missingok

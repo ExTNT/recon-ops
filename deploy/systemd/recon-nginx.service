@@ -1,6 +1,7 @@
 [Unit]
 Description=Local reconciliation HTTPS entry
 After=network.target
+Wants=recon-logrotate.timer
 [Service]
 User=nginx
 Group=nginx

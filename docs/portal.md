@@ -58,7 +58,7 @@ export E2E_CONFIG="$HOME/recon-e2e-private/e2e.json"
 
 Linux 普通用户使用 JDK 17、Maven 3.9、Tomcat 10.1、Go、PostgreSQL 16、Nginx、OpenSSL、certutil、Node.js、Playwright 和 Chromium。设置 `JAVA_HOME` 与 `CATALINA_HOME`。可以将 `E2E_CHROMIUM` 指向已安装的可信 Chromium 可执行文件的绝对路径。使用 Playwright 管理浏览器时设置 `PLAYWRIGHT_BROWSERS_PATH` 为已安装的浏览器缓存绝对路径，测试用户目录是临时的。
 
-留空回环端口 8443 与 18080–18083，执行 `make test-stack`。脚本在私有临时目录中生成证书、NSS 信任库、账号、数据库和制品。它以迁移和运行身份分别连接仅监听私有 Unix 套接字的 PostgreSQL。经真实 HTTPS 入口执行同一套浏览器流程，再用 SQL 核对报告、下载、回执和差异单，检查临时日志里是否出现测试口令、会话值或样本成交。结束时只停止本次进程并移除本次临时数据。此项不验证 K3s 的卷、调度周期或断网安装。
+本地安装 Nginx 和 logrotate，留空回环端口 8443 与 18080–18083，执行 `make test-stack`。脚本在私有临时目录中生成证书、NSS 信任库、账号、数据库和制品。它以迁移和运行身份分别连接仅监听私有 Unix 套接字的 PostgreSQL。经真实 HTTPS 入口执行同一套浏览器流程，再用 SQL 核对报告、下载、回执和差异单，检查临时日志里是否出现测试口令、会话值或样本成交。结束时只停止本次进程并移除本次临时数据。此项不验证 K3s 的卷、调度周期或断网安装。
 
 
 隔离虚机首次执行 `make test-e2e` 应使用全新 TEST01 范围。首次配置获批后若上传失败，可在修复并确认原库、日历和账户后设置 `E2E_APPROVED_CONFIG_ID` 为原配置编号。续测只接受脚本能核对的同一份已批准测试配置，已有登记文件或批次的范围拒绝继续。续测记录会标明 `resumed=true`，不能当作从空库起步的安装验收。独立的 `make test-stack` 始终从空库执行。

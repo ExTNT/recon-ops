@@ -23,7 +23,7 @@ standard 增加本地 Prometheus 和 Alertmanager。Prometheus 只从 API 拉低
 | WAL_UNVERIFIED、RECOVERY_POINT_STALE | 10 分钟无 WAL 核验或 15 分钟无有效共同恢复点，报告保护不足。时间文件缺失、异常或指向未来时也会报警。核对主机时钟、最近备份单元日志和归档链。禁止手改时间文件消警，修正原因后通过备份服务重新发布。 |
 | WATCHDOG_STATE_CORRUPT | 上次独立巡检状态损坏。保留首次发现的 health.invalid，记录恢复前可能丢失的告警与认领信息。按下方步骤重新对账。 |
 
-Nginx 日志位于 `/var/lib/recon/nginx/`，仅含时间、请求号、方法、状态码和时延。限制宿主 journal、容器日志和 Nginx 日志保留，按已批准策略调整轮转。禁止记录凭据、报表、完整请求头或成交明细。保全调查中的审计和文件，暂停对应清理。门户 Service 重建后执行 `ops/render-nginx.sh --apply "$ID"` 与 `ops/verify.sh`。API Service 重建时把实际 ClusterIP 更新到 0644 的 `/etc/recon-metrics-ip`，复测独立巡检。
+Nginx 日志位于 `/var/lib/recon/nginx/logs/`，仅含时间、请求号、方法、状态码和时延。限制宿主 journal、容器日志和 Nginx 日志保留，按已批准策略调整轮转。禁止记录凭据、报表、完整请求头或成交明细。保全调查中的审计和文件，暂停对应清理。门户 Service 重建后执行 `ops/render-nginx.sh --apply "$ID"` 与 `ops/verify.sh`。API Service 重建时把实际 ClusterIP 更新到 0644 的 `/etc/recon-metrics-ip`，复测独立巡检。
 
 ## 容量
 
@@ -60,3 +60,11 @@ make review-qualification QUALIFY_DIR="$EVIDENCE" RELEASE_DIR="$PACKAGE"
 巡检在首次发现状态损坏时保留原始内容，在新的 health.json 中继续登记当前可见的异常。health.invalid 文件存在期间告警持续，认领后仍然保留。缺失期间实际事件和原认领人需通过受控主机日志、上次交班记录与值班人员核实。
 
 在受控终端核对 `journalctl -u recon-watchdog`、`systemctl status recon-watchdog.timer` 和主机时间。确认状态目录、权限与文件类型，若遇意外链接、设备或文件系统错误，保留现场并排查卷及安装状态。受权人员使用该目录的 .lock 取得同一排他锁，把首份损坏文件归档到受控事件目录并核对摘要，移走原目录中的 health.invalid。保留新生成的 health.json。下一轮检查必须有有效状态并记录恢复和关闭，随后交接在途事件和处置人。巡检状态文件只用于告警，不能据此判断备份链可恢复或授权开放写入。
+
+## 入口日志与轮转
+
+`recon-logrotate.timer` 每半小时检查一次 `/etc/logrotate.d/recon-nginx`，按日或单份超过 128 MiB 时轮转，保留 14 份，延迟一轮压缩。128 MiB 是触发门限，实际文件可能更大。该任务和发行版的 logrotate 共用状态文件及排他锁。项目安装脚本只启动自己的轮转定时器。旧包日志在 `/var/lib/recon/nginx/` 根目录，升级后按原保全范围核对归档。退回旧程序时检查原路径和发行版的 logrotate.timer。
+
+`systemctl list-timers recon-logrotate.timer` 应能看到下次计划。用 `systemctl start recon-logrotate.service` 运行一次正常策略，查 `journalctl -u recon-logrotate.service`、`stat /var/lib/recon/nginx/logs/access.log` 和 `ls -Zd /var/lib/recon/nginx/logs`。强制访问控制环境下日志子目录使用 httpd_log_t，临时文件父目录使用 httpd_var_lib_t。上游网络异常与轮转失败分别处理。轮转后以带独立请求号的本地健康请求验证新 access.log 是否续写，核对 PID 与服务状态，勿强制轮转保全中的文件。
+
+站点根据审计留存审批设置集中归档和容量。记录容器的 kubelet 日志上限、宿主 journal 存储方式与保留预算，定期核查 `journalctl --disk-usage` 与日均增长量。盘满或进入调查保全时，先按保全流程封存关联日志、签收记录、原始文件与审计，再调整普通工作目录容量。

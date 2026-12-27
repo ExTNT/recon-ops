@@ -138,6 +138,12 @@ install_units() {
     install -m 0644 "$RELEASE_ROOT/deploy/nginx/logrotate" /etc/logrotate.d/recon-nginx
     systemctl daemon-reload
     systemctl enable recon-nginx.service recon-watchdog.timer recon-backup.timer recon-recover.service
+    if [[ -f $RELEASE_ROOT/deploy/systemd/recon-logrotate.timer ]]; then
+        systemctl enable recon-logrotate.timer
+    elif [[ -f /etc/systemd/system/recon-logrotate.timer ]]; then
+        # A compatible old package may only support the distribution policy.
+        systemctl disable --now recon-logrotate.timer
+    fi
 }
 # Include only executable test sources and public synthetic inputs. No local browser profiles or credentials.
 stage_e2e() {

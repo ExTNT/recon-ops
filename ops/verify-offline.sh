@@ -10,6 +10,8 @@ version=$(cat "$OFFLINE_PACKAGE/version")
 python3 "$RELEASE_ROOT/ops/release.py" verify "$OFFLINE_PACKAGE" "$version"
 [[ $(cat /etc/recon/installed) == "$version" ]] || block 'unexpected runtime version'
 cmp "$OFFLINE_PACKAGE/CHECKSUMS" /srv/recon/current/CHECKSUMS || block 'release collision'
+systemctl is-active --quiet recon-logrotate.timer || block 'entry log rotation timer inactive'
+cmp "$RELEASE_ROOT/deploy/nginx/logrotate" /etc/logrotate.d/recon-nginx
 python3 "$RELEASE_ROOT/ops/runtime.py" observe
 kc get nodes
 kn get pods,pvc,svc,networkpolicy,cronjob

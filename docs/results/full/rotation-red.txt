@@ -1,0 +1,9 @@
+Certificate will not expire
+/tmp/recon-nginx.l9htsLcv/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.l9htsLcv/.nginx.PSXgvC8q syntax is ok
+nginx: configuration file /tmp/recon-nginx.l9htsLcv/.nginx.PSXgvC8q test is successful
+Certificate will not expire
+/tmp/recon-nginx.l9htsLcv/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.l9htsLcv/.nginx.xMLQlRb4 syntax is ok
+nginx: configuration file /tmp/recon-nginx.l9htsLcv/.nginx.xMLQlRb4 test is successful
+make: *** [ops.mk:13: test-entry-local] Error 1

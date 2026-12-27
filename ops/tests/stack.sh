@@ -7,7 +7,7 @@ mode=${1:-browser}
 [[ $mode == browser || $mode == load || $mode == published || $mode == published-small ]] || exit 2
 block() { echo "BLOCKED $*" >&2; exit 3; }
 [[ $EUID != 0 ]] || block 'non-root only'
-for dep in nginx certutil psql pg_ctl initdb openssl python3 curl java; do
+for dep in nginx logrotate certutil psql pg_ctl initdb openssl python3 curl java; do
     command -v "$dep" >/dev/null || block "$dep"
 done
 [[ $(pg_ctl --version) == *' 16.'* && -x ${CATALINA_HOME:-}/bin/catalina.sh && -f portal/target/ops.war && -x bin/recon ]] || block 'PostgreSQL 16, CATALINA_HOME, compiled WAR and Go binary required'
@@ -123,9 +123,11 @@ cat >"$CATALINA_BASE/conf/server.xml" <<'XML'
 XML
 RECON_API=http://127.0.0.1:18081 "$CATALINA_HOME/bin/catalina.sh" run >"$d/log/tomcat" 2>&1 &
 pids+=("$!")
+mkdir -m 0700 "$d/state/logs"
 sed -e "s|@IP@:8080|127.0.0.1:18080|g;s|@TLS@|$d|g;s|@STATE@|$d/state|g" deploy/nginx/recon.conf >"$d/nginx.conf"
 nginx -e stderr -c "$d/nginx.conf" -p "$d/state" -g 'daemon off;' >"$d/log/nginx" 2>&1 &
-pids+=("$!")
+entry_pid=$!
+pids+=("$entry_pid")
 for ((i=0;i<120;i++)); do
     for pid in "${pids[@]}"; do kill -0 "$pid" 2>/dev/null || block "service failed to start"; done
     if curl -f -s --max-time 3 --cacert "$d/ca.crt" https://127.0.0.1:8443/ops/readyz >/dev/null; then break; fi
@@ -144,6 +146,30 @@ if [[ $mode != browser ]]; then
     python3 tests/e2e/check_logs.py "$E2E_CONFIG" "$d/log" "$d/state" "$CATALINA_BASE/logs"
     exit
 fi
+# Use the release policy and a private state file. This non-root test process
+# owns its Nginx master, so send the real reopen signal directly.
+sed -e "s|/var/lib/recon/nginx|$d/state|g" -e '/^    su /d' \
+    -e 's/0600 nginx nginx/0600/' \
+    -e "s|/usr/bin/systemctl kill .*|/usr/bin/kill -USR1 $entry_pid|" \
+    deploy/nginx/logrotate >"$d/rotate.conf"
+entry_probe(){
+    curl --noproxy '*' -fsS --max-time 5 --cacert "$d/ca.crt" \
+         -H "X-Request-ID: $1" -o /dev/null https://127.0.0.1:8443/ops/readyz
+}
+entry_probe before_rotation
+inode=$(stat -c %i "$d/state/logs/access.log")
+logrotate -f -s "$d/rotate.state" "$d/rotate.conf"
+[[ $(stat -c %i "$d/state/logs/access.log.1") == "$inode" && $(stat -c %i "$d/state/logs/access.log") != "$inode" ]]
+[[ $(stat -c %a "$d/state/logs/access.log") == 600 ]]
+for ((i=0;i<30;i++)); do
+    entry_probe "after_rotation_$i"
+    if grep -q " after_rotation_$i GET 200 200 " "$d/state/logs/access.log"; then break; fi
+    sleep 0.1
+done
+((i<30))
+[[ $(grep -hc ' before_rotation GET 200 200 ' "$d/state/logs/access.log.1") == 1 ]]
+[[ $(grep -hEc ' after_rotation_[0-9]+ GET 200 200 ' "$d/state/logs/access.log"{,.1} | awk '{n+=$1} END {print n}') == $((i+1)) ]]
+echo 'Nginx rotated, reopened access.log mode 0600 and retained all TLS probes'
 RECON_STACK_PRIVACY=1 HOME="$d/home" XDG_DATA_HOME="$d/home/.local/share" XDG_CONFIG_HOME="$d/home/.config" python3 tests/e2e/portal.py
 counts=$(psql -XAtq -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM report), (SELECT count(*) FROM receipt), (SELECT count(*) FROM report WHERE state='CURRENT'), (SELECT count(*) FROM delivery_event WHERE action='DOWNLOAD'), (SELECT count(*) FROM case_work WHERE state='DISAPPEARED'), (SELECT count(*) FROM recon_case WHERE state='ASSIGNED'), (SELECT count(*) FROM case_event WHERE action='ASSIGN')")
 [[ $counts == '2|2|1|2|2|1|1' ]] || { echo "unexpected database counts $counts"; exit 1; }

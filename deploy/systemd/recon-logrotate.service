@@ -1,0 +1,17 @@
+[Unit]
+Description=Rotate reconciliation entry logs
+After=recon-nginx.service
+RequiresMountsFor=/var/lib/recon/nginx /var/lib/logrotate
+ConditionPathExists=/etc/logrotate.d/recon-nginx
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/logrotate --wait-for-state-lock /etc/logrotate.d/recon-nginx
+TimeoutStartSec=5min
+Nice=15
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX

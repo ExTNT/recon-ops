@@ -41,6 +41,8 @@ API、扫描 Job、Worker 与发件器会先后挂载同一业务卷。渲染器
 5. 首次备份并核验恢复链。按 [变更手册](change.md) 确认唯一输出者、建立独立变更凭据后激活。首次先只启用 TEST 或 SHADOW，确认映射、日历、留存与时限。生产需独立批准并提供五天影子证据。日常操作见 [门户说明](../docs/portal.md)。
 6. 隔离验收机设 `RECON_ISOLATED_INSTANCE` 和 `OFFLINE_PACKAGE` 后执行 `make verify-offline PROFILE=compact`、`make test-entry`，再按门户说明完成 `make test-e2e`。分别保存断网证明、初次安装、浏览器流程、重启和重复安装结果。一个健康探针成功不足以签发 A18。
 
+检查 `systemctl is-active recon-logrotate.timer`、`ls -Zd /var/lib/recon/nginx/logs`，核对[日志标签与轮转](alerts.md#入口日志与轮转)。旧版升级保留原日志，改用独立日志子目录。首次启用前若尚无共同恢复点，在账号初始化完成后执行 `systemctl start recon-backup.service`，检查服务结果和备份链。未经核验不得开放输出。
+
 ## 实施时核对的上游文档
 
 K3s 离线组件及版本参照 [离线安装](https://docs.k3s.io/installation/airgap) 和 [锁定版本发布页](https://github.com/k3s-io/k3s/releases/tag/v1.34.13%2Bk3s1)。调度和卷定义参照 [CronJob](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/) 及 [本地卷](https://kubernetes.io/docs/concepts/storage/volumes/#local)。核对 [网络策略](https://kubernetes.io/docs/concepts/services-networking/network-policies/) 与 [Nginx 代理路径](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)。按 [K3s 私有仓库设置](https://docs.k3s.io/installation/private-registry) 关闭默认端点回退。部署时随包写入 registries.yaml，Docker Hub 和通配项都指向本机关闭的端口 1。冷启动若遇到基础镜像尚未导入，先核对 K3s 镜像导入日志和本地镜像清单。缺失时修复离线包，禁止临时恢复公网回退。上述操作本身不依赖在线访问。
