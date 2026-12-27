@@ -176,7 +176,9 @@ def inspect(base, area, version, previous, evidence):
                                                     published=base / REPORT)
     rollback = release.checksum(old / "CHECKSUMS")
     coverage = evidence_bundle.release_checks(history, report, trust["release_sha256"], rollback)
-    return evidence_bundle.encoded(dict(format="recon-offline-delivery-2", **trust, git_commit=commit,
+    checks = evidence_bundle.source_checks(history, report, trust["source_sha256"])
+    return evidence_bundle.encoded(dict(format="recon-offline-delivery-3", **trust, git_commit=commit,
+        source_checks=checks,
         rollback_version=previous, rollback_sha256=rollback, release_checks=coverage,
         migration_count=migrations, maven_file_count=len(dependencies), evidence=evidence,
         executions=len(history), latest=report["counts"]))

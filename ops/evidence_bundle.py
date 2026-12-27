@@ -74,6 +74,29 @@ def public_row(case, item, run, digest):
     return entry
 
 
+def source_checks(history, report, current):
+    """Compare automatic runs to SOURCE.sha256 separately from the live media tests."""
+    require(isinstance(current, str) and HEX.fullmatch(current))
+    records = {(row["case"], row["run"]): row for row in history}
+    checks = {}
+    # check_summary has already verified the selected run and its observations.
+    for item in report["cases"]:
+        case = item["id"]
+        if case in a.MANUAL:
+            continue
+        entry = records.get((case, item["run"]), {})
+        tested = entry.get("source_digest")
+        if item["status"] == "FAIL":
+            value = "FAILED"
+        elif (item["status"] != "PASS" or entry.get("status") != "PASS"
+              or not item.get("measurements") or not tested):
+            value = "UNMEASURED"
+        else:
+            value = "CURRENT_SOURCE" if tested == current else "OTHER_SOURCE"
+        checks[case] = value
+    return checks
+
+
 def release_checks(history, report, current, rollback):
     """Attribute the latest technical result only to the exact media exercised."""
     records = {(row['case'],row['run']):row for row in history}

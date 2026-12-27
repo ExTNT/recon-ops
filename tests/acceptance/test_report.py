@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from ops import acceptance
 
@@ -19,6 +20,30 @@ class Evidence(unittest.TestCase):
         self.root = Path(self.tmp.name)/identifier
         self.root.mkdir()
         self.file = self.root/"result.json"
+
+    def test_automatic_source_uses_the_release_inventory_and_rejects_changes(self):
+        with patch.object(acceptance, "ROOT", self.root), patch.object(
+                acceptance.release, "SOURCE_INPUTS", ("Makefile", "vendor")):
+            (self.root/"Makefile").write_text("verify:\n")
+            vendor = self.root/"vendor"
+            vendor.mkdir()
+            (vendor/"modules.txt").write_text("test\n")
+            manifest = self.root/"SOURCE.sha256"
+            manifest.write_text(acceptance.release.source_manifest(self.root))
+            original = acceptance.source_digest()
+            self.assertEqual(original, acceptance.digest(manifest))
+            acceptance.check_source(original)
+            (self.root/"README.md").write_text("new review\n")
+            acceptance.check_source(original)
+            for file in (vendor/"modules.txt", self.root/"Makefile"):
+                before = file.read_bytes()
+                file.write_bytes(before+b"changed\n")
+                with self.assertRaisesRegex(ValueError, "源码"):
+                    acceptance.check_source(original)
+                file.write_bytes(before)
+            (vendor/"alias").symlink_to("modules.txt")
+            with self.assertRaises(ValueError):
+                acceptance.source_digest()
 
     def test_manual_checklist_is_blocked(self):
         result = {}

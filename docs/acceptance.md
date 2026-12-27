@@ -47,6 +47,8 @@ make acceptance-report
 
 ## 工具链与部署证据
 
+自动验收与交付源码的逐项对应见[接收清单](../runbooks/receive.md#核对自动验收所用源码)。在一个[临时工程副本](results/full/accept-source-real.txt)运行 A10 期间增加一个不会影响编译的文件，底层命令返回 0，验收仍判 FAIL。撤销该改动并重跑后获得 PASS，两份记录均保留。该故障注入未写入交接矩阵。
+
 - 见[环境盘点](host-inventory.md)及[运行边界](operations-boundary.md)。PostgreSQL 16.15 同时验证串行和独立监听服务，集群数据库为 16.16。正式应用通过 pgx 访问数据库。
 - 通过 [make verify](results/full/verify-1.txt)、[竞态检查](results/race-final.txt)和[故障回归](results/fault-final.txt)。首批记录覆盖 001–012 迁移、角色约束、Go 测试与 vet、门户构建、ShellCheck、compact 37 项和 standard 41 项资源渲染、告警及备份。追加 [013 迁移及旧账号归属测试](results/full/revoke-mode-green.txt)和[零角色增员、独立授权及撤销](results/full/auth-boundary.txt)。
 - 使用 JDK 17、Maven 3.9.11 和锁定的依赖构建 WAR。已在 [Nginx → Tomcat 10.1 → Go → PostgreSQL](results/full/browser-green1.txt) 和 [K3s 离线安装](results/full/cold2-e2e5.txt)上各自验证真实浏览器操作。

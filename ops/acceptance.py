@@ -14,9 +14,9 @@ import tempfile
 import time
 
 if __package__:
-    from . import signed_record, technical, lab_record, load_record, acceptance_pg, acceptance_core
+    from . import signed_record, technical, lab_record, load_record, acceptance_pg, acceptance_core, release
 else:
-    import signed_record, technical, lab_record, load_record, acceptance_pg, acceptance_core
+    import signed_record, technical, lab_record, load_record, acceptance_pg, acceptance_core, release
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "evidence"
@@ -72,19 +72,22 @@ def commit():
         return None
     return value.stdout.strip() if value.returncode == 0 else None
 
-def source_digest(local):
-    paths = ["internal/reconcile", "internal/domain", "internal/report", "tests/fixtures/offset",
-             "tests/fixtures/multicurrency", "tests/fixtures/measure.go", "ops/acceptance_core.py",
-             "tests/golden", "tests/perf", "cmd/recon/check.go", "engine.mk"] if local else [
-        "cmd", "internal", "db", "tests/integration", "tests/security", "tests/fault", "ops/test-db.sh", "ops/acceptance_pg.py"]
-    h = sha256()
-    for name in paths + ["go.mod", "go.sum", "tests/acceptance/index.yaml", "ops/acceptance.py", "ops/signed_record.py"]:
-        p = ROOT / name
-        for file in ([p] if p.is_file() else sorted(p.rglob("*"))):
-            if file.is_file() and not file.is_symlink() and file.suffix in (".go",".mod",".sum",".mk",".json",".csv",".sql",".py",".sh",".yaml"):
-                if ".bench." not in str(file):
-                    h.update(f"{file.relative_to(ROOT)} {digest(file)}\n".encode())
-    return h.hexdigest()
+class SourceInventoryError(ValueError):
+    """Source identity unavailable or changed during this acceptance run."""
+
+
+def source_digest():
+    # Bind the tested tree to the same inventory the release builder uses.
+    # Never rely on a previously generated manifest or a clean-looking Git HEAD.
+    try:
+        manifest = release.source_manifest(ROOT)
+    except (OSError, SystemExit) as exc:
+        raise SourceInventoryError("无法核对发行源码清单") from exc
+    return sha256(manifest.encode("utf-8")).hexdigest()
+
+def check_source(before):
+    if before != source_digest():
+        raise SourceInventoryError("验收过程中源码清单发生变化")
 
 def acquire(row, directory, result):
     case = row["id"]
@@ -123,7 +126,7 @@ def acquire(row, directory, result):
         return
     cmd = runner(row)
     result["command"] = " ".join(cmd)
-    result["source_digest"] = source_digest(row["environment"] == "local")
+    result["source_digest"] = source_digest()
     # PG runners may execute the entire race suite plus fault isolation and
     # cleanup. This outer process deadline is independent of A20 measurements.
     timeout = 2400 if row["environment"] == "postgres" else 900
@@ -171,6 +174,7 @@ def acquire(row, directory, result):
             result["observation_schema"]=acceptance_pg.CAPACITY_SCHEMA
             result["observed"]["capacity"]=acceptance_pg.capture_capacity(proc.stdout)
     (directory/"observed.json").write_text(dump(result["observed"]))
+    check_source(result["source_digest"])
     result["status"] = "PASS"
 
 def verify_cli(directory, result):
@@ -205,6 +209,8 @@ def execute(row):
         acquire(row,d,res)
     except (OSError, subprocess.SubprocessError, ValueError) as err:
         res.update(status="FAIL", observed={"error_type":type(err).__name__})
+        if isinstance(err, SourceInventoryError):
+            res["blocker"] = "发行源码清单缺失、异常或在测试期间发生变化"
         if isinstance(err, subprocess.CalledProcessError):
             res.update(exit_code=err.returncode)
     res["elapsed_ms"] = int((time.monotonic()-tick)*1000)

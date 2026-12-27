@@ -1,0 +1,9 @@
+initial SOURCE.sha256 71856ced759955aae68333d50b5326ad41d04e9348a9cf5564f0d1931e6486ee
+Added a non-Go source file while running make test-core
+A10 FAIL  evidence/20261227T221455.377700Z-2c0e0d69/A10/result.json
+发行源码清单缺失、异常或在测试期间发生变化
+Runner exit 0 acceptance status FAIL SourceInventoryError FAILED
+A10 PASS  evidence/20261227T221458.154585Z-b0ad165e/A10/result.json
+Clean repeat PASS CURRENT_SOURCE
+NOT_RUN 25 · PASS 1 · FAIL 0 · BLOCKED 0
+Evidence export retains both attempts. Changed source after run: OTHER_SOURCE

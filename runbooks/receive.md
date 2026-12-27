@@ -18,6 +18,12 @@ cat delivery.json
 
 `delivery.json` 列出发行版与回退版的内部清单摘要、构建源码清单、Git 提交、迁移数量、Maven 文件数以及本次移交时的验收计数。外层压缩包摘要在 SHA256SUMS 中。请分别核对这两类摘要。`acceptance-results.md` 可直接离线阅读。
 
+### 核对自动验收所用源码
+
+在 `delivery.json` 的 `source_checks` 中逐项查看 A01–A16 和 A21。只有最新记录通过、具有分项实测、源码摘要与交付版 `SOURCE.sha256` 的文件摘要一致时才标 `CURRENT_SOURCE`。自动验收在运行前和决定通过前分别从源码树生成这份清单。包含测试代码、Makefile 和 vendor 依赖。交接说明、后补的实测记录不计入构建输入。
+
+`OTHER_SOURCE` 表示摘要不同，早期的局部源码摘要也会落在此类。缺少实测、缺少摘要或尚未完成的项目标 `UNMEASURED`。`FAILED` 表示最新执行失败。在相同的源码副本复测相应项目，保留旧运行号。源码核对只说明自动测试使用的构建输入，无法证明发行包已安装。
+
 ### 核对实测使用的介质
 
 `delivery.json` 的 `release_checks` 只比对各项**最新**技术记录与交接介质。A18、A20、A22、A23 看发行包内 `CHECKSUMS` 的摘要。A19、A25 还要求实测旧包的清单摘要与所附回退包一致。A18 只认可在目标版本上从空机安装、访问完整浏览器流程的记录。
@@ -34,7 +40,7 @@ cat delivery.json
 
 ## 第二步　核对各包版本
 
-使用安装有 Git 和 Python 3.11 或更高版本的核验机，目录保持离线。克隆的是本地完整历史。禁止将接收机的客户数据或凭据放入此目录。
+使用安装有 Bash、GNU Make、Git、sha256sum 和 Python 3.11 或更高版本的核验机，目录保持离线。克隆的是本地完整历史。禁止将接收机的客户数据或凭据放入此目录。
 
 ```bash
 git clone --no-local --template= "$media/recon-ops.bundle" "$work/recon-ops"

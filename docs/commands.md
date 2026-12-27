@@ -40,7 +40,7 @@
 |test-deploy、test-entry-local、test-alerts、test-backup、test-ops|Python 3.11+、PyYAML、kubectl、Nginx、OpenSSL、ShellCheck、PG16|临时目录渲染、语法、证书、巡检、损坏和 WAL 标记回归，无现场变更|
 |verify-local|以上本地工具、Go 竞态支持|非破坏性验证、静态检查及 Git 差异检查|
 |verify|verify-local、Unix 套接字、JDK 17 和 Maven|另跑独立数据库服务和正式门户构建|
-|acceptance CASE=A10、acceptance-report|Python 3，按索引要求本地工具|写 evidence/运行号/编号 和 docs/acceptance-results.md，现场项只生成清单|
+|acceptance CASE=A10、acceptance-report|完整工程源码、Python 3.11+，按索引要求本地工具|写 evidence/运行号/编号 和 docs/acceptance-results.md。自动项核对测试前后完整构建输入的摘要。现场项生成清单，可附入实测，正式签收需独立复核|
 |acceptance-form、acceptance-import|普通用户、Python 3.11、OpenSSL、CASE、RELEASE_DIR、RECON_REVIEW_DIR、同版源码，见[现场签收](../runbooks/handover.md#逐项验收的人工签收)|前者在私有目录生成未执行表单，后者用独立公钥验证外部签收和附件并新增台账。两者均不代签、不执行切换|
 |evidence-package、verify-evidence|已验真的发行目录，相同源码、受控记录，复核时指定 EVIDENCE_PACKAGE|[导出和复核验收索引](../runbooks/handover.md#导出和复核验收索引)。按运行号重算 26 个最新状态，独立记录所有历史执行及对应摘要|
 |delivery-package、verify-delivery|普通账号、Git、Python 3.11+、ROLLBACK_VERSION，首次生成要求已提交源码和 EVIDENCE_PACKAGE，复核用 DELIVERY_DIR，临时磁盘用 DELIVERY_TMP|[装配交付目录](../runbooks/handover.md#装配交付目录)，[接收检查](../runbooks/receive.md)。解包核对两个发行版本、SQL、工程包、锁定依赖、Git 历史和汇总。不会启动服务|

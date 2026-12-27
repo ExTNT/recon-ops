@@ -1,0 +1,23 @@
+.........E..................................E......................
+======================================================================
+ERROR: test_only_latest_measured_automatic_run_matches_the_source (test_evidence_bundle.EvidenceBundle.test_only_latest_measured_automatic_run_matches_the_source)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_evidence_bundle.py", line 61, in test_only_latest_measured_automatic_run_matches_the_source
+    self.assertEqual(bundle.source_checks(history, report, current), dict(
+                     ^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'ops.evidence_bundle' has no attribute 'source_checks'
+
+======================================================================
+ERROR: test_automatic_source_uses_the_release_inventory_and_rejects_changes (test_report.Evidence.test_automatic_source_uses_the_release_inventory_and_rejects_changes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_report.py", line 26, in test_automatic_source_uses_the_release_inventory_and_rejects_changes
+    acceptance.release, "SOURCE_INPUTS", ("Makefile", "vendor")):
+    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'ops.acceptance' has no attribute 'release'
+
+----------------------------------------------------------------------
+Ran 67 tests in 2.723s
+
+FAILED (errors=2)

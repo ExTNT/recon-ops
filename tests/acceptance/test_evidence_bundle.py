@@ -45,6 +45,25 @@ class EvidenceBundle(unittest.TestCase):
             with self.subTest(fields=list(fields)),self.assertRaises(ValueError):
                 bundle.check_summary(json.loads(files['history.json']),report,self.index)
 
+    def test_only_latest_measured_automatic_run_matches_the_source(self):
+        current = self.trust["source_sha256"]
+        history = [dict(case="A08", run="earlier", status="PASS", source_digest=current),
+                   dict(case="A08", run="selected", status="PASS", source_digest="d"*64),
+                   dict(case="A09", run="measured", status="PASS", source_digest=current),
+                   dict(case="A10", run="legacy", status="PASS"),
+                   dict(case="A12", run="failed", status="FAIL", source_digest=current),
+                   dict(case="A14", run="no-values", status="PASS", source_digest=current),
+                   dict(case="A19", run="review", status="PASS", source_digest=current)]
+        report = {"cases": [dict(id=row["case"], run=row["run"], status=row["status"],
+                                 measurements={"rows":1}) for row in history[1:]]}
+        report["cases"].append(dict(id="A01", run=None, status="NOT_RUN"))
+        del report["cases"][4]["measurements"]
+        self.assertEqual(bundle.source_checks(history, report, current), dict(
+            A01="UNMEASURED", A08="OTHER_SOURCE", A09="CURRENT_SOURCE",
+            A10="UNMEASURED", A12="FAILED", A14="UNMEASURED"))
+        with self.assertRaises(ValueError):
+            bundle.source_checks(history, report, "")
+
     def test_pair_identity_and_latest_exercise(self):
         current=self.trust['release_sha256']
         fallback='c'*64
