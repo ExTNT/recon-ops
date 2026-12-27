@@ -85,12 +85,13 @@ def regression(data,sock,root):
     review_key=root/'synthetic-review.key'
     source=keys(source_key)
     review=keys(review_key)
-    write_signed(root,'baseline.json',json.dumps(policy).encode(),source_key)
+    baseline=json.dumps(policy).encode()
+    write_signed(root,'baseline.json',baseline,source_key)
     rows=[]
     for d in DAYS:
         diffs,controls,summary,note=reference(root,d)
         rows.append([d,origin(d,'A'),origin(d,'B'),diffs,controls,summary,items[d]['digest'],
-                     max(1,items[d]['db_ms']),'0',note,'test_source','test_review'])
+                     max(1,items[d]['db_ms']),'0',note,'test_source','test_review',digest(baseline)])
 
     def seal(lines):
         csvtext=io.StringIO(newline='')
@@ -103,11 +104,14 @@ def regression(data,sock,root):
         shadow.verify(root,mode,'shadow-test','shadow-test-build',pin,'TEST01',
                       storage=data,source=source,review=signer,record=sample,fixture=fixture)
 
+    rejections=0
     def denied(expected,**options):
+        nonlocal rejections
         try:
             check(**options)
         except SystemExit as err:
             assert expected in str(err),str(err)
+            rejections+=1
         else:
             raise AssertionError('expected rejection: '+expected)
 
@@ -119,6 +123,15 @@ def regression(data,sock,root):
     seal(rows)
     check()
     check('activate')
+    # The source signer can release a different baseline for the same files.
+    # Its initial approval must not carry forward the reviewer's older signature.
+    changed=policy|dict(independent_origin='legacy-system')
+    write_signed(root,'baseline.json',json.dumps(changed).encode(),source_key)
+    denied('ledger baseline mismatch',mode='activate')
+    write_signed(root,'baseline.json',baseline,source_key)
+    seal(rows[:4]+[rows[4][:-1]+[digest(json.dumps(changed).encode())]])
+    denied('ledger baseline mismatch')
+    seal(rows)
     denied('no approved rule',mode='activate',sample=record|{'production_config':None})
     different=record['production_config']|{'calendar':calendar|{DAYS[3]:'OPEN'}}
     denied('calendar differs',mode='activate',sample=record|{'production_config':different})
@@ -131,6 +144,13 @@ def regression(data,sock,root):
     denied('non-continuous ledger')
     seal([rows[0][:8]+['1']+rows[0][9:]]+rows[1:])
     denied('unexplained differences')
+    explanation=root/'reference'/DAYS[0]/'explanation.md'
+    approved_note=explanation.read_bytes()
+    for invalid in (b'', ' \n\t　'.encode(),b'\xff',b'Signed\x00note',b'Note\xe4\xb8'):
+        explanation.write_bytes(invalid)
+        seal([rows[0][:9]+[digest(invalid)]+rows[0][10:]]+rows[1:])
+        denied('invalid explanation')
+    explanation.write_bytes(approved_note)
     seal(rows)
     p=root/'reference'/DAYS[-1]/'differences.csv'
     p.write_bytes(p.read_bytes().replace(b'-1000',b'-1001'))
@@ -138,7 +158,7 @@ def regression(data,sock,root):
     with (root/'ledger.csv').open('ab') as fp:
         fp.write(b' ')
     denied('signature verification')
-    print('TEST ONLY: 5 shadow candidates, independent offset controls, one shadow approval, zero dispatches; 13 rejection paths and frozen target comparison.')
+    print(f'TEST ONLY: 5 shadow candidates, independent offset controls, one shadow approval, zero dispatches; {rejections} rejection paths including replaced baseline, mixed ledger and invalid notes, frozen target comparison.')
 
 
 if __name__=='__main__':

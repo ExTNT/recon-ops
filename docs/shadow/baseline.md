@@ -9,13 +9,17 @@
 |文件|必填内容|
 |---|---|
 |baseline.json|instance、scope_id、production_scope、rule_id 整数、config 完整核准配置、release、engine_sha256、start 首个核对起算日、approved 布尔值和 independent_origin。后者选 legacy-system 或 authorized-manual。|
-|ledger.csv|使用同目录的空白表头，逐有效日一行，UTF-8，日期 ISO。source_a、source_b 填两侧清单摘要。differences、controls、summary、report、explanation 依次对应独立差异文件、控制表、摘要、被测报告清单、说明文件的 SHA-256 十六进制。|
-|reference/业务日期/|由独立来源提供 differences.csv、control-totals.csv、summary.json，按输出合同原始字节和同一顺序交付。另存 explanation.md，记录每项差异、解释依据及复核结论。不能链接被测报告。|
+|ledger.csv|使用同目录的空白表头，逐有效日一行，UTF-8，日期 ISO。source_a、source_b 填两侧清单摘要。differences、controls、summary、report、explanation 依次对应独立差异文件、控制表、摘要、被测报告清单、说明文件的 SHA-256 十六进制。baseline_sha256 绑定来源方签署的基准原文。|
+|reference/业务日期/|由独立来源提供 differences.csv、control-totals.csv、summary.json，按输出合同原始字节和同一顺序交付。另存 UTF-8 文本 explanation.md，记录每项差异、解释依据及复核结论。即使无差异，也要写明核对结果。空文件、纯空白、含零字节或编码损坏的说明均拒绝。不能链接被测报告。|
+
+复核人核对来源签名、范围、程序版本、来源和日历后，在证据目录执行 `sha256sum baseline.json`，将第一列的 64 位小写摘要逐行填入 `baseline_sha256`，再签署台账。摘要覆盖原始字节，包含空格、换行。基准改签且内容改变时必须重新核对，旧签名不能沿用。旧表头缺这一列的台账仅供归档，不得直接改列后放行。程序检查摘要及文本格式，差异说明的准确性由复核人确认。
 
 elapsed_ms 从最后一侧齐件至候选可见，包含等待，不能短于服务端登记至候选的已观测时间。unexplained 只能在逐笔解释完成后填 0。operator 和 reviewer 填不同的人员编号，按 3–64 位英数字、下划线或短横线登记，首位英数字。不能仅大小写不同。首行和列数必须与受控表头完全匹配。日期范围必须覆盖完整审批日历，包括休市日和特殊时段。
 
 先运行 `ops/shadow.sh prepare` 核对冻结的配置、范围身份、日历和禁投递约束。首个有效日独立签署一行后运行 `make shadow-check`。连续五个有效日签署完整清单后运行 `make shadow-verify`。归档自动化结果、外部底稿和签署证据，值班人员独立核实批准来源、生产映射一致性、原始齐件时间及报告可追溯性。核算修复、规则或可执行文件变化后重新确定起算日，保留旧台账并重新累计。现场入口拒绝带有 `test_only=true` 的基线。候选必须仍是目标修订，两侧文件有效且无更新的在链版本。已发布结果还须保持当前指针，撤回、被替代或新更正尚未处理时，不得以旧台账通过放行。程序不会代签 A24。
 
+
+更正到件的判断包含两类记录。门户上传一经提交，或收件目录被扫描观察到更高版本，即使只收到首个分片、尚无清单，也会从可用日期中排除该日。清单已到但尚未扫描、清单已隔离的更正同样会阻断。遇到缺日时先在文件中心核查两侧版本及缺片，按更正流程处理后重建对应证据。目录中新放入但尚未被扫描的文件需要在放行前由值班人核对。
 
 ## 放行时的范围比对
 

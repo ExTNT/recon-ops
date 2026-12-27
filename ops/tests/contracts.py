@@ -175,6 +175,18 @@ class Operations(unittest.TestCase):
         for s in (header+',operator\n'+values+',unknown',header+'\n'+values+',extra',header+'\nmissing'):
             with self.assertRaises(SystemExit):shadow.ledger(s)
 
+    def test_shadow_explanation_spans_read_boundary(self):
+        with TemporaryDirectory() as tmp:
+            note=Path(tmp)/'explanation.md'
+            # The first Chinese code point spans the internal read boundary.
+            note.write_bytes(b' '*65535+'差异已逐笔核对'.encode())
+            sha=release.checksum(note)
+            shadow.check_explanation(note,sha)
+            with self.assertRaises(SystemExit): shadow.check_explanation(note,'0'*64)
+            copy=note.with_name('link')
+            copy.symlink_to(note)
+            with self.assertRaises(SystemExit): shadow.check_explanation(copy,sha)
+
     def test_handover_record(self):
         now=dt.datetime(2026,12,27,tzinfo=dt.timezone.utc)
         sample=dict(instance='test',release='1.0.0',operator='OP1',reviewer='OP2',batch_one='8',batch_two=9,

@@ -1,5 +1,7 @@
 """Reconcile a signed independent ledger with database-backed candidates."""
+import codecs
 import csv
+import hashlib
 import io
 from zoneinfo import ZoneInfo
 import datetime as dt
@@ -15,16 +17,18 @@ from signed_record import public_identity,record as decode,reviewers,verified_by
 
 SOURCE=Path('/etc/recon/shadow-source.pub')
 REVIEW=Path('/etc/recon/shadow-review.pub')
-FIELDS='business_date,source_a,source_b,differences,controls,summary,report,elapsed_ms,unexplained,explanation,operator,reviewer'.split(',')
+FIELDS='business_date,source_a,source_b,differences,controls,summary,report,elapsed_ms,unexplained,explanation,operator,reviewer,baseline_sha256'.split(',')
 
 
 def policy_record(root,source=SOURCE,*,fixture=False):
-    policy=decode(verified_bytes(root/'baseline.json',root/'baseline.sig',source))
+    raw=verified_bytes(root/'baseline.json',root/'baseline.sig',source)
+    policy=decode(raw)
     # No environment or CLI option enables fixtures on the installed path.
     require(policy.get('test_only',False) is fixture and
             (not fixture or source!=SOURCE and source.parent==root),
             'test evidence is not a site baseline')
-    return policy
+    # Hash the same bytes that were verified, never a subsequent read of the path.
+    return policy,hashlib.sha256(raw).hexdigest()
 
 
 def ledger(text):
@@ -62,6 +66,28 @@ def days(calendar, start, needed):
     return selected
 
 
+def check_explanation(path,expected):
+    require(path.is_file() and path.resolve()==path,'missing explanation')
+    # The signed note may be large. Check text and hash the same stream.
+    decoder=codecs.getincrementaldecoder('utf-8-sig')()
+    sha=hashlib.sha256()
+    content=False
+    try:
+        with path.open('rb') as note:
+            while True:
+                block=note.read(65536)
+                text=decoder.decode(block,final=not block)
+                require('\0' not in text,'invalid explanation')
+                if not content:
+                    content=any(c.isprintable() and not c.isspace() for c in text)
+                if not block:
+                    break
+                sha.update(block)
+    except UnicodeDecodeError:
+        require(False,'invalid explanation')
+    require(content and sha.hexdigest()==expected,'invalid explanation')
+
+
 def check_row(row, item, date, policy, root, storage):
     require(row['business_date']==date and item['date']==date,'non-continuous ledger')
     reviewers(row['operator'],row['reviewer'])
@@ -81,13 +107,12 @@ def check_row(row, item, date, policy, root, storage):
         f=baseline/name
         require(f.is_file() and f.resolve()==f and not f.samefile(report/name),'independent comparator required')
         require(row[field]==checksum(f)==checksum(report/name),field+' differs on '+date)
-    note=baseline/'explanation.md'
-    require(note.is_file() and note.resolve()==note and note.stat().st_size>0 and row['explanation']==checksum(note),'missing explanation')
+    check_explanation(baseline/'explanation.md',row['explanation'])
 
 
 def verify(root, mode, instance, release, pin, scope, *, storage, source, review, record, fixture=False):
     require(mode in ('prepare','first','five','activate'),'unrecognized shadow check')
-    policy=policy_record(root,source,fixture=fixture)
+    policy,baseline_digest=policy_record(root,source,fixture=fixture)
     require(policy['instance']==instance and policy['scope_id']==scope==record['scope_id'],'scope or host mismatch')
     require(policy['production_scope']==root.name and scope!=root.name,'invalid mapping')
     require(policy['independent_origin'] in ('authorized-manual','legacy-system') and policy['approved'] is True,'independent authorization')
@@ -105,6 +130,7 @@ def verify(root, mode, instance, release, pin, scope, *, storage, source, review
     require(public_identity(source)!=public_identity(review),'independent reviewer key required')
     rows=ledger(verified_bytes(root/'ledger.csv',root/'ledger.sig',review).decode('utf-8'))
     require(len(rows)==len(requested),'exactly one or five verified dates required')
+    require(all(r['baseline_sha256']==baseline_digest for r in rows),'ledger baseline mismatch')
     for row,date in zip(rows,requested,strict=True):
         items=[i for i in record['candidates'] if i['date']==date]
         require(len(items)==1,'missing or ambiguous candidate on '+date)
@@ -114,7 +140,8 @@ def verify(root, mode, instance, release, pin, scope, *, storage, source, review
 
 if __name__=='__main__':
     if len(sys.argv)==3 and sys.argv[1]=='scope':
-        print(policy_record(Path(sys.argv[2]))['scope_id'])
+        policy,_=policy_record(Path(sys.argv[2]))
+        print(policy['scope_id'])
     else:
         verify(Path(sys.argv[1]),*sys.argv[2:],storage=Path('/srv/recon'),source=SOURCE,review=REVIEW,
                record=json.load(sys.stdin))

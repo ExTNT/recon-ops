@@ -190,27 +190,46 @@ func TestShadowChain(t *testing.T) {
 	replacement.Parts[0].Bytes = int64(len(csv))
 	replacement.Parts[0].SHA256 = pg.Hash(string(csv))
 	prefix := "uploads?scope_id=" + scope + "&business_date=" + other + "&source=A&source_version=2&name="
+	eligible := func(stage string, excluded ...string) int {
+		t.Helper()
+		query := exec.CommandContext(ctx, "psql", "-XAtq", "-h", sock, "-U", "recon_owner", "-d", "recon_shadow_test", "-v", "ON_ERROR_STOP=1", "-v", "shadow_scope=TEST01", "-v", "target_scope=NO_LIVE_SCOPE", "-f", "../../db/shadow.sql")
+		payload, err := query.Output()
+		must(t, err)
+		var result struct{ Candidates []struct{ Date string } }
+		must(t, json.Unmarshal(payload, &result))
+		want := make(map[string]bool)
+		for _, date := range days {
+			want[date] = true
+		}
+		for _, date := range excluded {
+			delete(want, date)
+		}
+		for _, item := range result.Candidates {
+			if !want[item.Date] {
+				t.Fatalf("%s: stale or duplicate shadow candidate %s", stage, item.Date)
+			}
+			delete(want, item.Date)
+		}
+		if len(want) != 0 {
+			t.Fatalf("%s: unrelated days dropped %v", stage, want)
+		}
+		t.Logf("%s: %d eligible shadow days", stage, len(result.Candidates))
+		return len(result.Candidates)
+	}
+	eligible("verified")
 	api.call("SOURCE_A", prefix+"trades-001.csv", csv, "", 200)
+	count(t, d, "pending_input where source_version=2 and state='WAITING_MANIFEST'", 1)
+	eligible("correction part before manifest", other)
 	api.call("SOURCE_A", prefix+"manifest.json", []byte(pg.JSON(replacement)), "", 200)
+	count(t, d, "pending_input where source_version=2 and state='PENDING_SCAN'", 1)
+	eligible("complete correction before scan", other)
 	must(t, ingest.Scan(ctx, d, scope))
 	count(t, d, "input_manifest where source_version=2 and state='QUARANTINED'", 1)
+	eligible("quarantined correction", other)
 	api.call("OPS", "reports/1/withdrawals", M{"reason": "withdraw shadow evidence", "version": 1}, "", 200)
 	api.call("REVIEWER", "withdrawals/1/approve", M{"reason": "superseded evidence", "version": 1}, "", 200)
 	count(t, d, "report where state='WITHDRAWN'", 1)
-	query := exec.CommandContext(ctx, "psql", "-XAtq", "-h", sock, "-U", "recon_owner", "-d", "recon_shadow_test", "-v", "ON_ERROR_STOP=1", "-v", "shadow_scope=TEST01", "-v", "target_scope=NO_LIVE_SCOPE", "-f", "../../db/shadow.sql")
-	raw, err = query.Output()
-	must(t, err)
-	var result struct{ Candidates []struct{ Date string } }
-	must(t, json.Unmarshal(raw, &result))
-	if len(result.Candidates) != 3 {
-		t.Fatalf("shadow evidence reused a withdrawn or replaced candidate: %v", result.Candidates)
-	}
-	for _, c := range result.Candidates {
-		if c.Date == other || c.Date == first {
-			t.Fatal("stale shadow candidate", c.Date)
-		}
-	}
+	observations["eligible_after_invalidation"] = eligible("withdrawal and correction", other, first)
 	t.Log("withdrawal and newly quarantined source invalidated two earlier shadow days")
-	observations["eligible_after_invalidation"] = len(result.Candidates)
 	t.Logf("OBSERVED A24 %s", pg.JSON(observations))
 }
