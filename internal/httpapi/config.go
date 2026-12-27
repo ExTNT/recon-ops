@@ -19,7 +19,13 @@ func policy(ctx context.Context, t pgx.Tx, u string, b body, id int64) (pg.Objec
 	s := b.Scope
 	var version int64
 	var mode string
-	if e := t.QueryRow(ctx, "select mode,version from scope where id=$1 for update", s).Scan(&mode, &version); e != nil {
+	var enabled, frozen bool
+	if id != 0 {
+		if e := t.QueryRow(ctx, "select frozen from system_gate for share").Scan(&frozen); e != nil {
+			return nil, e
+		}
+	}
+	if e := t.QueryRow(ctx, "select mode,version,enabled from scope where id=$1 for update", s).Scan(&mode, &version, &enabled); e != nil {
 		return nil, e
 	}
 	if id == 0 {
@@ -54,6 +60,10 @@ func policy(ctx context.Context, t pgx.Tx, u string, b body, id int64) (pg.Objec
 		return nil, e
 	}
 	if cfg != nil {
+		// The first live enable and any re-enable must go through cutover.
+		if mode == "PRODUCTION" && !enabled && cfg.Enabled(mode) && !frozen {
+			return nil, pg.Frozen
+		}
 		if cfg.Validate() != nil {
 			return nil, pg.Invalid
 		}

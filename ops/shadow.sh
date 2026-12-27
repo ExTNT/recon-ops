@@ -7,17 +7,14 @@ instance_id "$RECON_SHADOW_TARGET"
 assert_instance "$RECON_SHADOW_INSTANCE"
 dir=$RECON_SHADOW_DIR/$RECON_SHADOW_TARGET
 [[ $(realpath -e "$dir") == "$dir" && -r $dir/baseline.sig ]] || block 'signed baseline required'
-openssl dgst -sha256 -verify /etc/recon/shadow-source.pub -signature "$dir/baseline.sig" "$dir/baseline.json"
 mode=${1:-first}
-[[ $mode == first || $mode == prepare || $mode == five ]] || block 'expected first|prepare|five'
-scope=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["scope_id"])' "$dir/baseline.json")
+[[ $mode == first || $mode == prepare || $mode == five || $mode == activate ]] || block 'expected first|prepare|five|activate'
+scope=$(python3 "$RELEASE_ROOT/ops/shadow.py" scope "$dir")
 instance_id "$scope"
-if [[ $mode != prepare ]]; then
-    if cmp -s /etc/recon/shadow-source.pub /etc/recon/shadow-review.pub; then block 'independent reviewer key required'; fi
-    openssl dgst -sha256 -verify /etc/recon/shadow-review.pub -signature "$dir/ledger.sig" "$dir/ledger.csv"
-fi
 digest=$(sha256sum /srv/recon/current/recon | awk '{print $1}')
 sql_admin "select json_build_object('scope_id',s.id,'mode',s.mode,'rule_id',s.rule_id,'config',r.config,
+    'production_config',(select pr.config from scope live join rule_version pr on pr.id=live.rule_id
+                          where live.id='$RECON_SHADOW_TARGET' and live.mode='PRODUCTION' and live.enabled),
     'delivered',exists(select from outbox o join report p on p.id=o.report_id where p.scope_id=s.id),
     'recipient',exists(select from role_grant where scope_id=s.id and role='RECIPIENT'),
     'candidates',coalesce((select json_agg(json_build_object('date',b.business_date,'rule',i.rule_id,

@@ -39,6 +39,13 @@ func Bootstrap(ctx context.Context, d *pg.DB, b []byte) error {
 		hashes[u.Username] = string(h)
 	}
 	return d.Tx(ctx, func(t pgx.Tx) error {
+		var frozen bool
+		if err := t.QueryRow(ctx, "select frozen from system_gate for share").Scan(&frozen); err != nil {
+			return err
+		}
+		if !frozen {
+			return pg.Frozen
+		}
 		if _, e := t.Exec(ctx, "insert into scope(id,mode) values($1,$2)", seed.Scope, seed.Mode); e != nil {
 			return e
 		}

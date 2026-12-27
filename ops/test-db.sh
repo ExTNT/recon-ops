@@ -35,6 +35,7 @@ if ! pg_ctl -D "$dir/data" -l "$dir/log" -o "-h '' -k $dir -c max_connections=32
  exit 3
 fi
 export PGHOST=$dir PGUSER=recon_owner PGDATABASE=postgres
+psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_gate_test TEMPLATE template0"
 psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE recon_app LOGIN; CREATE ROLE recon_read; CREATE ROLE recon_backup;'
 echo "PostgreSQL 16 service · Unix socket and separate clients · $1"
 export RECON_TEST_SOCKET=$dir

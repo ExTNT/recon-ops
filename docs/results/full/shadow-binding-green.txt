@@ -1,0 +1,7 @@
+test_shadow_target_and_review (__main__.Operations.test_shadow_target_and_review) ... ok
+test_shadow_ledger_structure (__main__.Operations.test_shadow_ledger_structure) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+OK

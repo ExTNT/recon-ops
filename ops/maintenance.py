@@ -22,4 +22,8 @@ if action in ('bootstrap','rotate'):
         container['args']=['bootstrap','--config','/accounts/bootstrap.json']
 else:
     container['args']=['gate',action]
+    if action=='open':
+        if len(sys.argv)!=3 or not re.fullmatch('[a-f0-9]{64}',sys.argv[2]):
+            raise SystemExit('BLOCKED reviewed gate state required')
+        container['args'].append(sys.argv[2])
 yaml.safe_dump(job,sys.stdout)

@@ -1,0 +1,25 @@
+test_shadow_target_and_review (__main__.Operations.test_shadow_target_and_review) ... ERROR
+test_shadow_ledger_structure (__main__.Operations.test_shadow_ledger_structure) ... ERROR
+
+======================================================================
+ERROR: test_shadow_target_and_review (__main__.Operations.test_shadow_target_and_review)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 85, in test_shadow_target_and_review
+    shadow.check_target(cfg,target,'2026-12-18','2026-12-20')
+    ^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'shadow' has no attribute 'check_target'
+
+======================================================================
+ERROR: test_shadow_ledger_structure (__main__.Operations.test_shadow_ledger_structure)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 101, in test_shadow_ledger_structure
+    self.assertEqual(len(shadow.ledger(header+'\n'+values+'\n')),1)
+                         ^^^^^^^^^^^^^
+AttributeError: module 'shadow' has no attribute 'ledger'
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+FAILED (errors=2)

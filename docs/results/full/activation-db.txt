@@ -1,0 +1,8 @@
+=== RUN   TestActivationGuard
+    activation_test.go:115: disabled production scope could not be enabled while open, reviewed approval won the race, stale activation left gate frozen, rechecked activation succeeded
+--- PASS: TestActivationGuard (9.82s)
+    workflow_test.go:248: EVIDENCE A08
+ok  	recon/tests/integration	45.638s
+ok  	recon/tests/fault	2.758s
+ok  	recon/tests/security	1.015s
+ok  	recon/tests/integration	3.411s

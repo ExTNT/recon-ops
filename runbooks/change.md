@@ -28,5 +28,5 @@
 
 1. `ops/cutover.sh --freeze "$ID" "$CHANGE"` 执行授权冻结与排空。审查变更目录 before、jobs。before 和 after 逐项记录报告、候选、批次、尝试、当前指针、待发、送达与回执的身份、状态和摘要。核对这两份账，未完任务不可无故丢失。若仍有未知回执，先逐接收人核实，不重发。用相同封存输入比对候选。停止第二输出者、隔离旧实例或经原流程维护人证明已停写。确认只有本实例获权后由值班管理员在 root 受控的 `/etc/recon/output-owner` 写入实例 ID。该文件是授权登记，跨主机互斥仍须独立物理隔离。
 2. 仅在 `/etc/recon/environment` 为 isolated、全部范围为 TEST 的专用主机执行 `ops/cutover.sh --drill "$ID" "$CHANGE"`，等价入口为 `RECON_DRILL_APPLY=cutover RECON_ISOLATED_INSTANCE="$ID" RECON_DRILL_CHANGE="$CHANGE" make drill-cutover`。按实际变更窗口执行故障注入、回退，再核对两次正式账目和控制结果。试验通过不能代替正式批准。
-3. 生产启用前完成 [影子核对](../docs/shadow/baseline.md)。为每个生产范围提供独立证据并设置 RECON_SHADOW_DIR。禁用旧系统正式输出后，核对归档链、待发与回执，运行 `ops/cutover.sh --activate "$ID" "$CHANGE"`。脚本只在冻结状态核实放行，检查运行版本、证据、挂载和当前账目，随后启动 Worker、dispatch 和定时扫描。检查调度恢复及无重发，至少观察两批。审批时限不足、发现未解释差异、守恒失败、区域越权、备份损坏或双写风险立即中止。
+3. 生产启用前完成 [影子核对](../docs/shadow/baseline.md)。为每个启用的生产范围提供独立证据并设置 RECON_SHADOW_DIR。正式范围从停用转为启用前先冻结。检查期间暂停变更配置与授权。发现 STALE_VERSION 时保持冻结，复核范围版本、审批及全部签署材料，禁止跳过事务复查。禁用旧系统正式输出后，核对归档链、待发与回执，运行 `ops/cutover.sh --activate "$ID" "$CHANGE"`。脚本只在冻结状态核实放行，检查运行版本、证据、挂载和当前账目，随后启动 Worker、dispatch 和定时扫描。检查调度恢复及无重发，至少观察两批。审批时限不足、发现未解释差异、守恒失败、区域越权、备份损坏或双写风险立即中止。
 4. 记录变更结果、时间、损失区间、值班和审批人员、遗留风险、回退判断及受控证据。A25、V06 与 V07 分别判定。未签署不能宣布上线。

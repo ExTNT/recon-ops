@@ -40,7 +40,7 @@ drain() {
     record_stage DRAINED "$id"
 }
 resume_writer() {
-    local id=$1
+    local id=$1 reviewed=$2
     [[ $(cat /etc/recon/output-owner) == "$id" ]] || block 'no exclusive output authorisation'
     [[ $(sql_read 'select frozen from system_gate') == t ]] || block 'not frozen'
     "$RELEASE_ROOT/ops/recover-boot.sh" --check
@@ -59,6 +59,6 @@ resume_writer() {
     require_change "$change" "$id" "${action#--}" "$(cat /etc/recon/installed)"
     [[ $(cat /etc/recon/output-owner) == "$id" ]] || block 'output ownership changed'
     record_stage READY_FROZEN "$id"
-    maintenance "$id" open
+    maintenance "$id" open "$reviewed"
     record_stage ACTIVE "$id"
 }

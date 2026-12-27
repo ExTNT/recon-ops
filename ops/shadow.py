@@ -1,5 +1,7 @@
 """Reconcile a signed independent ledger with database-backed candidates."""
 import csv
+import io
+from zoneinfo import ZoneInfo
 import datetime as dt
 import json
 from pathlib import Path
@@ -8,6 +10,38 @@ import sys
 
 from point import verify_refs
 from release import checksum, require
+from signed_record import public_identity,record as decode,reviewers,verified_bytes
+
+
+SOURCE=Path('/etc/recon/shadow-source.pub')
+REVIEW=Path('/etc/recon/shadow-review.pub')
+FIELDS='business_date,source_a,source_b,differences,controls,summary,report,elapsed_ms,unexplained,explanation,operator,reviewer'.split(',')
+
+
+def policy_record(root):
+    return decode(verified_bytes(root/'baseline.json',root/'baseline.sig',SOURCE))
+
+
+def ledger(text):
+    reader=csv.DictReader(io.StringIO(text,newline=''),strict=True)
+    require(reader.fieldnames==FIELDS,'ledger header must match contract')
+    rows=list(reader)
+    require(all(None not in row and None not in row.values() for row in rows),'ledger column count')
+    return rows
+
+
+def check_target(config,target,first,last):
+    require(isinstance(target,dict) and target.get('confirmed') is True and
+            type(target.get('retention_days')) is int and target['retention_days']>0,
+            'production scope has no approved rule')
+    for k in ('timezone','mapping','arrival','deadline'):
+        require(config[k]==target.get(k),'production policy differs on '+k)
+    cursor=dt.date.fromisoformat(first)
+    while cursor.isoformat()<=last:
+        day=cursor.isoformat()
+        require(config['calendar'][day]==target['calendar'].get(day),
+                'production calendar differs on '+day)
+        cursor+=dt.timedelta(days=1)
 
 
 def days(calendar, start, needed):
@@ -25,9 +59,11 @@ def days(calendar, start, needed):
 
 def check_row(row, item, date, policy, root):
     require(row['business_date']==date and item['date']==date,'non-continuous ledger')
-    require(row['reviewer']!=row['operator'] and row['operator'] and row['reviewer'] and row['unexplained']=='0','independent review')
+    reviewers(row['operator'],row['reviewer'])
+    require(row['unexplained']=='0','unexplained differences')
     require(item['rule']==policy['rule_id'] and item['build']==policy['release'],'rule or build changed')
-    require(0<int(row['elapsed_ms'])<=900000 and int(row['elapsed_ms'])>=item['db_ms'],'time not measured from arrival')
+    require(re.fullmatch('[1-9][0-9]{0,5}',row['elapsed_ms']) and
+            0<=item['db_ms']<=int(row['elapsed_ms'])<=900000,'time not measured from arrival')
     require(row['report']==item['digest'] and row['source_a']==item['a'] and row['source_b']==item['b'],'source or report changed')
     require(item['artifact'].startswith(policy['scope_id']+'/'+date+'/'),'wrong output area')
     refs = ['reports|'+item['artifact']+'|'+item['digest'],
@@ -38,28 +74,32 @@ def check_row(row, item, date, policy, root):
     require(baseline.resolve()==baseline,'independent evidence required')
     for field,name in [('differences','differences.csv'),('controls','control-totals.csv'),('summary','summary.json')]:
         f=baseline/name
-        require(f.resolve()==f and not f.samefile(report/name),'independent comparator required')
+        require(f.is_file() and f.resolve()==f and not f.samefile(report/name),'independent comparator required')
         require(row[field]==checksum(f)==checksum(report/name),field+' differs on '+date)
     note=baseline/'explanation.md'
-    require(note.stat().st_size>0 and note.resolve()==note and row['explanation']==checksum(note),'missing explanation')
+    require(note.is_file() and note.resolve()==note and note.stat().st_size>0 and row['explanation']==checksum(note),'missing explanation')
 
 
 def main(root, mode, instance, release, pin, scope):
-    policy=json.loads((root/'baseline.json').read_text())
+    require(mode in ('prepare','first','five','activate'),'unrecognized shadow check')
+    policy=policy_record(root)
     record=json.load(sys.stdin)
     require(policy['instance']==instance and policy['scope_id']==scope==record['scope_id'],'scope or host mismatch')
     require(policy['production_scope']==root.name and scope!=root.name,'invalid mapping')
     require(policy['independent_origin'] in ('authorized-manual','legacy-system') and policy['approved'] is True,'independent authorization')
     require(record['mode']=='SHADOW' and not record['delivered'] and not record['recipient'],'delivery not disabled')
-    require(policy['rule_id']==record['rule_id'] and policy['release']==release and policy['engine_sha256']==pin,'different frozen version')
+    require(type(policy['rule_id']) is int and policy['rule_id']==record['rule_id'] and policy['release']==release and policy['engine_sha256']==pin,'different frozen version')
     require(record['config']==policy['config'],'approved mapping, calendar or policy mismatch')
     requested=days(policy['config']['calendar'],policy['start'],1 if mode=='first' else 5)
     if mode=='prepare':
         print('approved shadow calendar and publication isolation verified',scope)
         return
-    require(requested[-1]<=dt.date.today().isoformat(),'future business date')
-    with (root/'ledger.csv').open(newline='') as f:
-        rows=list(csv.DictReader(f))
+    today=dt.datetime.now(ZoneInfo(record['config']['timezone'])).date().isoformat()
+    require(requested[-1]<=today,'future business date')
+    if mode=='activate':
+        check_target(policy['config'],record.get('production_config'),policy['start'],requested[-1])
+    require(public_identity(SOURCE)!=public_identity(REVIEW),'independent reviewer key required')
+    rows=ledger(verified_bytes(root/'ledger.csv',root/'ledger.sig',REVIEW).decode('utf-8'))
     require(len(rows)==len(requested),'exactly one or five verified dates required')
     for row,date in zip(rows,requested,strict=True):
         items=[i for i in record['candidates'] if i['date']==date]
@@ -69,4 +109,7 @@ def main(root, mode, instance, release, pin, scope):
 
 
 if __name__=='__main__':
-    main(Path(sys.argv[1]),*sys.argv[2:])
+    if len(sys.argv)==3 and sys.argv[1]=='scope':
+        print(policy_record(Path(sys.argv[2]))['scope_id'])
+    else:
+        main(Path(sys.argv[1]),*sys.argv[2:])

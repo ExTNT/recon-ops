@@ -37,6 +37,12 @@ assert_instance() {
 }
 sql_read() { kn exec db-0 -- psql -XAtq -U recon_read -d recon -v ON_ERROR_STOP=1 -c "$1"; }
 sql_admin() { kn exec db-0 -- psql -XAtq -U postgres -d recon -v ON_ERROR_STOP=1 -c "$1"; }
+activation_snapshot() {
+    local state
+    state=$(sql_admin "$(cat "$RELEASE_ROOT/db/activation.sql")")
+    [[ $state =~ ^[a-f0-9]{64}$ ]] || block 'missing activation state'
+    printf '%s\n' "$state"
+}
 maintenance() {
     local job
     job=$(python3 "$RELEASE_ROOT/ops/render.py" compact recon-node "$1" "$(cat "$RELEASE_ROOT/version")" --stage migration |

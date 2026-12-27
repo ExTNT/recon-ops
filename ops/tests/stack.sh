@@ -82,8 +82,17 @@ READ_PASSWORD=$(openssl rand -hex 24) BACKUP_PASSWORD=$(openssl rand -hex 24) ba
 export RECON_DSN="host=$d dbname=recon user=recon_owner sslmode=disable"
 bin/recon migrate --init
 bin/recon migrate
+gate_snapshot() { psql -XAtq -v ON_ERROR_STOP=1 -d recon -f db/activation.sql; }
+prior=$(gate_snapshot)
 bin/recon bootstrap --config "$d/seed/bootstrap.json"
-bin/recon gate open >/dev/null
+checked=$(gate_snapshot)
+[[ $prior != "$checked" && $checked =~ ^[a-f0-9]{64}$ ]]
+if bin/recon gate open "$prior" >"$d/gate-out" 2>"$d/gate-denial"; then exit 1; fi
+grep -Fq '"code":"STALE_VERSION"' "$d/gate-denial" || block 'stale approval did not return the expected error'
+[[ $(gate_snapshot) == "$checked" && $(psql -XAtq -d recon -c 'select frozen from system_gate') == t ]]
+bin/recon gate open "$checked" >/dev/null
+echo 'stale activation rejected, rechecked scope state activated'
+
 export RECON_DSN="host=$d dbname=recon user=recon_app sslmode=disable"
 for spec in api:18081 worker:18082 dispatch:18083; do
     RECON_ADDR=127.0.0.1:${spec#*:} bin/recon "${spec%:*}" >"$d/log/${spec%:*}" 2>&1 &

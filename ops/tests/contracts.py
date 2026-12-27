@@ -25,6 +25,7 @@ import release
 import rpms
 import runtime
 import shadow
+import signed_record
 
 
 class Operations(unittest.TestCase):
@@ -77,6 +78,57 @@ class Operations(unittest.TestCase):
         self.assertEqual([s[-2:] for s in d],['17','18','21','22','23'])
         del dates['2026-12-19']
         with self.assertRaises(SystemExit): shadow.days(dates,'2026-12-17',5)
+
+    def test_shadow_target_and_review(self):
+        calendar={'2026-12-18':'OPEN','2026-12-19':'CLOSED','2026-12-20':'11:00'}
+        cfg=dict(timezone='Asia/Shanghai',mapping='trade-csv/v1',arrival='18:00',deadline='19:15',calendar=calendar)
+        target=cfg|dict(confirmed=True,retention_days=1,owner='production_owner',start='2026-12-21')
+        shadow.check_target(cfg,target,'2026-12-18','2026-12-20')
+        for wrong in (dict(confirmed=False),dict(retention_days=0),dict(mapping='other'),
+                      dict(timezone='UTC'),dict(arrival='17:00'),dict(deadline='12:00'),
+                      dict(calendar=calendar|{'2026-12-19':'OPEN'}),
+                      dict(calendar={'2026-12-18':'OPEN'})):
+            with self.assertRaises(SystemExit):
+                shadow.check_target(cfg,target|wrong,'2026-12-18','2026-12-20')
+        with self.assertRaises(SystemExit): shadow.check_target(cfg,None,'2026-12-18','2026-12-20')
+        for who in ('ABC','abc',' ',' abc','reviewer\n'):
+            with self.assertRaises(SystemExit):
+                shadow.reviewers('ABC',who)
+        shadow.reviewers('ABC','DEF')
+
+    def test_shadow_ledger_structure(self):
+        header=(ROOT/'docs/shadow/ledger.csv').read_text().strip()
+        values=','.join(['test']*len(header.split(',')))
+        self.assertEqual(len(shadow.ledger(header+'\n'+values+'\n')),1)
+        for s in (header+',operator\n'+values+',unknown',header+'\n'+values+',extra',header+'\nmissing'):
+            with self.assertRaises(SystemExit):shadow.ledger(s)
+
+    def test_detached_approval(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve()
+            data=root/'record'
+            sig=root/'record.sig'
+            data.write_bytes(b'{"purpose":"isolated signature test"}')
+            for label in ('review','source'):
+                subprocess.run(['openssl','genpkey','-algorithm','EC','-pkeyopt','ec_paramgen_curve:P-256',
+                                '-out',root/label],check=True,capture_output=True)
+                subprocess.run(['openssl','pkey','-in',root/label,'-pubout','-out',root/(label+'.pub')],
+                               check=True,capture_output=True)
+            review=root/'review.pub'
+            variant=root/'review-alternate.pub'
+            variant.write_bytes(review.read_bytes()+b'\n')
+            self.assertEqual(signed_record.public_identity(review),signed_record.public_identity(variant))
+            subprocess.run(['openssl','dgst','-sha256','-sign',root/'review','-out',sig,data],
+                           check=True,capture_output=True)
+            self.assertEqual(signed_record.verified_bytes(data,sig,review),data.read_bytes())
+            with self.assertRaises(SystemExit):signed_record.verified_bytes(data,sig,root/'source.pub')
+            data.write_text('{}')
+            with self.assertRaises(SystemExit):signed_record.verified_bytes(data,sig,review)
+            with self.assertRaises(SystemExit):signed_record.record(b'{"key":1,"key":2}')
+            with self.assertRaises(SystemExit):signed_record.record(b'{"key":NaN}')
+            link=root/'link'
+            link.symlink_to(data)
+            with self.assertRaises(SystemExit):signed_record.checked_file(link,1000)
 
     def test_input_validation(self):
         with TemporaryDirectory() as tmp:
@@ -284,12 +336,17 @@ class Operations(unittest.TestCase):
         raw=subprocess.check_output([sys.executable,'ops/render.py','standard','node01','01234','1.2.3','--stage','migration','--upgrade'])
         self.assertEqual(yaml.safe_load(raw)['spec']['template']['spec']['containers'][0]['args'],['migrate'])
         for action in ['status','open','freeze','bootstrap']:
-            result=subprocess.run([sys.executable,'ops/maintenance.py',action],input=raw,capture_output=True,check=True)
+            extra=['a'*64] if action=='open' else []
+            if action=='open':
+                for invalid in ([],['false'],['F'*64]):
+                    self.assertNotEqual(subprocess.run([sys.executable,'ops/maintenance.py',action,*invalid],
+                        input=raw,capture_output=True).returncode,0)
+            result=subprocess.run([sys.executable,'ops/maintenance.py',action,*extra],input=raw,capture_output=True,check=True)
             pod=yaml.safe_load(result.stdout)['spec']['template']['spec']
             if action=='bootstrap':
                 self.assertEqual(pod['securityContext']['fsGroup'],10001)
                 self.assertEqual(pod['volumes'][-1]['secret']['defaultMode']&7,0)
-            else: self.assertEqual(pod['containers'][0]['args'],['gate',action])
+            else: self.assertEqual(pod['containers'][0]['args'],['gate',action,*extra])
 
     def test_initial_handoff(self):
         prepare=runpy.run_path('ops/issue-accounts.py')['prepare']

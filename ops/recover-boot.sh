@@ -12,6 +12,7 @@ elif (( $# > 1 )) || [[ $# == 1 && $1 != --check ]]; then
     block 'use --check or --resume INSTANCE CHANGE'
 fi
 assert_instance "$instance"
+if [[ ${1:-} == --resume ]]; then reviewed=$(activation_snapshot); fi
 [[ $(timedatectl show -p NTPSynchronized --value) == yes ]] || block 'clock'
 [[ $(sql_read 'select instance_id from system_gate') == "$instance" ]] || block 'database instance mismatch'
 checks=$(sql_read "$(cat "$RELEASE_ROOT/deploy/backup/assert.sql")")
@@ -37,7 +38,7 @@ if [[ ${1:-} == --resume ]]; then
     if [[ $(sql_read "select boot_id from system_gate") != "$current" ]]; then
         require_change "$3" "$instance" resume "$installed"
         [[ $(cat /etc/recon/output-owner) == "$instance" ]] || block 'output ownership changed'
-        maintenance "$instance" open
+        maintenance "$instance" open "$reviewed"
     fi
     [[ $(sql_read "select not frozen and boot_id='$current' from system_gate") == t ]] || block 'resume incomplete'
     echo "resumed=$(date -u +%FT%TZ)"

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"log/slog"
 	"os"
@@ -114,37 +113,18 @@ func run(ctx context.Context, args []string) error {
 		}
 		return pg.Invalid
 	case "gate":
-		if len(args) != 2 {
+		if len(args) < 2 || len(args) > 3 || (len(args) == 3) != (args[1] == "open") {
 			return pg.Invalid
 		}
-		return d.Tx(ctx, func(t pgx.Tx) error {
-			action := args[1]
-			if action != "status" {
-				if action != "freeze" && action != "open" {
-					return pg.Invalid
-				}
-				if action == "open" {
-					var blocked bool
-					if e := t.QueryRow(ctx, `select exists(select 1 from outbox where state='UNKNOWN') or exists(select 1 from day_control d join report r on d.current_report_id=r.id where r.state<>'CURRENT')`).Scan(&blocked); e != nil {
-						return e
-					}
-					if blocked {
-						return pg.Frozen
-					}
-				}
-				if e := pg.One(ctx, t, `update system_gate set frozen=$1,boot_id=$2,reason=$3,version=version+1 where instance_id=$4`, action == "freeze", c.Boot, action, c.Instance); e != nil {
-					return e
-				}
-				if e := pg.Audit(ctx, t, "", "system", pg.Token(), "GATE_"+action, pg.Object{"boot": c.Boot, "at": time.Now().UTC()}); e != nil {
-					return e
-				}
-			}
-			m, e := pg.Get(ctx, t, "select * from system_gate")
-			if e == nil {
-				fmt.Println(pg.JSON(m))
-			}
-			return e
-		})
+		expected := ""
+		if len(args) == 3 {
+			expected = args[2]
+		}
+		m, err := d.ControlGate(ctx, args[1], expected)
+		if err == nil {
+			fmt.Println(pg.JSON(m))
+		}
+		return err
 	}
 	return pg.Invalid
 }

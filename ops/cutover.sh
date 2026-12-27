@@ -21,18 +21,20 @@ journal_open "$change"
 case $action in
     --freeze) drain "$instance";;
     --activate)
+        reviewed=$(activation_snapshot)
         "$RELEASE_ROOT/ops/check-backup.sh" "$instance"
-        formal=$(sql_admin "select id from scope where mode='PRODUCTION' order by id")
+        formal=$(sql_admin "select id from scope where mode='PRODUCTION' and enabled order by id")
         if [[ -n $formal ]]; then
             while read -r scope; do
-                RECON_SHADOW_INSTANCE="$instance" RECON_SHADOW_TARGET="$scope" "$RELEASE_ROOT/ops/compare-shadow.sh"
+                RECON_SHADOW_INSTANCE="$instance" RECON_SHADOW_TARGET="$scope" "$RELEASE_ROOT/ops/shadow.sh" activate
             done <<<"$formal"
         fi
-        resume_writer "$instance";;
+        resume_writer "$instance" "$reviewed";;
     --drill)
         [[ $(cat /etc/recon/environment) == isolated && $(sql_admin "select count(*) from scope where mode<>'TEST'") == 0 ]] || block 'test-only deployment required'
         "$RELEASE_ROOT/ops/check-backup.sh" "$instance"
         drain "$instance"
-        resume_writer "$instance"
+        reviewed=$(activation_snapshot)
+        resume_writer "$instance" "$reviewed"
         echo 'isolated drain and resume complete. V06 requires review of per-delivery inventory.';;
 esac
