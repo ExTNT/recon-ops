@@ -32,6 +32,9 @@ class LabRecord(unittest.TestCase):
             'Guest API event sql_failure classification lock sqlstate 55P03 count 1',
             'Guest portal containers 1 ready 0 restarts 0 last OOM 0',
             'Guest DB connections, blocked, idle transaction, rollbacks, deadlocks|5|0|0|86|0',
+            'Guest api warning FailedCreatePodSandBox probe other count 1',
+            'Guest portal sandbox deadline count 2',
+            'Guest api pending startup count 1',
         ]
         for row in rows:
             self.assertEqual(lab_record.safe_line(row), row)
@@ -39,8 +42,18 @@ class LabRecord(unittest.TestCase):
         for row in [rows[0].replace('case-events','cases/88112/events'),
                     rows[1].replace('unavailable','999'),rows[2].replace('request_slow','private'),
                     rows[2].replace('other','secret'),rows[3].replace('55P03','TOKEN'),
-                    rows[4].replace('portal','secret'),rows[5].replace('86','5'*40)]:
+                    rows[4].replace('portal','secret'),rows[5].replace('86','5'*40),
+                    rows[6].replace('other','private'),rows[7].replace('deadline','private'),
+                    rows[8].replace('startup','private'),rows[8].replace('1','10000000')]:
             self.assertIsNone(lab_record.safe_line(row))
+
+    def test_rollout_failure_details_disqualify_an_otherwise_complete_run(self):
+        events=(Path(__file__).parents[1]/'fixtures/lab/reboot.txt').read_text().splitlines()
+        for detail in ("Guest api sandbox deadline count 2",
+                       "Guest api warning FailedCreatePodSandBox probe other count 1",
+                       "Guest portal pending startup count 1"):
+            with self.assertRaises(ValueError):
+                lab_record.measured([*events,detail],"test-lab-reboot","compact","1.0.0-lab.12",None)
 
     def test_monotonic_stage_timings_are_ordered_and_bounded(self):
         historical=(Path(__file__).parents[1]/'fixtures/lab/reboot.txt').read_text().splitlines()

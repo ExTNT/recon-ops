@@ -50,7 +50,8 @@ require_change "$change" "$instance" "$action" "$version"
 RELEASE_ROOT=$release
 stage platform
 stage database
-kn rollout status statefulset/db --timeout=80s
+wait_rollout statefulset/db
+require_change "$change" "$instance" "$action" "$version"
 record_stage DATABASE "$version"
 # Always migrate with a new uniquely named job. It verifies applied checksums inside the migration lock.
 job=$(python3 "$release/ops/render.py" "$profile" "$node" "$instance" "$version" --stage migration --upgrade |

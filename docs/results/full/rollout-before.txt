@@ -1,0 +1,12 @@
+install statefulset/db startup probe window 1200 seconds, rollout bound 80
+upgrade statefulset/db startup probe window 1200 seconds, rollout bound 80
+common deployment/api startup probe window 120 seconds, rollout bound 80
+common deployment/portal startup probe window 120 seconds, rollout bound 160
+lifecycle deployment/worker startup probe window 120 seconds, rollout bound 80
+lifecycle deployment/dispatch startup probe window 120 seconds, rollout bound 80
+recover-boot deployment/worker startup probe window 120 seconds, rollout bound 90
+recover-boot deployment/dispatch startup probe window 120 seconds, rollout bound 90
+Rollout limits below startup probe window 7
+Traceback (most recent call last):
+  File "<stdin>", line 16, in <module>
+AssertionError

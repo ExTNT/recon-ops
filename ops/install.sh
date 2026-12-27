@@ -117,7 +117,7 @@ kc get ns recon -o jsonpath='{.metadata.uid}' >/etc/recon/namespace-uid
 python3 "$release/ops/credentials.py"
 for name in database migration application; do kn create secret generic "$name" --from-env-file=/etc/recon/credentials/"$name"; done
 stage database
-kn rollout status statefulset/db --timeout=80s
+wait_rollout statefulset/db
 kn exec db-0 -- pgbackrest --stanza=recon stanza-create
 kn exec db-0 -- pgbackrest --stanza=recon check
 stage migration

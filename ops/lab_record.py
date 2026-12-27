@@ -53,6 +53,7 @@ LOGIN_TRACE=(r'FAIL: Browser login [0-9]{1,4} failed at (?:navigation|form|submi
              r'(?:TimeoutError|AssertionError|Error) after [0-9]{1,8} ms\. Response timings '
              r'(?:(?:csrf|me|sessions) [1-5][0-9]{2} at [0-9]{1,8} ms(?:, |$)){0,8}')
 COUNTS=r'Guest login, denial, configuration, reports, receipts(?:\|[0-9]{1,7}){5}'
+POD=r'Guest (?:api|db|portal|dispatch|worker|scan|prometheus|alertmanager) '
 FAILURE_DETAILS=[ENTRY_TRACE,LOGIN_TRACE,COUNTS,
     (r'FAIL: Browser query (?:alerts|assignments|batches|cases|case-events|config-versions|files|'
      r'pending-inputs|receipts|reports|unknown) status (?:[1-5][0-9]{2}|unavailable) after [0-9]{1,8} ms'),
@@ -60,9 +61,15 @@ FAILURE_DETAILS=[ENTRY_TRACE,LOGIN_TRACE,COUNTS,
      r'request_slow|transaction_retry) classification (?:dependencies|timeout|cancelled|connection|'
      r'lock|sql|storage|other) sqlstate (?:57014|55P03|40001|40P01|53300|57P0[123]|0800[0136]|other) '
      r'count [1-9][0-9]{0,5}'),
-    r'Guest (?:api|db|portal|dispatch|worker|scan) containers [0-9]{1,6} ready [0-9]{1,6} restarts [0-9]{1,8} last OOM [0-9]{1,6}',
+    POD+r'containers [0-9]{1,6} ready [0-9]{1,6} restarts [0-9]{1,8} last OOM [0-9]{1,6}',
+    (POD+r'warning (?:Unhealthy|BackOff|Failed|FailedScheduling|FailedMount|FailedAttachVolume|'
+     r'FailedCreatePodSandBox|Evicted|Killing|NetworkNotReady|FailedCreate|FailedKillPod|SandboxChanged|other) '
+     r'probe (?:other|startup|readiness|liveness) count [1-9][0-9]{0,5}'),
+    POD+r'sandbox (?:deadline|permission|storage|network|image|other) count [1-9][0-9]{0,5}',
+    POD+r'pending (?:startup|readiness|waiting|terminated) count [1-9][0-9]{0,5}',
     r'Guest DB connections, blocked, idle transaction, rollbacks, deadlocks(?:\|[0-9]{1,19}){5}',
-    r'Guest (?:API no classified events|API sample unavailable|pod sample unavailable|diagnostic sample unavailable|diagnostics exceeded limit)',
+    (r'Guest (?:API no classified events|no classified pod warnings|diagnostics exceeded limit|'
+     r'(?:API|pod|diagnostic|rollout) sample unavailable)'),
 ]
 LOGS=r'isolated log privacy checks passed for ([0-9]+) files, ([0-9]+) lines'
 RUNTIME=rf'runtime ({VERSION}) (frozen|prepared|active|observe) verified ([0-9]+) controllers, image IDs, volumes, policies, settings and local routing'

@@ -1,0 +1,54 @@
+test_bounded_failure_summary_uses_fixed_values_only (test_lab.OfflineLabTest.test_bounded_failure_summary_uses_fixed_values_only) ... ok
+test_local_pressure_is_refused (test_lab.OfflineLabTest.test_local_pressure_is_refused) ... ok
+test_no_guest_access_directly_to_host_devices (test_lab.OfflineLabTest.test_no_guest_access_directly_to_host_devices) ... ok
+test_optional_anonymous_memory_keeps_standard_cpu_and_ram (test_lab.OfflineLabTest.test_optional_anonymous_memory_keeps_standard_cpu_and_ram) ... ok
+test_reject_destructive_inputs (test_lab.OfflineLabTest.test_reject_destructive_inputs) ... ok
+test_reject_unsafe_inputs_before_image_check (test_lab.OfflineLabTest.test_reject_unsafe_inputs_before_image_check) ... ok
+test_reservation_only_on_the_empty_17_gib_work_volume (test_lab.OfflineLabTest.test_reservation_only_on_the_empty_17_gib_work_volume) ... ok
+test_resources_follow_guest_profile (test_lab.OfflineLabTest.test_resources_follow_guest_profile) ... ok
+test_rollout_container_start_counts_no_names_or_messages (test_lab.OfflineLabTest.test_rollout_container_start_counts_no_names_or_messages) ... ok
+test_rollout_warnings_keep_only_counts_components_and_probe_types (test_lab.OfflineLabTest.test_rollout_warnings_keep_only_counts_components_and_probe_types) ... ok
+test_rotation_checks_the_only_test_scope_before_forcing_a_rollover (test_lab.OfflineLabTest.test_rotation_checks_the_only_test_scope_before_forcing_a_rollover) ... ok
+test_sandbox_failure_reveals_categories_only (test_lab.OfflineLabTest.test_sandbox_failure_reveals_categories_only) ... ok
+test_volume_registry (test_lab.OfflineLabTest.test_volume_registry) ... ok
+test_busy_lock_cannot_enter_the_operation (test_maintenance.MaintenanceWaitTest.test_busy_lock_cannot_enter_the_operation) ... ok
+test_change_can_still_run_after_contention (test_maintenance.MaintenanceWaitTest.test_change_can_still_run_after_contention) ... ok
+test_only_an_exact_preflight_refusal_can_retry (test_maintenance.MaintenanceWaitTest.test_only_an_exact_preflight_refusal_can_retry) ... ok
+test_repeated_preflight_contention_is_bounded (test_maintenance.MaintenanceWaitTest.test_repeated_preflight_contention_is_bounded) ... ok
+test_change_is_synthetic_and_closed (test_replacement.ReplacementLabTest.test_change_is_synthetic_and_closed) ... Verified OK
+ok
+test_only_regular_sparse_files (test_replacement.ReplacementLabTest.test_only_regular_sparse_files) ... ok
+test_preservation_approval (test_replacement.ReplacementLabTest.test_preservation_approval) ... Verified OK
+Verified OK
+ok
+test_forward_upgrade_requires_unchanged_prefix_and_new_migration (test_upgrade.UpgradeLabTest.test_forward_upgrade_requires_unchanged_prefix_and_new_migration) ... ok
+test_refuse_unrelated_account (test_upgrade.UpgradeLabTest.test_refuse_unrelated_account) ... ok
+test_rollbacks_require_identical_live_migrations (test_upgrade.UpgradeLabTest.test_rollbacks_require_identical_live_migrations) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 1.205s
+
+OK
+test_recovery_markers_follow_matching_activations (test_lab_record.GuestBackupMarkers.test_recovery_markers_follow_matching_activations) ... ok
+test_require_marker_and_login_for_corresponding_shipments (test_lab_record.GuestBackupMarkers.test_require_marker_and_login_for_corresponding_shipments) ... ok
+test_bounded_guest_failure_detail (test_lab_record.LabRecord.test_bounded_guest_failure_detail) ... ok
+test_do_not_archive_unbounded_log_bodies (test_lab_record.LabRecord.test_do_not_archive_unbounded_log_bodies) ... ok
+test_each_upgrade_leg_needs_its_own_schema_and_reader_checks (test_lab_record.LabRecord.test_each_upgrade_leg_needs_its_own_schema_and_reader_checks) ... ok
+test_early_release_cannot_replace_current_privacy_checks (test_lab_record.LabRecord.test_early_release_cannot_replace_current_privacy_checks) ... ok
+test_failure_timings_cannot_appear_in_a_passing_record (test_lab_record.LabRecord.test_failure_timings_cannot_appear_in_a_passing_record) ... ok
+test_first_login_timings_include_full_browser_and_do_not_drop_failed_probes (test_lab_record.LabRecord.test_first_login_timings_include_full_browser_and_do_not_drop_failed_probes) ... ok
+test_handover_check_matches_exact_release_and_occurs_after_reinstall (test_lab_record.LabRecord.test_handover_check_matches_exact_release_and_occurs_after_reinstall) ... ok
+test_host_backend_bound_to_real_guest_profile (test_lab_record.LabRecord.test_host_backend_bound_to_real_guest_profile) ... ok
+test_log_rotation_witness_and_package_binding (test_lab_record.LabRecord.test_log_rotation_witness_and_package_binding) ... ok
+test_measured_schema_matches_both_release_directories (test_lab_record.LabRecord.test_measured_schema_matches_both_release_directories) ... ok
+test_monotonic_stage_timings_are_ordered_and_bounded (test_lab_record.LabRecord.test_monotonic_stage_timings_are_ordered_and_bounded) ... ok
+test_no_success_without_business_and_terminal_evidence (test_lab_record.LabRecord.test_no_success_without_business_and_terminal_evidence) ... ok
+test_portal_probe_is_strict_and_repeated (test_lab_record.LabRecord.test_portal_probe_is_strict_and_repeated) ... ok
+test_real_interrupted_workflow (test_lab_record.LabRecord.test_real_interrupted_workflow) ... ok
+test_rollout_failure_details_disqualify_an_otherwise_complete_run (test_lab_record.LabRecord.test_rollout_failure_details_disqualify_an_otherwise_complete_run) ... ok
+test_upgrade_browser_visits_prior_version_not_cold_target (test_lab_record.LabRecord.test_upgrade_browser_visits_prior_version_not_cold_target) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.213s
+
+OK

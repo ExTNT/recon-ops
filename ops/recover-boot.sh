@@ -35,8 +35,8 @@ if [[ ${1:-} == --resume ]]; then
     # administrative freeze, including a fresh install, requires activation.
     [[ $(sql_read "select frozen from system_gate") == f ]] || block 'frozen before recovery; review cutover'
     "$RELEASE_ROOT/ops/verify.sh"
-    kn rollout status deployment/worker --timeout=90s
-    kn rollout status deployment/dispatch --timeout=90s
+    wait_rollout deployment/worker
+    wait_rollout deployment/dispatch
     python3 "$RELEASE_ROOT/ops/runtime.py" active
     current=$(cat /proc/sys/kernel/random/boot_id)
     if [[ $(sql_read "select boot_id from system_gate") != "$current" ]]; then

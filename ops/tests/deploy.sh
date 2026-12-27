@@ -19,6 +19,39 @@ if python3 ops/render.py standard bad/name bad/name latest >/dev/null 2>&1; then
 if ops/check-volumes.sh INVALID! 2>/dev/null; then exit 1; fi
 # shellcheck source=ops/common.sh
 source ops/common.sh
+if (rollout_seconds deployment/unknown) >/dev/null 2>&1; then exit 1; fi
+if (rollout_seconds statefulset/api) >/dev/null 2>&1; then exit 1; fi
+python3 -B - <<'PYTEST'
+import subprocess
+import sys
+import yaml
+from pathlib import Path
+checks={
+    'common': ('deployment/api','deployment/portal','deployment/prometheus','deployment/alertmanager'),
+    'upgrade': ('statefulset/db',),
+    'install': ('statefulset/db',),
+    'lifecycle': ('deployment/worker','deployment/dispatch'),
+    'recover-boot': ('deployment/worker','deployment/dispatch'),
+}
+for file,targets in checks.items():
+    text=Path('ops',file+'.sh').read_text()
+    for target in targets:
+        assert text.count('wait_rollout '+target+'\n')==1, (file,target)
+    assert 'kn rollout status' not in text, file
+upgrade=Path('ops/upgrade.sh').read_text()
+wait=upgrade.index('wait_rollout statefulset/db')
+assert wait < upgrade.index('require_change ', wait) < upgrade.index('--stage migration', wait)
+rendered=subprocess.check_output([sys.executable,'ops/render.py','compact','test-host',
+                                  'sample-inventory','1.0.0-rc.1'])
+for target,threshold in [('deployment/api',100),('statefulset/db',130)]:
+    resources=list(yaml.safe_load_all(rendered))
+    obj,=[d for d in resources if d['kind'].lower()+'/'+d['metadata']['name']==target]
+    obj['spec']['template']['spec']['containers'][0]['startupProbe']['failureThreshold']=threshold
+    rejected=subprocess.run([sys.executable,'ops/tests/check-deploy.py','compact'],
+                            input=yaml.safe_dump_all(resources),capture_output=True,text=True)
+    assert rejected.returncode and "AssertionError: ('"+target+"'," in rejected.stderr, target
+    print('Rejected startup probe exceeding rollout deadline',target)
+PYTEST
 if (verify_k3s_binary deploy/versions.lock) 2>/dev/null; then exit 1; fi
 if (verify_k3s_binary "$(command -v bash)") 2>/dev/null; then exit 1; fi
 pkg=$(mktemp -d /tmp/recon-e2e-package.XXXXXXXX)

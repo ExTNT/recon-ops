@@ -1,0 +1,38 @@
+evidence/lab-20261227T230932.451725Z-14b2bc81/measurement.json
+measurement_sha256 e68501560a78080fc6dbb13d4033339d3f707ea33d098f91be871c46a81d0407
+started_at 2026-12-27T23:09:32.451725+00:00
+status FAIL
+command make test-lab-migrate
+profile compact
+previous 1.0.0-lab.20
+version 1.0.0-lab.28
+elapsed_ms 1933598
+exit_code 1
+harness_sha256 a23f9ab05391219beb12754ded68d791131200ea0ec6c55eb00c44e8149b6872
+prior_sha256 1921ba4f6ad86e9a45344e40cce286dff073da05962d6a70580a6c2ffaebeee6
+release_sha256 99f05cc2bd99db640277e5f5206d8ef300be9454efef26f4039bf9a59b8e6ab0
+transcript_sha256 a28aedfeacc98d102f27062af5399804cf13df42af11110d74507e597da0cc26
+last host sample utc 2026-12-27T23:41:42Z
+last host sample elapsed 1913.232
+last host sample available_kib 6404032
+last host sample swap_free_kib 4194196
+last host sample qemu_rss_kib 7710040
+last host sample cpu_full_us 6986444
+last host sample io_full_us 555891
+last host sample memory_full_us 306117
+last host sample mem_oom 0
+last host sample mem_oom_kill 0
+min host available_kib 5460924
+Selected observations only
+job/migrate-1-0-0-lab-20 completed (UID verified)
+job.batch/maintenance-freeze-44gwb condition met
+Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+error: timed out waiting for the condition
+Guest api containers 1 ready 0 restarts 0 last OOM 0
+Guest db containers 1 ready 1 restarts 0 last OOM 0
+Guest portal containers 1 ready 0 restarts 0 last OOM 0
+Guest api warning FailedCreatePodSandBox probe other count 1
+Guest db warning Unhealthy probe startup count 3
+Guest portal warning FailedCreatePodSandBox probe other count 1
+Guest portal warning Unhealthy probe startup count 9
+Guest measurement FAIL evidence/lab-20261227T230932.451725Z-14b2bc81/measurement.json

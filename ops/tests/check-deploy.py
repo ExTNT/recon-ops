@@ -1,4 +1,5 @@
 import re
+import subprocess
 import sys
 import yaml
 
@@ -10,6 +11,26 @@ assert resources['ConfigMap','runtime']['data']['RECON_INSTANCE']=='sample-inven
 assert resources['ConfigMap','runtime']['data']['RECON_PROFILE']==profile
 assert resources['StorageClass','recon-local']['volumeBindingMode']=='WaitForFirstConsumer'
 secret_names = {'application','migration','database'}
+
+
+def check_rollout(target, container):
+    seconds = int(subprocess.check_output(
+        ['bash', '-c', 'source ops/common.sh; rollout_seconds "$1"', 'check', target]))
+    assert seconds > 0, target
+    if target in ('deployment/prometheus','deployment/alertmanager'):
+        assert seconds == 120
+        return
+    # Allow a sandbox setup interval, the full startup window and two
+    # readiness checks. The site recovery stopwatch is independent.
+    startup,ready = container['startupProbe'],container['readinessProbe']
+    def interval(probe):
+        return max(probe.get('periodSeconds',10),probe.get('timeoutSeconds',1))
+    window = startup.get('initialDelaySeconds',0)+startup.get('failureThreshold',3)*interval(startup)
+    minimum = 30+window+ready.get('initialDelaySeconds',0)+2*interval(ready)
+    assert minimum <= seconds <= window+60, (target, minimum, seconds)
+    print(profile, target, 'startup window', window, 'rollout bound', seconds)
+
+
 pods = {}
 for (kind,name),d in resources.items():
     if kind=='PersistentVolume':
@@ -33,6 +54,8 @@ for (kind,name),d in resources.items():
     assert not pod['automountServiceAccountToken'] and pod['securityContext']['runAsNonRoot']
     volumes={v['name']:v for v in pod['volumes']}
     for c in pod['containers']:
+        if kind in ('Deployment','StatefulSet'):
+            check_rollout(kind.lower()+'/'+name,c)
         assert c['securityContext']['readOnlyRootFilesystem']
         assert c['image'].endswith(':1.0.0-rc.1') and c['imagePullPolicy']=='Never'
         for m in c['volumeMounts']:

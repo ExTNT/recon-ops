@@ -53,6 +53,34 @@ class OfflineLabTest(unittest.TestCase):
             "Guest portal warning Unhealthy probe startup count 2",
             "Guest portal warning other probe other count 2"])
 
+    def test_sandbox_failure_reveals_categories_only(self):
+        event = dict(type="Warning", reason="FailedCreatePodSandBox", count=1,
+                     involvedObject={"kind":"Pod","name":"api-private"})
+        details = ["Failed to setup network: private path", "private: context deadline exceeded",
+                   "private: DeadlineExceeded", "private: permission denied",
+                   "private: no space left on device", "private: image pull failed",
+                   "private: no known phrase"]
+        raw = json.dumps({"items":[event | dict(message=m) for m in details]}).encode()
+        self.assertEqual(diagnostics.summarize("events",raw),[
+            "Guest api warning FailedCreatePodSandBox probe other count 7",
+            "Guest api sandbox deadline count 2",
+            "Guest api sandbox image count 1",
+            "Guest api sandbox network count 1",
+            "Guest api sandbox other count 1",
+            "Guest api sandbox permission count 1",
+            "Guest api sandbox storage count 1"])
+
+    def test_rollout_container_start_counts_no_names_or_messages(self):
+        states = [dict(ready=False,started=False,state={"running":{"startedAt":"private"}}),
+                  dict(ready=False,started=True,state={"running":{}}),
+                  dict(ready=False,state={"waiting":{"reason":"private"}})]
+        pod = dict(metadata={"labels":{"app":"portal"}},status={"containerStatuses":states})
+        self.assertEqual(diagnostics.summarize("pods",json.dumps({"items":[pod]}).encode()),[
+            "Guest portal containers 3 ready 0 restarts 0 last OOM 0",
+            "Guest portal pending readiness count 1",
+            "Guest portal pending startup count 1",
+            "Guest portal pending waiting count 1"])
+
     def setUp(self):
         self.table = (run.TOP/"deploy/storage/volumes.tsv").read_text()
 

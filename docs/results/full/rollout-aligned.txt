@@ -1,0 +1,19 @@
+compact deployment/api startup window 120 rollout bound 180
+compact deployment/dispatch startup window 120 rollout bound 180
+compact deployment/portal startup window 120 rollout bound 180
+compact deployment/worker startup window 120 rollout bound 180
+compact statefulset/db startup window 1200 rollout bound 1260
+compact 37 resources checked
+standard deployment/api startup window 120 rollout bound 180
+standard deployment/dispatch startup window 120 rollout bound 180
+standard deployment/portal startup window 120 rollout bound 180
+standard deployment/worker startup window 120 rollout bound 180
+standard statefulset/db startup window 1200 rollout bound 1260
+standard 41 resources checked
+python3 tests/e2e/portal.py
+release E2E entry, exact inventory and four synthetic source manifests OK
+31 offline pages and 992 relative links verified
+31 offline pages and 992 relative links verified
+Public fixture replay from deployment package A09 OK
+Public fixture replay from deployment package A10 OK
+Public fixture replay from deployment package A11 OK

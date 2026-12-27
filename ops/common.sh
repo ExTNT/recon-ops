@@ -28,8 +28,31 @@ lock_instance() {
         [[ ${1:-} == rebuild ]] || block 'unfinished replacement. keep the writer frozen'
     fi
 }
-kc() { /usr/local/bin/k3s kubectl --kubeconfig=/etc/rancher/k3s/k3s.yaml --request-timeout=90s "$@" 7>&- 8>&- 9>&-; }
+kubectl_request() {
+    local seconds=$1
+    shift
+    /usr/local/bin/k3s kubectl --kubeconfig=/etc/rancher/k3s/k3s.yaml --request-timeout="${seconds}s" "$@" 7>&- 8>&- 9>&-
+}
+kc() { kubectl_request 90 "$@"; }
 kn() { kc -n recon "$@"; }
+# A cold pod may spend time creating its sandbox before its first probe.
+# ops/tests/check-deploy.py checks these bounds against both rendered profiles.
+rollout_seconds() {
+    case $1 in
+        deployment/api|deployment/portal|deployment/worker|deployment/dispatch) echo 180 ;;
+        statefulset/db) echo 1260 ;;
+        deployment/prometheus|deployment/alertmanager) echo 120 ;;
+        *) block 'unexpected rollout target' ;;
+    esac
+}
+wait_rollout() {
+    local resource=$1 seconds
+    seconds=$(rollout_seconds "$resource") || return 3
+    # The watch must not be cut off by the shorter default HTTP request limit.
+    # Keep kubectl's own rollout deadline and fail closed on any error.
+    kubectl_request "$((seconds+10))" -n recon rollout status "$resource" --timeout="${seconds}s" ||
+        block "rollout failed: $resource. Inspect pods and events before retrying"
+}
 # A schema backfill can outlive a single kubectl request. Poll the same
 # Job UID and respect its deadline. Never switch the application on failure.
 wait_migration() {
@@ -123,11 +146,11 @@ stage() {
     python3 "$RELEASE_ROOT/ops/render.py" "$profile" "$node" "$instance" "$version" --stage "$stage_name" "$@" | kn apply --validate=strict -f -
 }
 wait_ready() {
-    kn rollout status deployment/api --timeout=80s
-    kn rollout status deployment/portal --timeout=160s
+    wait_rollout deployment/api
+    wait_rollout deployment/portal
     if [[ $profile == standard ]]; then
-        kn rollout status deployment/prometheus --timeout=120s
-        kn rollout status deployment/alertmanager --timeout=120s
+        wait_rollout deployment/prometheus
+        wait_rollout deployment/alertmanager
     fi
     kn get svc api -o jsonpath='{.spec.clusterIP}' >/etc/recon-metrics-ip
     chmod 0644 /etc/recon-metrics-ip
