@@ -33,21 +33,36 @@ from ops.release import inventory
 root=Path(sys.argv[1])
 files=[p for p in root.rglob('*') if p.is_file()]
 expected={'Makefile','portal.mk','ops.mk','tests/e2e/prepare.py','tests/e2e/portal.py','tests/e2e/check_logs.py'}
-expected.update(f'tests/fixtures/offset/{side}/{file}' for side in 'AB' for file in ('manifest.json','trades-001.csv'))
+expected.add('tests/golden/offset.json')
+samples=('offset','multicurrency')
+expected.update(f'tests/fixtures/{sample}/{side}/{file}' for sample in samples for side in 'AB'
+                for file in ('manifest.json','trades-001.csv'))
 assert {f.relative_to(root).as_posix() for f in files} == expected
 with (root/'CHECKSUMS').open('x') as hashes:
     for path in files:
         print(hashlib.sha256(path.read_bytes()).hexdigest(),path.relative_to(root),file=hashes,sep='  ')
 assert len(inventory(root,'CHECKSUMS'))==len(files)
-for side in ('A','B'):
-    folder=root/'tests/fixtures/offset'/side
-    m=json.loads((folder/'manifest.json').read_text())
-    assert m['source']==side and m['parts'][0]['sha256']==hashlib.sha256((folder/'trades-001.csv').read_bytes()).hexdigest()
-print('release E2E entry, inventory and offset fixtures OK')
+for sample in samples:
+    for side in ('A','B'):
+        folder=root/'tests/fixtures'/sample/side
+        m=json.loads((folder/'manifest.json').read_text())
+        assert m['scope_id']=='TEST01' and m['source']==side and m['part_count']==len(m['parts'])==1
+        assert m['parts'][0]['sha256']==hashlib.sha256((folder/'trades-001.csv').read_bytes()).hexdigest()
+print('release E2E entry, exact inventory and four synthetic source manifests OK')
 PY
 cp -a docs runbooks ops deploy db contracts configs README.md "$pkg/"
 python3 -B ops/installed_docs.py "$pkg" --stage
 python3 -B ops/installed_docs.py "$pkg"
+(
+    cd "$pkg"
+    python3 -B - <<'PY'
+from ops import acceptance_core as c
+for case in ('A09','A10','A11'):
+    result=c.measurements(case,c.expected_observation(case))
+    assert result['conserved'] is True
+    print('Public fixture replay from deployment package',case,'OK')
+PY
+)
 [[ ! -e $pkg/tests/integration/recovery_test.go && ! -e $pkg/tests/e2e/e2e.json ]]
 printf '\n[unapproved](../outside-notes.log)\n' >>"$pkg/docs/progress.md"
 if python3 -B ops/installed_docs.py "$pkg" --stage 2>/dev/null; then exit 1; fi
