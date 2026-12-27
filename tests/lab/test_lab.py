@@ -50,3 +50,19 @@ class OfflineLabTest(unittest.TestCase):
         from pressure import require_guest
         with self.assertRaises(SystemExit):
             require_guest("invalid")
+
+    def test_resources_follow_guest_profile(self):
+        for profile,cpus,memory in [("compact","4","8448"),("standard","8","16384")]:
+            command = run.boot_args([], profile)
+            self.assertEqual(command[command.index("-smp")+1], cpus)
+            self.assertEqual(command[command.index("-m")+1], memory)
+            self.assertEqual("-object" in command, profile=="standard")
+            self.assertFalse(any("/dev/" in arg for arg in command))
+            if profile=="standard":
+                backend=command[command.index("-object")+1]
+                self.assertIn("mem-path=ram",backend)
+                self.assertIn("share=on",backend)
+                self.assertIn("size=16384M",backend)
+        for profile in ("", "prod", "standard,mem-path=/dev/sda"):
+            with self.assertRaises(SystemExit):
+                run.boot_args([],profile)

@@ -5,6 +5,8 @@ umask 077
 id=$1
 version=$2
 stage=$3
+profile=$4
+[[ $profile == compact || $profile == standard ]]
 [[ $EUID == 0 && $id =~ ^lab_check_[0-9a-f]{12}$ && $(cat /var/lib/recon-lab-id) == "$id" ]]
 [[ $(hostname) == recon-check && $(systemd-detect-virt) == qemu ]]
 [[ $(cat /etc/recon/environment) == isolated && $(timedatectl show -p NTPSynchronized --value) == yes ]]
@@ -45,12 +47,13 @@ if [[ $stage == install ]]; then
     lsblk -lno NAME,TYPE,SIZE,LABEL
     rpm -q postgresql16-server nginx-core pgbackrest k3s-selinux || :
     cd "$release"
-    ./ops/install.sh --init "$id" compact
+    ./ops/install.sh --init "$id" "$profile"
     date -u
     exit
 fi
 
 [[ $(cat /etc/recon/instance) == "$id" && $(cat /etc/recon/installed) == "$version" ]]
+[[ $(cat /etc/recon/profile) == "$profile" ]]
 if [[ $stage == resume ]]; then
     [[ $(cat /proc/sys/kernel/random/boot_id) != "$(cat /root/lab-input/prior-boot)" ]]
     for ((i=0; i<75; i++)); do
@@ -241,13 +244,52 @@ for source, data in [("k3s", journal), ("containerd", log.read_bytes())]:
     print(source, len(data.splitlines()), "log lines, no external registry requests detected")
 PY
         export RECON_ISOLATED_INSTANCE=$id OFFLINE_PACKAGE=$release
-        "$RELEASE_ROOT/ops/verify-offline.sh" compact
+        "$RELEASE_ROOT/ops/verify-offline.sh" "$profile"
         "$RELEASE_ROOT/ops/entry-check.sh"
         ;;
     logs)
         kn logs --all-containers -l 'app in (worker,dispatch,scan,api,db,portal)' --tail=-1 --prefix=true
         cat /var/lib/recon/nginx/{access,error}.log
         journalctl -u recon-nginx -u recon-backup -u recon-recover -u recon-watchdog --no-pager
+        ;;
+    monitor)
+        [[ $profile == standard ]]
+        assert_instance "$id"
+        [[ $(sql_read 'select count(*) from receipt') == 2 && $(sql_read 'select frozen from system_gate') == f ]]
+        [[ $(sql_read "select count(*) from batch where state in ('QUEUED','RUNNING')") == 0 ]]
+        [[ $(kn get deploy api -o jsonpath='{.status.readyReplicas}') == 1 ]]
+        kn exec deploy/prometheus -- promtool check config /config/prometheus.yml
+        kn exec deploy/alertmanager -- amtool check-config /config/alertmanager.yml
+        check_scrape(){
+            python3 -IBu - "$1" <<'PY'
+import json
+import runpy
+import subprocess
+import sys
+def read(controller, url):
+    args = ["/usr/local/bin/k3s","kubectl","--kubeconfig=/etc/rancher/k3s/k3s.yaml",
+            "--request-timeout=30s","-n","recon","exec","deploy/"+controller,"--",
+            "wget","-q","-T","5","-O","-","http://127.0.0.1:"+url]
+    try:
+        return json.loads(subprocess.check_output(args,timeout=45))
+    except (subprocess.CalledProcessError,subprocess.TimeoutExpired,json.JSONDecodeError):
+        return None
+runpy.run_path("/root/lab-input/monitoring.py")["until"](
+    "prometheus","alertmanager",sys.argv[1]=="up",read=read,timeout=285)
+PY
+        }
+        check_scrape up
+        trap 'kn scale deployment/api --replicas=1' EXIT
+        kn scale deployment/api --current-replicas=1 --replicas=0
+        check_scrape down
+        kn scale deployment/api --current-replicas=0 --replicas=1
+        kn rollout status deployment/api --timeout=180s
+        trap - EXIT
+        check_scrape up
+        [[ $(sql_read 'select count(*) from receipt') == 2 && $(sql_read 'select count(*) from report') == 2 ]]
+        "$RELEASE_ROOT/ops/verify.sh" --wait
+        python3 "$RELEASE_ROOT/ops/runtime.py" active
+        echo 'PASS standard K3s scrape, ApiDown, alert resolution and original reports'
         ;;
     reinstall)
         snapshot(){
@@ -269,7 +311,7 @@ PY
         }
         date -u
         snapshot >/root/lab-input/first
-        "$release/ops/install.sh" --init "$id" compact
+        "$release/ops/install.sh" --init "$id" "$profile"
         snapshot >/root/lab-input/second
         cmp /root/lab-input/{first,second}
         echo "Database identity, gate, users, credentials, watermark, tasks, reports, receipts, PVC, Secret and CronJob unchanged"

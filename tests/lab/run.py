@@ -55,12 +55,19 @@ def volumes(table):
     return result
 
 
-def check_files(version, base, pkg, parent):
+def resources(profile):
+    require(profile in ("compact", "standard"), "unknown resource profile")
+    return (8, 16384) if profile == "standard" else (4, 8448)
+
+
+def check_files(version, base, pkg, parent, profile="compact"):
+    resources(profile)
     require(os.getuid() != 0 and os.geteuid() != 0, "unprivileged runner required")
     require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?", version), "version")
     require(parent.is_dir() and not parent.is_relative_to(TOP) and "," not in str(parent),
             "choose a scratch directory outside the repository")
-    require(shutil.disk_usage(parent).free >= 25 << 30, "25 GiB scratch space required")
+    free_gib = 41 if profile == "standard" else 25
+    require(shutil.disk_usage(parent).free >= free_gib << 30, f"{free_gib} GiB scratch space required")
     require(base.is_file() and not base.is_symlink(), "regular Fedora 44 cloud image required")
     require(pkg.is_dir() and pkg.name == "recon-ops-" + version + "-linux-amd64", "release path")
     for tool in TOOLS:
@@ -148,10 +155,18 @@ def service(*args):
                 proc.wait()
 
 
-def boot_args(disks):
+def boot_args(disks, profile="compact"):
+    cpus, memory = resources(profile)
+    machine = "q35"
+    extra = []
+    if profile == "standard":
+        # A private file mapping lets the host reclaim guest cache pages.
+        # QEMU opens an anonymous file in the temporary ram directory.
+        machine += ",memory-backend=guestmem"
+        extra = ["-object", "memory-backend-file,id=guestmem,size=16384M,mem-path=ram,share=on"]
     return ["qemu-system-x86_64", "-name", "recon-check", "-nodefaults", "-no-user-config",
-            "-machine", "q35", "-accel", "tcg,thread=multi,tb-size=768", "-cpu", "max", "-smp", "4",
-            "-m", "8448", "-display", "none", "-serial", "file:serial", "-monitor", "none",
+            *extra, "-machine", machine, "-accel", "tcg,thread=multi,tb-size=768", "-cpu", "max", "-smp", str(cpus),
+            "-m", str(memory), "-display", "none", "-serial", "file:serial", "-monitor", "none",
             "-netdev", "user,id=lab,hostfwd=tcp:127.0.0.1:22440-:22",
             "-device", "virtio-net-pci,netdev=lab", "-device", "virtio-rng-pci",
             "-drive", "file=system.qcow2,if=virtio,format=qcow2,cache=writeback,discard=unmap",
@@ -201,16 +216,17 @@ def send_inputs(instance):
                'sudo test ! -e /etc/recon/instance && sudo mkdir -m 0700 /root/lab-input && '
                'sudo tar -xf - -C /root/lab-input --no-same-owner')
     shutil.copyfile(LAB/"pressure.py", "pressure.py")
-    data = sp.check_output(["tar", "-cf", "-", "tls", "seed/bootstrap.json", "pressure.py"])
+    shutil.copyfile(TOP/"ops/tests/monitoring.py", "monitoring.py")
+    data = sp.check_output(["tar", "-cf", "-", "tls", "seed/bootstrap.json", "pressure.py", "monitoring.py"])
     run(*SSH, TARGET, command, input=data, timeout=90)
 
 
-def exercise(instance, version, pkg, disks, reboot):
+def exercise(instance, version, pkg, disks, reboot, profile):
     env = identities(instance)
     script = (LAB/"guest.sh").read_bytes()
 
     def guest(stage, **opts):
-        args = shlex.join(["sudo", "bash", "-se", "--", instance, version, stage])
+        args = shlex.join(["sudo", "bash", "-se", "--", instance, version, stage, profile])
         return run(*SSH, TARGET, args, input=script, timeout=2400, **opts)
 
     @contextmanager
@@ -220,8 +236,11 @@ def exercise(instance, version, pkg, disks, reboot):
                 "--retry", "6", "--max-time", "25", "-fsS", "https://127.0.0.1:8443/ops/readyz")
             yield
 
-    log("Starting disposable QEMU guest, 4 vCPU, 8448 MiB, no KVM")
-    with service(*boot_args(disks)) as vm:
+    cpus, memory = resources(profile)
+    if profile == "standard":
+        Path("ram").mkdir(mode=0o700)
+    log(f"Starting disposable QEMU guest, {profile}, {cpus} vCPU, {memory} MiB, no KVM")
+    with service(*boot_args(disks, profile)) as vm:
         wait_boot(vm, instance)
         log("Guest SSH host key matched, clock synchronized")
         send_inputs(instance)
@@ -236,6 +255,9 @@ def exercise(instance, version, pkg, disks, reboot):
             guest("logs", stdout=logs)
         run(sys.executable, "-B", pkg/"tests/e2e/check_logs.py", "seed/e2e.json", "logs")
         guest("reinstall")
+        if profile == "standard":
+            log("Checking standard API scrape, loss alert, resolution and queue depth")
+            guest("monitor")
         if reboot:
             from reboot import recovery_test
             recovery_test(instance, guest, lambda: wait_boot(vm, instance, True), tunnel, log)
@@ -246,13 +268,13 @@ def exercise(instance, version, pkg, disks, reboot):
     log("PASS isolated TEST only. Cold install, browser, privacy, network policy and reinstall.")
 
 
-def main(mode, version, image, release, scratch, action):
+def main(mode, version, image, release, scratch, action, profile):
     os.umask(0o077)
     require(action in {"test-lab", "test-lab-media", "test-lab-reboot"}, "action")
     require(mode in {"check", "isolated"}, "mode")
     base = Path(image).absolute()
     pkg, parent = Path(release).resolve(), Path(scratch).resolve()
-    layout = check_files(version, base, pkg, parent)
+    layout = check_files(version, base, pkg, parent, profile)
     if mode == "check":
         return
     require(tuple(line.split()[1] for line in output("ip", "-o", "link").splitlines()) == ("lo:",),
@@ -273,7 +295,7 @@ def main(mode, version, image, release, scratch, action):
             require(any("0100007F:007B" in row for row in Path("/proc/net/udp").read_text().splitlines()),
                     "missing loopback NTP service")
             if action != "test-lab-media":
-                exercise(instance, version, pkg, disks, action == "test-lab-reboot")
+                exercise(instance, version, pkg, disks, action == "test-lab-reboot", profile)
             else:
                 identities(instance)
                 log("Prepared private media, TLS identities, seven empty disks and isolated NTP. No guest booted.")
@@ -282,5 +304,5 @@ def main(mode, version, image, release, scratch, action):
 
 
 if __name__ == "__main__":
-    require(len(sys.argv) == 7, "use make test-lab")
+    require(len(sys.argv) == 8, "use make test-lab")
     main(*sys.argv[1:])

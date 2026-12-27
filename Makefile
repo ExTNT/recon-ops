@@ -88,7 +88,7 @@ test-enrollment:
 RECON_LAB_SCRATCH ?= $(HOME)
 RECON_LAB_RELEASE ?= $(CURDIR)/dist/recon-ops-$(VERSION)-linux-amd64
 test-lab test-lab-media test-lab-reboot:
-	@tests/lab/network.sh "$(VERSION)" "$(RECON_LAB_BASE)" "$(RECON_LAB_RELEASE)" "$(RECON_LAB_SCRATCH)" "$@"
+	@tests/lab/network.sh "$(VERSION)" "$(RECON_LAB_BASE)" "$(RECON_LAB_RELEASE)" "$(RECON_LAB_SCRATCH)" "$@" "$(PROFILE)"
 
 .PHONY: test-history
 test-history:

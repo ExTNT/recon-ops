@@ -25,12 +25,12 @@ def fetch(container,path):
         return None
 
 
-def until(prom,am,healthy):
-    deadline=time.monotonic()+195
+def until(prom,am,healthy,*,read=fetch,timeout=195):
+    deadline=time.monotonic()+timeout
     last=None
     while time.monotonic()<deadline:
-        targets=fetch(prom,'9090/api/v1/query?query=up')
-        events=fetch(am,'9093/api/v2/alerts')
+        targets=read(prom,'9090/api/v1/query?query=up')
+        events=read(am,'9093/api/v2/alerts')
         if not targets or not isinstance(events,list) or targets.get('status')!='success':
             time.sleep(3)
             continue
@@ -45,7 +45,7 @@ def until(prom,am,healthy):
         if not healthy and state==(['0'],1):
             return
         if healthy and state==(['1'],0):
-            metrics=fetch(prom,'9090/api/v1/query?query=recon_queue_depth')
+            metrics=read(prom,'9090/api/v1/query?query=recon_queue_depth')
             if metrics and any(i['metric'].get('job')=='recon' and i['value'][1]=='0'
                                for i in metrics['data']['result']):
                 return

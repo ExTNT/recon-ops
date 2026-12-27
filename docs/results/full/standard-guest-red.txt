@@ -1,0 +1,13 @@
+.....E.
+======================================================================
+ERROR: test_resources_follow_guest_profile (test_lab.OfflineLabTest.test_resources_follow_guest_profile)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/lab/test_lab.py", line 56, in test_resources_follow_guest_profile
+    command = run.boot_args([], profile)
+TypeError: boot_args() takes 1 positional argument but 2 were given
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.003s
+
+FAILED (errors=1)
