@@ -41,7 +41,9 @@ name=$(date -u +recon_%Y%m%dT%H%M%SZ)
 dest=$points/$name.partial
 mkdir "$dest" "$dest/config"
 pgbackrest_db --output=json info >"$dest/pg-info.json"
-kn exec -i db-0 -- psql -XAtq -d recon -U postgres -v ON_ERROR_STOP=1 -v "point=$name" <"$RELEASE_ROOT/deploy/backup/point.sql" >"$dest/refs"
+file_references=$(cat "$RELEASE_ROOT/deploy/backup/references.sql")
+[[ -n $file_references ]] || block 'empty reference query'
+kn exec -i db-0 -- psql -XAtq -d recon -U postgres -v ON_ERROR_STOP=1 -v "point=$name" -v "file_references=$file_references" <"$RELEASE_ROOT/deploy/backup/point.sql" >"$dest/refs"
 IFS='|' read -r marker timestamp wal < <(tail -n1 "$dest/refs")
 [[ $marker == point && $timestamp =~ ^[0-9]+$ && $wal =~ ^[0-9A-F]{24}$ ]] || block 'no WAL marker'
 sql_admin 'select pg_switch_wal()' >/dev/null
@@ -52,8 +54,12 @@ date +%s >/var/lib/recon/wal-check
 chmod 0644 /var/lib/recon/wal-check
 previous=
 if [[ -s $repo/latest ]]; then previous=$(cat "$repo/latest"); [[ $previous =~ ^recon_[0-9]{8}T[0-9]{6}Z$ ]] || block 'invalid previous point'; fi
-for area in archive reports releases; do
+# Select committed receipts at the marker only. Never copy an in-flight
+# .upload-* body or an unregistered hard link from a later transaction.
+python3 "$RELEASE_ROOT/ops/point.py" upload-list "$dest/refs" >"$dest/uploads.list"
+for area in archive reports releases uploads; do
     opts=()
+    if [[ $area == uploads ]]; then opts+=("--files-from=$dest/uploads.list"); fi
     if [[ -n $previous && -d $points/$previous/$area ]]; then opts+=("--link-dest=$points/$previous/$area"); fi
     rsync -a --no-links --no-devices --no-specials --exclude='.part-*' --exclude='.pending-*' --exclude='.sealing-*' --exclude='*.part' "${opts[@]}" "/srv/recon/$area/" "$dest/$area/"
 done

@@ -101,7 +101,7 @@ with TemporaryDirectory(prefix='recon-wal-') as db:
     sql='create role recon_app; create role recon_backup; create role recon_read; create table schema_migration(version int,checksum text);\n'
     sql+='\n'.join(f.read_text() for f in sorted(Path('db/migrations').glob('*.sql')))
     name='recon_20261218T000000Z'
-    sql+='\n'+Path('deploy/backup/point.sql').read_text().replace(":'point'", f"'{name}'")
+    sql+='\n'+Path('deploy/backup/point.sql').read_text().replace(":'point'", f"'{name}'").replace(':file_references',Path('deploy/backup/references.sql').read_text())
     sql+='\nselect pg_switch_wal();\nset role recon_read;\n'
     sql+=Path('deploy/backup/book.sql').read_text()+'\n\n'
     result=subprocess.run(['postgres','--single','-j','-D',db,'-c','logging_collector=off','postgres'],

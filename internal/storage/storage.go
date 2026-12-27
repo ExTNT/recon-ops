@@ -70,6 +70,39 @@ func Sync(p string) error {
 	return d.Sync()
 }
 
+// SyncSubtree makes newly created directory entries durable through the
+// volume root. Syncing a file and just its leaf directory misses new parents.
+func SyncSubtree(volume, dir string) error {
+	rel, e := filepath.Rel(volume, dir)
+	if e != nil || !filepath.IsLocal(rel) || volume != filepath.Clean(volume) || dir != filepath.Clean(dir) {
+		return errors.New("invalid volume subdirectory")
+	}
+	real, e := filepath.EvalSymlinks(dir)
+	if e != nil || real != dir {
+		return errors.New("unsafe volume subdirectory")
+	}
+	for {
+		info, e := os.Lstat(dir)
+		if e != nil {
+			return e
+		}
+		if !info.IsDir() {
+			return errors.New("directory required")
+		}
+		if e := Sync(dir); e != nil {
+			return e
+		}
+		if dir == volume {
+			return nil
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return errors.New("missing volume root")
+		}
+		dir = parent
+	}
+}
+
 // Put synchronises before link. An existing name can never be replaced.
 func Put(path string, r io.Reader, max int64) (string, error) {
 	parent := filepath.Dir(path)

@@ -24,6 +24,8 @@ import (
 type uploaded struct {
 	ingest.Identity
 	name, hash, temp, final string
+	prior                   os.FileInfo
+	priorDigest             string
 }
 
 func receive(d *pg.DB, r *http.Request) (uploaded, error) {
@@ -47,8 +49,20 @@ func receive(d *pg.DB, r *http.Request) (uploaded, error) {
 	if e = os.MkdirAll(dest, 0750); e != nil {
 		return f, e
 	}
-	f.temp = root + "/.upload-" + pg.Token()
+	if e = storage.SyncSubtree(root, dest); e != nil {
+		return f, e
+	}
 	f.final = filepath.Join(dest, f.name)
+	// Read a possible orphan outside the idempotency and directory locks.
+	// Registration rechecks identity before adopting the durable bytes.
+	if f.prior, e = os.Lstat(f.final); e == nil {
+		if f.priorDigest, e = reconcile.Digest(f.final); e != nil {
+			return f, e
+		}
+	} else if !os.IsNotExist(e) {
+		return f, e
+	}
+	f.temp = root + "/.upload-" + pg.Token()
 	limit := int64(256 << 20)
 	if f.name == "manifest.json" {
 		limit = reconcile.MaxManifest
@@ -80,7 +94,11 @@ func (f uploaded) register(ctx context.Context, t pgx.Tx, u string) (pg.Object, 
 		var existing string
 		e = t.QueryRow(ctx, `select digest from upload where scope_id=$1 and business_date=$2::text::date and source=$3 and source_version=$4 and name=$5`, f.Scope, f.Date, f.Side, f.Version, f.name).Scan(&existing)
 		if errors.Is(e, pgx.ErrNoRows) {
-			existing, e = reconcile.Digest(f.final)
+			now, err := os.Lstat(f.final)
+			if err != nil || f.prior == nil || !os.SameFile(f.prior, now) || now.Size() != f.prior.Size() || !now.ModTime().Equal(f.prior.ModTime()) {
+				return nil, errors.New("upload changed while awaiting registration")
+			}
+			existing, e = f.priorDigest, nil
 		}
 		if e != nil {
 			return nil, e

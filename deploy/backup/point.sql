@@ -1,8 +1,8 @@
 -- The source records and report index cannot change between the inventory and the WAL marker.
+-- file_references is the release's read-only references.sql, never operator input.
 BEGIN;
 SET LOCAL lock_timeout='5s';
-LOCK TABLE candidate,input_manifest IN SHARE MODE;
-SELECT 'archive',archive_key,digest FROM input_manifest WHERE state='VALIDATED' ORDER BY id;
-SELECT 'reports',artifact,digest FROM candidate ORDER BY id;
+LOCK TABLE candidate,input_manifest,upload,alert IN SHARE MODE;
+:file_references
 SELECT 'point',extract(epoch from clock_timestamp())::bigint,pg_walfile_name(pg_create_restore_point(:'point'));
 COMMIT;

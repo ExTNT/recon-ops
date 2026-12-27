@@ -81,7 +81,7 @@ docker exec "$db" pgbackrest --stanza=recon --type=full backup
 point=$(date -u +recon_%Y%m%dT%H%M%SZ)
 sql() { docker exec -i "$db" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d recon "$@"; }
 sql -c "UPDATE system_gate SET reason='before_marker'"
-wal=$(sql -v "point=$point" <deploy/backup/point.sql | tail -n1 | cut -d '|' -f3)
+wal=$(sql -v "point=$point" -v "file_references=$(cat deploy/backup/references.sql)" <deploy/backup/point.sql | tail -n1 | cut -d '|' -f3)
 [[ $wal =~ ^[0-9A-F]{24}$ ]] || exit 1
 sql -c "UPDATE system_gate SET reason='after_marker'"
 sql -c 'SELECT pg_switch_wal()' >/dev/null

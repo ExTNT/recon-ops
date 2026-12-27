@@ -20,7 +20,7 @@ checks=$(sql_read "$(cat "$RELEASE_ROOT/deploy/backup/assert.sql")")
 installed=$(cat /etc/recon/installed)
 [[ $installed == "$(cat "$RELEASE_ROOT/version")" ]] || block 'release mismatch'
 diff -u <(sha256sum "$RELEASE_ROOT"/db/migrations/*.sql | awk '{print $1}') <(sql_read 'select checksum from schema_migration order by version')
-sql_admin "select 'archive',archive_key,digest from input_manifest where state='VALIDATED' union all select 'reports',artifact,digest from candidate" |
+sql_admin "$(cat "$RELEASE_ROOT/deploy/backup/references.sql")" |
     python3 "$RELEASE_ROOT/ops/point.py" refs /srv/recon
 echo "kernel_started=$(TZ=UTC uptime -s) UTC checked=$(date -u +%FT%TZ) current_boot=$(cat /proc/sys/kernel/random/boot_id)"
 sql_read "select boot_id,frozen,version from system_gate; select state,count(*) from outbox group by state; select count(*) from attempt where state='RUNNING' and lease_until<clock_timestamp()"

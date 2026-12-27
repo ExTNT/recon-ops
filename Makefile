@@ -92,6 +92,6 @@ test-history:
 test-release-check test-release-load:
 	@python3 -uB tests/bench/release_load.py launch $@ "$(RELEASE_DIR)"
 
-.PHONY: test-calendar-revision test-input-versions
-test-calendar-revision test-input-versions:
+.PHONY: test-calendar-revision test-input-versions test-file-point
+test-calendar-revision test-input-versions test-file-point:
 	@bash ops/test-db.sh $(@:test-%=%)

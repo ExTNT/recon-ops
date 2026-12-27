@@ -2,6 +2,7 @@
 from contextlib import closing
 import configparser
 import io
+import hashlib
 import sqlite3
 import json
 import os
@@ -71,26 +72,88 @@ def snapshot_cluster(source,dest, namespace=None):
     verify_cluster(dest, namespace)
 
 
+PART_NAME=r'[A-Za-z0-9][A-Za-z0-9._-]{0,119}\.csv'
+DAY_DIR=r'[A-Za-z0-9][A-Za-z0-9_-]{2,63}/[0-9]{4}-[0-9]{2}-[0-9]{2}/[AB]/[1-9][0-9]{0,9}/'
+HEX=r'[a-f0-9]{64}'
+
+
+def checked_upload(key,digest):
+    require(re.fullmatch(HEX,digest) and
+            (key=='conflict-'+digest or re.fullmatch(DAY_DIR+'(manifest[.]json|'+PART_NAME+')',key)),
+            'invalid upload reference')
+    return key
+
+
+def upload_list(rows):
+    # No rsync option, directory, wildcard, parent traversal, line break or
+    # unregistered temporary upload can reach --files-from via this list.
+    yield '.recon-instance'
+    for row in rows:
+        if row.startswith('uploads|'):
+            _,key,digest=row.split('|')
+            yield checked_upload(key,digest)
+
+
+def verify_quarantine(directory,digest):
+    # The intake archive key hashes the concatenated lowercase digests of
+    # actual bytes. A malformed manifest is archived alone. Never require
+    # damaged input to agree with the sender's declared hash or byte count.
+    require(re.fullmatch(HEX,directory.name),'invalid quarantine archive')
+    combined=hashlib.sha256(digest.encode('ascii'))
+    names={'manifest.json'}
+    if combined.hexdigest()!=directory.name:
+        manifest=json.loads((directory/'manifest.json').read_bytes())
+        parts=manifest['parts']
+        require(0<len(parts)==manifest['part_count']<=1000,'invalid quarantine parts')
+        for index,part in enumerate(parts,1):
+            name=part['name']
+            require(part['part_no']==index and re.fullmatch(PART_NAME,name) and name not in names,
+                    'invalid quarantine part')
+            file=directory/name
+            require(file.is_file() and not file.is_symlink(),'quarantine part unavailable')
+            combined.update(checksum(file).encode('ascii'))
+            names.add(name)
+    require(combined.hexdigest()==directory.name,'changed quarantined bytes')
+    marker=directory/'.uploaded'
+    if marker.exists():
+        require(marker.is_file() and not marker.is_symlink(),'invalid channel marker')
+        names.add(marker.name)
+    require({p.name for p in directory.iterdir()}==names,'unexpected quarantine contents')
+
+
 def verify_refs(root, refs):
     for row in refs:
         kind,key,digest=row.split('|')
-        require(kind in ('reports','archive') and re.fullmatch('[0-9a-f]{64}', digest), 'reference format')
-        directory=root/kind/key
-        require(not Path(key).is_absolute() and '..' not in Path(key).parts and directory.resolve()==directory, 'unsafe key')
+        require(kind in ('reports','archive','quarantine','uploads') and re.fullmatch(HEX,digest),
+                'reference format')
+        if kind=='uploads':
+            file=root/'uploads'/checked_upload(key,digest)
+            require(file.resolve()==file and file.is_file() and checksum(file)==digest,
+                    'missing or damaged committed upload')
+            continue
+        area='archive' if kind=='quarantine' else kind
+        directory=root/area/key
+        require(key and not Path(key).is_absolute() and '..' not in Path(key).parts
+                and directory.resolve()==directory,'unsafe key')
         m=directory/'manifest.json'
-        require(m.is_file() and not m.is_symlink() and m.stat().st_size<=1048576, 'manifest unavailable')
-        data=json.loads(m.read_text())
+        require(m.is_file() and not m.is_symlink() and m.stat().st_size<=1048576,'manifest unavailable')
         require(checksum(m)==digest,'manifest digest')
+        if kind=='quarantine':
+            require(re.fullmatch(DAY_DIR+HEX,key),'quarantine reference format')
+            verify_quarantine(directory,digest)
+            continue
+        data=json.loads(m.read_bytes())
         if kind=='reports':
-            require(checksum(m)==digest,'report digest')
             items=data['files']
-            require({i['name'] for i in items}=={'summary.json','differences.csv','control-totals.csv'},'report contents')
+            require(len(items)==3 and {i['name'] for i in items}==
+                    {'summary.json','differences.csv','control-totals.csv'},'report contents')
         else:
             items=data['parts']
-            require(len(items)==data['part_count']>0,'source contents')
+            require(0<len(items)==data['part_count']<=1000,'source contents')
         for i in items:
             f=directory/i['name']
-            require(f.is_file() and f.parent==directory and not f.is_symlink() and f.stat().st_size==i['bytes'] and checksum(f)==i['sha256'],'file digest')
+            require(f.is_file() and f.parent==directory and not f.is_symlink() and
+                    f.stat().st_size==i['bytes'] and checksum(f)==i['sha256'],'file digest')
 
 
 def latest(info, label=None):
@@ -161,6 +224,10 @@ if __name__=='__main__':
         print(database_id(json.load(sys.stdin),sys.argv[2]))
     elif sys.argv[1]=='seal':
         seal(Path(sys.argv[2]))
+    elif sys.argv[1]=='upload-list':
+        with Path(sys.argv[2]).open() as f:
+            for path in upload_list(line.rstrip('\n') for line in f):
+                print(path)
     elif sys.argv[1]=='refs':
         verify_refs(Path(sys.argv[2]),sys.stdin.read().splitlines())
     elif sys.argv[1]=='verify':

@@ -41,7 +41,7 @@ mkdir -m 0711 "$dest"
 age -d -i "$agekey" "$src/recovery.tar.age" |
     python3 -B "$RELEASE_ROOT/ops/recovery_identity.py" "$src/config/portal.crt"
 python3 "$RELEASE_ROOT/ops/point.py" verify-cluster "$src/k3s.db"
-cp -a "$src"/{archive,reports,config,releases,k3s.db} "$dest/"
+cp -a "$src"/{archive,reports,uploads,config,releases,k3s.db} "$dest/"
 python3 "$RELEASE_ROOT/ops/point.py" refs "$dest" < <(head -n-1 "$src/refs")
 db=$dest/isolated
 install -d -m 0700 -o 999 -g "$gid" "$db" "$db/tmp" "$db/spool"
@@ -69,7 +69,12 @@ done
 diff -u <(sha256sum "$RELEASE_ROOT"/db/migrations/*.sql | awk '{print $1}') <(query 'select checksum from schema_migration order by version')
 [[ $(query "$(cat "$RELEASE_ROOT/deploy/backup/assert.sql")") == $'0\n0\n0\n0\n0\n0' ]] || block 'inconsistent reports, receipts or unknown outcomes'
 [[ $(query "$(cat "$RELEASE_ROOT/deploy/backup/relationships.sql")") == t ]] || block 'inconsistent differences, approvals or deliveries'
-query "select 'archive',archive_key,digest from input_manifest where state='VALIDATED' union all select 'reports',artifact,digest from candidate" | python3 "$RELEASE_ROOT/ops/point.py" refs "$dest"
+# Matching a subset is insufficient. Require the exact same ordered file
+# references, including quarantined and not-yet-archived portal submissions.
+query "$(cat "$RELEASE_ROOT/deploy/backup/references.sql")" >"$dest/restored.refs"
+head -n-1 "$src/refs" | cmp -s - "$dest/restored.refs" || block 'recovered database and WAL marker reference sets differ'
+python3 "$RELEASE_ROOT/ops/point.py" refs "$dest" <"$dest/restored.refs"
+echo "Verified exact WAL-aligned reference list, $(wc -l <"$dest/restored.refs") objects"
 echo "Verified read-only database identity, migrations, references, approvals, differences and deliveries"
 inventory=$(query "$(cat "$RELEASE_ROOT/deploy/backup/book.sql")" | sha256sum | cut -d' ' -f1)
 echo "work inventory sha256: $inventory"

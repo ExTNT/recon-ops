@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ $# == 1 && $1 =~ ^(upgrade|calendar-revision|input-versions|history|history-small|sql|db|dictionary|check-dictionary|shadow|enrollment|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
+[[ $# == 1 && $1 =~ ^(upgrade|file-point|calendar-revision|input-versions|history|history-small|sql|db|dictionary|check-dictionary|shadow|enrollment|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
     { echo 'BLOCKED select an explicit test target';exit 3; }
 for tool in initdb pg_ctl postgres psql; do command -v "$tool" >/dev/null || { echo "BLOCKED $tool"; exit 3; }; done
 [[ "$(postgres --version)" == *" 16."* && $EUID != 0 ]] || { echo "BLOCKED PostgreSQL 16 and non-root required"; exit 3; }
@@ -49,6 +49,7 @@ if ! pg_ctl -D "$data" -l "$dir/log" -o "-h '' -k $dir -c max_connections=32 -c 
 fi
 export PGHOST=$dir PGUSER=recon_owner PGDATABASE=postgres
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_versions_test TEMPLATE template0"
+psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_points_test TEMPLATE template0"
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_calendar_test TEMPLATE template0"
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_gate_test TEMPLATE template0"
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_shadow_test TEMPLATE template0"
@@ -63,6 +64,10 @@ if [[ $1 == history || $1 == history-small ]]; then
 fi
 if [[ $1 == input-versions ]]; then
  go test -count=1 -v -run "^TestInputVersions$" ./tests/integration
+ exit
+fi
+if [[ $1 == file-point ]]; then
+ go test -count=1 -v -run "^TestFilePoint$" ./tests/integration
  exit
 fi
 if [[ $1 == calendar-revision ]]; then

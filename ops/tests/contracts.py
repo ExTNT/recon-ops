@@ -368,6 +368,27 @@ class Operations(unittest.TestCase):
         for bad in ('../db','/root/../db','/srv/foo\\nprocess-max=4','/','/tmp/-bad$'):
             with self.assertRaises(SystemExit): point.restore_config(Path(bad))
 
+    def test_point_upload_selection(self):
+        sha='1'*64
+        version='TEST01/2026-12-18/A/1/'
+        ok=[version+'manifest.json',version+'trades001.csv','conflict-'+sha]
+        rows=['uploads|'+key+'|'+sha for key in ok]
+        self.assertEqual(list(point.upload_list(['archive|a|'+sha,*rows,'point|0|A'])),['.recon-instance',*ok])
+        for wrong in ('../uploads/anything','/etc/passwd','-OPTION','conflict-'+'2'*64,version+'.part',
+                      version+'*.csv',version+'x/y.csv',version+'../data.csv',version+'x.csv\nq.csv'):
+            with self.assertRaises(SystemExit):
+                list(point.upload_list(['uploads|'+wrong+'|'+sha]))
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            data=root/'payload'
+            data.write_bytes(b'shared')
+            dest=root/'uploads'/ok[1]
+            dest.parent.mkdir(parents=True)
+            real=release.checksum(data)
+            dest.symlink_to(data)
+            with self.assertRaises(SystemExit):
+                point.verify_refs(root,['uploads|'+ok[1]+'|'+real])
+
     def test_backup_parents(self):
         ref=dict(error=False,label='diff',archive={'start':'A','stop':'B'},reference=['full'])
         info=[dict(status=dict(code=0),name='recon',backup=[ref])]

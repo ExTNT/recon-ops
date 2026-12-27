@@ -156,13 +156,8 @@ func archive(ctx context.Context, base, src string, a Identity, p permission, re
 			return token, e
 		}
 	}
-	for parent := dir; ; parent = filepath.Dir(parent) {
-		if e = storage.Sync(parent); e != nil {
-			return token, e
-		}
-		if parent == filepath.Clean(base) || parent == filepath.Dir(parent) {
-			break
-		}
+	if e = storage.SyncSubtree(filepath.Clean(base), dir); e != nil {
+		return token, e
 	}
 	token.Key, e = filepath.Rel(base, target)
 	return token, e

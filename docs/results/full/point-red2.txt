@@ -1,0 +1,24 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · file-point
+CREATE DATABASE
+=== RUN   TestFilePoint
+2026/12/27 21:27:02 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=9
+    file_point_test.go:40: quarantine classifications ,,BAD_DIGEST,INVALID_MANIFEST
+    file_point_test.go:70: missing uploads references, want 2 got 0
+--- FAIL: TestFilePoint (1.72s)
+FAIL
+FAIL	recon/tests/integration	1.728s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:97: test-file-point] Error 1
