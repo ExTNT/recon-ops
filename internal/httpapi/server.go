@@ -166,6 +166,15 @@ func (s *Server) loginAllowed() bool {
 	return s.logins <= 90
 }
 func (s *Server) handle(w http.ResponseWriter, r *http.Request, path string, op contracts.Operation) {
+	started := time.Now()
+	var failed bool
+	if path != "uploads" && path != "reports/{id}/download" {
+		defer func() {
+			if !failed && time.Since(started) >= 2*time.Second {
+				s.observe("request_slow", path, started, nil)
+			}
+		}()
+	}
 	d := s.DB
 	ctx := r.Context()
 	q, queryErr := requestQuery(r.URL.RawQuery, op)
@@ -177,7 +186,11 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request, path string, op 
 	var u string
 	scope := q.Get("scope_id")
 	fail := func(e error) {
+		failed = true
 		p := problem(e)
+		if p.Status == http.StatusServiceUnavailable {
+			s.observe("request_failed", path, started, e)
+		}
 		if p.Status == 403 || p.Status == 401 {
 			auditCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 			defer cancel()
