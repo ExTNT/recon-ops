@@ -1,0 +1,58 @@
+Only loopback, no external route
+Guest SSH host key matched, clock synchronized
+Verified absent /etc/rancher/k3s
+Verified absent /var/lib/rancher/k3s
+Verified absent /usr/local/bin/k3s
+Verified absent /etc/recon/instance
+Verified absent /srv/recon
+portal healthz OK
+portal readyz OK
+portal JSP, six tabs and 5 WAR assets verified. Home 234.2 ms, total 704.5 ms
+portal anonymous session and identity denial verified. Init 129.2 ms, denial 1870.5 ms
+runtime 1.0.0-lab.21 frozen verified 8 controllers, image IDs, volumes, policies, settings and local routing
+Installed frozen. Bootstrap identities and complete change approval before activation.
+portal healthz OK
+portal readyz OK
+portal JSP, six tabs and 5 WAR assets verified. Home 110.6 ms, total 403.7 ms
+portal anonymous session and identity denial verified. Init 57.3 ms, denial 45.2 ms
+runtime 1.0.0-lab.21 prepared verified 8 controllers, image IDs, volumes, policies, settings and local routing
+runtime 1.0.0-lab.21 active verified 8 controllers, image IDs, volumes, policies, settings and local routing
+ACTIVE lab_check_c1f4ff78fb2c
+Guest approved backup QA_ACTIVATE 1.0.0-lab.21 WAL epoch 1798397667 registered 1798397723
+Browser logins 12, first 2024 ms, slowest 2024 ms
+Browser submissions 12, first 1501 ms, slowest 1501 ms
+{"revisions":2,"receipts":2,"first":"DIFF","second":"MATCHED","audited_views":12,"stale_approval_guarded":true,"resumed":false,"privacy":{"gateway_json":181,"cookie_checks":12,"report_parts":8,"receipt_reloads":2},"browser":"159.0.8154.112"}
+k3s 995 log lines, no external registry requests detected
+containerd 474 log lines, no external registry requests detected
+runtime 1.0.0-lab.21 observe verified 8 controllers, image IDs, volumes, policies, settings and local routing
+portal healthz OK
+portal readyz OK
+portal JSP, six tabs and 5 WAR assets verified. Home 85.2 ms, total 329.8 ms
+portal anonymous session and identity denial verified. Init 48.2 ms, denial 46.9 ms
+portal healthz OK
+portal readyz OK
+portal JSP, six tabs and 5 WAR assets verified. Home 111.1 ms, total 349.0 ms
+portal anonymous session and identity denial verified. Init 57.2 ms, denial 44.3 ms
+portal reached API and direct PostgreSQL connection was denied
+isolated log privacy checks passed for 1 files, 523 lines
+runtime 1.0.0-lab.21 observe verified 8 controllers, image IDs, volumes, policies, settings and local routing
+portal healthz OK
+portal readyz OK
+portal JSP, six tabs and 5 WAR assets verified. Home 121.2 ms, total 352.2 ms
+portal anonymous session and identity denial verified. Init 48.5 ms, denial 43.2 ms
+Database identity, gate, users, credentials, watermark, tasks, reports, receipts, PVC, Secret and CronJob unchanged
+2026-12-27T19:04:35+00:00 up=['1'], active ApiDown alerts in Alertmanager=0
+2026-12-27T19:04:52+00:00 up=['0'], active ApiDown alerts in Alertmanager=0
+2026-12-27T19:05:48+00:00 up=['0'], active ApiDown alerts in Alertmanager=1
+2026-12-27T19:06:06+00:00 up=['0'], active ApiDown alerts in Alertmanager=1
+2026-12-27T19:06:24+00:00 up=['1'], active ApiDown alerts in Alertmanager=0
+portal healthz OK
+portal readyz OK
+portal JSP, six tabs and 5 WAR assets verified. Home 104.9 ms, total 339.6 ms
+portal anonymous session and identity denial verified. Init 51.1 ms, denial 49.9 ms
+runtime 1.0.0-lab.21 active verified 8 controllers, image IDs, volumes, policies, settings and local routing
+PASS standard K3s scrape, ApiDown, alert resolution and original reports
+ERROR:  permission denied for table scope
+command terminated with exit code 1
+guest("rotation")
+Guest measurement FAIL evidence/lab-20261227T183810.743057Z-655a7cd4/measurement.json
