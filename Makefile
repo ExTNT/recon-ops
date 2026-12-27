@@ -31,3 +31,7 @@ source-package: build
 	bash ops/source-package.sh
 qualify: build
 	bash ops/qualify.sh
+
+.PHONY: test-sql
+test-sql:
+	bash ops/test-db.sh sql

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+for tool in initdb pg_ctl postgres psql; do command -v "$tool" >/dev/null || { echo "BLOCKED $tool"; exit 3; }; done
+[[ "$(postgres --version)" == *" 16."* && $EUID != 0 ]] || { echo "BLOCKED PostgreSQL 16 and non-root required"; exit 3; }
+unset PGHOST PGDATABASE PGUSER PGPORT PGOPTIONS PGSERVICE PGDATA PGPASSWORD
+dir=$(mktemp -d /tmp/recon-pg.XXXXXXXX)
+cleanup() {
+ if [[ -s $dir/data/postmaster.pid ]]; then pg_ctl -D "$dir/data" -w -m fast stop; fi
+ rm -rf -- "$dir"
+}
+trap cleanup EXIT
+initdb --no-locale -E UTF8 -D "$dir/data" -A trust -U recon_owner >/dev/null
+if [[ ${1:-} == sql ]]; then
+  python3 tests/integration/sql.py "$dir/data"
+  exit
+fi
+if ! pg_ctl -D "$dir/data" -l "$dir/log" -o "-h '' -k $dir -c logging_collector=off" -w start; then
+ cat "$dir/log"
+ echo 'BLOCKED PostgreSQL socket. Run make test-sql for standalone checks.'
+ exit 3
+fi
+export PGHOST=$dir PGUSER=recon_owner PGDATABASE=postgres
+psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE recon_app LOGIN; CREATE ROLE recon_read; CREATE ROLE recon_backup;'
+export RECON_TEST_SOCKET=$dir
+go test -race -count=1 -v ./tests/integration/... ./tests/fault/... ./tests/security/...
