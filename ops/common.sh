@@ -16,8 +16,10 @@ verify_k3s_binary() {
 }
 require_root() { [[ $EUID == 0 ]] || block 'root on dedicated host required'; }
 require_change() {
+    local -a flags=()
+    if [[ ${1:-} == --begin ]]; then flags+=(--begin); shift; fi
     [[ $1 =~ ^[A-Za-z0-9_-]{3,64}$ && -s /etc/recon/changes/$1.json ]] || block 'approved change required'
-    python3 "$RELEASE_ROOT/ops/change.py" /etc/recon/changes/"$1".json "$2" "$3" "${4:-}" "${5:-}"
+    python3 "$RELEASE_ROOT/ops/change.py" "${flags[@]}" /etc/recon/changes/"$1".json "$2" "$3" "${4:-}" "${5:-}"
 }
 lock_instance() {
     exec 9>/run/recon-ops.lock

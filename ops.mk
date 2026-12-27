@@ -32,6 +32,9 @@ shadow-verify:
 	@ops/compare-shadow.sh
 drill-cutover:
 	@ops/drill.sh cutover
+.PHONY: change-window
+change-window:
+	@python3 -IB ops/change.py --window
 handover-check:
 	@ops/handover.sh
 .PHONY: handover-local handover-info

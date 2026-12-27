@@ -115,6 +115,85 @@ class Operations(unittest.TestCase):
                     dict(actions=['upgrade','invalid']),dict(operator=1)):
             with self.assertRaises(ValueError): change.validate(a|bad,'sample','upgrade','V2',now)
 
+    def test_cutover_budget_crosses_midnight_and_late_start_is_denied(self):
+        now=dt.datetime.fromisoformat('2026-12-18T22:31:00+08:00')
+        budget=dict(business_deadline='2026-12-19T00:30:00+08:00',switch_seconds=900,
+                    rollback_seconds=1200,rerun_seconds=900,review_seconds=600,
+                    receipt_seconds=600,margin_seconds=300)
+        plan=dict(instance='sample',change='CH01',operator='A',reviewer='B',reason='isolation',
+                  backup='safe',from_version='V1',to_version='V2',approved=True,actions=['upgrade'],
+                  starts='2026-12-18T14:30:00+00:00',expires='2026-12-18T23:30:00+08:00',
+                  cutover_budget=budget)
+        report=change.window(plan,now)
+        self.assertEqual(report['reserve_seconds'],3600)
+        self.assertEqual(report['abandon_by_utc'],'2026-12-18T15:30:00+00:00')
+        self.assertEqual(report['start_before_utc'],'2026-12-18T15:15:00+00:00')
+        self.assertEqual(report['slack_seconds'],2640)
+        self.assertTrue(report['fits'])
+        self.assertNotIn('operator',report)
+        change.validate(plan,'sample','upgrade','V2',now,begin=True)
+        earlier=plan|dict(expires='2026-12-18T23:00:00+08:00')
+        self.assertEqual(change.window(earlier,now)['slack_seconds'],840)
+        late=dt.datetime.fromisoformat('2026-12-18T23:15:00+08:00')
+        self.assertFalse(change.window(plan,late)['fits'])
+        self.assertFalse(change.window(plan,late-dt.timedelta(microseconds=1))['fits'])
+        self.assertTrue(change.window(plan,late-dt.timedelta(seconds=1))['fits'])
+        # Once started, intermediate checks retain the hard deadline.
+        change.validate(plan,'sample','upgrade','V2',late)
+        with self.assertRaises(ValueError): change.validate(plan,'sample','upgrade','V2',late,begin=True)
+        for values in [dict(expires='2026-12-18T23:30:01+08:00'),dict(starts='2026-12-18T23:15:00+08:00'),
+                       dict(cutover_budget=None),dict(cutover_budget={})]:
+            with self.assertRaises(ValueError):
+                change.validate(plan|values,'sample','upgrade','V2',now)
+        for field,value in [('margin_seconds',True),('review_seconds',-1),('rollback_seconds','10'),
+                            ('switch_seconds',0),('receipt_seconds',123.4),('unknown',1),
+                            ('rerun_seconds',10**35),('business_deadline','2026-12-19T00:30:00')]:
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                change.window(plan|dict(cutover_budget=budget|{field:value}),now)
+        # Forecast only. Supplying no actual expiry or approval cannot enable a change.
+        proposed=dict(starts=plan['starts'],cutover_budget=budget)
+        self.assertTrue(change.window(proposed,now)['fits'])
+        with self.assertRaises(ValueError):change.validate(proposed,'sample','upgrade','V2',now,begin=True)
+        with self.assertRaises(ValueError):change.decode(b'{"review_seconds":NaN}')
+
+    def test_approval_cannot_change_after_journal_open(self):
+        with TemporaryDirectory() as tmp:
+            approval=Path(tmp)/'approval'
+            change.check_journal(approval,b'first')
+            with self.assertRaises(ValueError):change.check_journal(approval,b'first',required=True)
+            approval.write_bytes(b'first')
+            change.check_journal(approval,b'first')
+            with self.assertRaises(ValueError):change.check_journal(approval,b'second')
+            other=Path(tmp)/'other'
+            other.symlink_to(approval)
+            with self.assertRaises(ValueError):change.check_journal(other,b'first')
+
+    def test_window_cli_is_read_only(self):
+        start=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(days=2)).replace(microsecond=0)
+        budget=dict(business_deadline=(start+dt.timedelta(hours=2)).isoformat(),switch_seconds=900,
+                    rollback_seconds=1200,rerun_seconds=900,review_seconds=600,
+                    receipt_seconds=600,margin_seconds=300)
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)/'planning.json'
+            def run(x):
+                payload=json.dumps(x)
+                path.write_text(payload)
+                env=dict(os.environ,RECON_CHANGE_PLAN=str(path))
+                proc=subprocess.run(['make','--no-print-directory','change-window'],cwd=ROOT,text=True,
+                                    capture_output=True,env=env)
+                self.assertEqual(path.read_text(),payload)
+                self.assertEqual(list(Path(tmp).iterdir()),[path])
+                self.assertNotIn('private',proc.stdout+proc.stderr)
+                return proc
+            proposed=dict(starts=start.isoformat(),cutover_budget=budget,reason='private')
+            ok=run(proposed)
+            self.assertEqual(ok.returncode,0,ok.stderr)
+            self.assertEqual(json.loads(ok.stdout)['slack_seconds'],2700)
+            bad=run(proposed|dict(expires=(start+dt.timedelta(minutes=61)).isoformat()))
+            self.assertNotEqual(bad.returncode,0)
+            self.assertFalse(json.loads(bad.stdout)['fits'])
+            self.assertNotEqual(run(proposed|dict(starts='private')).returncode,0)
+
     def test_approval_binding(self):
         with self.assertRaises(ValueError):
             change.decode(b'{"approved":false,"approved":true}')

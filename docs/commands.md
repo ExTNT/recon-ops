@@ -55,6 +55,7 @@
 |test-lab-media、test-lab、test-lab-reboot、test-lab-rebuild、test-lab-upgrade、test-lab-migrate|工程包、独立命名空间、可信 PHC、标准云镜像与 QEMU|[制盘、空机实装、重启、三机替代重建及双版本回退复测](../tests/lab/README.md)，可加 `PROFILE=standard` 验证监控故障及恢复，所有写入限一次性虚拟机及私有临时目录|
 |qualify|专用隔离机 root、TEST 范围、五个空业务日、已批准压测变更|按[容量手册](../runbooks/alerts.md)向隔离 inbox 写入多档负载，输出 /var/lib/recon/qualify 下的逐日计时、资源及 peaks.json|
 |review-qualification|只读权限、QUALIFY_DIR 证据目录和 RELEASE_DIR 可信解压目录|离线复核五批时钟、实测采样、控制表与最慢轮。拒绝缺失或超限，详见[容量手册](../runbooks/alerts.md)|
+|change-window|普通用户，RECON_CHANGE_PLAN 指向[预算文件](../runbooks/change.md#倒推最晚放弃时间)的绝对路径|只读输出 UTC 放弃和开始界限、余量秒数。窗口过短或侵占恢复时间时非零退出，不生成审批|
 |drill-restore、drill-cutover|专用隔离机、有效变更，默认只预检。写入须设置 RECON_DRILL_APPLY、RECON_DRILL_CHANGE 和 RECON_ISOLATED_INSTANCE|按[恢复手册](../runbooks/recovery.md)指定源、备份点和密钥，或按[变更手册](../runbooks/change.md)进行 TEST 停发再启用|
 |shadow-check、shadow-verify|获准影子目录、来源与复核人签名，专用范围|只读核实首日或五日基准、封存制品与禁投递|
 |handover-local、handover-info、handover-check|local 为普通账号。其余在已安装目录使用 root，info 需 RECON_HANDOVER_POINT，check 需独立签署的 RECON_HANDOVER_RECORD 和现场公钥|[交接核对](../runbooks/handover.md#受控记录校验)。先核对 27 份文件，再核对发行清单、恢复点、文档摘要、签名和两批签收。仅输出核对信息，不授权切换|

@@ -1,0 +1,9 @@
+test_cutover_budget_crosses_midnight_and_late_start_is_denied (__main__.Operations.test_cutover_budget_crosses_midnight_and_late_start_is_denied) ... ok
+test_approval_cannot_change_after_journal_open (__main__.Operations.test_approval_cannot_change_after_journal_open) ... ok
+test_explicit_approvals (__main__.Operations.test_explicit_approvals) ... ok
+test_approval_binding (__main__.Operations.test_approval_binding) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK

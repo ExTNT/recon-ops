@@ -19,6 +19,7 @@ from=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["from_vers
 [[ $prior == "$from" || $prior == "$version" ]] || block 'unexpected installed release'
 python3 "$RELEASE_ROOT/ops/release.py" verify "$pkg" "$version"
 if [[ $prior == "$version" && -f $journal/complete ]]; then "$RELEASE_ROOT/ops/verify.sh"; exit; fi
+require_change --begin "$change" "$instance" "$action" "$version"
 if [[ $action == rollback ]]; then
     [[ $pkg == "/srv/recon/releases/$version" ]] || block 'rollback requires previous local package'
 fi

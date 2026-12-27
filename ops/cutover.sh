@@ -18,6 +18,7 @@ assert_instance "$instance"
 lock_instance
 require_change "$change" "$instance" "${action#--}" "$(cat /etc/recon/installed)"
 journal_open "$change"
+require_change --begin "$change" "$instance" "${action#--}" "$(cat /etc/recon/installed)"
 case $action in
     --freeze) drain "$instance";;
     --activate)

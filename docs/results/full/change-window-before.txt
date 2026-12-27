@@ -1,0 +1,27 @@
+test_cutover_budget_crosses_midnight_and_late_start_is_denied (__main__.Operations.test_cutover_budget_crosses_midnight_and_late_start_is_denied) ... ERROR
+test_approval_cannot_change_after_journal_open (__main__.Operations.test_approval_cannot_change_after_journal_open) ... ERROR
+test_explicit_approvals (__main__.Operations.test_explicit_approvals) ... ok
+test_approval_binding (__main__.Operations.test_approval_binding) ... ok
+
+======================================================================
+ERROR: test_cutover_budget_crosses_midnight_and_late_start_is_denied (__main__.Operations.test_cutover_budget_crosses_midnight_and_late_start_is_denied)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/ops/tests/contracts.py", line 127, in test_cutover_budget_crosses_midnight_and_late_start_is_denied
+    report=change.window(plan,now)
+           ^^^^^^^^^^^^^
+AttributeError: module 'change' has no attribute 'window'
+
+======================================================================
+ERROR: test_approval_cannot_change_after_journal_open (__main__.Operations.test_approval_cannot_change_after_journal_open)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/ops/tests/contracts.py", line 160, in test_approval_cannot_change_after_journal_open
+    change.check_journal(approval,b'first')
+    ^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'change' has no attribute 'check_journal'
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+FAILED (errors=2)
