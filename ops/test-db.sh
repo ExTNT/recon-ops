@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+[[ $# == 1 && $1 =~ ^(upgrade|sql|db|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
+    { echo 'BLOCKED select an explicit test target';exit 3; }
 for tool in initdb pg_ctl postgres psql; do command -v "$tool" >/dev/null || { echo "BLOCKED $tool"; exit 3; }; done
 [[ "$(postgres --version)" == *" 16."* && $EUID != 0 ]] || { echo "BLOCKED PostgreSQL 16 and non-root required"; exit 3; }
 unset RECON_TEST_DATA RECON_TEST_SOCKET RECON_UPGRADE_DATA RECON_STANDALONE_NEW
@@ -15,7 +17,7 @@ if [[ ${1:-} == upgrade ]]; then
  RECON_UPGRADE_DATA=$dir/data go test -count=1 -v -run TestUpgrade ./tests/integration
  exit
 fi
-if [[ ${1:-} != db && ${1:-} != sql && ${1:-} != lease ]]; then
+if [[ $1 == standalone ]]; then
  export RECON_TEST_DATA=$dir/data
  echo 'PostgreSQL 16 standalone · serial transactions only'
  flags=()
@@ -34,5 +36,6 @@ if ! pg_ctl -D "$dir/data" -l "$dir/log" -o "-h '' -k $dir -c max_connections=32
 fi
 export PGHOST=$dir PGUSER=recon_owner PGDATABASE=postgres
 psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE recon_app LOGIN; CREATE ROLE recon_read; CREATE ROLE recon_backup;'
+echo "PostgreSQL 16 service · Unix socket and separate clients · $1"
 export RECON_TEST_SOCKET=$dir
 go test -race -count=1 -v ./tests/integration/... ./tests/fault/... ./tests/security/...

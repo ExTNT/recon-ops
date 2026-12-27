@@ -1,0 +1,29 @@
+ok  	recon/internal/calendar	0.002s
+PostgreSQL 16 service · Unix socket and separate clients · scan
+    workflow_test.go:248: EVIDENCE A08
+    workflow_test.go:430: EVIDENCE A13
+    workflow_test.go:431: EVIDENCE A15
+    workflow_test.go:468: EVIDENCE A05
+    workflow_test.go:471: EVIDENCE A01
+    workflow_test.go:476: EVIDENCE A16
+    workflow_test.go:492: EVIDENCE A07
+    workflow_test.go:517: EVIDENCE A12
+    workflow_test.go:522: EVIDENCE A21
+    workflow_test.go:561: EVIDENCE A02
+    workflow_test.go:571: EVIDENCE A04
+    workflow_test.go:584: EVIDENCE A14
+    workflow_test.go:617: EVIDENCE A06
+--- PASS: TestWorkflow (34.65s)
+PASS
+ok  	recon/tests/integration	35.663s
+--- PASS: TestCompiledInvariantExit (1.20s)
+--- PASS: TestInterrupt (0.04s)
+    --- PASS: TestInterrupt/sort (0.02s)
+    --- PASS: TestInterrupt/stage (0.02s)
+--- PASS: TestDiskQuota (0.01s)
+PASS
+ok  	recon/tests/fault	2.253s
+--- PASS: TestSessionEntropy (0.00s)
+--- PASS: TestRequestsRejectUnknownFields (0.00s)
+PASS
+ok  	recon/tests/security	1.014s

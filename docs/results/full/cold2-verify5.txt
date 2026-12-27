@@ -1,0 +1,95 @@
+Sun Dec 27 09:38:41 UTC 2026
+Certificate will not expire
+/tmp/recon-nginx.4NiiBRPx/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.4NiiBRPx/.nginx.Rjf3HUxj syntax is ok
+nginx: configuration file /tmp/recon-nginx.4NiiBRPx/.nginx.Rjf3HUxj test is successful
+Certificate will not expire
+/tmp/recon-nginx.4NiiBRPx/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.4NiiBRPx/.nginx.mC5ubw98 syntax is ok
+nginx: configuration file /tmp/recon-nginx.4NiiBRPx/.nginx.mC5ubw98 test is successful
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+portal healthz OK
+portal readyz OK
+portal reached API and direct PostgreSQL connection was denied
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+release inventory and image configuration digests verified
+runtime 1.0.0-lab.5 observe verified 6 controllers, active image IDs, settings and local routing
+NAME          STATUS   ROLES           AGE     VERSION
+recon-cold2   Ready    control-plane   6m33s   v1.34.13+k3s1
+NAME                                    READY   STATUS      RESTARTS   AGE
+pod/api-785d65fbc9-vnbkk                1/1     Running     0          116s
+pod/db-0                                1/1     Running     0          2m59s
+pod/maintenance-bootstrap-bxvpf-x4sxk   0/1     Completed   0          35s
+pod/maintenance-freeze-6dhkm-pb5lv      0/1     Completed   0          2m10s
+pod/migrate-1-0-0-lab-5-gkgmp           0/1     Completed   0          2m28s
+pod/portal-75974b5775-545jc             1/1     Running     0          115s
+
+NAME                            STATUS   VOLUME          CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/archive   Bound    recon-archive   10Gi       RWO            recon-local    <unset>                 3m10s
+persistentvolumeclaim/backup    Bound    recon-backup    40Gi       RWO            recon-local    <unset>                 3m10s
+persistentvolumeclaim/inbox     Bound    recon-inbox     2Gi        RWO            recon-local    <unset>                 3m10s
+persistentvolumeclaim/pgdata    Bound    recon-pgdata    20Gi       RWO            recon-local    <unset>                 3m10s
+persistentvolumeclaim/reports   Bound    recon-reports   10Gi       RWO            recon-local    <unset>                 3m10s
+persistentvolumeclaim/uploads   Bound    recon-uploads   2Gi        RWO            recon-local    <unset>                 3m10s
+persistentvolumeclaim/work      Bound    recon-work      10Gi       RWO            recon-local    <unset>                 3m10s
+
+NAME                  TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/api           ClusterIP   10.43.208.201   <none>        8080/TCP   3m11s
+service/db            ClusterIP   10.43.23.182    <none>        5432/TCP   3m11s
+service/db-internal   ClusterIP   None            <none>        5432/TCP   3m11s
+service/portal        ClusterIP   10.43.219.96    <none>        8080/TCP   3m11s
+
+NAME                                                 POD-SELECTOR                                AGE
+networkpolicy.networking.k8s.io/allow-alertmanager   app in (alertmanager)                       3m9s
+networkpolicy.networking.k8s.io/allow-api            app in (api)                                3m9s
+networkpolicy.networking.k8s.io/allow-db             app in (db)                                 3m9s
+networkpolicy.networking.k8s.io/default-deny         <none>                                      3m8s
+networkpolicy.networking.k8s.io/dns                  <none>                                      3m8s
+networkpolicy.networking.k8s.io/to-alertmanager      app in (prometheus)                         3m8s
+networkpolicy.networking.k8s.io/to-api               app in (portal,prometheus)                  3m8s
+networkpolicy.networking.k8s.io/to-db                app in (api,dispatch,migrate,scan,worker)   3m8s
+
+NAME                 SCHEDULE      TIMEZONE        SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+cronjob.batch/scan   */2 * * * *   Asia/Shanghai   True      0        <none>          115s
+portal healthz OK
+portal readyz OK
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+host_available=2026-12-27 09:26:23 checked=2026-12-27T09:39:39Z current_boot=160befec-e674-4e66-9ef3-37db909e2b77
+160befec-e674-4e66-9ef3-37db909e2b77|t|2
+0
+read-only check complete. Resume requires confirmed writer, change and boot review.
+Read-only inventory verified. Cold install, end-to-end, reboot and reinstall evidence still required.
+Sun Dec 27 09:39:41 UTC 2026
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+secret/bootstrap created
+job.batch/maintenance-bootstrap-bxvpf
+job.batch/maintenance-bootstrap-bxvpf condition met
+{"time":"2026-12-27T09:38:52.371846346Z","level":"WARN","msg":"database_connect_pending","attempt":1,"version":"1.0.0-lab.5"}
+secret "bootstrap" deleted from recon namespace
+8
+TEST
+8

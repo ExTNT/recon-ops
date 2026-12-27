@@ -22,9 +22,9 @@
 |P16|Go API|VERIFIED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|Go 处理器、幂等与契约测试，见 results/local-final.txt|实际 HTTPS 链通过，见 results/full/browser-green1.txt|
 |P17|身份权限|IMPLEMENTED|`internal/auth/`、`internal/store/pg/db.go`、`docs/rbac.md`、`tests/security/`|`make test-auth`|只读拒绝、自审、撤权和审计通过，见 results/download.txt|A17 待独立脱敏审查|
 |P18|运维门户|VERIFIED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发 WAR 及脚本通过，见 results/portal-final.txt|Chromium 双修订通过，待 A18 断网机复测|
-|P19|单节点 K3s|IMPLEMENTED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见 results/local-final.txt|待 K3s 真实部署及重建|
-|P20|入口联调|IMPLEMENTED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|语法、证书与代理路径核对，见 results/blocked.txt|HTTPS 及浏览器已通过，A18 待验证|
-|P21|离线发布|IN_PROGRESS|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|完整测试发行包已生成，见 results/full/build-lab1.txt|已完成依赖与容器验证，待干净虚拟机|
+|P19|单节点 K3s|IMPLEMENTED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见 results/local-final.txt|已实际部署，待 Pod 重建与启动恢复|
+|P20|入口联调|IMPLEMENTED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|入口 TLS、API 正向探针、数据库负向探针通过，见 results/full/cold2-verify5.txt|HTTPS 及浏览器已通过，A18 待验证|
+|P21|离线发布|IMPLEMENTED|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|空机全程离线安装，见 results/full/cold2-init5.txt|待重复安装、升级、回退与交接包|
 |P22|监控|IMPLEMENTED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`runbooks/alerts.md`|`make test-alerts`|主机巡检中断和恢复测试，见 results/local-final.txt|待停集群和真实告警演练|
 |P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`|WAL 切换、清单及损坏检测，见 results/local-final.txt|A23 待异盘与完整制品链，容器内 WAL 恢复已通过|
 |P24|重启恢复|IMPLEMENTED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore`|启动核对和复核 SQL 通过，见 results/local-final.txt|A22、A23 待真实计时|
@@ -81,3 +81,5 @@
 - 2026-12-27 P26 虚拟机关机后复跑 make test-load，五批通过。三轮 300 万行峰值，齐件至门户最慢 177.637 秒，Worker 最慢 60.879 秒，无 OOM、无换入，后两批整机换出 20 和 1863 页。2 倍过载保护与重算通过。见 ../tests/bench/service-20261227T091657Z.ndjson、results/full/load-2.txt。A20 仍须现场资格测试。09:26 UTC 启动第二台无外网的全新虚机。
 - 2026-12-27 P17–P18 从真实门户截图发现差异原因显示原始数组、手机列表右列需要横滑。新增按中文状态和原因筛选、窄屏逐项视图、浏览器外部请求及响应缓存校验。make test-portal-js、make test-stack 通过，八个角色执行，六页两档宽度，双修订签收及币种筛选零条、金额筛选两条，检查 11 个文件 287 行普通日志。见 results/full/filters-red.txt、filters-green.txt。此改动晚于 lab.5 封包。
 - 2026-12-27 P19–P23 lab.5 新建数据库 C、C、UTF8，容器执行全量备份和 WAL 位点暂停恢复通过。cold2 空缓存预检，DNF 完成，节点就绪。从空机启动至 09:33:54 UTC 的 K3s、containerd 日志中未检出外部仓库请求，回环源存在导入前重试。见 results/full/lab5-images.txt、cold2-network.txt。外层授时进程退出后已在原隔离网络命名空间重启，客机仍显示时钟同步。
+- 2026-12-27 P05、P08、P09、P25 模块数据库回归采用隔离 Unix 套接字及真实多连接 PostgreSQL，test-standalone 与 test-sql 保留单用户途径。make test-scan 通过，含 A07、A08，见 results/full/pg-scan-multi.txt。
+- 2026-12-27 P19–P23 冷机 Fedora 44、4 vCPU、8448 MiB、SELinux Enforcing、仅回环外层网络。1.0.0-lab.5 从 09:27:57 至 09:38:22 UTC 连续安装至冻结状态。195 个 RPM 已预先验证，DNF 提示的两个本地包已按独立签名方验证。安装器首次 HTTPS 探测拒连，随即重试成功。make test-entry 和 make verify-offline PROFILE=compact 均通过。八个 TEST 账号及一份全备已生成。见 results/full/cold2-init5.txt、cold2-verify5.txt。此记录仅为安装和读取核验，后续另记启动、重装、升级和恢复。
