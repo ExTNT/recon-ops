@@ -29,7 +29,13 @@ label=$(python3 "$RELEASE_ROOT/ops/point.py" verify "$src" "$old")
 [[ $(cat "$src/config/installed") == "$version" ]] || block 'point requires matching recovery tools'
 require_change "$change" "$new" restore "$version" "$point"
 [[ $(postgres --version) == *" 16."* ]] || block 'need PostgreSQL 16'
-getent passwd 999 >/dev/null || block 'isolated database uid 999 required'
+account=$(getent passwd 999) || block 'isolated database uid 999 required'
+IFS=: read -r dbuser _ uid gid _ _ shell <<<"$account"
+[[ $uid == 999 && $gid =~ ^[1-9][0-9]*$ && ( $shell == */nologin || $shell == */false ) ]] ||
+    block 'unprivileged non-login database account required'
+[[ $(getent group "$gid" | cut -d: -f1) == "$dbuser" ]] ||
+    block 'dedicated primary database group required'
+echo "restore account uid=$uid gid=$gid"
 mkdir -m 0711 "$dest"
 age -d -i "$agekey" -o "$dest/recovery.tar" "$src/recovery.tar.age"
 for item in var/lib/rancher/k3s/server/{token,cred/encryption-config.json} etc/recon/{credentials/database,portal.key}; do
@@ -39,11 +45,16 @@ python3 "$RELEASE_ROOT/ops/point.py" verify-cluster "$src/k3s.db"
 cp -a "$src"/{archive,reports,config,releases,k3s.db} "$dest/"
 python3 "$RELEASE_ROOT/ops/point.py" refs "$dest" < <(head -n-1 "$src/refs")
 db=$dest/isolated
-install -d -m 0700 -o 999 -g 999 "$db"
-as_db() { setpriv --reuid 999 --regid 999 --clear-groups --no-new-privs "$@"; }
+install -d -m 0700 -o 999 -g "$gid" "$db" "$db/tmp"
+as_db() {
+    setpriv --reuid 999 --regid "$gid" --clear-groups --no-new-privs \
+        env -i HOME="$db" USER="$dbuser" LOGNAME="$dbuser" PATH=/usr/bin:/usr/sbin:/bin \
+        LC_ALL=C TMPDIR="$db/tmp" "$@" 9>&-
+}
 cp "$RELEASE_ROOT/deploy/backup/pgbackrest.conf" "$db/restore.conf"
-chown 999:999 "$db/restore.conf"
-as_db pgbackrest --config="$db/restore.conf" --pg1-path="$db/data" --stanza=recon --repo1-path="$backup/pg" --set="$label" --type=name --target="$point" --target-action=pause restore
+chown "999:$gid" "$db/restore.conf"
+as_db test -x "$backup/pg" || block 'recovery account cannot access repository'
+as_db pgbackrest --config="$db/restore.conf" --lock-path="$db/tmp" --pg1-path="$db/data" --stanza=recon --repo1-path="$backup/pg" --set="$label" --type=name --target="$point" --target-action=pause restore
 stop_db() { if [[ -s $db/data/postmaster.pid ]]; then as_db pg_ctl -D "$db/data" -w -m fast stop; fi; }
 trap stop_db EXIT
 as_db pg_ctl -D "$db/data" -l "$db/recovery.log" -o "-c listen_addresses='' -c unix_socket_directories=$db -c archive_mode=off -c default_transaction_read_only=on" -t 3600 -w start

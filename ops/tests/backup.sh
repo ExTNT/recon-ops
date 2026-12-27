@@ -46,6 +46,9 @@ with TemporaryDirectory() as tmp:
     with closing(sqlite3.connect(live_file)) as live:
         assert live.execute('PRAGMA journal_mode=WAL').fetchone()[0]=='wal'
         live.execute('create table t(x integer)')
+        live.execute('create table kine(id int,name text,deleted int,value blob)')
+        uid=b'3934ae7d-b02e-4d48-844f-5237c632aa18'
+        live.execute('insert into kine values(1,?,0,?)',('/registry/namespaces/recon',b'protobuf'+uid+b'body'))
         live.execute('insert into t values(1)')
         live.commit()
         snapshot_cluster(live_file,dest)
@@ -57,7 +60,10 @@ with TemporaryDirectory() as tmp:
         else: raise AssertionError('overwrote cluster snapshot')
     before=checksum(dest)
     for _ in range(2):
-        verify_cluster(dest)
+        verify_cluster(dest,uid.decode())
+    try: verify_cluster(dest,'9934ae7d-b02e-4d48-844f-5237c632aa18')
+    except SystemExit: pass
+    else: raise AssertionError('accepted a foreign cluster namespace')
     with closing(sqlite3.connect(dest.as_uri()+'?mode=ro&immutable=1',uri=True)) as db:
         assert db.execute('select * from t').fetchall()==[(1,)]
     assert before==checksum(dest) and list(Path(tmp).glob('k3s.db*'))==[dest]
@@ -65,7 +71,7 @@ with TemporaryDirectory() as tmp:
     try: verify_cluster(dest)
     except SystemExit: pass
     else: raise AssertionError('accepted unsealed WAL')
-print('online SQLite WAL copy, read-only checks, snapshot immutability and overwrite guard OK')
+print('online SQLite WAL copy, namespace UID, read-only checks, snapshot immutability and overwrite guard OK')
 PYTEST
 if [[ $EUID == 0 || $(postgres --version) != *' 16.'* ]] || ! command -v initdb >/dev/null; then
     echo 'BLOCKED require non-root and PostgreSQL 16 for WAL marker test'

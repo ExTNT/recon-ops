@@ -1,0 +1,15 @@
+Sun Dec 27 09:47:21 UTC 2026
+PUBLISHED|2
+upload,manifest,batch,attempt,candidate,report,current,receipt,download,case,assigned,disappeared
+6|3|2|2|2|2|1|2|2|2|1|2
+VALIDATED|3
+BATCH_OVERDUE|CLOSED|1
+BATCH_OVERDUE|OPEN|1
+SENT|2
+dispatch-764d8677d5-8dvjx   1/1   Running     0     5m6s
+scan-29972744-4sjpq         0/1   Completed   0     3m26s
+scan-29972746-q79qv         0/1   Completed   0     86s
+worker-5594855d77-xdmnn     1/1   Running     0     5m6s
+2026-12-27T09:46:13+00:00 DELETE 200 200 0.034
+2026-12-27T09:46:13+00:00 GET 204 204 0.009
+2026-12-27T09:46:46+00:00 GET 200 200 0.038

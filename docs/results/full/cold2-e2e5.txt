@@ -1,0 +1,4 @@
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+Sun Dec 27 09:43:07 UTC 2026
+python3 tests/e2e/portal.py
+{"revisions": 2, "receipts": 2, "first": "DIFF", "second": "MATCHED", "stale_approval_guarded": true, "resumed": false, "browser": "159.0.8154.112"}

@@ -12,7 +12,7 @@
 
 目标在硬件就绪后四小时内恢复，损失不超过 15 分钟。需独立备份设备、可用密钥、WAL、受控替代硬件和发布材料。任何一项缺失，A23 保持受阻。
 
-1. 物理隔离原写入者与接收路径。记录离线时刻、变更号、旧实例、最新已交付报告和可能尚未入库的签收。替代主机不得已有 K3s 或应用。准备 PostgreSQL 16、同版 pgBackRest、age、SQLite、Python、rsync、setpriv 和专用的无登录 UID 999。保持数据和临时区加密。系统内独立维护 `/etc/recon/environment` 为 isolated，以及按 [变更手册](change.md) 批准的 restore 记录。
+1. 物理隔离原写入者与接收路径。记录离线时刻、变更号、旧实例、最新已交付报告和可能尚未入库的签收。替代主机不得已有 K3s 或应用。准备 PostgreSQL 16、同版 pgBackRest、age、SQLite、Python、rsync、setpriv 和专用的无登录 UID 999。主组必须与该账号同名。先用 `getent passwd 999` 和 `getent group 999` 核对占用。若 UID 空闲且没有同名用户或组，可执行 `useradd --system --uid 999 --user-group --no-create-home --shell /usr/sbin/nologin recon-restore`。若 UID 已供其他服务使用，改在干净的隔离环境恢复。恢复脚本按该主组启动并清空附加组，无须复用 GID 999。保持数据和临时区加密。系统内独立维护 `/etc/recon/environment` 为 isolated，以及按 [变更手册](change.md) 批准的 restore 记录。
 2. 把备份介质以只读方式挂在 `/mnt/recon-backup`，核实原实例、物理设备及备份卷 UUID。新建专用空卷 `/srv/recon-drill`，卷内 `.recon-instance` 写全新实例编号。核对 age 私钥为 root 所有、0600，单独保管。验证备份目录版本、离线包摘要与恢复链。选择备份最近完整的 `recon_YYYYMMDDTHHMMSSZ` 点，不能选择 .partial。
 3. 使用经审核的发行包执行 `ops/restore-isolated.sh --restore "$OLD" "$NEW" "$POINT" "$AGE_IDENTITY" "$CHANGE"`。变更记录的 backup 须与 POINT 完全一致，from_version、to_version 及工具包版本须匹配该点的安装版本。等价入口为 `RECON_DRILL_APPLY=restore RECON_DRILL_CHANGE="$CHANGE" RECON_ISOLATED_INSTANCE="$NEW" RECON_RESTORE_SOURCE="$OLD" RECON_RESTORE_POINT="$POINT" RECON_RESTORE_KEY="$AGE_IDENTITY" make drill-restore`。密钥参数仅为受控文件路径。程序只写全新恢复根目录，核对文件、凭据和应用数据库恢复点。PG 仅启用私有 Unix 套接字，在指定恢复点暂停，执行只读一致性检查后停库。还原的原身份保留供核实，演练目录编号为新编号。受控目录内的 `recovery.tar` 含明文秘密，按密钥保管要求移交或处置。重复演练使用全新编号。
 4. 由另一人核对数据时间点、实际归档、报告摘要、差异、角色、登录、审批、领取与签收。记录备份时间后每一笔可能已交付的业务对象和实际接收方说明。任何库与文件缺口、未知回执或异常批准须先调查，禁止自动继续投递。

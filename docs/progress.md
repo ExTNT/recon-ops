@@ -84,3 +84,5 @@
 - 2026-12-27 P05、P08、P09、P25 模块数据库回归采用隔离 Unix 套接字及真实多连接 PostgreSQL，test-standalone 与 test-sql 保留单用户途径。make test-scan 通过，含 A07、A08，见 results/full/pg-scan-multi.txt。
 - 2026-12-27 P19–P23 冷机 Fedora 44、4 vCPU、8448 MiB、SELinux Enforcing、仅回环外层网络。1.0.0-lab.5 从 09:27:57 至 09:38:22 UTC 连续安装至冻结状态。195 个 RPM 已预先验证，DNF 提示的两个本地包已按独立签名方验证。安装器首次 HTTPS 探测拒连，随即重试成功。make test-entry 和 make verify-offline PROFILE=compact 均通过。八个 TEST 账号及一份全备已生成。见 results/full/cold2-init5.txt、cold2-verify5.txt。此记录仅为安装和读取核验，后续另记启动、重装、升级和恢复。
 - 2026-12-27 P04、P19、P21 运行核验新增卷绑定身份、只读权限、资源、网络策略、服务账号和探针检查。两种配置的 22 个漂移用例先失败，修正后 make test-ops 通过。以 cold2 冻结及已拉起各组件时的实时对象对照通过，见 results/full/runtime-pv-red.txt、runtime-pv.txt。此增强在后续发行版随包交付。
+- 2026-12-27 P13–P18、P21 cold2 的 lab.5 已从冻结激活，仅 TEST01。真实 HTTPS、Chromium 159 双修订与双签收通过，原差异工单保留，两次发布，仅一份当前版。汇合 461 行受控日志的敏感样本检查通过。见 results/full/cold2-e2e5.txt、cold2-published.txt、cold2-privacy.txt。演练账号和变更记录均为隔离测试专用，不构成签收批准。
+- 2026-12-27 P23–P24 备份 SQLite 除结构外比对最新有效的 recon 命名空间 UID。错误 UID 拒绝回归与只读校验通过，实际 K3s 快照也通过。见 results/full/cluster-id-red.txt、cluster-id-green.txt。恢复端处理 Fedora GID 999 已分配给其他组的情形，使用独立的无登录账号和同名主组。完整恢复另记。

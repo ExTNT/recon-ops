@@ -1,0 +1,6 @@
+BLOCKED dry run. --apply INSTANCE or installed systemd schedule required
+mount refusal, file inventory, recovery point and damage checks OK
+Traceback (most recent call last):
+  File "<stdin>", line 27, in <module>
+TypeError: verify_cluster() takes 1 positional argument but 2 were given
+make: *** [ops.mk:17: test-backup] Error 1
