@@ -1,0 +1,5 @@
+release inventory, SBOM and image configuration digests verified
+release inventory, SBOM and image configuration digests verified
+recon-ops-1.0.0-lab.20-linux-amd64 17 SQL migrations, login JSP and gateway verification
+recon-ops-1.0.0-lab.28-linux-amd64 23 SQL migrations, login JSP and gateway verification
+Storage layout and pre/post ledger SQL identical. Strict forward prefix verified.

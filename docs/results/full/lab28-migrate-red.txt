@@ -1,0 +1,58 @@
+Only loopback, no external route
+Guest TCG 4 vCPU 8448 MiB host memory anonymous
+Guest SSH host key matched, clock synchronized
+Verified absent /etc/rancher/k3s
+Verified absent /var/lib/rancher/k3s
+Verified absent /usr/local/bin/k3s
+Verified absent /etc/recon/instance
+Verified absent /srv/recon
+job.batch/migrate-1-0-0-lab-9 condition met
+job.batch/maintenance-freeze-jfhzx condition met
+Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+deployment "api" successfully rolled out
+Waiting for deployment "portal" rollout to finish: 0 of 1 updated replicas are available...
+deployment "portal" successfully rolled out
+portal healthz OK
+portal readyz OK
+runtime 1.0.0-lab.9 frozen verified 6 controllers, image IDs, volumes, policies, settings and local routing
+Installed frozen. Bootstrap identities and complete change approval before activation.
+Guest stage install completed in 1644779 ms
+job.batch/maintenance-bootstrap-phzf4 condition met
+portal healthz OK
+portal readyz OK
+runtime 1.0.0-lab.9 prepared verified 6 controllers, image IDs, volumes, policies, settings and local routing
+runtime 1.0.0-lab.9 active verified 6 controllers, image IDs, volumes, policies, settings and local routing
+job.batch/maintenance-open-hwdtn condition met
+ACTIVE isolated-test
+Guest stage activate completed in 683455 ms
+FAIL: TimeoutError at portal.py:152
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.049 0.048
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.086 0.086
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.137 0.137
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.261 0.261
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.239 0.239
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.347 0.346
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.193 0.194
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.138 0.138
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.352 0.352
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.092 0.093
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.186 0.186
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.016 0.016
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.076 0.076
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.152 0.152
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.305 0.305
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.087 0.087
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.100 0.101
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.192 0.192
+Guest method, entry and upstream status, elapsed and upstream seconds GET 499 - 19.704 19.704
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.157 0.157
+Guest API event database_connect_pending classification other sqlstate other count 2
+Guest api containers 1 ready 1 restarts 0 last OOM 0
+Guest db containers 1 ready 1 restarts 0 last OOM 0
+Guest portal containers 1 ready 1 restarts 0 last OOM 0
+Guest dispatch containers 1 ready 1 restarts 0 last OOM 0
+Guest worker containers 1 ready 1 restarts 0 last OOM 0
+Guest scan containers 3 ready 0 restarts 0 last OOM 0
+Guest DB connections, blocked, idle transaction, rollbacks, deadlocks|5|0|0|121|0
+Guest login, denial, configuration, reports, receipts|0|0|0|0|0
+make test-lab-migrate previous 1.0.0-lab.9 target 1.0.0-lab.28 status 2
