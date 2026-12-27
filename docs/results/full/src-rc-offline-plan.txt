@@ -1,0 +1,19 @@
+Sun Dec 27 22:36:19 UTC 2026
+bash ops/source-package.sh
+Verified source inventory, staged 1472 files
+ok  	recon/db	0.003s
+98363eb0d4c30a0e86a60ec92d2dfee1ceccb0fb695942f464d2899c0b50d92c  recon-components-1.0.0-review.1-linux-amd64.tar.gz
+bash ops/verify-components.sh
+archive and inventory verified, files 1479
+packaged CLI output equals A10
+CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-X main.version=1.0.0-review.1" -o bin/recon ./cmd/recon
+offline Go rebuild identical
+--- PASS: TestWorkflow (10.56s)
+unpacked engineering components verified
+已核对 30 个工单、60 条依赖、91 个计划路径（含 10 个映射）和验证入口。
+已核对 26 个验收场景和 7 项变更编号。此检查不执行验收或变更。
+31 offline pages and 935 relative links verified
+unpacked source 37eb9bff94d63352a7eb9aeb78667713b191e9ef7dd64f372856d10a55beb34f
+Original browser captures 7
+No deployment, subscriptions or external connectivity
+Sun Dec 27 22:37:20 UTC 2026
