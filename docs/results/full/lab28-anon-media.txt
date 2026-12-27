@@ -1,0 +1,8 @@
+make test-lab-media PROFILE=standard VERSION=1.0.0-lab.28 RECON_LAB_RAM=anonymous
+release inventory, SBOM and image configuration digests verified
+Transient lab scope memory limit 11054 MiB, swap limit 1 GiB
+release inventory, SBOM and image configuration digests verified
+Fedora 44 Generic x86_64 28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f
+Only loopback, no external route
+Prepared private media, TLS identities, seven empty disks and isolated NTP. No guest booted.
+exit 0

@@ -1,0 +1,22 @@
+release inventory, SBOM and image configuration digests verified
+A17 NOT_RUN 已生成空表 result.json。需独立复核和外部签名。
+release inventory, SBOM and image configuration digests verified
+A18 NOT_RUN 已生成空表 result.json。需独立复核和外部签名。
+release inventory, SBOM and image configuration digests verified
+A19 NOT_RUN 已生成空表 result.json。需独立复核和外部签名。
+release inventory, SBOM and image configuration digests verified
+A20 NOT_RUN 已生成空表 result.json。需独立复核和外部签名。
+release inventory, SBOM and image configuration digests verified
+A22 NOT_RUN 已生成空表 result.json。需独立复核和外部签名。
+release inventory, SBOM and image configuration digests verified
+A23 NOT_RUN 已生成空表 result.json。需独立复核和外部签名。
+release inventory, SBOM and image configuration digests verified
+A24 NOT_RUN 已生成空表 result.json。需独立复核和外部签名。
+release inventory, SBOM and image configuration digests verified
+A25 NOT_RUN 已生成空表 result.json。需独立复核和外部签名。
+release inventory, SBOM and image configuration digests verified
+A26 NOT_RUN 已生成空表 result.json。需独立复核和外部签名。
+复核未完成，缺少普通文件或遇到软链接
+复核未完成，仅适用于人工复核项
+BLOCKED build source mismatch
+PASS 9 blank forms tied to exact deployed bytes; no signing, no accepted result, no live service contact.

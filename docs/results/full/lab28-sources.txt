@@ -1,0 +1,8 @@
+7c380c63dcf52a49db757891656606fbec354f4e
+195 RPM signatures, package identities and architectures verified
+Verified source inventory, staged 1431 files
+ok  	recon/db	0.003s
+30 offline pages and 873 relative links verified
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+#12 naming to localhost/recon/db:1.0.0-lab.28 done
+archive bytes 937416858

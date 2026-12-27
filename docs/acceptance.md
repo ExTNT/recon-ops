@@ -55,7 +55,7 @@ make acceptance-report
 
 [审批与回执中断实测](results/full/publish-crash3.txt)使用同步提交和完整页写入的 PostgreSQL 16 实例。提交过程中立即停库后，R1 保持当前且可下载，R2 保持待复核。审批、签收提交后各中止一个 HTTP 子进程，再分别停库重启。按原键重放不产生第二份批准、发件、签收或审计。该测试使用本地临时数据目录，物理断电和存储缓存持久性另验。
 
-最新迁移 023 在 PostgreSQL 16 空库生成[数据库字典](data-dictionary.md)，含 46 张表、6 个视图和 408 个字段。[历史库重复迁移](results/full/takeover-history.txt)覆盖 150 万项差异身份、早期下载中断、历史告警、签收和跨修订处置。[门户全链路回归](results/full/control-stack2.txt)核查 12 次登录、12 次提交、双修订及双签收。[分币种复核](results/full/control-merge.txt)覆盖等差额篡改、封存后追加币种和旧版候选。控制总额查询不创建下载或回执。早期实验室介质按各自的版本记录。
+最新迁移 023 在 PostgreSQL 16 空库生成[数据库字典](data-dictionary.md)，含 46 张表、6 个视图和 408 个字段。[历史库重复迁移](results/full/lab28-history.txt)覆盖 150 万项差异身份、早期下载中断、历史告警、签收和跨修订处置。[门户全链路回归](results/full/control-stack2.txt)核查 12 次登录、12 次提交、双修订及双签收。[分币种复核](results/full/control-merge.txt)覆盖等差额篡改、封存后追加币种和旧版候选。控制总额查询不创建下载或回执。早期实验室介质按各自的版本记录。
 
 ## 性能与后续
 
