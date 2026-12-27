@@ -148,6 +148,7 @@ class Operations(unittest.TestCase):
     def test_rebuild_sources(self):
         a=release.source_manifest(ROOT)
         self.assertIn('  db/activation.sql\n',a)
+        self.assertIn('  db/shadow.sql\n',a)
         self.assertIn('  portal/src/main/webapp/assets/portal.js\n',a)
         self.assertIn('  vendor/modules.txt\n',a)
         self.assertNotIn('  .local/',a)

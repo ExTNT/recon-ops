@@ -1,0 +1,23 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · shadow
+=== RUN   TestShadowChain
+2026/12/27 19:11:15 INFO candidate_ready scope_id=TEST01 business_date=2024-01-04 batch_id=1 attempt_id=1 revision=1 build=shadow-test-build elapsed_ms=6
+2026/12/27 19:11:15 INFO candidate_ready scope_id=TEST01 business_date=2024-01-05 batch_id=2 attempt_id=2 revision=1 build=shadow-test-build elapsed_ms=4
+2026/12/27 19:11:15 INFO candidate_ready scope_id=TEST01 business_date=2024-01-08 batch_id=3 attempt_id=3 revision=1 build=shadow-test-build elapsed_ms=3
+2026/12/27 19:11:15 INFO candidate_ready scope_id=TEST01 business_date=2024-01-09 batch_id=4 attempt_id=4 revision=1 build=shadow-test-build elapsed_ms=3
+2026/12/27 19:11:15 INFO candidate_ready scope_id=TEST01 business_date=2024-01-10 batch_id=5 attempt_id=5 revision=1 build=shadow-test-build elapsed_ms=3
+    shadow_test.go:125: approved shadow calendar and publication isolation verified TEST01
+        checked signed records TEST01 ['2024-01-04'] independent business acceptance still required
+        checked signed records TEST01 ['2024-01-04', '2024-01-05', '2024-01-08', '2024-01-09', '2024-01-10'] independent business acceptance still required
+        TEST ONLY: 5 shadow candidates, independent offset controls, one shadow approval, zero dispatches; 11 rejection paths.
+--- PASS: TestShadowChain (1.98s)
+PASS
+ok  	recon/tests/integration	1.980s
+waiting for server to shut down.... done
+server stopped

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ $# == 1 && $1 =~ ^(upgrade|sql|db|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
+[[ $# == 1 && $1 =~ ^(upgrade|sql|db|shadow|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
     { echo 'BLOCKED select an explicit test target';exit 3; }
 for tool in initdb pg_ctl postgres psql; do command -v "$tool" >/dev/null || { echo "BLOCKED $tool"; exit 3; }; done
 [[ "$(postgres --version)" == *" 16."* && $EUID != 0 ]] || { echo "BLOCKED PostgreSQL 16 and non-root required"; exit 3; }
@@ -36,7 +36,12 @@ if ! pg_ctl -D "$dir/data" -l "$dir/log" -o "-h '' -k $dir -c max_connections=32
 fi
 export PGHOST=$dir PGUSER=recon_owner PGDATABASE=postgres
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_gate_test TEMPLATE template0"
+psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_shadow_test TEMPLATE template0"
 psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE recon_app LOGIN; CREATE ROLE recon_read; CREATE ROLE recon_backup;'
 echo "PostgreSQL 16 service · Unix socket and separate clients · $1"
 export RECON_TEST_SOCKET=$dir
+if [[ $1 == shadow ]]; then
+ go test -count=1 -v -run "^TestShadowChain$" ./tests/integration
+ exit
+fi
 go test -race -count=1 -v ./tests/integration/... ./tests/fault/... ./tests/security/...

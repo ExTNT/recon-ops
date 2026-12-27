@@ -18,8 +18,8 @@ REVIEW=Path('/etc/recon/shadow-review.pub')
 FIELDS='business_date,source_a,source_b,differences,controls,summary,report,elapsed_ms,unexplained,explanation,operator,reviewer'.split(',')
 
 
-def policy_record(root):
-    return decode(verified_bytes(root/'baseline.json',root/'baseline.sig',SOURCE))
+def policy_record(root,source=SOURCE):
+    return decode(verified_bytes(root/'baseline.json',root/'baseline.sig',source))
 
 
 def ledger(text):
@@ -57,7 +57,7 @@ def days(calendar, start, needed):
     return selected
 
 
-def check_row(row, item, date, policy, root):
+def check_row(row, item, date, policy, root, storage):
     require(row['business_date']==date and item['date']==date,'non-continuous ledger')
     reviewers(row['operator'],row['reviewer'])
     require(row['unexplained']=='0','unexplained differences')
@@ -68,8 +68,8 @@ def check_row(row, item, date, policy, root):
     require(item['artifact'].startswith(policy['scope_id']+'/'+date+'/'),'wrong output area')
     refs = ['reports|'+item['artifact']+'|'+item['digest'],
             'archive|'+item['archive_a']+'|'+item['a'], 'archive|'+item['archive_b']+'|'+item['b']]
-    verify_refs(Path('/srv/recon'),refs)
-    report=Path('/srv/recon/reports')/item['artifact']
+    verify_refs(storage,refs)
+    report=storage/'reports'/item['artifact']
     baseline=root/'reference'/date
     require(baseline.resolve()==baseline,'independent evidence required')
     for field,name in [('differences','differences.csv'),('controls','control-totals.csv'),('summary','summary.json')]:
@@ -80,10 +80,9 @@ def check_row(row, item, date, policy, root):
     require(note.is_file() and note.resolve()==note and note.stat().st_size>0 and row['explanation']==checksum(note),'missing explanation')
 
 
-def main(root, mode, instance, release, pin, scope):
+def verify(root, mode, instance, release, pin, scope, *, storage, source, review, record):
     require(mode in ('prepare','first','five','activate'),'unrecognized shadow check')
-    policy=policy_record(root)
-    record=json.load(sys.stdin)
+    policy=policy_record(root,source)
     require(policy['instance']==instance and policy['scope_id']==scope==record['scope_id'],'scope or host mismatch')
     require(policy['production_scope']==root.name and scope!=root.name,'invalid mapping')
     require(policy['independent_origin'] in ('authorized-manual','legacy-system') and policy['approved'] is True,'independent authorization')
@@ -98,13 +97,13 @@ def main(root, mode, instance, release, pin, scope):
     require(requested[-1]<=today,'future business date')
     if mode=='activate':
         check_target(policy['config'],record.get('production_config'),policy['start'],requested[-1])
-    require(public_identity(SOURCE)!=public_identity(REVIEW),'independent reviewer key required')
-    rows=ledger(verified_bytes(root/'ledger.csv',root/'ledger.sig',REVIEW).decode('utf-8'))
+    require(public_identity(source)!=public_identity(review),'independent reviewer key required')
+    rows=ledger(verified_bytes(root/'ledger.csv',root/'ledger.sig',review).decode('utf-8'))
     require(len(rows)==len(requested),'exactly one or five verified dates required')
     for row,date in zip(rows,requested,strict=True):
         items=[i for i in record['candidates'] if i['date']==date]
         require(len(items)==1,'missing or ambiguous candidate on '+date)
-        check_row(row,items[0],date,policy,root)
+        check_row(row,items[0],date,policy,root,storage)
     print('checked signed records',scope,requested,'independent business acceptance still required')
 
 
@@ -112,4 +111,5 @@ if __name__=='__main__':
     if len(sys.argv)==3 and sys.argv[1]=='scope':
         print(policy_record(Path(sys.argv[2]))['scope_id'])
     else:
-        main(Path(sys.argv[1]),*sys.argv[2:])
+        verify(Path(sys.argv[1]),*sys.argv[2:],storage=Path('/srv/recon'),source=SOURCE,review=REVIEW,
+               record=json.load(sys.stdin))

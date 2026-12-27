@@ -65,3 +65,7 @@ RELEASE_DIR ?= dist/recon-ops-$(VERSION)-linux-$(ARCH)
 .PHONY: reproduce
 reproduce:
 	@bash ops/reproduce.sh "$(RELEASE_DIR)"
+
+.PHONY: test-shadow
+test-shadow:
+	@bash ops/test-db.sh shadow
