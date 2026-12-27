@@ -1,0 +1,7 @@
+Candidate source 93debb78dae8f9a672d6d5894f214fb08f698486f2c13791758ddcc2d3076c07
+A02 20261227T230917.546440Z-a1b07242 postgres PASS 769538 ms
+result sha256 c23c60e91461ce0b347091d2b451b0d5422c6637b0bb69b22aec74d87d7b5fd9
+{"count_b": 0, "missing_closed": 1, "only_a": 2, "zero_manifests": 1}
+A03 20261227T230917.582912Z-52f132db postgres-standalone PASS 782109 ms
+result sha256 031f6e02262496647a94af36c6c0b77a8f5b2587c5986fd8f51e8cd1a4a4b51c
+{"archive_sha256": "4ebf87316915980107a9b6a23080c4f27a4f90951d2efc3c09183753d280f95e", "bad_digests": 1, "incomplete_received": 0, "invalid_manifests": 1, "missing_part_alerts": 1, "version_conflicts": 1}

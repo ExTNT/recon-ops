@@ -1,0 +1,29 @@
+Sun Dec 27 23:23:14 UTC 2026
+kernel=Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 GNU/Linux uid=1000
+UTC=2026-12-27T23:23:14Z
+cpu=32 memoryKiB=16272556
+go version go1.26.12-X:nodwarf5 linux/amd64
+javac 17.0.21.1
+Apache Maven 3.9.11 (3e54c93a704957b63ee3494413a2b544fd3d825b)
+psql (PostgreSQL) 16.15
+Docker version 29.10.2, build 1.fc44
+k3s version v1.34.13+k3s1 (b3bd2818)
+Client Version: v1.34.13
+development=OK
+deployment=BLOCKED root archive reports pgdata work inbox uploads instance
+production=BLOCKED A23_missing_backup_mount A18_offline_test A20_capacity A23_restore A24_shadow A25_cutover A26_signoff
+已核对 30 个工单、60 条依赖、91 个计划路径（含 10 个映射）和验证入口。
+已核对 26 个验收场景和 7 项变更编号。此检查不执行验收或变更。
+29.10.2 overlayfs
+Local base image by digest alertmanager linux/amd64
+Local base image by digest db linux/amd64
+Local base image by digest portal linux/amd64
+Local base image by digest prometheus linux/amd64
+candidate source 93debb78dae8f9a672d6d5894f214fb08f698486f2c13791758ddcc2d3076c07
+locked offline 207 5bbd027b7bfcd07eeb667536f5885565f24080e721bf4a40a50c117635b7b1ca
+locked maven 238 9701483bb8e9acedc21c4dde37d91a6fda43e752222c88cf606b8bdc8f4da8e2
+Verified all offline package and Maven inputs
+dist/recon-ops-1.0.0-lab.28-linux-amd64.tar.gz: OK
+release inventory, SBOM and image configuration digests verified
+Prior 23 migrations identical to candidate. Prior CHECKSUMS 99f05cc2bd99db640277e5f5206d8ef300be9454efef26f4039bf9a59b8e6ab0
+Sun Dec 27 23:23:27 UTC 2026
