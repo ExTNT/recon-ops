@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 TOP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOP/'ops'))
-from qualify import (SwapMonitor, check_result, disk_counters, perf_catalog, reset_statements,
+from qualify import (PLAN, SwapMonitor, check_measurements, disk_counters, peak_summary, perf_catalog, reset_statements,
                      slowest_statement, validate_storage, verify_overload, vm_counters)
 from point import verify_refs
 from release import require
@@ -25,7 +25,6 @@ from release import require
 BASE = "https://127.0.0.1:8443/ops/gateway/"
 SCOPE = "TEST01"
 SCHEDULE = 120
-PLAN = [(1000000, 'skew')] + [(1500000, 'all')]*3 + [(2000000, 'mixed')]
 
 
 def sql(query):
@@ -152,7 +151,7 @@ def one(root, worker, browser, day, n, mode, errors):
     counters = {key: value-initial[key] for key,value in final.items()}
     worst = slowest_statement(sql)
     fields = sql(f"""SELECT extract(epoch from b.created_at),extract(epoch from a.created_at),
-                 extract(epoch from c.created_at),c.artifact,c.digest,c.attempt_id,
+                 extract(epoch from a.finished_at),c.artifact,c.digest,c.attempt_id,
                  pg_wal_lsn_diff(pg_current_wal_insert_lsn(),'{lsn}')::bigint,
                  pg_database_size(current_database())
                  FROM batch b join candidate c ON c.batch_id=b.id join attempt a ON c.attempt_id=a.id
@@ -176,7 +175,6 @@ def one(root, worker, browser, day, n, mode, errors):
                   max_swap_streak_seconds=swapping.longest,
                   slowest_app_statement=worst,
                   candidate_page_plan=plan,**stats)
-    check_result(result)
     return result
 
 
@@ -227,6 +225,7 @@ def main(pid):
                 log.write(json.dumps(row,ensure_ascii=False)+'\n')
                 log.flush()
                 os.fsync(log.fileno())
+                check_measurements(row)
                 print(day,mode,"files to candidate",row["end_to_end_seconds"],"worker",row['worker_seconds'],flush=True)
     finally:
         stop.set()
@@ -235,7 +234,9 @@ def main(pid):
     require(sql("select count(*),count(distinct business_date),count(*) filter(where state='REVIEW_PENDING') from batch")=='5|5|5'
             and sql('select count(*) from report')=='0' and sql('select count(*) from outbox')=='0',
             "unintended output or missing batch")
-    print("slowest peak seconds",max(row['end_to_end_seconds'] for row in records[1:4]))
+    summary=peak_summary(records)
+    print("peak summary",json.dumps(summary))
+    require(not summary['failed_days'],'capacity below target on '+','.join(summary['failed_days']))
 
 
 if __name__=='__main__':

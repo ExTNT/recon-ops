@@ -99,3 +99,4 @@
 - 2026-12-27 P05、P19、P21、P23、P29 隔离 V06 用时 133 秒，冻结、排空、逐份核对与恢复后 28 行摘要一致。V01 用时 316 秒完成 lab.5 至 lab.6 冻结替换，核对 12 份迁移摘要、账号、卷和身份，恢复后门户读候选并提交未批准的更正申请。见 lab-validation.md。旧定时备份等待期间换版退出，已在新版补做并保留证据。选定包含申请的 recon_20261227T103122Z 验证完整恢复。
 - 2026-12-27 P21、P23 针对升级窗口内定时任务已经选用旧脚本的问题，先复现等待锁时未保护 current 的情况。改用锁定后解析版本，切换结束请求新备份。启用前还要核对审批与共同点的版本，逐项验证清单内的文件数量、基础 WAL 和时间。make test-ops 28 项通过，make test-backup 含四种带完整摘要的矛盾元数据拒绝。见 results/full/backup-lock-{red,green,ops}.txt、backup-point-identity.txt。
 - 2026-12-27 P21、P30 提交 838d485 构建 lab.8。make test-images、make reproduce、make source-package RELEASE_DIR=…、make verify-components 全部通过。将组件包、部署包及 238 件 Maven 缓存同时解到新目录，以普通账号在仅回环网络、空用户目录下再次执行 make reproduce，三个制品字节均相同。见 results/full/lab8-{images,reproduce,source-package,verify-components,airgap}.txt。此版为隔离验证用途。
+- 2026-12-27 P26 新增五批测量的完整性校验，按尝试完成时间测量 Worker，分别汇总最慢候选日与最慢处理日。一次超时保留其他峰值测量，整体验收仍失败。守恒和资源异常立即停止。make test-ops 29 项通过。见 results/full/peak-rounds-{red,green,ops}.txt。原生服务和隔离客机的实测另记。

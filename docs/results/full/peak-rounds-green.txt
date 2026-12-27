@@ -1,0 +1,8 @@
+test_capacity_all_rounds (__main__.Operations.test_capacity_all_rounds) ... ok
+test_capacity (__main__.Operations.test_capacity) ... ok
+test_qualification_swap_samples (__main__.Operations.test_qualification_swap_samples) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.047s
+
+OK

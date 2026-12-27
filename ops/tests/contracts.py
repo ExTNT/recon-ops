@@ -380,9 +380,34 @@ class Operations(unittest.TestCase):
                       dict(max_swap_streak_seconds=30),dict(max_swap_streak_seconds=-1)):
             with self.assertRaises(SystemExit):qualify.check_result(ok|wrong)
 
-        overload=ok|dict(rows_per_source=2000000,different=20000,matched=1980000,mode='mixed')
+        overload=ok|dict(rows_per_source=2000000,different=20000,matched=1980000,mode='mixed',rows_per_second=4000000/600)
         with self.assertRaises(SystemExit):qualify.check_result(overload)
         qualify.check_result(overload|dict(rejected_disk_budget_exit=3))
+
+    def test_capacity_all_rounds(self):
+        runs=[]
+        for i,(n,mode) in enumerate([(1000000,'skew')]+[(1500000,'all')]*3+[(2000000,'mixed')]):
+            diff=n if mode=='all' else n//100
+            runs.append(dict(day=f'2026-12-{18+i}',rows_per_source=n,mode=mode,different=diff,matched=n-diff,
+                             conserved=True,rss_bytes=1,worker_seconds=500,end_to_end_seconds=630,
+                             rows_per_second=2*n/500,work_bytes_peak=1,wal_bytes=1,
+                             system_vm_deltas={'oom_kill':0},max_swap_streak_seconds=0,
+                             slowest_app_statement={'calls':1,'max_ms':1},
+                             rejected_disk_budget_exit=3 if n==2000000 else None))
+        self.assertEqual(qualify.peak_summary(runs)['failed_days'],[])
+        runs[1].update(worker_seconds=700,rows_per_second=3000000/700,end_to_end_seconds=723)
+        runs[2].update(end_to_end_seconds=905)
+        result=qualify.peak_summary(runs)
+        self.assertEqual(result['failed_days'],['2026-12-19','2026-12-20'])
+        self.assertEqual(result['slowest_candidate_day'],'2026-12-20')
+        self.assertEqual(result['slowest_worker_day'],'2026-12-19')
+        self.assertEqual(result['peak_runs'],3)
+        with self.assertRaises(SystemExit): qualify.check_result(runs[1])
+        for wrong in (runs[:-1],runs[:2]+[runs[1]]+runs[3:],runs[::-1]):
+            with self.assertRaises(SystemExit): qualify.peak_summary(wrong)
+        for bad in (dict(conserved=False),dict(rows_per_second=999999),dict(end_to_end_seconds=0),
+                    dict(rss_bytes=0),dict(system_vm_deltas={'oom_kill':1})):
+            with self.assertRaises(SystemExit): qualify.check_measurements(runs[1]|bad)
 
     def test_qualification_swap_samples(self):
         first=dict(pswpin=88, pswpout=27, oom_kill=0)

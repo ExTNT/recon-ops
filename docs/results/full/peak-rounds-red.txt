@@ -1,0 +1,15 @@
+test_capacity_all_rounds (__main__.Operations.test_capacity_all_rounds) ... ERROR
+
+======================================================================
+ERROR: test_capacity_all_rounds (__main__.Operations.test_capacity_all_rounds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 397, in test_capacity_all_rounds
+    self.assertEqual(qualify.peak_summary(runs)['failed_days'],[])
+                     ^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'qualify' has no attribute 'peak_summary'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)

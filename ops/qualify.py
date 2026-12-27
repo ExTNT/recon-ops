@@ -1,6 +1,7 @@
 """End-to-end qualification on an approved, isolated, single-scope host."""
 import datetime as dt
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -15,6 +16,7 @@ from release import require
 K3S='/usr/local/bin/k3s'
 K=[K3S,'kubectl','--kubeconfig=/etc/rancher/k3s/k3s.yaml','-n','recon','--request-timeout=30s']
 ROOT=Path('/srv/recon')
+PLAN=[(1000000,'skew')]+[(1500000,'all')]*3+[(2000000,'mixed')]
 
 
 def command(*args):
@@ -148,8 +150,12 @@ def sample():
     return memory,temp,float(portal)
 
 
-def check_result(result):
+def check_measurements(result):
     n=result['rows_per_source']
+    seconds=result['worker_seconds']
+    require((n,result['mode']) in PLAN and 0<seconds<=result['end_to_end_seconds']
+            and math.isfinite(result['end_to_end_seconds'])
+            and math.isclose(result['rows_per_second'],2*n/seconds), 'invalid sample timing or rate')
     expected=n if result['mode']=='all' else n//100
     require(result['different']==expected and result['matched']==n-expected and result['conserved'] and result['rss_bytes']>0, 'unexpected results or missing resource sample')
     require(result['work_bytes_peak']>0 and result['wal_bytes']>0 and result['system_vm_deltas']['oom_kill']==0,
@@ -158,8 +164,31 @@ def check_result(result):
     require(result['slowest_app_statement']['calls']>0 and result['slowest_app_statement']['max_ms']>0, 'missing statistics')
     if n==2000000:
         require(result.get('rejected_disk_budget_exit')==3,'missing overload protection')
-    if n==1500000:
-        require(result['worker_seconds']<=600 and result['end_to_end_seconds']<=900 and result['rows_per_second']>=5000,'capacity below target')
+
+
+def peak_ok(result):
+    return (result['worker_seconds']<=600 and result['end_to_end_seconds']<=900
+            and result['rows_per_second']>=5000)
+
+
+def check_result(result):
+    check_measurements(result)
+    if result['rows_per_source']==1500000:
+        require(peak_ok(result),'capacity below target')
+
+
+def peak_summary(records):
+    require([(row['rows_per_source'],row['mode']) for row in records]==PLAN
+            and len({row['day'] for row in records})==len(PLAN),'missing, repeated or reordered round')
+    for row in records:
+        check_measurements(row)
+    peaks=records[1:4]
+    candidate=max(peaks,key=lambda row:row['end_to_end_seconds'])
+    worker=max(peaks,key=lambda row:row['worker_seconds'])
+    return dict(peak_runs=len(peaks),slowest_candidate_day=candidate['day'],
+                slowest_candidate_seconds=candidate['end_to_end_seconds'],slowest_worker_day=worker['day'],
+                slowest_worker_seconds=worker['worker_seconds'],minimum_rate=worker['rows_per_second'],
+                failed_days=[row['day'] for row in peaks if not peak_ok(row)])
 
 
 def run(scope, day, rows, mode, output, generator):
@@ -217,7 +246,7 @@ def run(scope, day, rows, mode, output, generator):
         swapping.observe(time.monotonic(),vm_counters())
         mem,temp,portal=[max(a,b) for a,b in zip([mem,temp,portal],stat)]
         row=query(f"""select b.state,extract(epoch from b.created_at),extract(epoch from a.created_at),
-              extract(epoch from c.created_at),c.artifact,c.digest,a.id,c.summary
+              extract(epoch from a.finished_at),c.artifact,c.digest,a.id,c.summary
               from batch b left join attempt a on a.batch_id=b.id left join candidate c on c.attempt_id=a.id
               where {where} order by a.id desc limit 1""")
         observed=time.time_ns()
@@ -239,8 +268,8 @@ def run(scope, day, rows, mode, output, generator):
     stats=json.loads(summary)
     plan=validate_storage(query,where,attempt,stats,rows,mode)
     worker=float(finished)-float(started)
-    # now() on the candidate row is the transaction start. Use the time
-    # of the first successful read, including polling and commit latency.
+    # Use the attempt's recorded finish for worker time. The time of the
+    # first successful read includes the candidate commit and polling.
     candidate=elapsed/1e9
     require(0<worker<=candidate,'invalid clocks')
     record=dict(day=day,mode=mode,rows_per_source=rows,ready_at_epoch_ns=start,worker_seconds=worker,
@@ -252,7 +281,10 @@ def run(scope, day, rows, mode, output, generator):
                 system_vm_deltas=counters,max_swap_streak_seconds=swapping.longest,
                 candidate_page_plan=plan,rejected_disk_budget_exit=rejected,**stats)
     (output/(day+'.json')).write_text(json.dumps(record,indent=2)+'\n')
-    check_result(record)
+    # Stop immediately on integrity, memory, or sampling failures. A slow
+    # peak is recorded as a failure after all five measurements are saved.
+    check_measurements(record)
+    print(day, mode, 'files to candidate', candidate, 'worker', worker, flush=True)
     return record
 
 
@@ -260,9 +292,8 @@ def main(scope, dates, out, generator):
     require(re.fullmatch('[A-Za-z0-9_-]{3,64}',scope),'invalid scope')
     days=dates.split(',')
     require(len(set(days))==len(days)==5 and all(dt.date.fromisoformat(d).isoformat()==d for d in days),'five fresh dates required')
-    cases=[(1000000,'skew')]+[(1500000,'all')]*3+[(2000000,'mixed')]
     perf_catalog(query)
-    records=[run(scope,day,rows,mode,out,generator) for day,(rows,mode) in zip(days,cases,strict=True)]
+    records=[run(scope,day,rows,mode,out,generator) for day,(rows,mode) in zip(days,PLAN,strict=True)]
     days_sql=','.join("'"+d+"'" for d in days)
     require(query(f"""select count(*),count(distinct business_date),count(*) filter(where state='REVIEW_PENDING')
         from batch where scope_id='{scope}' and business_date in ({days_sql})""")=='5|5|5','missing or duplicate batch')
@@ -270,7 +301,10 @@ def main(scope, dates, out, generator):
         where b.scope_id='{scope}' and b.business_date in ({days_sql})""")=='0','unintended output')
     slow=max(records[1:4],key=lambda r:r['end_to_end_seconds'])
     (out/'slowest.json').write_text(json.dumps(slow,indent=2)+'\n')
+    summary=peak_summary(records)
+    (out/'peaks.json').write_text(json.dumps(summary,indent=2)+'\n')
     print('peak candidate seconds',slow['end_to_end_seconds'],'evidence',out)
+    require(not summary['failed_days'],'capacity below target on '+','.join(summary['failed_days']))
 
 
 if __name__=='__main__':
