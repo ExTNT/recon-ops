@@ -1,0 +1,117 @@
+Source 1.0.0-lab.6 preliminary backup recon_20261227T103122Z
+Sun Dec 27 10:32:12 UTC 2026
+Isolated TEST fixture QA_C2_ROLLBACK5 rollback 1.0.0-lab.6 to 1.0.0-lab.5 recon_20261227T103122Z
+Sun Dec 27 10:32:19 UTC 2026
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+release inventory and image configuration digests verified
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+point=recon_20261227T103122Z age=109 base=20261227-094009F
+release inventory and image configuration digests verified
+2026-12-27T10:33:26Z VERIFIED 1.0.0-lab.5
+2026-12-27T10:33:26Z DRAIN_BEGIN lab_cold2_28ed2d
+job.batch/maintenance-freeze-4hqq2
+job.batch/maintenance-freeze-4hqq2 condition met
+{"time":"2026-12-27T10:33:35.932540813Z","level":"WARN","msg":"database_connect_pending","attempt":1,"version":"1.0.0-lab.6"}
+{"boot_id":"25126e9d-d5c6-430a-b599-44f7b8bd7717","frozen":true,"instance_id":"lab_cold2_28ed2d","reason":"freeze","singleton":true,"version":9}
+cronjob.batch/scan patched
+deployment.apps/worker scaled
+deployment.apps/dispatch scaled
+2026-12-27T10:33:59Z DRAINED lab_cold2_28ed2d
+deployment.apps/api scaled
+deployment.apps/portal scaled
+localhost/recon/engine:1.0.0 lab.5      	saved
+application/vnd.oci.image.manifest.v1+json sha256:ae09fc211345db372afc6acbcc18b44105f1eb36680d6ad190a56c23e13d455b
+Importing	elapsed: 3.3 s	total:   0.0 B	(0.0 B/s)
+localhost/recon/db:1.0.0 lab.5          	saved
+application/vnd.oci.image.manifest.v1+json sha256:7b9b48d778e987c24ee6b0d87079f7f6ce7330f441c59698b0a56fe27f5863c9
+Importing	elapsed: 20.9s	total:   0.0 B	(0.0 B/s)
+localhost/recon/portal:1.0.0 lab.5      	saved
+application/vnd.oci.image.manifest.v1+json sha256:f38f32cdde42e70bd1f2afc721bd793b021a0f9d147e61dbd4194902d6842a02
+Importing	elapsed: 25.6s	total:   0.0 B	(0.0 B/s)
+localhost/recon/prometheus:1.0.0 lab.5  	saved
+application/vnd.docker.distribution.manifest.v2+json sha256:8672a850efe2f9874702406c8318704edb363587f8c2ca88586b4c8fdb5cea24
+Importing	elapsed: 16.2s	total:   0.0 B	(0.0 B/s)
+localhost/recon/alertmanager:1.0.0 lab.5	saved
+application/vnd.docker.distribution.manifest.v2+json sha256:220da6995a919b9ee6e0d3da7ca5f09802f3088007af56be22160314d2485b54
+Importing	elapsed: 5.7 s	total:   0.0 B	(0.0 B/s)
+namespace/recon unchanged
+storageclass.storage.k8s.io/recon-local unchanged
+serviceaccount/recon unchanged
+configmap/runtime unchanged
+service/api unchanged
+service/db unchanged
+service/db-internal unchanged
+service/portal unchanged
+persistentvolume/recon-archive unchanged
+persistentvolume/recon-backup unchanged
+persistentvolume/recon-inbox unchanged
+persistentvolume/recon-pgdata unchanged
+persistentvolume/recon-reports unchanged
+persistentvolume/recon-uploads unchanged
+persistentvolume/recon-work unchanged
+persistentvolumeclaim/archive unchanged
+persistentvolumeclaim/backup unchanged
+persistentvolumeclaim/inbox unchanged
+persistentvolumeclaim/pgdata unchanged
+persistentvolumeclaim/reports unchanged
+persistentvolumeclaim/uploads unchanged
+persistentvolumeclaim/work unchanged
+networkpolicy.networking.k8s.io/allow-alertmanager configured
+networkpolicy.networking.k8s.io/allow-api configured
+networkpolicy.networking.k8s.io/allow-db configured
+networkpolicy.networking.k8s.io/default-deny unchanged
+networkpolicy.networking.k8s.io/dns unchanged
+networkpolicy.networking.k8s.io/to-alertmanager configured
+networkpolicy.networking.k8s.io/to-api configured
+networkpolicy.networking.k8s.io/to-db configured
+statefulset.apps/db configured
+Waiting for partitioned roll out to finish: 0 out of 1 new pods have been updated...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+2026-12-27T10:36:09Z DATABASE 1.0.0-lab.5
+job.batch/migrate-1-0-0-lab-5-llrlf condition met
+2026-12-27T10:36:24Z MIGRATED 1.0.0-lab.5
+deployment.apps/api configured
+deployment.apps/dispatch configured
+deployment.apps/portal configured
+deployment.apps/worker configured
+cronjob.batch/scan configured
+Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+deployment "api" successfully rolled out
+Waiting for deployment "portal" rollout to finish: 0 of 1 updated replicas are available...
+deployment "portal" successfully rolled out
+Certificate will not expire
+/etc/recon/portal.crt: OK
+nginx: the configuration file /etc/recon/.nginx.PCeeO7Fp syntax is ok
+nginx: configuration file /etc/recon/.nginx.PCeeO7Fp test is successful
+portal healthz OK
+portal readyz OK
+runtime 1.0.0-lab.5 frozen verified 6 controllers, active image IDs, settings and local routing
+2026-12-27T10:37:28Z APPLIED_FROZEN 1.0.0-lab.5
+Ready for independent confirmation. Explicitly activate through cutover after review.
+Sun Dec 27 10:37:28 UTC 2026
+89f164d11b7dd2161a598f65b266a345e448e15267ff709fce8b1ca044cc1f47
+89f164d11b7dd2161a598f65b266a345e448e15267ff709fce8b1ca044cc1f47
+Schema checksums unchanged: 12 migrations
+28 /var/lib/recon/changes/QA_C2_ROLLBACK5/before
+2026-12-27T10:33:26Z VERIFIED 1.0.0-lab.5
+2026-12-27T10:33:26Z DRAIN_BEGIN lab_cold2_28ed2d
+2026-12-27T10:33:59Z DRAINED lab_cold2_28ed2d
+2026-12-27T10:36:09Z DATABASE 1.0.0-lab.5
+2026-12-27T10:36:24Z MIGRATED 1.0.0-lab.5
+2026-12-27T10:37:28Z APPLIED_FROZEN 1.0.0-lab.5
+Sun Dec 27 10:37:31 UTC 2026

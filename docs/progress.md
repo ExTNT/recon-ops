@@ -22,9 +22,9 @@
 |P16|Go API|VERIFIED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|Go 处理器、幂等与契约测试，见 results/local-final.txt|实际 HTTPS 链通过，见 results/full/browser-green1.txt|
 |P17|身份权限|IMPLEMENTED|`internal/auth/`、`internal/store/pg/db.go`、`docs/rbac.md`、`tests/security/`|`make test-auth`|只读拒绝、自审、撤权和审计通过，见 results/download.txt|A17 待独立脱敏审查|
 |P18|运维门户|VERIFIED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发 WAR 及脚本通过，见 results/portal-final.txt|断网 Chromium 双修订通过，见 results/full/cold2-e2e5.txt|
-|P19|单节点 K3s|IMPLEMENTED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见 results/local-final.txt|隔离机数据库 Pod 重建和启动恢复通过，见 lab-validation.md|
+|P19|单节点 K3s|VERIFIED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见 results/local-final.txt|隔离机数据库 Pod 重建和启动恢复通过，见 lab-validation.md|
 |P20|入口联调|VERIFIED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|入口 TLS、API 正向探针、数据库负向探针通过，见 results/full/cold2-verify5.txt|Service 重建及告警通过，见 results/full/cold2-service.txt|
-|P21|离线发布|IMPLEMENTED|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|空机全程离线安装，见 results/full/cold2-init5.txt|重复安装已通过，待升级、回退与交接包|
+|P21|离线发布|IMPLEMENTED|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|空机全程离线安装，见 results/full/cold2-init5.txt|隔离升级与回退已验证，待最终交接包|
 |P22|监控|VERIFIED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`runbooks/alerts.md`|`make test-alerts`|主机巡检中断和恢复测试，见 results/local-final.txt|停扫、停 Worker、停 K3s 及恢复已实测，见 lab-validation.md|
 |P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`|WAL 切换、清单及损坏检测，见 results/local-final.txt|A23 待异盘与完整制品链，容器内 WAL 恢复已通过|
 |P24|重启恢复|IMPLEMENTED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore`|启动核对和复核 SQL 通过，见 results/local-final.txt|原盘完整重启耗时 352 秒，见 lab-validation.md，A23 待异盘|
@@ -100,3 +100,4 @@
 - 2026-12-27 P21、P23 针对升级窗口内定时任务已经选用旧脚本的问题，先复现等待锁时未保护 current 的情况。改用锁定后解析版本，切换结束请求新备份。启用前还要核对审批与共同点的版本，逐项验证清单内的文件数量、基础 WAL 和时间。make test-ops 28 项通过，make test-backup 含四种带完整摘要的矛盾元数据拒绝。见 results/full/backup-lock-{red,green,ops}.txt、backup-point-identity.txt。
 - 2026-12-27 P21、P30 提交 838d485 构建 lab.8。make test-images、make reproduce、make source-package RELEASE_DIR=…、make verify-components 全部通过。将组件包、部署包及 238 件 Maven 缓存同时解到新目录，以普通账号在仅回环网络、空用户目录下再次执行 make reproduce，三个制品字节均相同。见 results/full/lab8-{images,reproduce,source-package,verify-components,airgap}.txt。此版为隔离验证用途。
 - 2026-12-27 P26 新增五批测量的完整性校验，按尝试完成时间测量 Worker，分别汇总最慢候选日与最慢处理日。一次超时保留其他峰值测量，整体验收仍失败。守恒和资源异常立即停止。make test-ops 29 项通过。见 results/full/peak-rounds-{red,green,ops}.txt。原生服务和隔离客机的实测另记。
+- 2026-12-27 P05、P19、P21、P29 隔离 V02 从 lab.6 回到 lab.5，用时 309 秒完成冻结替换。恢复调度后旧门户可读新版未批准申请，28 行账目和申请行摘要前后一致。见 lab-validation.md、results/full/cold2-rollback5.txt、cold2-oldinventory5.txt。两份只读盘点通过，源虚拟机已安全关机。

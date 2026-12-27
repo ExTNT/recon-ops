@@ -1,0 +1,22 @@
+Sun Dec 27 10:38:03 UTC 2026
+Before new point recon_20261227T103122Z
+{
+  "instance": "lab_cold2_28ed2d",
+  "name": "recon_20261227T103810Z",
+  "epoch": 1798367894,
+  "base": "20261227-094009F",
+  "from_wal": "000000010000000000000003",
+  "through_wal": "000000010000000000000023",
+  "release": "1.0.0-lab.5",
+  "device": 64880,
+  "files": 14,
+  "created": 1798367904
+}
+Dec 27 10:35:11 systemd[1]: Starting recon-backup.service - Make common DB and file recovery point...
+Dec 27 10:37:28 backup.sh[52925]: BLOCKED release changed during wait
+Dec 27 10:37:28 systemd[1]: recon-backup.service: Failed with result 'exit-code'.
+Dec 27 10:37:28 systemd[1]: Failed to start recon-backup.service - Make common DB and file recovery point.
+Dec 27 10:38:03 systemd[1]: Starting recon-backup.service - Make common DB and file recovery point...
+Dec 27 10:38:46 backup.sh[56068]: point=recon_20261227T103810Z epoch=1798367894
+Dec 27 10:38:46 systemd[1]: Finished recon-backup.service - Make common DB and file recovery point.
+Sun Dec 27 10:38:46 UTC 2026

@@ -1,0 +1,2 @@
+Sun Dec 27 10:41:47 UTC 2026
+recon-cold2 only. No running attempts. Two receipts. DR target recon_20261227T103122Z. Latest point recon_20261227T104100Z

@@ -64,3 +64,10 @@ K3s 服务停止时已有容器可能继续执行。此试验用于核对独立�
 - 10:21:32 从只读光盘开始 [lab.5 升至 lab.6](results/full/cold2-upgrade6.txt)。测试单 QA_C2_UPGRADE6，恢复点 recon_20261227T102053Z。10:23:14 已排空。数据库 Pod 重建，12 条既有迁移摘要前后一致，迁移 Job 成功。10:26:48 以冻结状态完成应用替换，用时 316 秒。见[冻结盘点](results/full/cold2-upgraded6.txt)。
 - 新版数据库容器的 spec.image 指向 lab.6。运行时状态仍显示 lab.5 标签，逐一核对两个版本的镜像锁，二者均指向同一 ID `sha256:73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d`。引擎和门户的镜像 ID 各自已更新。版本切换期间，旧定时备份在等锁后拒绝写入，10:26:59 使用新版本重启该单元，10:28:14 成功。详见[备份日志及镜像 ID](results/full/cold2-dr-point.txt)。
 - 以 QA_C2_NEW6、恢复点 recon_20261227T102708Z [显式激活](results/full/cold2-active6.txt)。10:30:16 完成，门禁版本 8。10:30:23 经[认证 HTTPS](results/full/cold2-https6.txt)核对两日候选及历史签收。10:30:34 通过网关写入一笔[新修订更正申请](results/full/cold2-pending6.txt)，关联当前报告 2，以复核账号查询为 PENDING，没有批准或发布。[运行中盘点](results/full/cold2-inventory6.txt)确认业务账、账户、卷及控制器一致。申请行另作摘要比对。两个测试发行包的数据库结构相同，增量迁移与部分失败回滚另见[迁移回归](results/fault-final.txt)。
+
+### V02 应用回退
+
+- 从 lab.6 切回保留的 lab.5 发行目录。10:32:19 启动[回退程序](results/full/cold2-rollback5.txt)，QA_C2_ROLLBACK5 绑定恢复点 recon_20261227T103122Z。10:33:59 完成排空，10:36:09 数据库替换，10:36:24 迁移校验。10:37:28 回退完成，保持冻结，耗时 309 秒。数据库 Pod UID 再次变化，数据实例、卷及受控记录均未变化。见[冻结盘点](results/full/cold2-rolled5.txt)。
+- 旧单元在等待换版期间退出。10:38:03 另行执行[回退后备份](results/full/cold2-oldpoint5.txt)。10:38:46 完成。回退前后新旧版本的数据库和文件都保留。以 QA_C2_OLD5 和恢复点 recon_20261227T103810Z 启动[原版调度](results/full/cold2-oldactive5.txt)，10:40:48 放行，门禁版本 10。
+- 10:40:54 在[旧版门户](results/full/cold2-oldhttps5.txt)读出两日相同候选摘要和两笔回执。10:41:04 核对[旧版读取的申请](results/full/cold2-oldpending5.txt)。与 lab.6 所写记录逐字段计算摘要相同，仍为 PENDING。10:41:29 完成[运行后盘点](results/full/cold2-oldinventory5.txt)，八个账号、三份规则、五次批准、五份候选、两份已发报告、一份当前报告、两条已发送及两条签收均未变化。未发现已核对对象丢失、重复或自动发布。测试结束前核实[源实例](results/full/cold2-source-readonly.txt)的聚合摘要，停止此测试客机，保留[关机时点](results/full/cold2-off.txt)。
+- 本轮验证版本间数据库结构相同，不能据此推断任意版本均可回退。换版时补做备份的问题在后续发行版中改为先取得共享锁再解析 current。激活还需同版本恢复点。见[锁切换测试](results/full/backup-lock-green.txt)。
