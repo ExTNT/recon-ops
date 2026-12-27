@@ -15,7 +15,12 @@ build:
 	CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-X main.version=$(VERSION)" -o bin/recon ./cmd/recon
 test-config test-storage test-calendar:
 	go test -count=1 ./internal/$(@:test-%=%)
-test-fault: test-sql test-download test-space
+.PHONY: test-publish-crash
+test-publish-crash:
+	@for program in initdb pg_ctl postgres psql go; do command -v "$$program" >/dev/null || { echo "BLOCKED missing $$program"; exit 3; }; done
+	@[[ "$$(postgres --version)" == *" 16."* && $$EUID != 0 ]] || { echo "BLOCKED PostgreSQL 16 and non-root required"; exit 3; }
+	RECON_CRASH_CLUSTER=1 go test -mod=vendor -timeout=4m -count=1 -v -run '^TestPublicationCrash$$' ./tests/integration
+test-fault: test-sql test-download test-space test-publish-crash
 	@bash ops/test-db.sh upgrade
 	go test -count=1 -v ./tests/fault
 	@bash ops/test-db.sh fault
