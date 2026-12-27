@@ -1,0 +1,181 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · control-review
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestControlReviewLegacy
+2026/12/28 03:49:08 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=10
+=== RUN   TestControlReviewLegacy/pre-migration_inconsistency_stops_a_new_approval
+--- PASS: TestControlReviewLegacy (1.36s)
+    --- PASS: TestControlReviewLegacy/pre-migration_inconsistency_stops_a_new_approval (0.01s)
+=== RUN   TestControlReview
+2026/12/28 03:49:10 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=9
+=== RUN   TestControlReview/declarations_are_immutable
+=== RUN   TestControlReview/sealed_currency_cannot_be_added
+=== RUN   TestControlReview/declared_currencies_bind_every_sealed_candidate
+=== NAME  TestControlReview
+    control_review_test.go:219: CNY +122 and USD -1 conserved separately. Sealed controls are scoped, paginated, non-delivering and readable after withdrawal only with review access.
+--- PASS: TestControlReview (2.58s)
+    --- PASS: TestControlReview/declarations_are_immutable (0.00s)
+    --- PASS: TestControlReview/sealed_currency_cannot_be_added (0.00s)
+    --- PASS: TestControlReview/declared_currencies_bind_every_sealed_candidate (0.03s)
+PASS
+ok  	recon/tests/integration	3.942s
+waiting for server to shut down.... done
+server stopped
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · batch-trace
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestBatchTrace
+2026/12/28 03:49:13 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=3 revision=1 build=calendar-build elapsed_ms=12
+    batch_trace_test.go:201: Scope backlog, stable first wait, retry, lease loss, paginated timings, seal, B2 vs A1+B1 snapshots and cancellation order passed.
+--- PASS: TestBatchTrace (1.46s)
+PASS
+ok  	recon/tests/integration	1.465s
+waiting for server to shut down.... done
+server stopped
+go test -count=1 -v ./internal/domain ./internal/reconcile ./internal/report ./tests/perf
+=== RUN   TestAmount
+--- PASS: TestAmount (0.00s)
+PASS
+ok  	recon/internal/domain	0.001s
+=== RUN   TestValidAmountControls
+--- PASS: TestValidAmountControls (0.00s)
+=== RUN   TestInvariantInjection
+--- PASS: TestInvariantInjection (0.00s)
+=== RUN   TestParserManifestMismatch
+--- PASS: TestParserManifestMismatch (0.00s)
+=== RUN   TestParserOverflow
+--- PASS: TestParserOverflow (0.00s)
+=== RUN   TestSortScratchIntegrity
+--- PASS: TestSortScratchIntegrity (0.00s)
+=== RUN   TestOffset
+    match_test.go:36: INPUTS A10 {"offset":{"A/manifest.json":"043bf30f987069506e3725a5fd316b33e453804749d2e313ad374eb8e9cdcec1","A/trades-001.csv":"4ebf87316915980107a9b6a23080c4f27a4f90951d2efc3c09183753d280f95e","B/manifest.json":"71efd372923a5d666b6026e041bcfac68bafb41ddcf40af66116d7b852e31211","B/trades-001.csv":"6ad2fd19ef2e9cfa0e83524f98f69505ee1cbae0531dc8e979856cc708f314d1"}}
+    match_test.go:58: OBSERVED A10 {"result":"DIFF","count_a":2,"count_b":2,"matched":0,"different":2,"only_a":0,"only_b":0,"total_a_minor":"30000","total_b_minor":"30000","conserved":true,"differences":[{"key":"TEST01/2026-12-18/XTEST/T001/01","kind":"D","reasons":["AMOUNT_MINOR"],"a":{"market":"XTEST","trade_id":"T001","sub_id":"01","security_id":"000001","side":"BUY","quantity":"100","amount_minor":"10000","currency":"CNY","status":"FILLED","part_no":1,"line":2},"b":{"market":"XTEST","trade_id":"T001","sub_id":"01","security_id":"000001","side":"BUY","quantity":"100","amount_minor":"11000","currency":"CNY","status":"FILLED","part_no":1,"line":2},"delta_minor":"-1000"},{"key":"TEST01/2026-12-18/XTEST/T002/01","kind":"D","reasons":["AMOUNT_MINOR"],"a":{"market":"XTEST","trade_id":"T002","sub_id":"01","security_id":"000001","side":"BUY","quantity":"100","amount_minor":"20000","currency":"CNY","status":"FILLED","part_no":1,"line":3},"b":{"market":"XTEST","trade_id":"T002","sub_id":"01","security_id":"000001","side":"BUY","quantity":"100","amount_minor":"19000","currency":"CNY","status":"FILLED","part_no":1,"line":3},"delta_minor":"1000"}]}
+--- PASS: TestOffset (0.00s)
+=== RUN   TestSort
+--- PASS: TestSort (0.10s)
+=== RUN   TestMatch
+    match_test.go:95: INPUTS A11 {"multicurrency":{"A/manifest.json":"910b10283c02f8a215d19f16026ac754b76abc100f4d0e8f920d2e6a49cf5daf","A/trades-001.csv":"724b6cc79d730d652b5d09c438f0d99f57f8893d91b6df793601c2dc06abdce8","B/manifest.json":"795bf016b93fabb98b6bf3a5731b0912e6e19484e34d9194853bd156f38c0cc9","B/trades-001.csv":"d4c385d36a2f9e9b403a519f8748fd89c729bcd4b019500c4639b9b61da20a28"}}
+    match_test.go:114: OBSERVED A11 {"controls":[{"kind":"AMOUNT","key":"CNY","unit":"MINOR","a":"375","b":"253","diff_a":"375","diff_b":"253","delta":"122"},{"kind":"AMOUNT","key":"USD","unit":"MINOR","a":"0","b":"1","diff_a":"0","diff_b":"1","delta":"-1"},{"kind":"QUANTITY","key":"000001","unit":"UNIT","a":"30","b":"20","diff_a":"30","diff_b":"20","delta":"10"},{"kind":"QUANTITY","key":"000002","unit":"UNIT","a":"0","b":"12","diff_a":"0","diff_b":"12","delta":"-12"}],"summary":{"result":"DIFF","count_a":3,"count_b":3,"matched":0,"different":2,"only_a":1,"only_b":1,"conserved":true}}
+--- PASS: TestMatch (0.00s)
+=== RUN   TestMatchZero
+--- PASS: TestMatchZero (0.00s)
+=== RUN   TestReference
+--- PASS: TestReference (0.03s)
+=== RUN   TestContract
+--- PASS: TestContract (0.00s)
+=== RUN   TestContractManifest
+=== RUN   TestContractManifest/date_time
+=== RUN   TestContractManifest/schema
+=== RUN   TestContractManifest/case
+=== RUN   TestContractManifest/null
+=== RUN   TestContractManifest/calendar
+=== RUN   TestContractManifest/part
+=== RUN   TestContractManifest/required
+=== RUN   TestContractManifest/nested
+=== RUN   TestContractManifest/amount
+=== RUN   TestContractManifest/unexpected
+=== RUN   TestContractManifest/duplicates
+=== RUN   TestContractManifest/correction
+=== RUN   TestContractManifest/traversal
+--- PASS: TestContractManifest (0.00s)
+    --- PASS: TestContractManifest/date_time (0.00s)
+    --- PASS: TestContractManifest/schema (0.00s)
+    --- PASS: TestContractManifest/case (0.00s)
+    --- PASS: TestContractManifest/null (0.00s)
+    --- PASS: TestContractManifest/calendar (0.00s)
+    --- PASS: TestContractManifest/part (0.00s)
+    --- PASS: TestContractManifest/required (0.00s)
+    --- PASS: TestContractManifest/nested (0.00s)
+    --- PASS: TestContractManifest/amount (0.00s)
+    --- PASS: TestContractManifest/unexpected (0.00s)
+    --- PASS: TestContractManifest/duplicates (0.00s)
+    --- PASS: TestContractManifest/correction (0.00s)
+    --- PASS: TestContractManifest/traversal (0.00s)
+=== RUN   TestParser
+=== RUN   TestParser/line
+=== RUN   TestParser/bad_header
+=== RUN   TestParser/long
+=== RUN   TestParser/bom
+=== RUN   TestParser/precision
+=== RUN   TestParser/negative
+=== RUN   TestParser/zero_qty
+=== RUN   TestParser/overflow
+=== RUN   TestParser/short
+=== RUN   TestParser/crlf
+=== RUN   TestParser/date
+=== RUN   TestParser/coding
+=== RUN   TestParser/reversal
+=== RUN   TestParser/formula
+--- PASS: TestParser (0.00s)
+    --- PASS: TestParser/line (0.00s)
+    --- PASS: TestParser/bad_header (0.00s)
+    --- PASS: TestParser/long (0.00s)
+    --- PASS: TestParser/bom (0.00s)
+    --- PASS: TestParser/precision (0.00s)
+    --- PASS: TestParser/negative (0.00s)
+    --- PASS: TestParser/zero_qty (0.00s)
+    --- PASS: TestParser/overflow (0.00s)
+    --- PASS: TestParser/short (0.00s)
+    --- PASS: TestParser/crlf (0.00s)
+    --- PASS: TestParser/date (0.00s)
+    --- PASS: TestParser/coding (0.00s)
+    --- PASS: TestParser/reversal (0.00s)
+    --- PASS: TestParser/formula (0.00s)
+=== RUN   TestParserSymlink
+--- PASS: TestParserSymlink (0.00s)
+=== RUN   TestContractSchema
+--- PASS: TestContractSchema (0.00s)
+PASS
+ok  	recon/internal/reconcile	0.137s
+=== RUN   TestBundlePinsAllFiles
+--- PASS: TestBundlePinsAllFiles (0.00s)
+=== RUN   TestReorderedMatched
+    reorder_test.go:73: INPUTS A09 {"ordered":{"A/manifest.json":"043bf30f987069506e3725a5fd316b33e453804749d2e313ad374eb8e9cdcec1","A/trades-001.csv":"4ebf87316915980107a9b6a23080c4f27a4f90951d2efc3c09183753d280f95e","B/manifest.json":"0fec6ca14ae9756491eaabbd1924a87164baf8b712943702a5479464e5f1d66d","B/trades-001.csv":"4ebf87316915980107a9b6a23080c4f27a4f90951d2efc3c09183753d280f95e"},"reordered":{"A/manifest.json":"043bf30f987069506e3725a5fd316b33e453804749d2e313ad374eb8e9cdcec1","A/trades-001.csv":"4ebf87316915980107a9b6a23080c4f27a4f90951d2efc3c09183753d280f95e","B/manifest.json":"852d8c771c2e613338b68ff8f674343062ac200ef7f0a36dac92c3c6c4a7e988","B/trades-001.csv":"6cb1a2af29682bf13d2acaee50223e46011c06bc42ac6ca334da6ea94948c634"}}
+    reorder_test.go:74: OBSERVED A09 {"content_digests":["aab9a8b808e830a975d3a08d369c2abf0b0d744b2a1dd98402244ae67c01f8d4","aab9a8b808e830a975d3a08d369c2abf0b0d744b2a1dd98402244ae67c01f8d4"],"runs":[{"result":"MATCHED","count_a":2,"count_b":2,"matched":2,"different":0,"only_a":0,"only_b":0,"total_a_minor":"30000","total_b_minor":"30000","conserved":true},{"result":"MATCHED","count_a":2,"count_b":2,"matched":2,"different":0,"only_a":0,"only_b":0,"total_a_minor":"30000","total_b_minor":"30000","conserved":true}]}
+--- PASS: TestReorderedMatched (0.00s)
+=== RUN   TestReport
+--- PASS: TestReport (0.00s)
+=== RUN   TestNoPartial
+--- PASS: TestNoPartial (0.00s)
+=== RUN   TestSortPeak
+    report_test.go:102: chunk=1 sort peak=472 bytes, verified from work files
+    report_test.go:102: chunk=33554432 sort peak=223 bytes, verified from work files
+--- PASS: TestSortPeak (0.00s)
+PASS
+ok  	recon/internal/report	0.012s
+=== RUN   TestGenerate
+--- PASS: TestGenerate (0.01s)
+PASS
+ok  	recon/tests/perf	0.013s

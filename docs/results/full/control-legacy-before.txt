@@ -1,0 +1,50 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · control-review
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestControlReviewLegacy
+2026/12/28 03:46:12 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=11
+=== RUN   TestControlReviewLegacy/pre-migration_inconsistency_stops_a_new_approval
+=== NAME  TestControlReviewLegacy
+    control_review_test.go:64: request REVIEWER candidates/1/approve 200 != 409 body {"id":1,"report_id":1,"request_id":"f64da368ade7b70b3ad2662a394555ee5186d30d730d9142fe13d940d0b4c345","revision":1,"state":"PUBLISHED"}
+=== NAME  TestControlReviewLegacy/pre-migration_inconsistency_stops_a_new_approval
+    testing.go:1913: test executed panic(nil) or runtime.Goexit: subtest may have called FailNow on a parent test
+--- FAIL: TestControlReviewLegacy (1.34s)
+    --- FAIL: TestControlReviewLegacy/pre-migration_inconsistency_stops_a_new_approval (0.01s)
+=== RUN   TestControlReview
+2026/12/28 03:46:15 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=10
+=== RUN   TestControlReview/declarations_are_immutable
+    control_review_test.go:82: application can rewrite manifest
+    control_review_test.go:82: application can rewrite source_version
+    control_review_test.go:82: application can rewrite actor
+    control_review_test.go:82: application can rewrite archive_key
+    control_review_test.go:82: application can rewrite digest
+=== RUN   TestControlReview/sealed_currency_cannot_be_added
+=== RUN   TestControlReview/declared_currencies_bind_every_sealed_candidate
+=== NAME  TestControlReview
+    control_review_test.go:219: CNY +122 and USD -1 conserved separately. Sealed controls are scoped, paginated, non-delivering and readable after withdrawal only with review access.
+--- FAIL: TestControlReview (2.61s)
+    --- FAIL: TestControlReview/declarations_are_immutable (0.00s)
+    --- PASS: TestControlReview/sealed_currency_cannot_be_added (0.00s)
+    --- PASS: TestControlReview/declared_currencies_bind_every_sealed_candidate (0.04s)
+FAIL
+FAIL	recon/tests/integration	3.958s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:108: test-control-review] Error 1

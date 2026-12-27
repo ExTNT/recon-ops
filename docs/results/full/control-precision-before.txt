@@ -1,0 +1,7 @@
+# recon/internal/reconcile [recon/internal/reconcile.test]
+internal/reconcile/control_test.go:15:6: undefined: ValidAmountControls
+internal/reconcile/control_test.go:16:3: undefined: ValidAmountControls
+internal/reconcile/control_test.go:23:7: undefined: ValidAmountControls
+internal/reconcile/control_test.go:31:6: undefined: ValidAmountControls
+FAIL	recon/internal/reconcile [build failed]
+FAIL

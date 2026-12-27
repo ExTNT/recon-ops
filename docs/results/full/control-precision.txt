@@ -1,0 +1,8 @@
+=== RUN   TestValidAmountControls
+--- PASS: TestValidAmountControls (0.00s)
+PASS
+ok  	recon/internal/reconcile	0.002s
+bash ops/test-db.sh dictionary
+在 PostgreSQL 16 的空库执行 22 次迁移后读取系统目录。共 46 张表、6 个视图、408 个字段。
+bash ops/test-db.sh check-dictionary
+在 PostgreSQL 16 的空库执行 22 次迁移后读取系统目录。共 46 张表、6 个视图、408 个字段。

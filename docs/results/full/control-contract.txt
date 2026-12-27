@@ -1,0 +1,6 @@
+test_outbox_existing_delivery (__main__.Operations.test_outbox_existing_delivery) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.566s
+
+OK

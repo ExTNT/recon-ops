@@ -53,7 +53,7 @@ make acceptance-report
 - [离线重建](results/full/lab8-airgap.txt)使用全新目录、空 Go 缓存及 238 件 Maven 工件，recon、recon-load 和 ops.war 字节相同。整包镜像、压缩文件和固定输入各按发布摘要校验。实测构建号、先后次序和失败原因见[隔离验证](lab-validation.md)。
 - 工程组件包供源码验证，首装使用完整的 recon-ops 发行包及[安装手册](../runbooks/install.md)。目标方仍需独立核准软件来源、包摘要、配置与物理设备。
 
-最新迁移 021 在 PostgreSQL 16 空库生成[数据库字典](data-dictionary.md)，含 46 张表、6 个视图和 408 个字段。[历史库重复迁移](results/full/intake-history.txt)覆盖 150 万项差异身份、早期下载中断、历史告警、签收和跨修订处置。[门户全链路回归](results/full/intake-stack2.txt)核查 12 次登录、12 次提交、双修订及双签收。早期实验室介质按各自的版本记录。
+最新迁移 022 在 PostgreSQL 16 空库生成[数据库字典](data-dictionary.md)，含 46 张表、6 个视图和 408 个字段。[历史库重复迁移](results/full/control-history.txt)覆盖 150 万项差异身份、早期下载中断、历史告警、签收和跨修订处置。[门户全链路回归](results/full/control-stack2.txt)核查 12 次登录、12 次提交、双修订及双签收。[分币种复核](results/full/control-merge.txt)覆盖等差额篡改、封存后追加币种和旧版候选。控制总额查询不创建下载或回执。早期实验室介质按各自的版本记录。
 
 ## 性能与后续
 

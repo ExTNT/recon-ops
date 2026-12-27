@@ -1,0 +1,28 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · control-review
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestControlReview
+2026/12/28 03:33:24 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=7
+    control_review_test.go:51: request REVIEWER candidates/1/totals?scope_id=TEST01&limit=1 404 != 200 body 404 page not found
+--- FAIL: TestControlReview (2.50s)
+FAIL
+FAIL	recon/tests/integration	2.503s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:108: test-control-review] Error 1

@@ -1,0 +1,34 @@
+test_outbox_existing_delivery (__main__.Operations.test_outbox_existing_delivery) ... FAIL
+
+======================================================================
+FAIL: test_outbox_existing_delivery (__main__.Operations.test_outbox_existing_delivery)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 920, in test_outbox_existing_delivery
+                execute(setup+"""
+                ~~~~~~~^^^^^^^^^^
+    INSERT INTO system_gate(instance_id,boot_id) VALUES ('local','boot');
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<16 lines>...
+    INSERT INTO delivery(report_id,recipient,state,deadline) VALUES(1,'staff','FROZEN',now());
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    """)
+    ^^^^
+  File "ops/tests/contracts.py", line 916, in execute
+    self.assertNotIn('ERROR:',r.stderr,r.stderr[:900])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'ERROR:' unexpectedly found in '2026-12-28 03:44:14.518 CST [814394] ERROR:  candidate totals disagree with sealed inputs\n2026-12-28 03:44:14.518 CST [814394] CONTEXT:  PL/pgSQL function require_candidate_totals() line 5 at RAISE\n2026-12-28 03:44:14.518 CST [814394] STATEMENT:  INSERT INTO system_gate(instance_id,boot_id) VALUES (\'local\',\'boot\');\n\tINSERT INTO scope(id,mode,enabled) VALUES (\'alpha\',\'TEST\',true);\n\tINSERT INTO source VALUES (\'alpha\',\'A\'),(\'alpha\',\'B\');\n\tINSERT INTO config_version(scope_id,config,actor,reason,version) VALUES(\'alpha\',\'{}\',\'admin\',\'initial\',1);\n\tINSERT INTO rule_version(id,scope_id,config) VALUES(1,\'alpha\',\'{}\');\n\tINSERT INTO input_manifest(scope_id,business_date,source,source_version,digest,archive_key,actor,state)\n\t VALUES(\'alpha\',current_date,\'A\',1,\'a\',\'a\',\'sender\',\'VALIDATED\'),(\'alpha\',current_date,\'B\',1,\'b\',\'b\',\'sender\',\'VALIDATED\');\n\tINSERT INTO input_snapshot(scope_id,business_date,rule_id,a,b) VALUES(\'alpha\',current_date,1,1,2);\n\tINSERT INTO day_control(scope_id,business_date,frozen) VALUES(\'alpha\',current_date,true);\n\tINSERT INTO batch(scope_id,business_date,revision,snapshot_id,deadline,actor,reason,state)\n\t VALUES(\'alpha\',current_date,1,1,now(),\'sender\',\'reconcile\',\'PUBLISHED\');\n\tINSERT INTO attempt(batch_id,attempt_no,fence_token,state,lease_until,build) VALUES(1,1,1,\'SUCCEEDED\',now(),\'test\');\n\tINSERT INTO candidate(batch_id,attempt_id,artifact,digest,content_digest,summary,version,expected_current_report_id)\n\t VALUES(1,1,\'test\',\'digest\',\'content\',\'{"conserved":true}\',1,0);\n\tINSERT INTO report(scope_id,business_date,batch_id,candidate_id) VALUES(\'alpha\',current_date,1,1);\n\tUPDATE day_control SET current_report_id=1;\n\tINSERT INTO outbox(report_id,recipient,state,tries) VALUES(1,\'staff\',\'UNKNOWN\',4);\n\tINSERT INTO delivery(report_id,recipient,state,deadline) VALUES(1,\'staff\',\'FROZEN\',now());\n\t\n2026-12-28 03:44:14.518 CST [814394] LOG:  checkpoint starting: shutdown immediate\n2026-12-28 03:44:14.520 CST [814394] LOG:  checkpoint complete: wrote 359 buffers (2.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.002 s, sync=0.001 s, total=0.002 s; sync files=349, longest=0.001 s, average=0.000 s; distance=2280 kB, estimate=2280 kB; lsn=0/17338E0, redo lsn=0/17338E0\n' : 2026-12-28 03:44:14.518 CST [814394] ERROR:  candidate totals disagree with sealed inputs
+2026-12-28 03:44:14.518 CST [814394] CONTEXT:  PL/pgSQL function require_candidate_totals() line 5 at RAISE
+2026-12-28 03:44:14.518 CST [814394] STATEMENT:  INSERT INTO system_gate(instance_id,boot_id) VALUES ('local','boot');
+	INSERT INTO scope(id,mode,enabled) VALUES ('alpha','TEST',true);
+	INSERT INTO source VALUES ('alpha','A'),('alpha','B');
+	INSERT INTO config_version(scope_id,config,actor,reason,version) VALUES('alpha','{}','admin','initial',1);
+	INSERT INTO rule_version(id,scope_id,config) VALUES(1,'alpha','{}');
+	INSERT INTO input_manifest(scope_id,business_date,source,source_version,digest,archive_key,actor,state)
+	 VALUES('alpha',current_date,'A',1,'a','a','sender','VALIDATED'),('alpha',current_date,'B',1,'b','b','sender','VALIDATED');
+	INSERT INTO input_snapshot(scope_id,business_date,ru
+
+----------------------------------------------------------------------
+Ran 1 test in 0.480s
+
+FAILED (failures=1)

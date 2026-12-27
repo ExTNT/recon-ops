@@ -1,0 +1,36 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · control-review
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestControlReview
+2026/12/28 03:45:36 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=9
+=== RUN   TestControlReview/sealed_currency_cannot_be_added
+=== RUN   TestControlReview/declared_currencies_bind_every_sealed_candidate
+=== RUN   TestControlReview/pre-migration_inconsistency_stops_a_new_approval
+    control_review_test.go:185: failed to distinguish a control mismatch from a version conflict map[code:STALE_VERSION message:Conflict request_id:5a9054482441d830639f63ca374ccddbec48a32761d787171ff1035a80627768 retryable:false]
+=== NAME  TestControlReview
+    control_review_test.go:190: CNY +122 and USD -1 conserved separately. Sealed controls are scoped, paginated, non-delivering and readable after withdrawal only with review access.
+--- FAIL: TestControlReview (2.63s)
+    --- PASS: TestControlReview/sealed_currency_cannot_be_added (0.00s)
+    --- PASS: TestControlReview/declared_currencies_bind_every_sealed_candidate (0.03s)
+    --- FAIL: TestControlReview/pre-migration_inconsistency_stops_a_new_approval (0.01s)
+FAIL
+FAIL	recon/tests/integration	2.637s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:108: test-control-review] Error 1

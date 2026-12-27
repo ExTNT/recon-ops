@@ -1,0 +1,97 @@
+bash ops/test-db.sh dictionary
+在 PostgreSQL 16 的空库执行 22 次迁移后读取系统目录。共 46 张表、6 个视图、408 个字段。
+bash ops/test-db.sh check-dictionary
+在 PostgreSQL 16 的空库执行 22 次迁移后读取系统目录。共 46 张表、6 个视图、408 个字段。
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · control-review
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestControlReviewLegacy
+2026/12/28 03:46:41 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=10
+=== RUN   TestControlReviewLegacy/pre-migration_inconsistency_stops_a_new_approval
+--- PASS: TestControlReviewLegacy (1.34s)
+    --- PASS: TestControlReviewLegacy/pre-migration_inconsistency_stops_a_new_approval (0.01s)
+=== RUN   TestControlReview
+2026/12/28 03:46:43 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=11
+=== RUN   TestControlReview/declarations_are_immutable
+=== RUN   TestControlReview/sealed_currency_cannot_be_added
+=== RUN   TestControlReview/declared_currencies_bind_every_sealed_candidate
+=== NAME  TestControlReview
+    control_review_test.go:219: CNY +122 and USD -1 conserved separately. Sealed controls are scoped, paginated, non-delivering and readable after withdrawal only with review access.
+--- PASS: TestControlReview (2.60s)
+    --- PASS: TestControlReview/declarations_are_immutable (0.00s)
+    --- PASS: TestControlReview/sealed_currency_cannot_be_added (0.00s)
+    --- PASS: TestControlReview/declared_currencies_bind_every_sealed_candidate (0.03s)
+PASS
+ok  	recon/tests/integration	3.955s
+waiting for server to shut down.... done
+server stopped
+bash ops/test-db.sh standalone
+PostgreSQL 16 standalone · serial transactions only
+=== RUN   TestActivationGuard
+    activation_test.go:24: make test-db requires multiple PostgreSQL clients
+--- SKIP: TestActivationGuard (0.00s)
+=== RUN   TestBusinessAlerts
+    alert_test.go:14: make test-calendar-revision
+--- SKIP: TestBusinessAlerts (0.00s)
+=== RUN   TestBatchTrace
+    batch_trace_test.go:18: make test-calendar-revision
+--- SKIP: TestBatchTrace (0.00s)
+=== RUN   TestCalendarRevision
+    calendar_revision_test.go:107: make test-calendar-revision
+--- SKIP: TestCalendarRevision (0.00s)
+=== RUN   TestControlReviewLegacy
+    control_review_test.go:43: make test-calendar-revision
+--- SKIP: TestControlReviewLegacy (0.00s)
+=== RUN   TestControlReview
+    control_review_test.go:76: make test-calendar-revision
+--- SKIP: TestControlReview (0.00s)
+=== RUN   TestDownloadProcess
+    download_test.go:76: launched by isolated parent
+--- SKIP: TestDownloadProcess (0.00s)
+=== RUN   TestAccountEnrollment
+    enrollment_test.go:21: requires private PostgreSQL service
+--- SKIP: TestAccountEnrollment (0.00s)
+=== RUN   TestFilePoint
+    file_point_test.go:22: make test-calendar-revision
+--- SKIP: TestFilePoint (0.00s)
+=== RUN   TestBatchForecast
+    forecast_test.go:20: make test-calendar-revision
+--- SKIP: TestBatchForecast (0.00s)
+=== RUN   TestLegacyCaseHistory
+    history_test.go:25: needs an isolated PostgreSQL server
+--- SKIP: TestLegacyCaseHistory (0.00s)
+=== RUN   TestInputProgress
+    input_progress_test.go:18: make test-calendar-revision
+--- SKIP: TestInputProgress (0.00s)
+=== RUN   TestInputVersions
+    input_versions_test.go:45: make test-calendar-revision
+--- SKIP: TestInputVersions (0.00s)
+=== RUN   TestShadowChain
+    shadow_test.go:31: requires private PostgreSQL service
+--- SKIP: TestShadowChain (0.00s)
+=== RUN   TestUpgrade
+    upgrade_test.go:17: requires independent recovery instance
+--- SKIP: TestUpgrade (0.00s)
+=== RUN   TestWorkflow
+    workflow_test.go:286: INVARIANT_FAILED source= part=0 line=0
+--- FAIL: TestWorkflow (2.99s)
+FAIL
+FAIL	recon/tests/integration	2.993s
+FAIL
+make: *** [Makefile:66: test-standalone] Error 1
