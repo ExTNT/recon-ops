@@ -1,0 +1,4 @@
+# recon/internal/httpapi [recon/internal/httpapi.test]
+internal/httpapi/dependency_test.go:62:6: undefined: failureClass
+FAIL	recon/internal/httpapi [build failed]
+FAIL

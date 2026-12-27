@@ -1,0 +1,6 @@
+=== RUN   TestLoginDependencyDiagnostics
+--- PASS: TestLoginDependencyDiagnostics (0.00s)
+=== RUN   TestSafeDependencyClasses
+--- PASS: TestSafeDependencyClasses (0.00s)
+PASS
+ok  	recon/internal/httpapi	1.014s

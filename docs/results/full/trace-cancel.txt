@@ -1,0 +1,25 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · batch-trace
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestBatchTrace
+2026/12/28 03:30:57 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=3 revision=1 build=calendar-build elapsed_ms=10
+    batch_trace_test.go:166: Scope backlog, stable first wait, retry, lease loss, paginated timings, seal, B2 vs A1+B1 snapshots and cancellation order passed.
+--- PASS: TestBatchTrace (1.43s)
+PASS
+ok  	recon/tests/integration	1.440s
+waiting for server to shut down.... done
+server stopped

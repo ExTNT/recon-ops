@@ -1,0 +1,27 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · batch-trace
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestBatchTrace
+2026/12/28 03:30:34 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=3 revision=1 build=calendar-build elapsed_ms=8
+    batch_trace_test.go:163: attempt where state='CANCELLED' and finished_at>=created_at: 0 != 1
+--- FAIL: TestBatchTrace (1.41s)
+FAIL
+FAIL	recon/tests/integration	1.416s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:108: test-batch-trace] Error 1

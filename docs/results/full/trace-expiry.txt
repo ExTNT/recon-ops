@@ -1,0 +1,89 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · batch-trace
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestBatchTrace
+2026/12/28 03:33:32 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=3 revision=1 build=calendar-build elapsed_ms=8
+    batch_trace_test.go:186: Scope backlog, stable first wait, retry, lease loss, paginated timings, seal, B2 vs A1+B1 snapshots and cancellation order passed.
+--- PASS: TestBatchTrace (1.42s)
+PASS
+ok  	recon/tests/integration	1.426s
+waiting for server to shut down.... done
+server stopped
+go test -count=1 -v ./internal/schedule
+=== RUN   TestEstimateQueue
+--- PASS: TestEstimateQueue (0.00s)
+=== RUN   TestProjectionBoundary
+--- PASS: TestProjectionBoundary (0.00s)
+PASS
+ok  	recon/internal/schedule	0.003s
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · forecast
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestBatchForecast
+2026/12/28 03:33:35 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=6
+2026/12/28 03:33:35 WARN transaction_retry count=1 code=40001
+    forecast_test.go:143: One sealed mixed-source sample, early warning, independent claim, successful recovery and escalation to a single overdue incident verified.
+--- PASS: TestBatchForecast (1.43s)
+PASS
+ok  	recon/tests/integration	1.443s
+waiting for server to shut down.... done
+server stopped
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · input-versions
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestInputVersions
+2026/12/28 03:33:38 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=5
+2026/12/28 03:33:38 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=2 revision=2 build=calendar-build elapsed_ms=4
+2026/12/28 03:33:38 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=3 revision=3 build=calendar-build error_code=DUPLICATE_KEY elapsed_ms=0
+2026/12/28 03:33:38 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=4 attempt_id=4 revision=4 build=calendar-build elapsed_ms=3
+2026/12/28 03:33:38 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=6 attempt_id=6 revision=6 build=calendar-build elapsed_ms=4
+    input_versions_test.go:130: stale correction rule rejected, late duplicate preserved the newer validated delivery
+    input_versions_test.go:131: both newer malformed versions blocked; approvals and replays rejected, automatic pairing resumed only on corrected inputs
+--- PASS: TestInputVersions (1.44s)
+PASS
+ok  	recon/tests/integration	1.443s
+waiting for server to shut down.... done
+server stopped
+ok  	recon/tests/contract	0.078s

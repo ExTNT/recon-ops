@@ -1,0 +1,38 @@
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✖ 批次同屏区分目标、原始来源、当前报告和上一轮失败，耗时来自服务端 (1.1603ms)
+✔ 分片进度区分观察、声明和校验，归档显示来源版次与逐片摘要 (1.1889ms)
+✔ 批次按业务时区展示预计完工，区分暂无基准、预计超时和已逾期 (3.8211ms)
+✔ 处置历史区分操作人和前后责任人，历史缺项保留未知并转义完整意见 (0.469ms)
+✔ 领取记录分别显示服务端写入、未知和签收状态 (0.68ms)
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (0.1748ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.16ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.9361ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.3257ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.3739ms)
+✔ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (0.4565ms)
+✔ 差异原因使用中文，状态菜单保留业务入口筛选并转义未知值 (0.329ms)
+✔ 值班状态按服务器时钟分辨冻结、休市、失联和停用 (0.3529ms)
+✔ 日历仅接受唯一日期，拒绝被 JSON 覆盖的重复键和不存在的日期 (0.882ms)
+✔ 月历以周一为首列，按公历处理闰年、年界和缺失日 (0.3187ms)
+✔ 日历区间显式生效并逐日列出新增、覆盖和清除，原快照保持不变 (0.3453ms)
+✔ 告警历史区分检测、提醒、人工认领、旧时间缺失和恢复 (0.4727ms)
+✔ 连续覆盖从启用日期开始，保留空缺，不猜测开休市 (0.1427ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 17
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18.7902
+
+✖ failing tests:
+
+test at portal/src/test/model.test.mjs:5:1
+✖ 批次同屏区分目标、原始来源、当前报告和上一轮失败，耗时来自服务端 (1.1603ms)
+  TypeError: duration is not a function
+      at TestContext.<anonymous> (file://portal/src/test/model.test.mjs:7:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+make: *** [portal.mk:7: test-portal-js] Error 1
