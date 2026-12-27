@@ -471,8 +471,8 @@ async function caseView(row) {
         `<label>处理动作<select name="action">${choices}</select></label>
         <label id="assignee">责任人账号<input name="assignee" maxlength="128"></label>${reason("处理说明或证据索引")}`,
         "提交处理",async values=>{
-            const result=await write(path,{...values,assignee:values.action==="ASSIGN"?values.assignee:"",
-                version:row.version});
+            if(values.action!=="ASSIGN") delete values.assignee;
+            const result=await write(path,{...values,version:row.version});
             caseDrafts.delete(draftKey);
             await posted(result);
         });

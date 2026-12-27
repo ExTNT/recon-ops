@@ -178,7 +178,7 @@ def one(root, worker, browser, day, n, mode, errors):
     return result
 
 
-def main(pid):
+def setup(pid, day_count):
     require(os.geteuid() != 0 and pid.isdigit(), "non-root disposable stack only")
     work = Path(os.environ['PGHOST'])
     root = Path(os.environ['RECON_ROOT'])
@@ -197,7 +197,7 @@ def main(pid):
     worker = Path('/proc')/pid
     require((worker/'cmdline').read_bytes().split(b'\0')[:2]==[b'bin/recon',b'worker'], 'test worker')
     today = datetime.now(ZoneInfo('Asia/Shanghai')).date()
-    days = [(today-timedelta(days=i)).isoformat() for i in range(len(PLAN),0,-1)]
+    days = [(today-timedelta(days=i)).isoformat() for i in range(day_count,0,-1)]
     calendar = {day:'OPEN' for day in days}
     calendar.update({(today+timedelta(days=i)).isoformat():'CLOSED' for i in range(10)})
     perf_catalog(sql)
@@ -211,6 +211,11 @@ def main(pid):
                             dict(scope_id=SCOPE,version=draft['version'],reason='isolated test only'))
     require(response['state']=='APPROVED', 'configuration was not approved')
     scan()
+    return root,worker,keys,days,reviewer
+
+
+def main(pid):
+    root,worker,_,days,reviewer=setup(pid,len(PLAN))
     stop, errors = threading.Event(), []
     timer = threading.Thread(target=schedule,args=(stop,errors),daemon=True)
     timer.start()

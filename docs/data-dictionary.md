@@ -1,0 +1,902 @@
+# PostgreSQL 数据字典
+
+在 PostgreSQL 16 的空库执行 14 次迁移后读取系统目录。共 41 张表、3 个视图、315 个字段。
+
+按范围授权，业务日按范围时区解释。时间戳保存绝对时刻。视图空值由来源和连接方式决定。编号字段的序列不承诺连续。
+
+逐笔数据及清单字段见[成交口径](../contracts/trades-v1.md)，状态流转见[状态说明](state-transitions.md)。授权与密钥保护见[权限矩阵](rbac.md)。
+
+执行 `make dictionary` 更新，`make check-dictionary` 检查差异。两个命令仅使用新建的隔离数据库。
+
+## 实例与规则
+
+### `schema_migration`
+
+迁移执行账。版本连续且摘要须与程序完全一致。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`version`|`integer`|是|—|从 1 开始连续递增的迁移编号|
+|`checksum`|`text`|是|—|对应 SQL 文件的 SHA-256 摘要|
+|`installed_at`|`timestamp with time zone`|否|`now()`|数据库迁移提交所在事务的时间|
+
+- 约束 `PRIMARY KEY (version)`
+
+### `system_gate`
+
+单一实例写入门禁。启动标识变化后要重新核验。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`singleton`|`boolean`|是|`true`|限制门禁表只存一条记录的真值键|
+|`instance_id`|`text`|是|—|与主机卷标及数据库一致的实例号|
+|`boot_id`|`text`|是|—|放行时记录的 Linux 启动标识|
+|`frozen`|`boolean`|是|`true`|是否冻结相应范围的写入或发布|
+|`reason`|`text`|是|`'INITIAL'::text`|操作依据或处置说明|
+|`version`|`bigint`|是|`1`|并发控制或审批绑定的对象版本|
+
+- 约束 `UNIQUE (instance_id)`
+- 约束 `PRIMARY KEY (singleton)`
+- 约束 `CHECK (singleton)`
+
+### `scope`
+
+独立核对范围、运行模式及当前已批准规则。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`text`|是|—|跨数据库、路径和权限统一使用的业务范围标识|
+|`mode`|`text`|是|—|运行范围模式|
+|`enabled`|`boolean`|是|`false`|是否启用|
+|`rule_id`|`bigint`|否|—|已批准规则编号|
+|`version`|`bigint`|是|`1`|并发控制或审批绑定的对象版本|
+
+- 约束 `CHECK (id ~ '^[A-Za-z0-9_-]{3,64}$'::text)`
+- 约束 `FOREIGN KEY (id, rule_id) REFERENCES rule_version(scope_id, id)`
+- 约束 `CHECK (mode = ANY (ARRAY['TEST'::text, 'PRODUCTION'::text, 'SHADOW'::text]))`
+- 约束 `PRIMARY KEY (id)`
+
+### `source`
+
+范围允许的两侧数据来源。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`source`|`text`|是|—|来源 A 或 B|
+
+- 约束 `PRIMARY KEY (scope_id, source)`
+- 约束 `FOREIGN KEY (scope_id) REFERENCES scope(id)`
+- 约束 `CHECK (source = ANY (ARRAY['A'::text, 'B'::text]))`
+
+### `config_version`
+
+规则或授权的变更申请。两种变更互斥。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('config_version_id_seq'::regclass)`|本表或来源表的记录标识|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`config`|`jsonb`|否|—|含时区、日历、时限、映射、负责人及保留期的规则|
+|`grant_change`|`jsonb`|否|—|拟变更的账号、角色和启用标记|
+|`reason`|`text`|是|—|操作依据或处置说明|
+|`actor`|`text`|是|—|执行账号或系统任务|
+|`version`|`bigint`|是|—|并发控制或审批绑定的对象版本|
+|`state`|`text`|是|`'PENDING'::text`|当前处理状态，流转条件见状态迁移说明|
+|`created_at`|`timestamp with time zone`|是|`now()`|记录创建时刻|
+
+- 约束 `CHECK ((config IS NULL) <> (grant_change IS NULL))`
+- 约束 `PRIMARY KEY (id)`
+- 约束 `FOREIGN KEY (scope_id) REFERENCES scope(id)`
+- 约束 `CHECK (state = ANY (ARRAY['PENDING'::text, 'APPROVED'::text, 'REJECTED'::text]))`
+- 附加索引 `CREATE INDEX list_decisions ON public.config_version USING btree (scope_id, id)`
+
+### `rule_version`
+
+复核通过后的不可变业务规则快照。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|—|本表或来源表的记录标识|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`config`|`jsonb`|是|—|含时区、日历、时限、映射、负责人及保留期的规则|
+|`created_at`|`timestamp with time zone`|是|`now()`|记录创建时刻|
+
+- 约束 `FOREIGN KEY (id) REFERENCES config_version(id)`
+- 约束 `PRIMARY KEY (id)`
+- 约束 `FOREIGN KEY (scope_id) REFERENCES scope(id)`
+- 约束 `UNIQUE (scope_id, id)`
+- 触发器 `append_only`
+
+### `calendar_day`
+
+按规则版本的开市、休市或特殊到件时刻。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`rule_id`|`bigint`|是|—|已批准规则编号|
+|`business_date`|`date`|是|—|按范围时区确定的业务日|
+|`kind`|`text`|是|—|OPEN、CLOSED 或特殊到件时刻|
+
+- 约束 `PRIMARY KEY (rule_id, business_date)`
+- 约束 `FOREIGN KEY (rule_id) REFERENCES rule_version(id)`
+- 触发器 `append_only`
+
+## 接入与归档
+
+### `expected_delivery`
+
+按业务日和来源预建的应到项目，保留退役记录。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('expected_delivery_id_seq'::regclass)`|本表或来源表的记录标识|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`business_date`|`date`|是|—|按范围时区确定的业务日|
+|`source`|`text`|是|—|来源 A 或 B|
+|`file_type`|`text`|是|`'trades'::text`|核对文件类型|
+|`rule_id`|`bigint`|是|—|已批准规则编号|
+|`arrival`|`timestamp with time zone`|是|—|约定的到件截止时刻|
+|`deadline`|`timestamp with time zone`|是|—|交付截止时刻|
+|`state`|`text`|是|`'EXPECTED'::text`|当前处理状态，流转条件见状态迁移说明|
+|`created_at`|`timestamp with time zone`|是|`now()`|记录创建时刻|
+|`retired`|`boolean`|是|`false`|日历变化后已退出应到统计|
+
+- 约束 `CHECK (file_type = 'trades'::text)`
+- 约束 `PRIMARY KEY (id)`
+- 约束 `UNIQUE (scope_id, business_date, source, file_type)`
+- 约束 `FOREIGN KEY (scope_id, rule_id) REFERENCES rule_version(scope_id, id)`
+- 约束 `FOREIGN KEY (scope_id, source) REFERENCES source(scope_id, source)`
+- 约束 `CHECK (state = ANY (ARRAY['EXPECTED'::text, 'RECEIVED'::text, 'VALIDATED'::text, 'QUARANTINED'::text]))`
+- 附加索引 `CREATE INDEX active_expected ON public.expected_delivery USING btree (scope_id, business_date, source) WHERE (NOT retired)`
+- 附加索引 `CREATE INDEX expected_due ON public.expected_delivery USING btree (scope_id, arrival) WHERE (state <> 'VALIDATED'::text)`
+
+### `upload`
+
+门户提交的单份文件登记，同版本同名内容不可替换。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('upload_id_seq'::regclass)`|本表或来源表的记录标识|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`business_date`|`date`|是|—|按范围时区确定的业务日|
+|`source`|`text`|是|—|来源 A 或 B|
+|`source_version`|`integer`|是|—|供方文件修订号|
+|`name`|`text`|是|—|文件名，不含目录|
+|`actor`|`text`|是|—|执行账号或系统任务|
+|`digest`|`text`|是|—|对应内容的 SHA-256 摘要|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+
+- 约束 `PRIMARY KEY (id)`
+- 约束 `UNIQUE (scope_id, business_date, source, source_version, name)`
+- 约束 `FOREIGN KEY (scope_id, source) REFERENCES source(scope_id, source)`
+
+### `ingest_cursor`
+
+发现文件变化的缓存。最终依据为已封存的原件及登记。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`business_date`|`date`|是|—|按范围时区确定的业务日|
+|`source`|`text`|是|—|来源 A 或 B|
+|`source_version`|`integer`|是|—|供方文件修订号|
+|`channel`|`text`|是|—|本地投递目录或门户上传目录|
+|`stamp`|`text`|是|—|输入目录文件身份摘要，用于避免重复发现|
+|`names`|`jsonb`|是|—|发现时的文件名集合|
+|`archive_key`|`text`|是|—|原件归档卷内的相对定位键|
+|`updated_at`|`timestamp with time zone`|是|`clock_timestamp()`|最后一次变动时刻|
+
+- 约束 `FOREIGN KEY (archive_key) REFERENCES input_manifest(archive_key)`
+- 约束 `CHECK (channel = ANY (ARRAY['inbox'::text, 'uploads'::text]))`
+- 约束 `CHECK (jsonb_typeof(names) = 'array'::text)`
+- 约束 `PRIMARY KEY (scope_id, business_date, source, source_version, channel)`
+- 约束 `FOREIGN KEY (scope_id, source) REFERENCES source(scope_id, source)`
+- 约束 `CHECK (source_version > 0)`
+- 约束 `CHECK (stamp ~ '^[0-9a-f]{64}$'::text)`
+
+### `input_manifest`
+
+清单接收、归档、验证结果及安全错误定位。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('input_manifest_id_seq'::regclass)`|本表或来源表的记录标识|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`business_date`|`date`|是|—|按范围时区确定的业务日|
+|`source`|`text`|是|—|来源 A 或 B|
+|`source_version`|`integer`|是|—|供方文件修订号|
+|`digest`|`text`|是|—|对应内容的 SHA-256 摘要|
+|`archive_key`|`text`|是|—|原件归档卷内的相对定位键|
+|`manifest`|`jsonb`|否|—|接收的清单结构|
+|`actor`|`text`|是|—|执行账号或系统任务|
+|`state`|`text`|是|—|当前处理状态，流转条件见状态迁移说明|
+|`error_code`|`text`|否|—|业务或依赖错误码|
+|`part_no`|`integer`|否|—|清单内从 1 开始的分片号|
+|`line`|`bigint`|否|—|出错的逻辑行号|
+|`created_at`|`timestamp with time zone`|是|`now()`|记录创建时刻|
+
+- 约束 `UNIQUE (archive_key)`
+- 约束 `PRIMARY KEY (id)`
+- 约束 `UNIQUE (scope_id, business_date, source, source_version, archive_key)`
+- 约束 `FOREIGN KEY (scope_id, source) REFERENCES source(scope_id, source)`
+- 约束 `CHECK (source_version > 0)`
+- 约束 `CHECK (state = ANY (ARRAY['RECEIVED'::text, 'VALIDATED'::text, 'QUARANTINED'::text]))`
+- 附加索引 `CREATE UNIQUE INDEX input_accepted ON public.input_manifest USING btree (scope_id, business_date, source, source_version) WHERE (state = 'VALIDATED'::text)`
+- 附加索引 `CREATE INDEX list_input ON public.input_manifest USING btree (scope_id, id DESC)`
+
+### `input_file`
+
+校验后的不可变原始分片。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`manifest_id`|`bigint`|是|—|所引用的输入清单编号|
+|`part_no`|`integer`|是|—|清单内从 1 开始的分片号|
+|`name`|`text`|是|—|文件名，不含目录|
+|`digest`|`text`|是|—|对应内容的 SHA-256 摘要|
+|`bytes`|`bigint`|否|—|原始字节数|
+|`records`|`bigint`|否|—|数据笔数，不含表头|
+
+- 约束 `CHECK (bytes > 0)`
+- 约束 `FOREIGN KEY (manifest_id) REFERENCES input_manifest(id)`
+- 约束 `CHECK (part_no > 0)`
+- 约束 `PRIMARY KEY (manifest_id, part_no)`
+- 约束 `CHECK (records >= 0)`
+- 附加索引 `CREATE INDEX list_manifest_parts ON public.input_file USING btree (manifest_id, name)`
+- 触发器 `append_only`
+
+### `input_snapshot`
+
+本次计算选中的两侧清单与规则，补跑时可复用。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('input_snapshot_id_seq'::regclass)`|本表或来源表的记录标识|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`business_date`|`date`|是|—|按范围时区确定的业务日|
+|`rule_id`|`bigint`|是|—|已批准规则编号|
+|`a`|`bigint`|是|—|选定的 A 侧输入清单编号|
+|`b`|`bigint`|是|—|选定的 B 侧输入清单编号|
+|`created_at`|`timestamp with time zone`|是|`now()`|记录创建时刻|
+
+- 约束 `FOREIGN KEY (a) REFERENCES input_manifest(id)`
+- 约束 `FOREIGN KEY (b) REFERENCES input_manifest(id)`
+- 约束 `CHECK (a <> b)`
+- 约束 `PRIMARY KEY (id)`
+- 约束 `UNIQUE (scope_id, business_date, a, b, rule_id)`
+- 约束 `UNIQUE (scope_id, business_date, id)`
+- 约束 `FOREIGN KEY (scope_id, rule_id) REFERENCES rule_version(scope_id, id)`
+- 触发器 `append_only`
+- 触发器 `snapshot_identity`
+
+### `snapshot_file`
+
+快照实际包含的分片关联。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`snapshot_id`|`bigint`|是|—|输入快照编号|
+|`source`|`text`|是|—|来源 A 或 B|
+|`part_no`|`integer`|是|—|清单内从 1 开始的分片号|
+|`manifest_id`|`bigint`|是|—|所引用的输入清单编号|
+
+- 约束 `FOREIGN KEY (manifest_id, part_no) REFERENCES input_file(manifest_id, part_no)`
+- 约束 `PRIMARY KEY (snapshot_id, source, part_no)`
+- 约束 `FOREIGN KEY (snapshot_id) REFERENCES input_snapshot(id)`
+- 约束 `CHECK (source = ANY (ARRAY['A'::text, 'B'::text]))`
+- 触发器 `append_only`
+- 触发器 `snapshot_part`
+
+## 调度与核算
+
+### `scan_cursor`
+
+范围级成功扫描水位和巡检时间。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`watermark`|`date`|否|—|已处理的业务日水位|
+|`scan_at`|`timestamp with time zone`|否|—|最近一次成功扫描时刻|
+
+- 约束 `PRIMARY KEY (scope_id)`
+- 约束 `FOREIGN KEY (scope_id) REFERENCES scope(id)`
+
+### `day_control`
+
+业务日的并发控制行、目标修订、当前版指针及差异计数。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`business_date`|`date`|是|—|按范围时区确定的业务日|
+|`target_revision`|`integer`|是|`0`|允许执行及发布的目标修订|
+|`current_report_id`|`bigint`|否|—|当前有效报告，未发布或已撤回时为空|
+|`frozen`|`boolean`|是|`false`|是否冻结相应范围的写入或发布|
+|`reason`|`text`|否|—|操作依据或处置说明|
+|`version`|`bigint`|是|`1`|并发控制或审批绑定的对象版本|
+|`published_cases`|`bigint`|是|`0`|所有已发布修订中出现过的不同差异身份数|
+|`closed_cases`|`bigint`|是|`0`|当前修订下已确认关闭的差异数|
+
+- 约束 `CHECK (closed_cases >= 0 AND closed_cases <= published_cases)`
+- 约束 `PRIMARY KEY (scope_id, business_date)`
+- 约束 `FOREIGN KEY (scope_id, business_date, current_report_id) REFERENCES report(scope_id, business_date, id)`
+- 约束 `FOREIGN KEY (scope_id) REFERENCES scope(id)`
+
+### `batch`
+
+绑定输入快照的处理批次。业务日内修订号唯一。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('batch_id_seq'::regclass)`|本表或来源表的记录标识|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`business_date`|`date`|是|—|按范围时区确定的业务日|
+|`revision`|`integer`|是|—|本业务日的修订号|
+|`snapshot_id`|`bigint`|是|—|输入快照编号|
+|`state`|`text`|是|`'QUEUED'::text`|当前处理状态，流转条件见状态迁移说明|
+|`fence_token`|`bigint`|是|`0`|批次递增的写入令牌，必须与当前尝试一致|
+|`deadline`|`timestamp with time zone`|是|—|交付截止时刻|
+|`available_at`|`timestamp with time zone`|否|`now()`|进入可领取状态的最早时刻|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+|`actor`|`text`|是|—|执行账号或系统任务|
+|`reason`|`text`|是|—|操作依据或处置说明|
+|`error_code`|`text`|否|—|业务或依赖错误码|
+|`version`|`bigint`|是|`1`|并发控制或审批绑定的对象版本|
+
+- 约束 `PRIMARY KEY (id)`
+- 约束 `CHECK (revision > 0)`
+- 约束 `FOREIGN KEY (scope_id, business_date) REFERENCES day_control(scope_id, business_date)`
+- 约束 `UNIQUE (scope_id, business_date, id)`
+- 约束 `UNIQUE (scope_id, business_date, revision)`
+- 约束 `FOREIGN KEY (scope_id, business_date, snapshot_id) REFERENCES input_snapshot(scope_id, business_date, id)`
+- 约束 `CHECK (state = ANY (ARRAY['QUEUED'::text, 'RUNNING'::text, 'FAILED'::text, 'REVIEW_PENDING'::text, 'PUBLISHED'::text, 'REJECTED'::text, 'SUPERSEDED'::text, 'CANCELLED'::text]))`
+- 附加索引 `CREATE INDEX list_batch ON public.batch USING btree (scope_id, id DESC)`
+- 附加索引 `CREATE INDEX per_day_revision ON public.batch USING btree (scope_id, business_date, revision DESC) INCLUDE (id)`
+- 附加索引 `CREATE INDEX queue ON public.batch USING btree (available_at, deadline, id) WHERE (state = 'QUEUED'::text)`
+
+### `attempt`
+
+一次执行及其租约。旧令牌失效后不能更新进度或封存。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('attempt_id_seq'::regclass)`|本表或来源表的记录标识|
+|`batch_id`|`bigint`|是|—|所属批次|
+|`attempt_no`|`integer`|是|—|同批次内的尝试序号|
+|`fence_token`|`bigint`|是|—|批次递增的写入令牌，必须与当前尝试一致|
+|`state`|`text`|是|—|当前处理状态，流转条件见状态迁移说明|
+|`created_at`|`timestamp with time zone`|是|`now()`|记录创建时刻|
+|`heartbeat_at`|`timestamp with time zone`|否|`now()`|最近成功续约时刻|
+|`lease_until`|`timestamp with time zone`|是|—|租约到期时刻|
+|`progress`|`bigint`|否|`0`|本次已登记的差异条数|
+|`build`|`text`|是|—|执行程序的构建版本|
+|`error_code`|`text`|否|—|业务或依赖错误码|
+|`finished_at`|`timestamp with time zone`|否|—|执行结束时刻|
+|`new_cases`|`bigint`|是|`0`|本尝试首次引入的身份数，只有发布后才累计|
+
+- 约束 `UNIQUE (batch_id, attempt_no)`
+- 约束 `UNIQUE (batch_id, fence_token)`
+- 约束 `FOREIGN KEY (batch_id) REFERENCES batch(id)`
+- 约束 `UNIQUE (batch_id, id)`
+- 约束 `CHECK (new_cases >= 0 AND new_cases <= progress)`
+- 约束 `PRIMARY KEY (id)`
+- 约束 `CHECK (state = ANY (ARRAY['RUNNING'::text, 'FAILED'::text, 'LEASE_LOST'::text, 'CANCELLED'::text, 'SUCCEEDED'::text]))`
+- 附加索引 `CREATE UNIQUE INDEX active_attempt ON public.attempt USING btree (batch_id) WHERE (state = 'RUNNING'::text)`
+- 附加索引 `CREATE INDEX expired ON public.attempt USING btree (lease_until) WHERE (state = 'RUNNING'::text)`
+
+### `replay_preview`
+
+原快照重试或更正修订的预览，绑定当时的控制版本。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('replay_preview_id_seq'::regclass)`|本表或来源表的记录标识|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`business_date`|`date`|是|—|按范围时区确定的业务日|
+|`mode`|`text`|是|—|补跑方式，原快照重试或输入更正|
+|`snapshot_id`|`bigint`|是|—|输入快照编号|
+|`version`|`bigint`|是|—|并发控制或审批绑定的对象版本|
+|`actor`|`text`|是|—|执行账号或系统任务|
+|`expected_current_report_id`|`bigint`|是|—|操作所绑定的当前报告，0 表示无|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+
+- 约束 `CHECK (mode = ANY (ARRAY['CORRECTION'::text, 'RETRY'::text]))`
+- 约束 `PRIMARY KEY (id)`
+- 约束 `FOREIGN KEY (scope_id, business_date, snapshot_id) REFERENCES input_snapshot(scope_id, business_date, id)`
+
+### `replay_request`
+
+关联预览并由独立复核人决定的补跑申请。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('replay_request_id_seq'::regclass)`|本表或来源表的记录标识|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`business_date`|`date`|是|—|按范围时区确定的业务日|
+|`preview_id`|`bigint`|是|—|补跑预览编号|
+|`actor`|`text`|是|—|执行账号或系统任务|
+|`reason`|`text`|是|—|操作依据或处置说明|
+|`version`|`bigint`|是|—|并发控制或审批绑定的对象版本|
+|`state`|`text`|是|`'PENDING'::text`|当前处理状态，流转条件见状态迁移说明|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+
+- 约束 `PRIMARY KEY (id)`
+- 约束 `FOREIGN KEY (preview_id) REFERENCES replay_preview(id)`
+- 约束 `UNIQUE (preview_id)`
+- 附加索引 `CREATE INDEX request_history ON public.replay_request USING btree (scope_id, id)`
+
+### `stage_diff`
+
+按执行尝试隔离的逐笔差异，未发布时不可进入差异工作台。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`attempt_id`|`bigint`|是|—|执行尝试编号|
+|`key`|`text`|是|—|标准化成交键|
+|`kind`|`text`|是|—|差异类型，D 为双边不同，L 和 R 为单边|
+|`reasons`|`text[]`|是|—|逐字段的规范化差异原因集合|
+|`a`|`jsonb`|否|—|A 侧逐笔数据，缺边为空|
+|`b`|`jsonb`|否|—|B 侧逐笔数据，缺边为空|
+
+- 约束 `FOREIGN KEY (attempt_id) REFERENCES attempt(id)`
+- 约束 `CHECK ((kind = 'R'::text) = (a IS NULL) AND (kind = 'L'::text) = (b IS NULL))`
+- 约束 `CHECK (kind = ANY (ARRAY['D'::text, 'L'::text, 'R'::text]))`
+- 约束 `PRIMARY KEY (attempt_id, key)`
+- 触发器 `append_only`
+
+### `control_total`
+
+按币种持久化的金额控制总数。按证券的数量控制见报告明细。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`attempt_id`|`bigint`|是|—|执行尝试编号|
+|`unit`|`text`|是|—|控制总额的币种|
+|`amount_a`|`numeric(38,0)`|是|—|A 侧按币种最小单位的总额|
+|`amount_b`|`numeric(38,0)`|是|—|B 侧按币种最小单位的总额|
+|`delta`|`numeric(38,0)`|是|—|A 侧总额减 B 侧总额|
+
+- 约束 `FOREIGN KEY (attempt_id) REFERENCES attempt(id)`
+- 约束 `CHECK ((amount_a - amount_b) = delta)`
+- 约束 `PRIMARY KEY (attempt_id, unit)`
+- 触发器 `append_only`
+
+### `candidate`
+
+已封存、守恒且有摘要的候选制品。审核不复制逐笔明细。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('candidate_id_seq'::regclass)`|本表或来源表的记录标识|
+|`batch_id`|`bigint`|是|—|所属批次|
+|`attempt_id`|`bigint`|是|—|执行尝试编号|
+|`artifact`|`text`|是|—|私有报告卷内的相对定位键|
+|`digest`|`text`|是|—|候选清单及制品校验使用的封存摘要|
+|`content_digest`|`text`|是|—|不受封存时间影响的报告内容摘要|
+|`summary`|`jsonb`|是|—|笔数、分类、金额、结果及守恒标记|
+|`version`|`bigint`|是|—|并发控制或审批绑定的对象版本|
+|`expected_current_report_id`|`bigint`|是|—|操作所绑定的当前报告，0 表示无|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+
+- 约束 `UNIQUE (artifact)`
+- 约束 `UNIQUE (attempt_id)`
+- 约束 `FOREIGN KEY (batch_id, attempt_id) REFERENCES attempt(batch_id, id)`
+- 约束 `UNIQUE (batch_id, id)`
+- 约束 `PRIMARY KEY (id)`
+- 约束 `CHECK ((summary ->> 'conserved'::text) = 'true'::text)`
+- 约束 `CHECK (summary ? 'conserved'::text AND jsonb_typeof(summary -> 'conserved'::text) = 'boolean'::text)`
+- 附加索引 `CREATE INDEX lookup_candidate ON public.candidate USING btree (batch_id)`
+- 触发器 `append_only`
+
+## 报告与差异
+
+### `report`
+
+经批准产生的报告版本。正式读取还须匹配当日当前版指针。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('report_id_seq'::regclass)`|本表或来源表的记录标识|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`business_date`|`date`|是|—|按范围时区确定的业务日|
+|`batch_id`|`bigint`|是|—|所属批次|
+|`candidate_id`|`bigint`|是|—|封存候选编号|
+|`state`|`text`|是|`'CURRENT'::text`|当前处理状态，流转条件见状态迁移说明|
+|`version`|`bigint`|是|`1`|并发控制或审批绑定的对象版本|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+
+- 约束 `FOREIGN KEY (batch_id, candidate_id) REFERENCES candidate(batch_id, id)`
+- 约束 `UNIQUE (batch_id)`
+- 约束 `UNIQUE (candidate_id)`
+- 约束 `PRIMARY KEY (id)`
+- 约束 `FOREIGN KEY (scope_id, business_date, batch_id) REFERENCES batch(scope_id, business_date, id)`
+- 约束 `UNIQUE (scope_id, business_date, id)`
+- 约束 `CHECK (state = ANY (ARRAY['CURRENT'::text, 'WITHDRAWN'::text, 'SUPERSEDED'::text]))`
+- 附加索引 `CREATE INDEX list_report ON public.report USING btree (scope_id, id DESC)`
+- 附加索引 `CREATE INDEX lookup_report ON public.report USING btree (scope_id, business_date, id)`
+- 附加索引 `CREATE UNIQUE INDEX official ON public.report USING btree (scope_id, business_date) WHERE (state = 'CURRENT'::text)`
+
+### `report_event`
+
+发布、被替代、撤回等历史事件。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('report_event_id_seq'::regclass)`|本表或来源表的记录标识|
+|`report_id`|`bigint`|是|—|对应报告版本的编号|
+|`action`|`text`|是|—|记录的业务动作或决定|
+|`actor`|`text`|是|—|执行账号或系统任务|
+|`reason`|`text`|是|—|操作依据或处置说明|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+
+- 约束 `PRIMARY KEY (id)`
+- 约束 `FOREIGN KEY (report_id) REFERENCES report(id)`
+- 触发器 `append_only`
+
+### `withdrawal`
+
+当前报告撤回申请，按版本复核。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('withdrawal_id_seq'::regclass)`|本表或来源表的记录标识|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`business_date`|`date`|是|—|按范围时区确定的业务日|
+|`report_id`|`bigint`|是|—|对应报告版本的编号|
+|`actor`|`text`|是|—|执行账号或系统任务|
+|`reason`|`text`|是|—|操作依据或处置说明|
+|`version`|`bigint`|是|—|并发控制或审批绑定的对象版本|
+|`state`|`text`|是|`'PENDING'::text`|当前处理状态，流转条件见状态迁移说明|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+
+- 约束 `PRIMARY KEY (id)`
+- 约束 `FOREIGN KEY (report_id) REFERENCES report(id)`
+- 附加索引 `CREATE UNIQUE INDEX pending_withdrawal ON public.withdrawal USING btree (report_id) WHERE (state = 'PENDING'::text)`
+
+### `approval`
+
+复核人对指定对象版本及摘要作出的独立决定。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('approval_id_seq'::regclass)`|本表或来源表的记录标识|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`object_type`|`text`|是|—|被复核的业务对象类型|
+|`object_id`|`bigint`|是|—|被复核的对象编号|
+|`action`|`text`|是|—|记录的业务动作或决定|
+|`digest`|`text`|是|—|对应内容的 SHA-256 摘要|
+|`version`|`bigint`|是|—|并发控制或审批绑定的对象版本|
+|`reviewer`|`text`|是|—|独立复核账号|
+|`reason`|`text`|是|—|操作依据或处置说明|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+
+- 约束 `UNIQUE (object_type, object_id, action, digest, version, reviewer)`
+- 约束 `PRIMARY KEY (id)`
+- 约束 `FOREIGN KEY (scope_id) REFERENCES scope(id)`
+- 触发器 `append_only`
+
+### `recon_case`
+
+按范围、业务日、成交键、类型及原因集合复用的差异身份。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('recon_case_id_seq'::regclass)`|本表或来源表的记录标识|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`business_date`|`date`|是|—|按范围时区确定的业务日|
+|`key`|`text`|是|—|标准化成交键|
+|`kind`|`text`|是|—|差异类型，D 为双边不同，L 和 R 为单边|
+|`reasons`|`text[]`|是|—|逐字段的规范化差异原因集合|
+|`state`|`text`|是|`'OPEN'::text`|当前处理状态，流转条件见状态迁移说明|
+|`assignee`|`text`|否|—|差异责任人账号|
+|`submitter`|`text`|否|—|提交处置结果的账号|
+|`version`|`bigint`|是|`1`|并发控制或审批绑定的对象版本|
+|`due`|`timestamp with time zone`|是|—|差异处理到期时刻|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+|`handled_revision`|`integer`|是|`0`|最近明确处置的修订号|
+
+- 约束 `PRIMARY KEY (id)`
+- 约束 `UNIQUE (scope_id, business_date, key, kind, reasons)`
+- 约束 `CHECK (state = ANY (ARRAY['OPEN'::text, 'ASSIGNED'::text, 'SUBMITTED'::text, 'CLOSED'::text, 'REOPENED'::text, 'DISAPPEARED'::text]))`
+- 附加索引 `CREATE INDEX case_manual_state ON public.recon_case USING btree (scope_id, state, id DESC) WHERE (state = ANY (ARRAY['ASSIGNED'::text, 'SUBMITTED'::text, 'CLOSED'::text, 'REOPENED'::text]))`
+- 附加索引 `CREATE INDEX case_owner ON public.recon_case USING btree (scope_id, assignee, state, due, id)`
+- 附加索引 `CREATE INDEX case_reason ON public.recon_case USING gin (reasons)`
+- 附加索引 `CREATE INDEX list_case ON public.recon_case USING btree (scope_id, id DESC)`
+
+### `case_occurrence`
+
+同一差异在各次执行中的出现记录。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`case_id`|`bigint`|是|—|差异身份编号|
+|`attempt_id`|`bigint`|是|—|执行尝试编号|
+|`key`|`text`|是|—|标准化成交键|
+
+- 约束 `FOREIGN KEY (attempt_id, key) REFERENCES stage_diff(attempt_id, key)`
+- 约束 `FOREIGN KEY (case_id) REFERENCES recon_case(id)`
+- 约束 `PRIMARY KEY (case_id, attempt_id)`
+- 附加索引 `CREATE INDEX by_attempt ON public.case_occurrence USING btree (attempt_id, case_id)`
+- 触发器 `append_only`
+
+### `case_event`
+
+处置动作与证据说明，按发生顺序追加。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('case_event_id_seq'::regclass)`|本表或来源表的记录标识|
+|`case_id`|`bigint`|是|—|差异身份编号|
+|`actor`|`text`|是|—|执行账号或系统任务|
+|`action`|`text`|是|—|记录的业务动作或决定|
+|`reason`|`text`|是|—|操作依据或处置说明|
+|`version`|`bigint`|是|—|并发控制或审批绑定的对象版本|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+
+- 约束 `FOREIGN KEY (case_id) REFERENCES recon_case(id)`
+- 约束 `PRIMARY KEY (id)`
+- 附加索引 `CREATE INDEX case_history ON public.case_event USING btree (case_id, id)`
+- 触发器 `append_only`
+
+### `case_work` 视图
+
+基于有效报告历史的差异视图，计算消失待复核和重新出现。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|视来源|—|本表或来源表的记录标识|
+|`scope_id`|`text`|视来源|—|核对范围标识|
+|`business_date`|`date`|视来源|—|按范围时区确定的业务日|
+|`key`|`text`|视来源|—|标准化成交键|
+|`kind`|`text`|视来源|—|差异类型，D 为双边不同，L 和 R 为单边|
+|`reasons`|`text[]`|视来源|—|逐字段的规范化差异原因集合|
+|`assignee`|`text`|视来源|—|差异责任人账号|
+|`submitter`|`text`|视来源|—|提交处置结果的账号|
+|`created_at`|`timestamp with time zone`|视来源|—|记录创建时刻|
+|`due`|`timestamp with time zone`|视来源|—|差异处理到期时刻|
+|`version`|`bigint`|视来源|—|差异行与业务日控制行的组合版本，提交时需原样回传|
+|`row_version`|`bigint`|视来源|—|差异身份行自身的乐观锁版本|
+|`revision`|`integer`|视来源|—|本业务日的修订号|
+|`report_id`|`bigint`|视来源|—|对应报告版本的编号|
+|`a`|`jsonb`|视来源|—|A 侧逐笔数据，缺边为空|
+|`b`|`jsonb`|视来源|—|B 侧逐笔数据，缺边为空|
+|`state`|`text`|视来源|—|当前处理状态，流转条件见状态迁移说明|
+|`current_revision`|`integer`|视来源|—|当前有效报告的修订号|
+
+### `checked_attempt_cases` 视图
+
+从差异出现记录和历次发布重算新增身份数，供迁移和恢复校验。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`attempt_id`|`bigint`|视来源|—|执行尝试编号|
+|`new_cases`|`bigint`|视来源|—|本尝试首次引入的身份数，只有发布后才累计|
+
+### `checked_day_cases` 视图
+
+独立聚合已经发布的身份及当前已结数量，供计数复核。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`scope_id`|`text`|视来源|—|核对范围标识|
+|`business_date`|`date`|视来源|—|按范围时区确定的业务日|
+|`published_cases`|`bigint`|视来源|—|所有已发布修订中出现过的不同差异身份数|
+|`closed_cases`|`bigint`|视来源|—|当前修订下已确认关闭的差异数|
+
+## 领取与签收
+
+### `outbox`
+
+发布事务建立的待发事件，按身份去重，未知状态需逐项核查。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('outbox_id_seq'::regclass)`|本表或来源表的记录标识|
+|`report_id`|`bigint`|是|—|对应报告版本的编号|
+|`recipient`|`text`|是|—|被分配的领取账号|
+|`event_type`|`text`|是|`'REPORT'::text`|待投递的事件类型|
+|`state`|`text`|是|`'PENDING'::text`|当前处理状态，流转条件见状态迁移说明|
+|`tries`|`integer`|是|`0`|已尝试处理的次数|
+|`next_at`|`timestamp with time zone`|否|`now()`|下一次可处理时间|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+
+- 约束 `PRIMARY KEY (id)`
+- 约束 `FOREIGN KEY (report_id) REFERENCES report(id)`
+- 约束 `UNIQUE (report_id, recipient, event_type)`
+- 约束 `CHECK (state = ANY (ARRAY['PENDING'::text, 'SENT'::text, 'FROZEN'::text, 'UNKNOWN'::text]))`
+- 附加索引 `CREATE INDEX wait_send ON public.outbox USING btree (state, next_at, id)`
+
+### `delivery`
+
+指定领取人与实际报告版本的分配及有效期限。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('delivery_id_seq'::regclass)`|本表或来源表的记录标识|
+|`report_id`|`bigint`|是|—|对应报告版本的编号|
+|`recipient`|`text`|是|—|被分配的领取账号|
+|`state`|`text`|是|`'AVAILABLE'::text`|当前处理状态，流转条件见状态迁移说明|
+|`deadline`|`timestamp with time zone`|是|—|本次分配的签收截止时刻|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+
+- 约束 `PRIMARY KEY (id)`
+- 约束 `FOREIGN KEY (report_id) REFERENCES report(id)`
+- 约束 `UNIQUE (report_id, recipient)`
+- 约束 `CHECK (state = ANY (ARRAY['AVAILABLE'::text, 'ACKED'::text, 'FROZEN'::text, 'OVERDUE'::text]))`
+- 附加索引 `CREATE INDEX delivery_recipient ON public.delivery USING btree (recipient, id DESC)`
+- 附加索引 `CREATE INDEX overdue_delivery ON public.delivery USING btree (deadline) WHERE (state = ANY (ARRAY['AVAILABLE'::text, 'OVERDUE'::text]))`
+
+### `receipt`
+
+不可变签收凭证。每个分配最多一笔。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('receipt_id_seq'::regclass)`|本表或来源表的记录标识|
+|`delivery_id`|`bigint`|是|—|报告分配编号|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+
+- 约束 `FOREIGN KEY (delivery_id) REFERENCES delivery(id)`
+- 约束 `UNIQUE (delivery_id)`
+- 约束 `PRIMARY KEY (id)`
+- 触发器 `append_only`
+
+### `delivery_event`
+
+分配、下载开始、下载结果、逾期、签收及冻结历史。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('delivery_event_id_seq'::regclass)`|本表或来源表的记录标识|
+|`delivery_id`|`bigint`|是|—|报告分配编号|
+|`action`|`text`|是|—|记录的业务动作或决定|
+|`actor`|`text`|是|—|执行账号或系统任务|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+
+- 约束 `FOREIGN KEY (delivery_id) REFERENCES delivery(id)`
+- 约束 `PRIMARY KEY (id)`
+- 附加索引 `CREATE INDEX historical_claims ON public.delivery_event USING btree (delivery_id, action, created_at)`
+- 触发器 `append_only`
+
+## 权限与审计
+
+### `principal`
+
+内部账号及人员标识。撤权不清除账号的环境归属。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`username`|`text`|是|—|内部账号|
+|`person`|`text`|是|—|用于审批职责分离的人员唯一标识|
+|`hash`|`text`|是|—|加盐口令摘要，仅供认证模块读取|
+|`enabled`|`boolean`|是|`true`|是否启用|
+|`failures`|`integer`|否|`0`|当前锁定周期累计登录失败次数|
+|`locked_until`|`timestamp with time zone`|否|—|连续失败后的临时锁定截止时刻|
+|`provision_mode`|`text`|是|—|开户或迁移后固定的运行模式|
+
+- 约束 `PRIMARY KEY (username)`
+- 约束 `CHECK (provision_mode = ANY (ARRAY['TEST'::text, 'SHADOW'::text, 'PRODUCTION'::text]))`
+
+### `role_grant`
+
+按主体和范围即时核验的角色授权。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`username`|`text`|是|—|内部账号|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`role`|`text`|是|—|该范围授予的角色|
+
+- 约束 `PRIMARY KEY (username, scope_id, role)`
+- 约束 `CHECK (role = ANY (ARRAY['ADMIN'::text, 'OPS'::text, 'HANDLER'::text, 'REVIEWER'::text, 'RECIPIENT'::text, 'AUDITOR'::text, 'SOURCE_A'::text, 'SOURCE_B'::text]))`
+- 约束 `FOREIGN KEY (scope_id) REFERENCES scope(id)`
+- 约束 `FOREIGN KEY (username) REFERENCES principal(username)`
+- 触发器 `isolate_scope`
+
+### `session`
+
+短期登录会话，仅保存令牌摘要。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`token_hash`|`text`|是|—|高熵会话令牌的 SHA-256 摘要|
+|`username`|`text`|是|—|内部账号|
+|`expires_at`|`timestamp with time zone`|是|—|会话过期时刻|
+|`revoked`|`boolean`|是|`false`|会话已被撤销|
+
+- 约束 `PRIMARY KEY (token_hash)`
+- 约束 `FOREIGN KEY (username) REFERENCES principal(username)`
+- 附加索引 `CREATE INDEX session_expiry ON public.session USING btree (expires_at)`
+
+### `api_idempotency`
+
+已提交的业务请求摘要、返回状态及首次结果。排除登录。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`actor`|`text`|是|—|执行账号或系统任务|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`operation`|`text`|是|—|请求方法及应用路径|
+|`key`|`text`|是|—|业务请求的 Idempotency-Key|
+|`digest`|`text`|是|—|规范化请求体、查询参数及文件内容的绑定摘要|
+|`request_id`|`text`|是|—|请求跟踪号|
+|`response`|`jsonb`|是|—|已提交操作的首次 JSON 响应|
+|`status`|`integer`|是|—|首次响应的 HTTP 状态码|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+
+- 约束 `UNIQUE (actor, request_id)`
+- 约束 `PRIMARY KEY (actor, scope_id, operation, key)`
+
+### `audit_event`
+
+身份、授权、业务及运维动作的脱敏审计记录。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('audit_event_id_seq'::regclass)`|本表或来源表的记录标识|
+|`scope_id`|`text`|否|—|核对范围标识|
+|`actor`|`text`|是|—|执行账号或系统任务|
+|`request_id`|`text`|是|—|请求跟踪号|
+|`action`|`text`|是|—|记录的业务动作或决定|
+|`detail`|`jsonb`|是|—|脱敏的审计详情|
+|`created_at`|`timestamp with time zone`|是|`now()`|记录创建时刻|
+
+- 约束 `PRIMARY KEY (id)`
+- 附加索引 `CREATE INDEX audit_lookup ON public.audit_event USING btree (request_id)`
+- 附加索引 `CREATE INDEX audit_scope ON public.audit_event USING btree (scope_id, id DESC)`
+- 触发器 `append_only`
+
+### `alert`
+
+按业务对象去重的业务告警。确认与解除分开。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('alert_id_seq'::regclass)`|本表或来源表的记录标识|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`business_date`|`date`|是|—|按范围时区确定的业务日|
+|`code`|`text`|是|—|告警原因码|
+|`object_key`|`text`|是|—|告警对应的业务对象键|
+|`state`|`text`|是|`'OPEN'::text`|当前处理状态，流转条件见状态迁移说明|
+|`version`|`bigint`|是|`1`|并发控制或审批绑定的对象版本|
+|`actor`|`text`|否|—|执行账号或系统任务|
+|`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
+|`last_seen`|`timestamp with time zone`|否|`now()`|最近一次检测到异常的时刻|
+|`closed_at`|`timestamp with time zone`|否|—|告警解除时刻|
+
+- 约束 `PRIMARY KEY (id)`
+- 约束 `FOREIGN KEY (scope_id) REFERENCES scope(id)`
+- 附加索引 `CREATE INDEX list_alert ON public.alert USING btree (scope_id, id DESC)`
+- 附加索引 `CREATE UNIQUE INDEX ongoing ON public.alert USING btree (scope_id, business_date, code, object_key) WHERE (closed_at IS NULL)`
+
+### `recovery_point`
+
+系统成功记录的备份点摘要索引，恢复还需核实实际介质。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`point_key`|`text`|是|—|备份介质上的恢复点编号|
+|`created_at`|`timestamp with time zone`|是|`now()`|记录创建时刻|
+
+- 约束 `PRIMARY KEY (point_key)`
+
+## 迁移文件
+
+|脚本|SHA-256|
+|---|---|
+|[001_policy.sql](../db/migrations/001_policy.sql)|`253afd6f8cf16c3782765c73bb3533ed6943c16e1f32186cfd1caa211c4b4d5f`|
+|[002_inputs.sql](../db/migrations/002_inputs.sql)|`fb40f9090bc4a6dfb741b845c392010e670ce4935c935a7cdbad1dc876af2d58`|
+|[003_queue.sql](../db/migrations/003_queue.sql)|`418bbde4b9c44076d233e972fdf41c95665846b72cfe4475d7ddf2d72fef07a2`|
+|[004_report.sql](../db/migrations/004_report.sql)|`d8ebc02df212396cfd85692ad2091ec71dfe73ccc43196796e60252fa3aebd93`|
+|[005_cases.sql](../db/migrations/005_cases.sql)|`d7dc7d2d0f23c541cd7f99f6536dcb7c49f617b29cf19cc0cdad5088aba6f52c`|
+|[006_delivery.sql](../db/migrations/006_delivery.sql)|`ce6a572f7634cc297b518a1e2a65c0a71d2cf7ea20741f83c0361ac9e7f6ab9a`|
+|[007_security.sql](../db/migrations/007_security.sql)|`b1dae9812f7e9003a34ffae3a8ffa4c1503c3b0b03249933fa4e08c7d922ee97`|
+|[008_case_visibility.sql](../db/migrations/008_case_visibility.sql)|`58bcae6c1b85865322f318d4819e2437d01cc9be6b675c37457bb278572a0d25`|
+|[009_ingest_cursor.sql](../db/migrations/009_ingest_cursor.sql)|`364ebf48f9e6c24c7b4f982e560495d1c438b306f329bcf32d1d99300d638d6b`|
+|[010_monitor.sql](../db/migrations/010_monitor.sql)|`7a212773e97afd829b941a1960cf3bd5dc4dbac93973d1433109d2a7dca05544`|
+|[011_consistency.sql](../db/migrations/011_consistency.sql)|`a06cfa467985cc3d2bed906cbd0761c867a71a610a35e3c39c42f83cac01b9fb`|
+|[012_role_boundaries.sql](../db/migrations/012_role_boundaries.sql)|`16ace2f16d136a2e0989a2774f2117ad7a3a79b1c482d830393cb442902eb850`|
+|[013_principal_mode.sql](../db/migrations/013_principal_mode.sql)|`68e21f56c19490aeae98aa591318b29b941a1ce581f3ad3c999a620ea395a66f`|
+|[014_case_counts.sql](../db/migrations/014_case_counts.sql)|`39cde85a5fea93e2e62cf8d1c89da4005fa6edc093a206e32f4ebf1622465468`|

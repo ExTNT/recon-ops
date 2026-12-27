@@ -8,7 +8,7 @@
 |P02|业务约定|VERIFIED|`contracts/manifest.schema.json`、`contracts/trades-v1.md`、`tests/fixtures/`、`internal/domain/`|`make test-contract`|字段、摘要及非法输入通过，见 results/local-final.txt|双方批准真实业务口径|
 |P03|运行边界|VERIFIED|`configs/schema/`、`docs/operations-boundary.md`、`internal/config/`|`make test-config`|配置和范围隔离通过，见 results/local-final.txt|真实范围待确认|
 |P04|持久化|VERIFIED|`deploy/storage/`、`ops/check-volumes.sh`、`internal/storage/`|`make test-storage`|实例标记、路径和配额通过，见 results/local-final.txt|客机七个独立文件系统和容器重启已验证，物理隔离见 A23|
-|P05|数据库迁移|VERIFIED|`db/migrations/`、`internal/store/pg/`、`cmd/recon/main.go`|`make test-db`|13 次迁移、漂移保护、前缀升级回滚通过，见 results/full/revoke-mode-green.txt|已测两版兼容回退，见 lab-validation.md。正式上版待提供|
+|P05|数据库迁移|VERIFIED|`db/migrations/`、`internal/store/pg/`、`cmd/recon/main.go`|`make test-db`|14 次迁移及数据字典检查通过，见 results/full/tally-db2.txt|已测两版兼容回退，见 lab-validation.md。正式上版待提供|
 |P06|同机接入|VERIFIED|`internal/ingest/`、`internal/ingest/database_test.go`|`make test-ingest`|A02–05 接入及原件留存，见 acceptance-results.md|复核正式来源的 UID 和目录|
 |P07|交易日历|VERIFIED|`internal/calendar/`、`tests/fixtures/calendar/`|`make test-calendar`|跨日、休市、缺日历和长停机通过，见 results/download.txt|真实日历须签批|
 |P08|调度与巡检|VERIFIED|`internal/schedule/scan.go`、`internal/store/pg/db.go`、`cmd/recon/main.go`|`make test-scan`|A01、A06 及 A07 双扫描与补跑通过，见 results/full/pg-service-1.txt|现场验证定时任务|
@@ -115,3 +115,6 @@
 - 2026-12-27 P21、P26 cold3 保留 7 个独立测试账号从 lab.8 升级到 lab.9。11:24:09–11:29:35 UTC 共 326 秒，12 项迁移摘要不变。匹配新版的备份完成后 11:32:45 激活。管理员与复核人分别提交、批准 TEST01 合成日历，巡检生成 10 个应到项，正式接收角色为零。启动 make qualify，计时结果待核。见 results/full/cold3-{upgrade9,new9,calendar,prequalify}.txt。
 - 2026-12-27 P16、P18 值班首页单独显示系统冻结和范围启用状态。按数据库时钟判断巡检间隔，补卷保护、待审、告警及最近五批的历史版本入口。新增冻结后启用的并发断言、发布前后摘要、时钟偏差与页面两版顺序测试。make test-standalone、test-db、test-portal-js、test-stack 通过，Chromium 12 个视图正常，见 results/full/duty-*.txt、views-5.txt。
 - 2026-12-27 P16、P18 完成 38 条路由的 OpenAPI 3.1 响应、参数、事件和错误约束。生成同源查询参数登记表。Go 测试用锁定的 JSON Schema 校验库逐次检查集成请求、实际响应和授权错误。先发现文件列表不能与文件详情共用清单字段，再复现审计日期过滤无结果。改为在范围时区分别换算两个当地午夜，覆盖跨日边界。拒绝重复范围、重复分页参数、损坏的编码和未登记参数。make test-api 全部通过，独立 PostgreSQL 集成耗时 99.912 秒，make test-stack 核对双版、双回执，11 份日志共 285 行。见 results/full/schema-*.txt、query-red.txt。
+- 2026-12-27 P05、P13、P14、P18、P23、P26 新增迁移 014。分段登记首次发布的差异身份，按业务日原子更新发布、关闭与重开统计。新增恢复核对视图及篡改拒绝测试，拒绝把未通过复核的旧尝试计入当前结果。10 万条差异对照，批准后首页请求 175.70 ms 降至 8.43 ms。见 results/full/published-small-{1,2}.txt。开始 150 万条发布与更正压测。
+- 2026-12-27 P05、P30 `make dictionary` 从真实 PG16 空库生成 [41 张表、3 个视图、315 个字段](data-dictionary.md)。每次 verify-local 都检查字段与迁移摘要。测试运行中改动了 ops/test-db.sh，原脚本读偏移不匹配导致命令退出 127。停止编辑后重跑 make check-dictionary test-ops test-db，32 个运维用例、多连接与竞态测试全部通过。见 results/full/{dictionary-red,tally-red,tally-first,tally-3,tally-db,tally-db2}.txt。
+- 2026-12-27 P13、P14、P26 make test-published 完整两版共 600 万行。首版 150 万条差异，独立审批请求 171.46 ms，首页 7.86 ms，首次翻页 11.82 ms。第二版全部相符，旧差异转消失待复核、确认一条后未结数为 1499999。无投递或发件，10 个日志文件 130 行核验通过。仅验证发布与差异工作台，见 [实测表](../tests/bench/README.md)。

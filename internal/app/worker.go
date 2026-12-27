@@ -42,7 +42,14 @@ func Stage(ctx context.Context, d *pg.DB, l schedule.Lease, rows []reconcile.Dif
  and h.key=s.key and h.kind=s.kind and h.reasons=s.reasons)),$1,s.key
  from staged s left join created n using(key) returning case_id
 )
- update attempt set progress=progress+$6 where id=$1 and (select count(*) from linked)=$6 and lease_until>clock_timestamp()`, l.Attempt, payload, l.Scope, l.Date, l.Batch, len(rows))
+ update attempt set progress=progress+$6,
+ new_cases=new_cases+case
+   when (select count(*) from created)=$6 then $6
+   else (select count(*) from linked l where
+    (select h.id from case_occurrence o join candidate k on k.attempt_id=o.attempt_id
+     join report h on h.candidate_id=k.id where o.case_id=l.case_id limit 1) is null)
+ end
+ where id=$1 and (select count(*) from linked)=$6 and lease_until>clock_timestamp()`, l.Attempt, payload, l.Scope, l.Date, l.Batch, len(rows))
 	})
 }
 func Execute(ctx context.Context, d *pg.DB, l schedule.Lease) error {

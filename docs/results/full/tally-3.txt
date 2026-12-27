@@ -1,0 +1,46 @@
+bash ops/test-db.sh standalone
+PostgreSQL 16 standalone · serial transactions only
+=== RUN   TestActivationGuard
+    activation_test.go:24: make test-db requires multiple PostgreSQL clients
+--- SKIP: TestActivationGuard (0.00s)
+=== RUN   TestAccountEnrollment
+    enrollment_test.go:21: requires private PostgreSQL service
+--- SKIP: TestAccountEnrollment (0.00s)
+=== RUN   TestShadowChain
+    shadow_test.go:27: requires private PostgreSQL service
+--- SKIP: TestShadowChain (0.00s)
+=== RUN   TestUpgrade
+    upgrade_test.go:17: requires independent recovery instance
+--- SKIP: TestUpgrade (0.00s)
+=== RUN   TestWorkflow
+2026/12/27 19:57:13 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=3
+    workflow_test.go:497: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:498: EVIDENCE A13
+    workflow_test.go:499: EVIDENCE A15
+    workflow_test.go:536: EVIDENCE A05
+    workflow_test.go:539: EVIDENCE A01
+    workflow_test.go:544: EVIDENCE A16
+2026/12/27 19:57:13 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=5 revision=3 build=integration error_code=RESOURCE_LIMIT elapsed_ms=0
+2026/12/27 19:57:13 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=6 revision=3 build=integration elapsed_ms=3
+    workflow_test.go:585: EVIDENCE A12
+    workflow_test.go:588: scratch quota 1 byte → 67108864 bytes; old current report and 3 source manifests retained
+    workflow_test.go:590: EVIDENCE A21
+2026/12/27 19:57:13 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=4 attempt_id=7 revision=4 build=integration elapsed_ms=4
+    workflow_test.go:629: EVIDENCE A02
+2026/12/27 19:57:13 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=5 attempt_id=8 revision=5 build=integration error_code=DUPLICATE_KEY elapsed_ms=0
+    workflow_test.go:639: EVIDENCE A04
+2026/12/27 19:57:13 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=6 attempt_id=9 revision=6 build=integration elapsed_ms=5
+    workflow_test.go:657: EVIDENCE A14
+    workflow_test.go:658: UNKNOWN prevented withdrawal without losing the delivery or pending request
+    workflow_test.go:658: unavailable report: bounded retry, UNKNOWN, premature restart rejected, recovery reused original outbox without a new receipt
+    workflow_test.go:671: recovery references verified and missing SENT outcome rejected
+    workflow_test.go:696: EVIDENCE A06
+attempt=1 apply=false
+attempt=1 apply=true
+2026/12/27 19:57:14 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=7 attempt_id=10 revision=7 build=integration elapsed_ms=4
+2026/12/27 19:57:14 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=8 attempt_id=11 revision=8 build=integration elapsed_ms=4
+    recovery_test.go:170: aborted publication preserved previous report, approvals and outbox
+    recovery_test.go:216: two approval responses and late receipt response [200 409 409]
+--- PASS: TestWorkflow (3.49s)
+PASS
+ok  	recon/tests/integration	3.499s

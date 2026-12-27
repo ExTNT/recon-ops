@@ -6,6 +6,7 @@
 |---|---|---|
 |help、doctor|Linux 用户，bash、findmnt 等|显示说明或只读盘点，现场准入单独列出|
 |build|Go 和 vendor|生成 bin/recon|
+|dictionary、check-dictionary|非 root，PG16、Python 3.11+|创建无网络临时空库，执行迁移后从系统目录生成 docs/data-dictionary.md 或检查已有文档|
 |test-contract、test-config、test-storage、test-calendar|Go|校验字段、运行参数、临时文件和日历|
 |test-parser、test-match、test-core|Go|流式解析、归并、逐笔核算、报告与守恒|
 |test-sql、test-standalone|非 root，PostgreSQL 16 命令、Python、Go|私有目录单用户 PostgreSQL 校验 DDL、SQL、角色、串行业务。RECON_RACE=1 开启竞态检测|
@@ -16,6 +17,7 @@
 |test-shadow|非 root，PG16、Go、Python 3.11+、OpenSSL|私有服务验证影子上传、五个合成日期、签名及拒绝路径。没有生产收件人，不产生 A24 签收|
 |test-portal-js、test-portal-local|Node.js 20+、Python，后者还需开发编译器和本地 JAR|页面逻辑及工程 WAR，环境变量见 docs/portal.md|
 |test-portal|JDK 17、Maven 3.9、锁定依赖、Node.js、Python|mvn verify 生成 portal/target/ops.war|
+|test-published、test-published-small|test-load 的环境和容量要求|通过隔离 HTTPS 服务处理双侧分别 150 万或 10 万行及同规模更正，验证审批、差异分页、关闭、消失复核。输出 tests/bench/published-时间.ndjson，不配置接收人|
 |test-load|test-stack 所需 Linux 工具、pg_stat_statements，工作区 30 GiB 空闲|新建私有服务并执行 5 轮 HTTP、数据库和磁盘负载，结果写入 tests/bench/service-时间.ndjson，清理测试数据|
 |test-stack|非 root、PG16、Nginx、JDK17、Maven、Tomcat 10.1、Playwright、Chromium、certutil、Node、Go|一次性 PostgreSQL、真实后端与 HTTPS 门户，核对两次签收、库内状态和普通日志。见 docs/portal.md|
 |test-monitoring VERSION=1.0.0-rc.1|test-images 依赖、PyYAML 和同版本监控镜像|离线启动 PostgreSQL、Prometheus、Alertmanager，核对实际 ApiDown、API 恢复、告警解除和指标，再执行镜像恢复测试|

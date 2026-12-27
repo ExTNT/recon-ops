@@ -75,3 +75,10 @@
 |可见状态 → 保持原状态|HANDLER 或 REVIEWER 执行 COMMENT|追加证据索引和意见，版本递增。未知动作返回 INVALID_DATA|
 
 建议从 `make test-ingest`、`make test-scan`、`make test-lease`、`make test-publish`、`make test-cases`、`make test-delivery`、`make test-auth` 和 `make test-fault` 复测。隔离数据库并发、主机断电及独立介质恢复的证据范围以验收报告为准。
+
+
+## 工作台未结数
+
+014 起，Worker 在每个分段写入时点算首次出现的身份，识别依据为以前已发布的出现记录。失租、候选退回和审批前回滚产生的身份不能计入历史。发布只把本次新增数累计到业务日控制行，并把本版关闭数置零。旧版已关闭后在新版消失的差异仍需复核，重新出现的差异沿用原身份。显式关闭、重开只在有效状态跨越关闭边界时加减一次。评论不会重复累计。
+
+值班首页对有当前报告的日期汇总 `published_cases - closed_cases`。撤回后该日退出汇总，历史身份保留。`checked_day_cases` 和 `checked_attempt_cases` 从明细重算，不参与日常审批。恢复时对比这两份独立汇总，任何不一致都不得放行。字段、约束、触发器与索引见[数据库字典](data-dictionary.md)。

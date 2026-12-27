@@ -100,7 +100,10 @@ func Decide(ctx context.Context, t pgx.Tx, s, u string, b Binding, approve bool)
 	if e = t.QueryRow(ctx, `insert into report(scope_id,business_date,batch_id,candidate_id) values($1,$2::text::date,$3,$4) returning id`, s, date, batch, b.ID).Scan(&id); e != nil {
 		return nil, e
 	}
-	if e = pg.One(ctx, t, `update day_control set current_report_id=$3,version=version+1 where scope_id=$1 and business_date=$2::text::date`, s, date, id); e != nil {
+	if e = pg.One(ctx, t, `update day_control d set current_report_id=$3,version=d.version+1,
+ published_cases=d.published_cases+a.new_cases,closed_cases=0
+ from candidate c join attempt a on a.id=c.attempt_id
+ where d.scope_id=$1 and d.business_date=$2::text::date and c.id=$4 and a.state='SUCCEEDED'`, s, date, id, b.ID); e != nil {
 		return nil, e
 	}
 	if _, e = t.Exec(ctx, `insert into report_event(report_id,action,actor,reason) values($1,'PUBLISHED',$2,$3)`, id, u, b.Reason); e != nil {
@@ -148,7 +151,7 @@ func Withdraw(ctx context.Context, t pgx.Tx, s, u string, b Binding, approve boo
 	if e = pg.One(ctx, t, "update withdrawal set state='APPROVED' where id=$1 and state='PENDING'", b.ID); e != nil {
 		return nil, e
 	}
-	if e = pg.One(ctx, t, `update day_control set current_report_id=null,version=version+1 where scope_id=$1 and business_date=$2::text::date`, s, date); e != nil {
+	if e = pg.One(ctx, t, `update day_control set current_report_id=null,closed_cases=0,version=version+1 where scope_id=$1 and business_date=$2::text::date`, s, date); e != nil {
 		return nil, e
 	}
 	e = pg.Alert(ctx, t, s, date, "WITHDRAWN", strconv.FormatInt(id, 10), false)

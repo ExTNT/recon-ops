@@ -40,4 +40,11 @@ SELECT NOT EXISTS (
    WHERE s.mode='SHADOW'
       OR (o.state='SENT' AND o.event_type='REPORT'
           AND NOT EXISTS (SELECT FROM delivery d WHERE d.report_id=o.report_id AND d.recipient=o.recipient))
+) AND NOT EXISTS (
+  SELECT FROM attempt a LEFT JOIN checked_attempt_cases v ON v.attempt_id=a.id
+   WHERE a.new_cases<>coalesce(v.new_cases,0)
+) AND NOT EXISTS (
+  SELECT FROM day_control d LEFT JOIN checked_day_cases v USING(scope_id,business_date)
+   WHERE d.published_cases<>coalesce(v.published_cases,0)
+      OR d.closed_cases<>coalesce(v.closed_cases,0)
 );

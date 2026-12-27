@@ -366,6 +366,8 @@ func (c client) chain(d *pg.DB, now time.Time) {
 	if !ok || len(recent) != 1 || recent[0].(M)["result"] != "DIFF" || recent[0].(M)["state"] != "REVIEW_PENDING" {
 		t.Fatal("dashboard missing current candidate")
 	}
+	count(t, d, "attempt where state='SUCCEEDED' and new_cases=2", 1)
+	count(t, d, "day_control where published_cases=0 and closed_cases=0", 1)
 	first := approve(1)
 	if len(list("REVIEWER", "candidates/1/differences")) != 2 {
 		t.Fatal("not visible to reviewer")
@@ -380,6 +382,7 @@ func (c client) chain(d *pg.DB, now time.Time) {
 	get("REVIEWER", "requests/publish1")
 	count(t, d, "outbox", 1)
 	count(t, d, "case_work", 2)
+	count(t, d, "day_control where published_cases=2 and closed_cases=0", 1)
 	if get("HANDLER", "cases")["timezone"] != "Asia/Shanghai" || get("HANDLER", "dashboard")["open_cases"] != float64(2) {
 		t.Fatal("dashboard totals or zone")
 	}
@@ -391,11 +394,24 @@ func (c client) chain(d *pg.DB, now time.Time) {
 	m := event("HANDLER", "ASSIGN", row["version"], 200)
 	event("HANDLER", "SUBMIT", row["version"], 409)
 	m = event("HANDLER", "SUBMIT", m["version"], 200)
-	event("REVIEWER", "CLOSE", m["version"], 200)
+	m = event("REVIEWER", "CLOSE", m["version"], 200)
 	if get("HANDLER", "dashboard")["open_cases"] != float64(1) {
 		t.Fatal("closed case included")
 	}
-	if len(list("HANDLER", path)) != 3 {
+	count(t, d, "day_control where published_cases=2 and closed_cases=1", 1)
+	if len(list("HANDLER", "cases?scope_id=TEST01&state=CLOSED")) != 1 || len(list("HANDLER", "cases?scope_id=TEST01&state=SUBMITTED")) != 0 {
+		t.Fatal("closed state optimization leaked a case")
+	}
+	m = event("REVIEWER", "REOPEN", m["version"], 200)
+	if get("HANDLER", "dashboard")["open_cases"] != float64(2) || len(list("HANDLER", "cases?scope_id=TEST01&state=REOPENED")) != 1 {
+		t.Fatal("explicit reopening on the first revision")
+	}
+	m = event("HANDLER", "ASSIGN", m["version"], 200)
+	m = event("HANDLER", "SUBMIT", m["version"], 200)
+	m = event("REVIEWER", "CLOSE", m["version"], 200)
+	event("REVIEWER", "COMMENT", m["version"], 200)
+	count(t, d, "day_control where published_cases=2 and closed_cases=1", 1)
+	if len(list("HANDLER", path)) != 8 {
 		t.Fatal("case history")
 	}
 	deliver := func(n int) {
@@ -466,10 +482,14 @@ func (c client) chain(d *pg.DB, now time.Time) {
 		t.Fatal("dashboard latest revisions or report status")
 	}
 	count(t, d, "case_work where state='DISAPPEARED'", 2)
+	count(t, d, "day_control where published_cases=2 and closed_cases=0", 1)
+	if len(list("HANDLER", "cases?scope_id=TEST01&state=CLOSED")) != 0 {
+		t.Fatal("stale closed state")
+	}
 	if get("HANDLER", "dashboard")["open_cases"] != float64(2) {
 		t.Fatal("disappeared cases need confirmation")
 	}
-	count(t, d, "case_event", 3)
+	count(t, d, "case_event", 8)
 	count(t, d, "report where state='SUPERSEDED'", 1)
 	c.call("RECIPIENT", "reports/1/download", nil, "", 404)
 	deliver(2)
@@ -628,7 +648,12 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	}
 	c.call("REVIEWER", candidate+"/approve", b, "", 200)
 	count(t, d, "case_work where state='REOPENED'", 2)
-	count(t, d, "case_event", 3)
+	count(t, d, "day_control where published_cases=2 and closed_cases=0", 1)
+	count(t, d, "attempt a join candidate c on a.id=c.attempt_id join report r on r.candidate_id=c.id where r.state='CURRENT' and a.new_cases=0", 1)
+	if c.call("HANDLER", "dashboard", nil, "", 200)["open_cases"] != float64(2) {
+		t.Fatal("reopened case counted more than once")
+	}
+	count(t, d, "case_event", 8)
 	t.Log("EVIDENCE A14")
 	interruptedDispatch(t, d, c)
 	must(t, delivery.Dispatch(ctx, d))
@@ -636,6 +661,9 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	c.call("REVIEWER", "withdrawals/1/approve", M{"reason": "confirmed", "version": 1}, "", 200)
 	count(t, d, "delivery where state='FROZEN'", 1)
 	count(t, d, "delivery_event where action='WITHDRAWN'", 1)
+	if c.call("HANDLER", "dashboard", nil, "", 200)["open_cases"] != float64(0) {
+		t.Fatal("withdrawn day visible")
+	}
 	count(t, d, "delivery_event where action='SUPERSEDED'", 2)
 	count(t, d, "alert where code='OVERDUE' and closed_at is null", 0)
 	count(t, d, "receipt", 2)

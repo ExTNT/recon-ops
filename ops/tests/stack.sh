@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 umask 077
 mode=${1:-browser}
-[[ $mode == browser || $mode == load ]] || exit 2
+[[ $mode == browser || $mode == load || $mode == published || $mode == published-small ]] || exit 2
 block() { echo "BLOCKED $*" >&2; exit 3; }
 [[ $EUID != 0 ]] || block 'non-root only'
 for dep in nginx certutil psql pg_ctl initdb openssl python3 curl java; do
@@ -41,7 +41,7 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
-if [[ $mode == load ]]; then
+if [[ $mode != browser ]]; then
     [[ -x bin/recon-load ]] || block 'make test-load required'
     mkdir -p .local
     [[ $(realpath -e .local) == "$PWD/.local" ]] || block 'unsafe storage'
@@ -67,7 +67,7 @@ python3 tests/e2e/prepare.py --instance "$E2E_INSTANCE" --ca-file "$d/ca.crt" --
 initdb -D "$area/data" -U postgres -A trust --data-checksums --no-locale -E UTF8 >/dev/null
 pg_ctl -D "$area/data" -l "$d/log/postgres" -o "-h '' -k $d -c max_connections=48 $db_options" -w start
 createdb recon
-if [[ $mode == load ]]; then
+if [[ $mode != browser ]]; then
     python3 - "$d/seed/bootstrap.json" <<'SEED'
 import sys,json
 from pathlib import Path
@@ -128,8 +128,12 @@ for ((i=0;i<120;i++)); do
     sleep 0.5
 done
 ((i<120)) || block "stack readiness"
-if [[ $mode == load ]]; then
-    python3 -B -u tests/bench/live.py "${worker_pid:?}"
+if [[ $mode != browser ]]; then
+    if [[ $mode == load ]]; then
+        python3 -B -u tests/bench/live.py "${worker_pid:?}"
+    else
+        python3 -B -u tests/bench/published.py "${worker_pid:?}" "$mode"
+    fi
     python3 tests/e2e/check_logs.py "$E2E_CONFIG" "$d/log" "$d/state" "$CATALINA_BASE/logs"
     exit
 fi

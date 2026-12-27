@@ -52,11 +52,8 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
  (select count(*) from batch where scope_id=$1 and state in ('QUEUED','RUNNING')) processing,
  (select count(*) from delivery d join report z on z.id=d.report_id where z.scope_id=$1 and d.state in ('AVAILABLE','OVERDUE')
  and (d.recipient=$2 or not exists(select 1 from role_grant where username=$2 and scope_id=$1 and role='RECIPIENT'))) unacked,
- (select count(*) from recon_case v join day_control x using(scope_id,business_date)
- join report curr on curr.id=x.current_report_id join batch current_batch on current_batch.id=curr.batch_id
- where v.scope_id=$1 and (v.state<>'CLOSED' or v.handled_revision<current_batch.revision)
- and exists(select from case_occurrence o join candidate k on k.attempt_id=o.attempt_id
- join report history on history.candidate_id=k.id where o.case_id=v.id)) open_cases
+ (select coalesce(sum(published_cases-closed_cases),0) from day_control
+  where scope_id=$1 and current_report_id is not null) open_cases
  from scope s cross join system_gate g left join rule_version r on r.id=s.rule_id left join scan_cursor c on s.id=c.scope_id where s.id=$1`, s, u, d.C.Boot, d.C.Instance)
 		if e != nil {
 			return nil, e
@@ -123,6 +120,26 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
 		filter = " and ($5='' or $5=any(x.reasons))"
 	}
 	state := q.Get("state")
+	if path == "cases" {
+		// Effective state remains authoritative. Narrow the candidate set
+		// before entering the lateral revision and history joins.
+		sql += ` w where exists (select from day_control d where d.scope_id=$1
+      and d.current_report_id is not null and ($4::text='' or d.business_date=nullif($4::text,'')::date))`
+		switch state {
+		case "CLOSED", "ASSIGNED", "SUBMITTED":
+			sql += ` and w.id in (select v.id from recon_case v where v.scope_id=$1 and v.state=$3
+            and v.state in ('ASSIGNED','SUBMITTED','CLOSED'))`
+		case "REOPENED", "DISAPPEARED":
+			sql += ` and (exists (select from report r where r.scope_id=$1
+         and ($4::text='' or r.business_date=nullif($4::text,'')::date)
+         group by r.business_date having count(*)>1)`
+			if state == "REOPENED" {
+				sql += ` or exists (select from recon_case v where v.scope_id=$1 and v.state='REOPENED'
+			    and ($4::text='' or v.business_date=nullif($4::text,'')::date))`
+			}
+			sql += ")"
+		}
+	}
 	if extra := map[string]string{
 		"deliveries/EXPECTING": " and x.state<>'VALIDATED'",
 		"deliveries/LATE":      " and x.state<>'VALIDATED' and x.arrival<now()",

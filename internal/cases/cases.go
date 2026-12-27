@@ -79,6 +79,20 @@ func Event(ctx context.Context, t pgx.Tx, s, u string, id, version int64, action
 	if e := pg.One(ctx, t, `update recon_case set state=$2,assignee=nullif($3,''),submitter=nullif($4,''),handled_revision=$5,version=version+1 where id=$1 and version=$6`, id, next, owner, submitter, rev, row); e != nil {
 		return nil, e
 	}
+	// The day lock protects the current revision. A change in an unrelated
+	// case must not invalidate another handler's optimistic row version.
+	delta := 0
+	if state != "CLOSED" && next == "CLOSED" {
+		delta = 1
+	}
+	if state == "CLOSED" && next != "CLOSED" {
+		delta = -1
+	}
+	if delta != 0 {
+		if e := pg.One(ctx, t, `update day_control set closed_cases=closed_cases+$3 where scope_id=$1 and business_date=$2::text::date and current_report_id is not null`, s, date, delta); e != nil {
+			return nil, e
+		}
+	}
 	_, e := t.Exec(ctx, `insert into case_event(case_id,actor,action,reason,version) values($1,$2,$3,$4,$5)`, id, u, action, reason, current)
 	return pg.Object{"id": id, "version": version + 1, "state": next}, e
 }

@@ -230,6 +230,26 @@ func restoredRelationships(t *testing.T, d *pg.DB) {
 		t.Fatal("consistent recovery set rejected")
 	}
 	abort := errors.New("end isolated corruption check")
+	for _, mutation := range []string{
+		"update day_control set published_cases=published_cases+1 where business_date='2026-12-18'",
+		"update attempt set new_cases=new_cases-1 where id=(select min(id) from attempt where new_cases>0 and state='SUCCEEDED')",
+	} {
+		err = d.Tx(ctx, func(tx pgx.Tx) error {
+			if e := pg.One(ctx, tx, mutation); e != nil {
+				return e
+			}
+			if e := tx.QueryRow(ctx, query).Scan(&perfect); e != nil {
+				return e
+			}
+			if perfect {
+				return errors.New("corrupted case summary accepted")
+			}
+			return abort
+		})
+		if !errors.Is(err, abort) {
+			t.Fatal(err)
+		}
+	}
 	err = d.Tx(ctx, func(tx pgx.Tx) error {
 		if e := pg.One(ctx, tx, "update outbox set state='FROZEN' where report_id=1 and state='SENT'"); e != nil {
 			return e

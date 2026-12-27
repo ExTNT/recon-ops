@@ -30,7 +30,7 @@ test-db test-scan test-lease test-publish test-cases test-delivery test-auth:
 	@bash ops/test-db.sh $(@:test-%=%)
 verify: verify-local test-db test-portal
 .PHONY: verify-local
-verify-local: test-config test-storage test-calendar test-contract test-core test-sql test-standalone test-ops test-portal-js
+verify-local: check-dictionary test-config test-storage test-calendar test-contract test-core test-sql test-standalone test-ops test-portal-js
 	python3 -m unittest discover -s tests/acceptance -v
 	go test -race ./...
 	go vet ./...
@@ -57,10 +57,12 @@ test-standalone:
 verify-components:
 	bash ops/verify-components.sh
 
-.PHONY: test-load
-test-load: build test-portal
+.PHONY: dictionary check-dictionary test-load test-published test-published-small
+dictionary check-dictionary:
+	bash ops/test-db.sh $@
+test-load test-published test-published-small: build test-portal
 	CGO_ENABLED=0 go build -mod=vendor -buildvcs=false -trimpath -o bin/recon-load ./tests/perf
-	bash ops/tests/stack.sh load
+	bash ops/tests/stack.sh $(@:test-%=%)
 
 RELEASE_DIR ?= dist/recon-ops-$(VERSION)-linux-$(ARCH)
 .PHONY: reproduce
