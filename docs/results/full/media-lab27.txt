@@ -1,0 +1,8 @@
+7d1334b54b27bf83e0ffe1aeec6e917bbe5f6c45
+#9 unpacking to localhost/recon/portal:1.0.0-lab.27 0.1s done
+#9 DONE 0.8s
+release inventory, SBOM and image configuration digests verified
+c4d9e6e510bedff7956a7725c31c3c37fed7279e1c0d552f54fba7df418d6584  dist/recon-ops-1.0.0-lab.27-linux-amd64.tar.gz
+1220
+937399964
+1.0.0-lab.27 media ready

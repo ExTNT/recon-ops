@@ -1,0 +1,6 @@
+=== RUN   TestEmbeddedSequence
+    migrations_test.go:27: 023_takeover_recovery.sql must be one complete single-user input, remove blank lines after semicolons
+--- FAIL: TestEmbeddedSequence (0.00s)
+FAIL
+FAIL	recon/db	0.003s
+FAIL

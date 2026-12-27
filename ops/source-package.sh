@@ -22,6 +22,7 @@ out="$temp/$name"
 python3 -B ops/source_tree.py "$out"
 (
     cd "$out"
+    go test -mod=vendor -buildvcs=false -count=1 ./db
     go build -buildvcs=false -mod=vendor -trimpath -ldflags "-X main.version=$v" -o recon ./cmd/recon
     go build -buildvcs=false -mod=vendor -trimpath -o recon-load ./tests/perf
 )

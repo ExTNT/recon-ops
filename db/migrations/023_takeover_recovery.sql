@@ -16,7 +16,6 @@ CREATE OR REPLACE VIEW alert_queue AS
       AND NOT (a.code='ARTIFACT_UNAVAILABLE' AND EXISTS(SELECT FROM outbox o
           WHERE o.report_id::text=a.object_key AND o.state='PENDING'))) AS reviewable
       FROM alert a LEFT JOIN day_control d USING(scope_id,business_date);
-
 CREATE OR REPLACE FUNCTION check_automatic_recovery() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog,public AS $$
 DECLARE
     satisfied boolean;

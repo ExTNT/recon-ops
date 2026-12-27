@@ -1,0 +1,42 @@
+bash ops/source-package.sh
+release inventory, SBOM and image configuration digests verified
+Verified source inventory, staged 1418 files
+component sources and binaries match deployment package
+4e068186b0c0d20292b3763f70e92cf072065e172ec573ef5696b0551e398427  recon-components-1.0.0-lab.27-linux-amd64.tar.gz
+bash ops/verify-components.sh
+archive and inventory verified, files 1426
+packaged CLI output equals A10
+CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-X main.version=1.0.0-lab.27" -o bin/recon ./cmd/recon
+offline Go rebuild identical
+make[1]: *** [Makefile:88: test-standalone] Error 1
+    history_test.go:25: needs an isolated PostgreSQL server
+--- SKIP: TestLegacyCaseHistory (0.00s)
+=== RUN   TestInputProgress
+    input_progress_test.go:18: make test-calendar-revision
+--- SKIP: TestInputProgress (0.00s)
+=== RUN   TestInputVersions
+    input_versions_test.go:45: make test-calendar-revision
+--- SKIP: TestInputVersions (0.00s)
+=== RUN   TestLostPublicationReplyChild
+    publication_crash_test.go:154: isolated HTTP child
+--- SKIP: TestLostPublicationReplyChild (0.00s)
+=== RUN   TestPublicationCrash
+    publication_crash_test.go:224: make test-publish-crash
+--- SKIP: TestPublicationCrash (0.00s)
+=== RUN   TestShadowChain
+    shadow_test.go:31: requires private PostgreSQL service
+--- SKIP: TestShadowChain (0.00s)
+=== RUN   TestTakeoverLimit
+    takeover_test.go:18: make test-calendar-revision
+--- SKIP: TestTakeoverLimit (0.00s)
+=== RUN   TestUpgrade
+    upgrade_test.go:17: requires independent recovery instance
+--- SKIP: TestUpgrade (0.00s)
+=== RUN   TestWorkflow
+standalone adapter: standalone query contains an embedded terminator
+    workflow_test.go:116: 023_takeover_recovery.sql: unexpected EOF
+--- FAIL: TestWorkflow (0.23s)
+FAIL
+FAIL	recon/tests/integration	0.244s
+FAIL
+make: *** [Makefile:92: verify-components] Error 1

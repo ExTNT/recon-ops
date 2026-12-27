@@ -1,0 +1,183 @@
+ok  	recon/db	0.002s
+bash ops/test-db.sh dictionary
+在 PostgreSQL 16 的空库执行 23 次迁移后读取系统目录。共 46 张表、6 个视图、408 个字段。
+bash ops/test-db.sh check-dictionary
+在 PostgreSQL 16 的空库执行 23 次迁移后读取系统目录。共 46 张表、6 个视图、408 个字段。
+bash ops/test-db.sh standalone
+PostgreSQL 16 standalone · serial transactions only
+=== RUN   TestActivationGuard
+    activation_test.go:24: make test-db requires multiple PostgreSQL clients
+--- SKIP: TestActivationGuard (0.00s)
+=== RUN   TestBusinessAlerts
+    alert_test.go:14: make test-calendar-revision
+--- SKIP: TestBusinessAlerts (0.00s)
+=== RUN   TestBatchTrace
+    batch_trace_test.go:18: make test-calendar-revision
+--- SKIP: TestBatchTrace (0.00s)
+=== RUN   TestCalendarRevision
+    calendar_revision_test.go:112: make test-calendar-revision
+--- SKIP: TestCalendarRevision (0.00s)
+=== RUN   TestControlReviewBindings
+=== RUN   TestControlReviewBindings/approve
+    control_review_test.go:58: make test-calendar-revision
+=== RUN   TestControlReviewBindings/dispatch
+    control_review_test.go:58: make test-calendar-revision
+=== RUN   TestControlReviewBindings/download
+    control_review_test.go:58: make test-calendar-revision
+--- PASS: TestControlReviewBindings (0.00s)
+    --- SKIP: TestControlReviewBindings/approve (0.00s)
+    --- SKIP: TestControlReviewBindings/dispatch (0.00s)
+    --- SKIP: TestControlReviewBindings/download (0.00s)
+=== RUN   TestControlReviewLegacy
+    control_review_test.go:106: make test-calendar-revision
+--- SKIP: TestControlReviewLegacy (0.00s)
+=== RUN   TestControlReview
+    control_review_test.go:132: make test-calendar-revision
+--- SKIP: TestControlReview (0.00s)
+=== RUN   TestDownloadProcess
+    download_test.go:76: launched by isolated parent
+--- SKIP: TestDownloadProcess (0.00s)
+=== RUN   TestAccountEnrollment
+    enrollment_test.go:21: requires private PostgreSQL service
+--- SKIP: TestAccountEnrollment (0.00s)
+=== RUN   TestFilePoint
+    file_point_test.go:22: make test-calendar-revision
+--- SKIP: TestFilePoint (0.00s)
+=== RUN   TestBatchForecast
+    forecast_test.go:20: make test-calendar-revision
+--- SKIP: TestBatchForecast (0.00s)
+=== RUN   TestLegacyCaseHistory
+    history_test.go:25: needs an isolated PostgreSQL server
+--- SKIP: TestLegacyCaseHistory (0.00s)
+=== RUN   TestInputProgress
+    input_progress_test.go:18: make test-calendar-revision
+--- SKIP: TestInputProgress (0.00s)
+=== RUN   TestInputVersions
+    input_versions_test.go:45: make test-calendar-revision
+--- SKIP: TestInputVersions (0.00s)
+=== RUN   TestLostPublicationReplyChild
+    publication_crash_test.go:154: isolated HTTP child
+--- SKIP: TestLostPublicationReplyChild (0.00s)
+=== RUN   TestPublicationCrash
+    publication_crash_test.go:224: make test-publish-crash
+--- SKIP: TestPublicationCrash (0.00s)
+=== RUN   TestShadowChain
+    shadow_test.go:31: requires private PostgreSQL service
+--- SKIP: TestShadowChain (0.00s)
+=== RUN   TestTakeoverLimit
+    takeover_test.go:18: make test-calendar-revision
+--- SKIP: TestTakeoverLimit (0.00s)
+=== RUN   TestUpgrade
+    upgrade_test.go:17: requires independent recovery instance
+--- SKIP: TestUpgrade (0.00s)
+=== RUN   TestWorkflow
+2026/12/28 05:55:23 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=6
+    workflow_test.go:594: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:595: OBSERVED A13 {"before_approval":1,"current":1,"current_report":2,"published_outbox":2,"superseded":1}
+    workflow_test.go:595: EVIDENCE A13
+    workflow_test.go:596: OBSERVED A15 {"distinct_deliveries":2,"downloads":2,"incomplete":1,"receipts":2}
+    workflow_test.go:596: EVIDENCE A15
+    workflow_test.go:633: OBSERVED A05 {"first_sha256":"71efd372923a5d666b6026e041bcfac68bafb41ddcf40af66116d7b852e31211","second_sha256":"3364f4d2a96c99084649e92b355cfb9e0e826e944470d0c6dde8448d289e393d","versions":2}
+    workflow_test.go:633: EVIDENCE A05
+    workflow_test.go:636: OBSERVED A01 {"business_date":"2026-12-18","closed_day_due":0,"due_next_day":2,"scan_at":"2026-12-19T00:00:00Z"}
+    workflow_test.go:636: EVIDENCE A01
+    workflow_test.go:641: OBSERVED A16 {"auditor_approvals":0,"denials":5,"extra_roles":0}
+    workflow_test.go:641: EVIDENCE A16
+2026/12/28 05:55:24 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=5 revision=3 build=integration error_code=RESOURCE_LIMIT elapsed_ms=1
+    workflow_test.go:680: scratch quota 1 byte → 67108864 bytes; old current report and 3 source manifests retained
+2026/12/28 05:55:24 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=6 revision=3 build=integration elapsed_ms=7
+    workflow_test.go:691: OBSERVED A12 {"current_report":2,"retry_candidates":1,"stale_rows":0,"storage_failures":1}
+    workflow_test.go:691: EVIDENCE A12
+    workflow_test.go:695: OBSERVED A21 {"capacity_alerts":1,"failed_attempts":1,"limited_bytes":1,"restored_bytes":67108864,"source_manifests":3,"successful_attempts":1}
+    workflow_test.go:695: EVIDENCE A21
+2026/12/28 05:55:24 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=4 attempt_id=7 revision=4 build=integration elapsed_ms=13
+    workflow_test.go:734: OBSERVED A02 {"count_b":0,"missing_closed":1,"only_a":2,"zero_manifests":1}
+    workflow_test.go:734: EVIDENCE A02
+2026/12/28 05:55:24 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=5 attempt_id=8 revision=5 build=integration error_code=DUPLICATE_KEY elapsed_ms=1
+    workflow_test.go:744: OBSERVED A04 {"current_report":2,"duplicate_line":3,"invalid_records":2,"part":1}
+    workflow_test.go:744: EVIDENCE A04
+2026/12/28 05:55:24 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=6 attempt_id=9 revision=6 build=integration elapsed_ms=9
+    workflow_test.go:762: OBSERVED A14 {"case_events":8,"closed_cases":0,"first_receipts":2,"published_cases":2,"reopened":2}
+    workflow_test.go:762: EVIDENCE A14
+    workflow_test.go:763: UNKNOWN prevented withdrawal without losing the delivery or pending request
+    workflow_test.go:763: unavailable report: bounded retry, UNKNOWN, premature restart rejected, recovery reused original outbox without a new receipt
+    workflow_test.go:778: recovery references verified and missing SENT outcome rejected
+    workflow_test.go:803: OBSERVED A06 {"calendar_gaps":0,"expected_rows":8,"missing_open":6,"watermark":"2027-04-05"}
+    workflow_test.go:803: EVIDENCE A06
+attempt=1 apply=false
+attempt=1 apply=true
+2026/12/28 05:55:25 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=7 attempt_id=10 revision=7 build=integration elapsed_ms=10
+2026/12/28 05:55:25 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=8 attempt_id=11 revision=8 build=integration elapsed_ms=10
+    recovery_test.go:169: aborted publication preserved previous report, approvals and outbox
+    recovery_test.go:208: two approval responses and late receipt response [200 409 409]
+--- PASS: TestWorkflow (7.51s)
+PASS
+ok  	recon/tests/integration	7.526s
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · batch-trace
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestBatchTrace
+2026/12/28 05:55:29 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=3 revision=1 build=calendar-build elapsed_ms=36
+    batch_trace_test.go:201: Scope backlog, stable first wait, retry, lease loss, paginated timings, seal, B2 vs A1+B1 snapshots and cancellation order passed.
+--- PASS: TestBatchTrace (2.87s)
+=== RUN   TestTakeoverLimit
+2026/12/28 05:55:32 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=6 revision=1 build=calendar-build elapsed_ms=20
+    takeover_test.go:104: four expired leases, six competing claimants, no automatic fifth grant; two independent retries, one candidate
+--- PASS: TestTakeoverLimit (2.75s)
+PASS
+ok  	recon/tests/integration	5.637s
+waiting for server to shut down.... done
+server stopped
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · alert-events
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestBusinessAlerts
+    alert_test.go:147: Concurrent claim responses 200, 409
+    alert_test.go:158: Two scans, single acknowledgment, correction, separate actors, one concurrent reminder, protected closure and recurrence verified through PostgreSQL and the API.
+--- PASS: TestBusinessAlerts (5.15s)
+PASS
+ok  	recon/tests/integration	5.165s
+waiting for server to shut down.... done
+server stopped
+bash ops/test-db.sh sql
+PostgreSQL 16 standalone schema, grants and constraints PASS 23

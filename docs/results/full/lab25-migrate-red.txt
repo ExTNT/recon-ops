@@ -1,0 +1,54 @@
+Only loopback, no external route
+Guest SSH host key matched, clock synchronized
+Verified absent /etc/rancher/k3s
+Verified absent /var/lib/rancher/k3s
+Verified absent /usr/local/bin/k3s
+Verified absent /etc/recon/instance
+Verified absent /srv/recon
+job.batch/migrate-1-0-0-lab-9 condition met
+job.batch/maintenance-freeze-tjwdg condition met
+Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+deployment "api" successfully rolled out
+Waiting for deployment "portal" rollout to finish: 0 of 1 updated replicas are available...
+deployment "portal" successfully rolled out
+portal healthz OK
+portal readyz OK
+runtime 1.0.0-lab.9 frozen verified 6 controllers, image IDs, volumes, policies, settings and local routing
+Installed frozen. Bootstrap identities and complete change approval before activation.
+Guest stage install completed in 635349 ms
+job.batch/maintenance-bootstrap-5plms condition met
+portal healthz OK
+portal readyz OK
+runtime 1.0.0-lab.9 prepared verified 6 controllers, image IDs, volumes, policies, settings and local routing
+runtime 1.0.0-lab.9 active verified 6 controllers, image IDs, volumes, policies, settings and local routing
+job.batch/maintenance-open-2nm5q condition met
+ACTIVE lab_check_e7adc0025957
+Guest stage activate completed in 227709 ms
+{"revisions":2,"receipts":2,"first":"DIFF","second":"MATCHED","audited_views":12,"stale_approval_guarded":true,"resumed":false,"browser":"159.0.8154.112"}
+Guest stage browser completed in 236254 ms
+k3s 966 log lines, no external registry requests detected
+containerd 453 log lines, no external registry requests detected
+runtime 1.0.0-lab.9 observe verified 6 controllers, image IDs, volumes, policies, settings and local routing
+portal healthz OK
+portal readyz OK
+portal healthz OK
+portal readyz OK
+portal reached API and direct PostgreSQL connection was denied
+isolated log privacy checks passed for 1 files, 515 lines
+Guest stage verification completed in 84044 ms
+runtime 1.0.0-lab.9 observe verified 6 controllers, image IDs, volumes, policies, settings and local routing
+portal healthz OK
+portal readyz OK
+Database identity, gate, users, credentials, watermark, tasks, reports, receipts, PVC, Secret and CronJob unchanged
+Guest stage reinstall completed in 61538 ms
+HTTPS independent REVIEWER and RECIPIENT read one PENDING replay and two receipts
+2026-12-27T21:40:37Z VERIFIED 1.0.0-lab.25
+job.batch/maintenance-freeze-pmxjv condition met
+2026-12-27T21:48:55Z DATABASE 1.0.0-lab.25
+job.batch/migrate-1-0-0-lab-25-fmhgc condition met
+2026-12-27T21:49:35Z MIGRATED 1.0.0-lab.25
+Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+deployment "api" successfully rolled out
+Waiting for deployment "portal" rollout to finish: 0 of 1 updated replicas are available...
+error: timed out waiting for the condition
+make test-lab-migrate previous 1.0.0-lab.9 target 1.0.0-lab.25 status 2

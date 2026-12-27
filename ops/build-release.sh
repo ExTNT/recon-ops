@@ -33,6 +33,8 @@ workspace=$PWD
 python3 -B ops/source_tree.py "$tmp/source"
 cd "$tmp/source"
 RELEASE_ROOT=$PWD
+# Validate the exact embedded SQL before creating any versioned images.
+CGO_ENABLED=0 go test -mod=vendor -buildvcs=false -count=1 ./db
 mkdir "$tmp/pkg" "$tmp/images"
 pkg=$(realpath "$tmp/pkg")
 cp -a ops deploy db docs runbooks contracts configs README.md "$pkg/"
