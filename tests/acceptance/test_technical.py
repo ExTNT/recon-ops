@@ -67,11 +67,11 @@ class Technical(unittest.TestCase):
 
     def test_handover_observation_is_strictly_test_only(self):
         data = dict(synthetic=True, test_batches=2, wrong_mode=0, wrong_version=0,
-                    premature=0, duplicate=1, document_count=26, private="NEVER STORE")
+                    premature=0, duplicate=1, document_count=27, private="NEVER STORE")
         filtered = technical.handover(data)
         self.assertNotIn("NEVER STORE", json.dumps(filtered))
         for bad in (dict(synthetic=False), dict(test_batches=1),dict(duplicate=True),dict(wrong_mode=1),
-                    dict(wrong_version=2),dict(premature=1),dict(document_count=0)):
+                    dict(wrong_version=2),dict(premature=1),dict(document_count=0),dict(document_count=26)):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 technical.handover(data | bad)
 

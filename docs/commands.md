@@ -57,7 +57,7 @@
 |review-qualification|只读权限、QUALIFY_DIR 证据目录和 RELEASE_DIR 可信解压目录|离线复核五批时钟、实测采样、控制表与最慢轮。拒绝缺失或超限，详见[容量手册](../runbooks/alerts.md)|
 |drill-restore、drill-cutover|专用隔离机、有效变更，默认只预检。写入须设置 RECON_DRILL_APPLY、RECON_DRILL_CHANGE 和 RECON_ISOLATED_INSTANCE|按[恢复手册](../runbooks/recovery.md)指定源、备份点和密钥，或按[变更手册](../runbooks/change.md)进行 TEST 停发再启用|
 |shadow-check、shadow-verify|获准影子目录、来源与复核人签名，专用范围|只读核实首日或五日基准、封存制品与禁投递|
-|handover-local、handover-check|工程文件，后者另需独立签署的交接记录|核对清单和人员证据，禁止自动签收|
+|handover-local、handover-info、handover-check|local 为普通账号。其余在已安装目录使用 root，info 需 RECON_HANDOVER_POINT，check 需独立签署的 RECON_HANDOVER_RECORD 和现场公钥|[交接核对](../runbooks/handover.md#受控记录校验)。先核对 27 份文件，再核对发行清单、恢复点、文档摘要、签名和两批签收。仅输出核对信息，不授权切换|
 
 运维命令按 runbooks/install.md 和 runbooks/change.md 的实例号、目录与授权范围执行。所有测试结果均应注明环境。
 

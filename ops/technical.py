@@ -68,9 +68,9 @@ def shadow(data):
                                reviewed_mapping=True,eligible_after_invalidation=3))
 
 
-def handover(data):
+def handover(data, *, legacy=False):
     return synthetic(data,dict(synthetic=True,test_batches=2,duplicate=1,wrong_version=0,
-                               wrong_mode=0,premature=0,document_count=26))
+                               wrong_mode=0,premature=0,document_count=26 if legacy else 27))
 
 
 def environment(case):
@@ -85,6 +85,7 @@ def artifacts(case):
     files={"go_sha256":"bin/recon","war_sha256":"portal/target/ops.war"}
     if case=="A26":
         files["query_sha256"]="deploy/backup/handover.sql"
+        files["handover_sha256"]="ops/handover.sh"
     return files
 
 
@@ -177,11 +178,16 @@ def checked(record, path):
         raise ValueError("技术实测身份不符")
     if proof['status']=='PASS':
         expected=set(artifacts(case))
+        check={"A17":browser,"A24":shadow,"A26":handover}[case]
         if case=="A26":
+            if "handover_sha256" not in proof:
+                # Preserve the original 26-file observations on replay only.
+                expected.remove("handover_sha256")
+                def check(data):
+                    return handover(data,legacy=True)
             expected.add("inventory_sha256")
             if browser(proof.get("browser"))!=proof.get("browser"):
                 raise ValueError("缺少交接测试的浏览器记录")
-        check={"A17":browser,"A24":shadow,"A26":handover}[case]
         if (type(proof.get('exit_code')) is not int or proof['exit_code']!=0 or
                 not isinstance(proof.get('started_at'),str) or
                 datetime.fromisoformat(proof['started_at']).tzinfo is None or

@@ -34,7 +34,10 @@ drill-cutover:
 	@ops/drill.sh cutover
 handover-check:
 	@ops/handover.sh
-.PHONY: handover-local
+.PHONY: handover-local handover-info
+handover-info: export RECON_HANDOVER_POINT := $(RECON_HANDOVER_POINT)
+handover-info:
+	@ops/handover.sh --info
 handover-local:
 	@ops/handover.sh --local
 

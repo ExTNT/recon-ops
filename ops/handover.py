@@ -4,12 +4,28 @@ from pathlib import Path
 import re
 import sys
 
-from release import require
+from release import require, checksum
 from signed_record import record, reviewers, verified_bytes
 
 
+HASHES = ('release_sha256','inventory_sha256','point_sha256')
+
+
+def bindings(root, points, point, inventory):
+    require(isinstance(point,str) and re.fullmatch('recon_[0-9]{8}T[0-9]{6}Z',point),'invalid point')
+    require(re.fullmatch('[a-f0-9]{64}',inventory),'invalid inventory')
+    manifests=(root/'CHECKSUMS',points/point/'CHECKSUMS')
+    require(all(p.resolve()==p and p.is_file() and p.stat().st_size for p in manifests),
+            'missing or indirect handover manifest')
+    return dict(release_sha256=checksum(manifests[0]),inventory_sha256=inventory,
+                point_sha256=checksum(manifests[1]))
+
+
 def validate(data,instance,release,now):
+    require(isinstance(data,dict),'invalid handover')
     require(data.get('instance')==instance and data.get('release')==release,'different release or instance')
+    require(all(isinstance(data.get(k),str) and re.fullmatch('[a-f0-9]{64}',data[k])
+                for k in HASHES),'missing handover digests')
     reviewers(data.get('operator'),data.get('reviewer'))
     for name in ('boot_review','recovery_test','failure_test','issues_register'):
         ref=data.get(name)
@@ -32,7 +48,29 @@ def validate(data,instance,release,now):
     return point,*ids,format(completed.timestamp(),'.6f')
 
 
+def checked(path, public, instance, release, inventory, root, points, now):
+    data=record(verified_bytes(path,Path(str(path)+'.sig'),public))
+    fields=validate(data,instance,release,now)
+    observed=bindings(root,points,fields[0],inventory)
+    require(all(data[k]==observed[k] for k in HASHES),'different release, documents or backup inventory')
+    return (*fields,observed['release_sha256'],observed['point_sha256'])
+
+
+def check_point(meta, completed, release):
+    require(type(meta.get('epoch')) is int and type(meta.get('created')) is int
+            and 0 < meta['epoch'] <= meta['created'] <= completed and meta.get('release')==release,
+            'incompatible or unfinished handover point')
+
+
 if __name__=='__main__':
-    path=Path(sys.argv[1])
-    data=record(verified_bytes(path,Path(str(path)+'.sig'),Path('/etc/recon/handover-review.pub')))
-    print(*validate(data,sys.argv[2],sys.argv[3],datetime.now(timezone.utc)))
+    root=Path(__file__).resolve().parents[1]
+    points=Path('/mnt/recon-backup/points')
+    if sys.argv[1]=='--info':
+        for k,v in bindings(root,points,sys.argv[2],sys.argv[3]).items():
+            print(k+'='+v)
+    elif sys.argv[1]=='--check-point':
+        check_point(record(Path(sys.argv[2]).read_bytes()),float(sys.argv[3]),sys.argv[4])
+    else:
+        path=Path(sys.argv[1])
+        print(*checked(path,Path('/etc/recon/handover-review.pub'),sys.argv[2],sys.argv[3],
+                       sys.argv[4],root,points,datetime.now(timezone.utc)))

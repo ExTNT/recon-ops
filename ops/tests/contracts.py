@@ -136,13 +136,75 @@ class Operations(unittest.TestCase):
         now=dt.datetime(2026,12,27,tzinfo=dt.timezone.utc)
         sample=dict(instance='test',release='1.0.0',operator='OP1',reviewer='OP2',batch_one='8',batch_two=9,
                     backup_point='recon_20261226T120025Z',completed_at='2026-12-26T21:00:00+08:00',
-                    boot_review='review',recovery_test='case',failure_test='ticket',issues_register='list')
+                    boot_review='review',recovery_test='case',failure_test='ticket',issues_register='list',
+                    release_sha256='a'*64,inventory_sha256='b'*64,point_sha256='c'*64)
+        with self.assertRaises(SystemExit):
+            handover.validate({k:v for k,v in sample.items() if not k.endswith('_sha256')},'test','1.0.0',now)
         self.assertEqual(handover.validate(sample,'test','1.0.0',now)[1:3],('8','9'))
         for bad in (dict(batch_two=8),dict(batch_one=0),dict(batch_one='01'),dict(batch_one=2**63),
                     dict(completed_at='2026-12-28T00:00:00Z'),dict(completed_at='2026-12-26T10:00:00'),
                     dict(boot_review=' '),dict(reviewer='op1'),dict(instance='elsewhere'),
+                    dict(inventory_sha256=None),dict(point_sha256='a'*63),dict(release_sha256='k'*64),
                     dict(backup_point='unknown'),dict(release='1.0.1')):
             with self.assertRaises(SystemExit):handover.validate(sample|bad,'test','1.0.0',now)
+
+    def test_handover_must_follow_completed_backup(self):
+        meta=dict(epoch=40,created=51,release='1.0.0')
+        handover.check_point(meta,51.0,'1.0.0')
+        for changed in (dict(epoch=True),dict(created=40.5),dict(created=39),dict(created=52),dict(release='old')):
+            with self.assertRaises(SystemExit):
+                handover.check_point(meta|changed,51.0,'1.0.0')
+
+    def test_signed_handover_rejects_same_name_substitutions(self):
+        now=dt.datetime(2026,12,27,tzinfo=dt.timezone.utc)
+        point='recon_20261226T120025Z'
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve()
+            points=root/'points'
+            where=points/point
+            where.mkdir(parents=True)
+            pkg=root/'CHECKSUMS'
+            saved=where/'CHECKSUMS'
+            pkg.write_bytes(b"release inventory\n")
+            saved.write_bytes(b"backup inventory\n")
+            inventory=hashlib.sha256(b"27 TEST handover documents").hexdigest()
+            expected=handover.bindings(root,points,point,inventory)
+            sample=dict(instance='test',release='1.0.0',operator='OP1',reviewer='OP2',batch_one='8',batch_two=9,
+                        backup_point=point,completed_at='2026-12-26T21:00:00+08:00',
+                        boot_review='review',recovery_test='case',failure_test='ticket',issues_register='list',
+                        **expected)
+            private=root/'test.key'
+            public=root/'test.pub'
+            path=root/'order'
+            sig=root/'order.sig'
+            path.write_text(json.dumps(sample))
+            subprocess.run(['openssl','genpkey','-algorithm','EC','-pkeyopt','ec_paramgen_curve:P-256',
+                            '-out',private],check=True,capture_output=True)
+            subprocess.run(['openssl','pkey','-in',private,'-pubout','-out',public],check=True,capture_output=True)
+            subprocess.run(['openssl','dgst','-sha256','-sign',private,'-out',sig,path],check=True,capture_output=True)
+            def validate(digest=inventory):
+                return handover.checked(path,public,'test','1.0.0',digest,root,points,now)
+            self.assertEqual(validate()[:3],(point,'8','9'))
+            self.assertEqual(validate()[-2:],(release.checksum(pkg),release.checksum(saved)))
+            for item in (saved,pkg):
+                original=item.read_bytes()
+                item.write_bytes(original+b"changed\n")
+                with self.assertRaisesRegex(SystemExit,"different release, documents or backup"):
+                    validate()
+                item.unlink()
+                other=root/'relocated'
+                other.write_bytes(original)
+                item.symlink_to(other)
+                with self.assertRaisesRegex(SystemExit,'indirect'):
+                    validate()
+                item.unlink()
+                other.replace(item)
+            with self.assertRaisesRegex(SystemExit,"different release, documents or backup"):
+                validate('0'*64)
+            self.assertEqual(validate()[:3],(point,'8','9'))
+            path.write_text(json.dumps(sample|{'batch_two':'99'}))
+            with self.assertRaisesRegex(SystemExit,'signature'):
+                validate()
 
     def test_detached_approval(self):
         with TemporaryDirectory() as tmp:

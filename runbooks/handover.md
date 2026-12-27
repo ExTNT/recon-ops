@@ -6,13 +6,22 @@
 2. 单独交接主体、人员、范围与角色清单。用受控方式办理密码轮换、旧会话撤销、证书替换和密钥取用验证。脱敏报告不得存储登录令牌、Cookie 或交易原文。
 3. 依据 [告警](alerts.md)、[备份](backup.md)、[恢复](recovery.md) 核对当前积压、最近失败、未结对象、未知回执、回扫水位、共同恢复点、异盘介质和实际恢复耗时。独立完成一次 [故障处置](failures.md) 与交接演练。
 4. 对照 [变更](change.md) 和 [回退](rollback.md) 复核 V01–V07。列出两个完整业务批次的核对结果、未关闭的 A 项、遗留风险、责任人及复测日期。未取得现场证明时如实标明。
-5. `make handover-local` 仅查交付文档。独立执行后在受控 JSON 填写 operator、reviewer、completed_at、instance、release、backup_point、boot_review、recovery_test、failure_test、batch_one、batch_two、issues_register。人员、批次分别不同，证据项填检索编号。独立复核人在站外签署生成同路径追加 .sig 的签名文件。核准公钥保存在 /etc/recon/handover-review.pub。设置 RECON_HANDOVER_RECORD 指向记录后运行 `make handover-check` 验证签名、版本和字段。最终签收由授权人员完成。
+5. `make handover-local` 仅查 27 份交付文件。独立执行后在受控 JSON 填写 operator、reviewer、completed_at、instance、release、backup_point、boot_review、recovery_test、failure_test、batch_one、batch_two、issues_register 及下述三个摘要。人员、批次分别不同，证据项填检索编号。独立复核人在站外签署生成同路径追加 .sig 的签名文件。核准公钥保存在 /etc/recon/handover-review.pub。设置 RECON_HANDOVER_RECORD 指向记录后运行 `make handover-check` 验证签名、版本和字段。最终签收由授权人员完成。
 
 ## 受控记录校验
 
+在已安装版本的根目录，使用现场运维权限核对所选的共同恢复点，复核人独立比对恢复介质、发行来源和文档版本。执行下列命令不会生成签名或开通业务。
+
+```bash
+cd /srv/recon/current
+make handover-info RECON_HANDOVER_POINT="${point:?已核准的共同恢复点名称}"
+```
+
+在签名前，将 `release_sha256`、`inventory_sha256` 和 `point_sha256` 按命令输出逐项写入 JSON。它们分别是已安装发行目录的 CHECKSUMS 摘要、当前目录 27 份交接文件清单的摘要和所列恢复点 CHECKSUMS 的摘要。使用小写 64 位十六进制。文档摘要取已安装目录的版本。另行核对交接时追加的工程实测和验收索引。换用同名介质、变更交接文件、重新选择恢复点或修改签后记录均须重新复核。
+
 - 从已安装的 `/srv/recon/current` 执行。记录及同路径追加 `.sig` 的文件用绝对路径指定，禁止软链接。独立复核人签署原始 UTF-8 JSON 字节，使用 OpenSSL 的 SHA-256 分离签名格式。签署后不重新排版。现场须先核对公钥归属、复核人的实际身份和授权。
 - operator 和 reviewer 使用人员编号，3 至 64 位英数字、下划线或短横线，首位英数字，两者不得仅大小写不同。completed_at 采用带时区的 ISO 8601 时间，不能晚于受控主机当前时刻。instance 和 release 分别取自现场实例与已安装的版本文件。
-- backup_point 记录已复核的共同恢复点名称。程序另核查最新共同点、所列备份版本、时间、清单、备份链和集群状态。boot_review、recovery_test、failure_test 和 issues_register 填非空的受控证据索引。人工复核人应能独立调阅各项材料。
+- backup_point 记录已复核的共同恢复点名称。该点的数据库标记和文件清单生成时间都必须早于或等于 completed_at。程序另核查最新共同点、所列备份版本、时间、清单、备份链和集群状态。boot_review、recovery_test、failure_test 和 issues_register 填非空的受控证据索引。人工复核人应能独立调阅各项材料。
 - batch_one、batch_two 使用不同的数据库批次 ID，均为正整数。以安装版本运行、实际发布并已完成签收的两个正式批次为准。已签收的历史更正版可以留作证据，已撤回的版本不能用于交接。脚本逐接收方比对发件、送达与回执，未完成或在交接记录时间之后才签收的批次不能通过。
 - `make handover-local` 仅核对交付文档清单。`make handover-check` 不替代独立操作、批准窗口、异盘介质证明或正式上线授权。
 
