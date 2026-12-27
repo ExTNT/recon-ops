@@ -11,6 +11,9 @@ export VERSION PROFILE ARCH
 .PHONY: help verify build test-config test-storage test-calendar test-db test-ingest test-scan test-lease test-publish test-cases test-delivery test-api test-auth test-fault acceptance acceptance-report qualify source-package
 help:
 	@cat docs/commands.md
+.PHONY: check-plan
+check-plan:
+	@python3 -B ops/tests/plan.py
 build:
 	@mkdir -p bin
 	CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-X main.version=$(VERSION)" -o bin/recon ./cmd/recon

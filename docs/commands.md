@@ -5,6 +5,7 @@
 |make 目标|依赖与权限|操作和输出|
 |---|---|---|
 |help、doctor|Linux 用户，bash、findmnt 等|显示说明或只读盘点。开发项以本机 Go 检查 go.mod，Python 最低 3.11，部署与生产准入单列|
+|check-plan|完整工程源码和 Python 3.11+|只读比对计划与工单、依赖、[路径映射](decisions/001-single-host.md#开发计划的路径映射)、Make 入口、验收索引和变更编号。不会执行索引中的命令或签收|
 |build|Go 和 vendor|生成 bin/recon|
 |dictionary、check-dictionary|非 root，PG16、Python 3.11+|创建无网络临时空库，执行迁移后从系统目录生成 docs/data-dictionary.md 或检查已有文档|
 |test-contract、test-config、test-storage、test-calendar|Go|校验字段、运行参数、临时文件和日历|

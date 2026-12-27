@@ -1,0 +1,8 @@
+Sun Dec 27 22:19:52 UTC 2026
+A08 PASS  evidence/20261227T221952.574611Z-d9bb2a5b/A08/result.json
+{'candidates': 1, 'current_token': 2, 'separate_backends': True, 'stale_candidates': 0, 'stale_progress': 0, 'stale_token': 1}
+b3cae3ab9a86bf15dc4074aec8d15111da548478 71856ced759955aae68333d50b5326ad41d04e9348a9cf5564f0d1931e6486ee CURRENT_SOURCE 824766 ms
+TestWorkerPause PASS
+TestTakeoverLimit PASS
+TestWorkflow PASS
+Sun Dec 27 22:33:37 UTC 2026

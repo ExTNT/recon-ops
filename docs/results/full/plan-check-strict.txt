@@ -1,0 +1,17 @@
+已核对 30 个工单、60 条依赖、91 个计划路径（含 10 个映射）和验证入口。
+已核对 26 个验收场景和 7 项变更编号。此检查不执行验收或变更。
+Rejected 计划索引检查失败 进度台账条数不符
+Rejected 计划索引检查失败 P01 台账标题或状态不符
+Rejected 计划索引检查失败 P01 缺少工程路径 docs/results/missing-doctor.txt
+Rejected 计划索引检查失败 P02 前置依赖不成立
+Rejected 计划索引检查失败 P05 缺少工程路径 cmd/recon/migrate.go
+Rejected 计划索引检查失败 P06 缺少工程路径 internal/ingest/missing-test.go
+Rejected 计划索引检查失败 P11 验证命令不符
+Rejected 计划索引检查失败 A07 未定义验证入口
+Rejected 计划索引检查失败 A08 断言、证据或关联编号不符
+Rejected 计划索引检查失败 A17 人工核验环境不符
+Rejected 计划索引检查失败 A01 验收状态无效
+Rejected 计划索引检查失败 仅允许执行本地或隔离库测试
+Rejected 计划索引检查失败 变更记录编号不符
+已核对 30 个工单、60 条依赖、91 个计划路径（含 10 个映射）和验证入口。
+已核对 26 个验收场景和 7 项变更编号。此检查不执行验收或变更。
