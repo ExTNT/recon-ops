@@ -1,4 +1,5 @@
 """End-to-end qualification on an approved, isolated, single-scope host."""
+from contextlib import contextmanager
 import datetime as dt
 import json
 import math
@@ -92,6 +93,47 @@ def sync_directory(path):
     fd=os.open(path, os.O_DIRECTORY|os.O_NOFOLLOW)
     try: os.fsync(fd)
     finally: os.close(fd)
+
+
+def save_result(path, result):
+    """Publish the entire result or no result. Never replace old evidence."""
+    with tempfile.NamedTemporaryFile(mode='w', dir=path.parent) as f:
+        json.dump(result, f, allow_nan=False, indent=2)
+        f.write('\n')
+        f.flush()
+        os.fsync(f.fileno())
+        os.link(f.name,path)
+    sync_directory(path.parent)
+
+
+@contextmanager
+def measurements(output, day, rows, mode):
+    """Append observations while running. They cannot substitute for final checks."""
+    require(dt.date.fromisoformat(day).isoformat()==day and (rows,mode) in PLAN,'invalid measurement identity')
+    path=output/('samples-'+day+'.ndjson')
+    fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_APPEND|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd, 'w') as journal:
+        sync_directory(output)
+        last_sync=0
+        phase='preparing'
+        def record(event, **values):
+            nonlocal last_sync,phase
+            now=time.monotonic_ns()
+            row=dict(event=event,epoch_ns=time.time_ns(),monotonic_ns=now,**values)
+            journal.write(json.dumps(row,allow_nan=False)+'\n')
+            journal.flush()
+            if event!='sample' or now-last_sync>=15*10**9:
+                os.fsync(journal.fileno())
+                last_sync=now
+            phase=event
+
+        record('preparing',day=day,rows_per_source=rows,mode=mode)
+        try:
+            yield record
+        except BaseException as exc:
+            # Subprocess errors may contain SQL, command arguments or paths.
+            record('interrupted',last_event=phase,exception=type(exc).__name__)
+            raise
 
 
 def publish_input(stage,dest):
@@ -229,6 +271,11 @@ def peak_summary(records):
 
 
 def run(scope, day, rows, mode, output, generator):
+    with measurements(output,day,rows,mode) as record:
+        return measure_day(scope,day,rows,mode,output,generator,record)
+
+
+def measure_day(scope, day, rows, mode, output, generator, observe):
     where=f"scope_id='{scope}' and business_date='{day}'"
     dest=ROOT/'inbox'/scope/day
     require(not dest.exists() and not dest.is_symlink() and dest.parent.resolve()==dest.parent,'fresh inbox required')
@@ -277,6 +324,8 @@ def run(scope, day, rows, mode, output, generator):
         require(re.fullmatch('[A-F0-9]+/[A-F0-9]+',lsn),'unexpected LSN')
         # Host-side timestamp immediately before the atomic final manifest publication.
         start,mono=publish_input(stage,dest)
+        observe('published',ready_at_epoch_ns=start,start_monotonic_ns=mono,
+                wal_start_lsn=lsn,vm_start=initial,read_start=read0,write_start=write0)
     mem=temp=longest=0
     readiness=[]
     pages=[]
@@ -284,19 +333,26 @@ def run(scope, day, rows, mode, output, generator):
         rss,scratch,ready,page=sample()
         readiness.append(ready)
         pages.append(page)
-        swapping.observe(time.monotonic(),vm_counters())
+        vm=vm_counters()
+        swapping.observe(time.monotonic(),vm)
         mem,temp=max(mem,rss),max(temp,scratch)
         row=query(f"""select b.state,extract(epoch from b.created_at),extract(epoch from a.created_at),
-              extract(epoch from a.finished_at),c.artifact,c.digest,a.id,c.summary
+              extract(epoch from a.finished_at),c.artifact,c.digest,a.id,a.progress,c.summary
               from batch b left join attempt a on a.batch_id=b.id left join candidate c on c.attempt_id=a.id
               where {where} order by a.id desc limit 1""")
         observed=time.time_ns()
         elapsed=time.monotonic_ns()-mono
-        longest=max(longest,float(query("select coalesce(max(extract(epoch from clock_timestamp()-query_start)),0) from pg_stat_activity where state='active' and pid<>pg_backend_pid()")))
+        state='WAITING_FOR_SCAN'
+        progress=''
         if row:
-            state,queued,started,finished,key,digest,attempt,summary=row.split('|',7)
+            state,queued,started,finished,key,digest,attempt,progress,summary=row.split('|',8)
             require(state in ('REVIEW_PENDING','RUNNING','QUEUED'),'unexpected batch state '+state)
-            if state=='REVIEW_PENDING': break
+        observe('sample',elapsed_ns=elapsed,state=state,staged=int(progress or '0'),
+                rss_bytes=rss,work_bytes=scratch,vm=vm,portal_ready_seconds=ready,portal_page_seconds=page)
+        longest=max(longest,float(query("select coalesce(max(extract(epoch from clock_timestamp()-query_start)),0) from pg_stat_activity where state='active' and pid<>pg_backend_pid()")))
+        if state=='REVIEW_PENDING':
+            observe('candidate',observed_epoch_ns=observed,elapsed_ns=elapsed,attempt=int(attempt))
+            break
         time.sleep(2)
     else: raise SystemExit('candidate timeout')
     final=vm_counters()
@@ -323,10 +379,11 @@ def run(scope, day, rows, mode, output, generator):
                 longest_active_query_sample_seconds=longest,slowest_app_statement=longest_completed,
                 system_vm_deltas=counters,max_swap_streak_seconds=swapping.longest,
                 candidate_page_plan=plan,rejected_disk_budget_exit=rejected,**stats)
-    (output/(day+'.json')).write_text(json.dumps(record,indent=2)+'\n')
     # Stop immediately on integrity, memory, or sampling failures. A slow
     # peak is recorded as a failure after all five measurements are saved.
     check_measurements(record)
+    save_result(output/(day+'.json'),record)
+    observe('verified',peak_budget_met=peak_ok(record) if rows==1500000 else None)
     print(day, mode, 'files to candidate', candidate, 'worker', worker, flush=True)
     return record
 
@@ -343,9 +400,9 @@ def main(scope, dates, out, generator):
     require(query(f"""select count(*) from report r join batch b on r.batch_id=b.id
         where b.scope_id='{scope}' and b.business_date in ({days_sql})""")=='0','unintended output')
     slow=max(records[1:4],key=lambda r:r['end_to_end_seconds'])
-    (out/'slowest.json').write_text(json.dumps(slow,indent=2)+'\n')
+    save_result(out/'slowest.json',slow)
     summary=peak_summary(records)
-    (out/'peaks.json').write_text(json.dumps(summary,indent=2)+'\n')
+    save_result(out/'peaks.json',summary)
     print('peak candidate seconds',slow['end_to_end_seconds'],'evidence',out)
     require(not summary['failed_days'],'capacity below target on '+','.join(summary['failed_days']))
 

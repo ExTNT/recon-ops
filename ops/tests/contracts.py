@@ -396,6 +396,57 @@ class Operations(unittest.TestCase):
         with self.assertRaises(SystemExit):qualify.check_result(overload)
         qualify.check_result(overload|dict(rejected_disk_budget_exit=3))
 
+    def test_qualification_journal(self):
+        day='2026-12-18'
+        with TemporaryDirectory() as tmp:
+            out=Path(tmp)
+            log=out/f'samples-{day}.ndjson'
+            final=out/(day+'.json')
+            with self.assertRaisesRegex(TimeoutError,'private diagnostic'):
+                with qualify.measurements(out,day,1500000,'all') as record:
+                    record('published',ready_at_epoch_ns=7)
+                    record('sample',elapsed_ns=66,staged=1000)
+                    raise TimeoutError('private diagnostic')
+            events=[json.loads(line) for line in log.read_text().splitlines()]
+            self.assertEqual([d['event'] for d in events],['preparing','published','sample','interrupted'])
+            self.assertEqual(events[-1]['last_event'],'sample')
+            self.assertEqual(events[-1]['exception'],'TimeoutError')
+            self.assertNotIn('private diagnostic',log.read_text())
+            self.assertEqual(log.stat().st_mode & 0o777,0o600)
+            self.assertFalse(final.exists())
+            with self.assertRaises(FileExistsError):
+                with qualify.measurements(out,day,1500000,'all'):
+                    self.fail('reused qualification day')
+            with self.assertRaises(ValueError):
+                qualify.save_result(final,{'bad':float('nan')})
+            self.assertFalse(final.exists())
+            self.assertEqual(list(out.iterdir()),[log])
+            qualify.save_result(final,{'value':7})
+            with self.assertRaises(FileExistsError):
+                qualify.save_result(final,{'value':8})
+            self.assertEqual(json.loads(final.read_text()),{'value':7})
+            self.assertEqual(final.stat().st_mode & 0o777,0o600)
+
+    def test_qualification_killed(self):
+        with TemporaryDirectory() as tmp:
+            code="""
+from pathlib import Path
+import os,sys,signal
+sys.path.insert(0,'ops')
+import qualify
+with qualify.measurements(Path(sys.argv[1]),'2026-12-20',1500000,'all') as write:
+    write('published',ready_at_epoch_ns=100)
+    write('sample',elapsed_ns=42,staged=3000)
+    os.kill(os.getpid(),signal.SIGKILL)
+"""
+            proc=subprocess.run([sys.executable,'-B','-c',code,tmp],timeout=10)
+            self.assertEqual(proc.returncode,-9)
+            log=Path(tmp)/'samples-2026-12-20.ndjson'
+            self.assertEqual(list(Path(tmp).iterdir()),[log])
+            entries=[json.loads(line) for line in log.read_text().splitlines()]
+            self.assertEqual(entries[-1]['event'],'sample')
+            self.assertEqual(entries[-1]['staged'],3000)
+
     def test_capacity_all_rounds(self):
         runs=[]
         for i,(n,mode) in enumerate([(1000000,'skew')]+[(1500000,'all')]*3+[(2000000,'mixed')]):
