@@ -1,0 +1,48 @@
+A01 PASS  evidence/20261227T074157.339273Z-049cfc86/A01/result.json
+A02 PASS  evidence/20261227T074201.354613Z-039629fc/A02/result.json
+A03 PASS  evidence/20261227T074205.398583Z-379c61be/A03/result.json
+A04 PASS  evidence/20261227T074210.149339Z-dbbcdb7a/A04/result.json
+A05 PASS  evidence/20261227T074216.589922Z-98f11364/A05/result.json
+A06 PASS  evidence/20261227T074220.531967Z-3d42184a/A06/result.json
+A07 BLOCKED  evidence/20261227T074224.604507Z-b18d24ab/A07/result.json
+缺少测试前提，单独执行对应命令查看详情
+make: *** [Makefile:39: acceptance] Error 3
+A08 BLOCKED  evidence/20261227T074225.037866Z-fce348eb/A08/result.json
+缺少测试前提，单独执行对应命令查看详情
+make: *** [Makefile:39: acceptance] Error 3
+A09 PASS  evidence/20261227T074225.462543Z-c2ab5b53/A09/result.json
+A10 PASS  evidence/20261227T074225.835518Z-6251bce7/A10/result.json
+A11 PASS  evidence/20261227T074226.599374Z-169037e9/A11/result.json
+A12 PASS  evidence/20261227T074226.958076Z-e1e29d0b/A12/result.json
+A13 PASS  evidence/20261227T074233.037144Z-f9a7a91b/A13/result.json
+A14 PASS  evidence/20261227T074236.964621Z-5f105508/A14/result.json
+A15 PASS  evidence/20261227T074240.899837Z-4dd3b19c/A15/result.json
+A16 PASS  evidence/20261227T074244.801784Z-b021d118/A16/result.json
+A17 BLOCKED  evidence/20261227T074248.709623Z-6ff3f55e/A17/result.json
+需授权人员复核门户、下载、脱敏和日志
+make: *** [Makefile:39: acceptance] Error 3
+A18 BLOCKED  evidence/20261227T074248.742099Z-a3408729/A18/result.json
+需断网、空缓存的专用虚拟机和完整发行包
+make: *** [Makefile:39: acceptance] Error 3
+A19 BLOCKED  evidence/20261227T074248.774895Z-67264333/A19/result.json
+需兼容旧版、变更单与隔离回退演练
+make: *** [Makefile:39: acceptance] Error 3
+A20 BLOCKED  evidence/20261227T074248.807629Z-e1b15b59/A20/result.json
+需在目标主机测量齐件至候选的完整链路
+make: *** [Makefile:39: acceptance] Error 3
+A21 PASS  evidence/20261227T074248.840512Z-9cf04cac/A21/result.json
+A22 BLOCKED  evidence/20261227T074255.001119Z-1fb3f7a6/A22/result.json
+需在专用主机执行原盘重启
+make: *** [Makefile:39: acceptance] Error 3
+A23 BLOCKED  evidence/20261227T074255.033793Z-de780b39/A23/result.json
+需独立介质、连续 WAL 和异盘恢复证据
+make: *** [Makefile:39: acceptance] Error 3
+A24 BLOCKED  evidence/20261227T074255.066168Z-60bbf656/A24/result.json
+需五个连续有效业务日的独立人工复核
+make: *** [Makefile:39: acceptance] Error 3
+A25 BLOCKED  evidence/20261227T074255.098798Z-dabb32f4/A25/result.json
+需授权变更窗口和单一输出者核对
+make: *** [Makefile:39: acceptance] Error 3
+A26 BLOCKED  evidence/20261227T074255.132253Z-8921e280/A26/result.json
+需另一位值班人员按手册独立演练并签收
+make: *** [Makefile:39: acceptance] Error 3

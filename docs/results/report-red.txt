@@ -1,0 +1,12 @@
+# recon/internal/report [recon/internal/report.test]
+internal/report/report_test.go:11:28: undefined: Meta
+internal/report/report_test.go:15:9: undefined: Meta
+internal/report/report_test.go:23:11: undefined: Create
+internal/report/report_test.go:25:10: undefined: Verify
+internal/report/report_test.go:26:12: undefined: Create
+internal/report/report_test.go:28:12: undefined: Create
+internal/report/report_test.go:33:10: undefined: Verify
+internal/report/report_test.go:38:9: undefined: Create
+internal/report/report_test.go:42:10: undefined: Create
+FAIL	recon/internal/report [build failed]
+FAIL

@@ -1,0 +1,99 @@
+P18 supplementary regression, before implementation
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (0.595ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.7274ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.5436ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.7148ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.2963ms)
+✖ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (0.2668ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7.4656
+
+✖ failing tests:
+
+test at portal/src/test/model.test.mjs:49:1
+✖ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (0.2668ms)
+  TypeError: unackedLabel is not a function
+      at TestContext.<anonymous> (file://portal/src/test/model.test.mjs:51:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+Expected failure reproduced
+After implementation
+make test-portal-local
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (0.606ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (4.005ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.5229ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.7118ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.2796ms)
+✖ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (6.9644ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17.6315
+
+✖ failing tests:
+
+test at portal/src/test/model.test.mjs:49:1
+✖ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (6.9644ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^2026-12-19 02:30:00$/. Input:
+
+  '12/19/26, 02:30:00'
+
+      at TestContext.<anonymous> (file://portal/src/test/model.test.mjs:53:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '12/19/26, 02:30:00',
+    expected: /^2026-12-19 02:30:00$/,
+    operator: 'match',
+    diff: 'simple'
+  }
+make: *** [portal.mk:7: test-portal-js] Error 1
+Fixed deterministic timezone and calendar presentation on small-ICU runtimes
+make test-portal-local
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (0.6124ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.8187ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.5932ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.742ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.2811ms)
+✔ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (3.6822ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11.2052
+python3 -m py_compile tests/e2e/*.py
+bash portal/build-local.sh
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Servlet container checks passed (local connector, no listener)
+2ebfd89bc859d6de79f089be7745e07e62d616583f36c65665cf5851d1f6f576  target/ops.war
+Rebuild and integrity verification
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Servlet container checks passed (local connector, no listener)
+2ebfd89bc859d6de79f089be7745e07e62d616583f36c65665cf5851d1f6f576  target/ops.war
+Verified JS module imports and exports
+(node:216) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+WAR resources match source, Java target 17, registered routes: 38
+Validated a single list request in render and response timezone

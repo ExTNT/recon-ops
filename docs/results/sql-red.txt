@@ -1,0 +1,7 @@
+bash ops/test-db.sh sql
+Traceback (most recent call last):
+  File "/home/turing/Code/recon-ops/tests/integration/sql.py", line 4, in <module>
+    assert len(files)>=7
+           ^^^^^^^^^^^^^
+AssertionError
+make: *** [Makefile:37: test-sql] Error 1

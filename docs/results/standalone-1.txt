@@ -1,0 +1,5 @@
+bash ops/test-db.sh standalone
+=== RUN   TestWorkflow
+--- PASS: TestWorkflow (0.15s)
+PASS
+ok  	recon/tests/integration	1.163s

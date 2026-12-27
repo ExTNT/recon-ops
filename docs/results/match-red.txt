@@ -1,0 +1,16 @@
+go test -count=1 ./internal/reconcile -run 'TestMatch|TestOffset|TestReference'
+# recon/internal/reconcile [recon/internal/reconcile.test]
+internal/reconcile/match_test.go:16:36: undefined: Options
+internal/reconcile/match_test.go:16:45: undefined: Summary
+internal/reconcile/match_test.go:16:55: undefined: Difference
+internal/reconcile/match_test.go:16:68: undefined: Control
+internal/reconcile/match_test.go:18:10: undefined: Difference
+internal/reconcile/match_test.go:18:29: undefined: Control
+internal/reconcile/match_test.go:20:7: undefined: Run
+internal/reconcile/match_test.go:20:23: undefined: Request
+internal/reconcile/match_test.go:20:79: undefined: Sink
+internal/reconcile/match_test.go:20:105: undefined: Difference
+internal/reconcile/match_test.go:20:105: too many errors
+FAIL	recon/internal/reconcile [build failed]
+FAIL
+make: *** [engine.mk:7: test-match] Error 1

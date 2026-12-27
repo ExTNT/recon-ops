@@ -1,41 +1,57 @@
 # 开发与续做记录
 
-状态只描述工程进度。正式验收见 docs/acceptance.md。重入先复测失败项。
+工程组件 1.0.0-rc.1，2026-12-27。VERIFIED 仅表示该任务的本地验证通过。IMPLEMENTED 表示实现已入库，仍有测试或现场证据待补。BLOCKED 表示关键交付或现场任务依赖外部条件。正式准入见[验收报告](acceptance.md)，重入先复测失败项。证据路径相对 docs/。
 
 |编号|任务|状态|主要文件|命令|结果与证据|阻塞与下一步|
 |---|---|---|---|---|---|---|
-|P01|单机基础|VERIFIED|`Makefile`、`go.mod`、`ops/preflight.sh`、`docs/host-inventory.md`|`make doctor`|开发可继续 results/doctor.txt|缺 K3s 与独立介质|
-|P02|业务约定|VERIFIED|`contracts/manifest.schema.json`、`contracts/trades-v1.md`、`tests/fixtures/`、`internal/domain/`|`make test-contract`|通过 results/core.txt 与 A10.json|继续压力及中断回归|
-|P03|运行边界|IMPLEMENTED|`configs/schema/`、`docs/operations-boundary.md`、`internal/config/`|`make test-config`|真实 PG 串行通过 results/chain-1.txt|待多连接与隔离机复测|
-|P04|持久化|IMPLEMENTED|`deploy/storage/`、`ops/check-volumes.sh`、`internal/storage/`|`make test-storage`|临时目录通过 results/unit.txt|待实机独立卷与故障演练|
-|P05|数据库迁移|IMPLEMENTED|`db/migrations/`、`internal/store/pg/`、`cmd/recon/migrate.go`|`make test-db`|SQL 和重复迁移通过 results/db.txt|监听受限，待上版兼容演练|
-|P06|同机接入|IMPLEMENTED|`internal/ingest/`、`tests/integration/ingest/`|`make test-ingest`|真实 PG 串行通过 results/chain-1.txt|待多连接与隔离机复测|
-|P07|交易日历|IMPLEMENTED|`internal/calendar/`、`tests/fixtures/calendar/`|`make test-calendar`|真实 PG 串行通过 results/chain-1.txt|待多连接与隔离机复测|
-|P08|调度与巡检|IMPLEMENTED|`internal/schedule/scan.go`、`internal/alerts/`、`cmd/recon/scan.go`|`make test-scan`|真实 PG 串行通过 results/chain-1.txt|待多连接与隔离机复测|
-|P09|租约接管|IMPLEMENTED|`internal/schedule/lease.go`、`internal/schedule/replay.go`、`internal/app/worker.go`|`make test-lease`|真实 PG 串行通过 results/chain-1.txt|待多连接与隔离机复测|
-|P10|文件处理|VERIFIED|`internal/reconcile/parser.go`、`sort.go`、`merge.go`、`cmd/recon/check.go`|`make test-parser`|通过 results/core.txt 与 A10.json|继续压力及中断回归|
-|P11|逐笔对账|VERIFIED|`internal/reconcile/match.go`、`internal/reconcile/diff.go`、`tests/golden/`|`make test-match`|通过 results/core.txt 与 A10.json|继续压力及中断回归|
-|P12|守恒校验|VERIFIED|`internal/reconcile/control.go`、`internal/reconcile/summary.go`|`make test-core`|通过 results/core.txt 与 A10.json|继续压力及中断回归|
-|P13|报告版本|IMPLEMENTED|`internal/report/`、`internal/publish/`、`tests/integration/publish/`|`make test-publish`|真实 PG 串行通过 results/chain-1.txt|待多连接与隔离机复测|
-|P14|差异处置|IMPLEMENTED|`internal/cases/`、`db/queries/cases/`|`make test-cases`|真实 PG 串行通过 results/chain-1.txt|待多连接与隔离机复测|
-|P15|回执管理|IMPLEMENTED|`internal/delivery/`、`cmd/recon/dispatch.go`|`make test-delivery`|真实 PG 串行通过 results/chain-1.txt|待多连接与隔离机复测|
-|P16|Go API|IMPLEMENTED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|真实 PG 串行通过 results/chain-1.txt|待多连接与隔离机复测|
-|P17|身份权限|IMPLEMENTED|`internal/auth/`、`internal/audit/`、`docs/rbac.md`、`tests/security/`|`make test-auth`|真实 PG 串行通过 results/chain-1.txt|待多连接与隔离机复测|
-|P18|运维门户|IMPLEMENTED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|本地编译 WAR，见 portal.md|待 JDK17 Maven 与浏览器|
-|P19|单节点 K3s|IMPLEMENTED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|本地脚本和静态检查|待现场对应场景验收|
-|P20|入口联调|IMPLEMENTED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|本地脚本和静态检查|待现场对应场景验收|
-|P21|离线发布|IN_PROGRESS|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|完善验证与交付|查看 acceptance.md|
-|P22|监控|IMPLEMENTED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`runbooks/alerts.md`|`make test-alerts`|本地脚本和静态检查|待现场对应场景验收|
-|P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`|本地脚本和静态检查|待现场对应场景验收|
-|P24|重启恢复|IMPLEMENTED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore`|本地脚本和静态检查|待现场对应场景验收|
-|P25|故障测试|IN_PROGRESS|`tests/fault/`、`runbooks/failures.md`|`make test-fault`|完善验证与交付|查看 acceptance.md|
-|P26|性能与权限|IN_PROGRESS|`tests/perf/`、`tests/security/`、`ops/capacity.sh`|`make qualify`|完善验证与交付|查看 acceptance.md|
-|P27|开始影子运行|IMPLEMENTED|`ops/shadow.sh`、`docs/shadow/baseline.md`|`make shadow-check`|本地脚本和静态检查|待现场对应场景验收|
-|P28|影子核对|IMPLEMENTED|`ops/compare-shadow.sh`、`docs/shadow/ledger.csv`|`make shadow-verify`|本地脚本和静态检查|待现场对应场景验收|
-|P29|切换与回退|IMPLEMENTED|`ops/cutover.sh`、`runbooks/change.md`、`runbooks/rollback.md`|`make drill-cutover`|本地脚本和静态检查|待现场对应场景验收|
-|P30|交接|IN_PROGRESS|`README.md`、`runbooks/handover.md`、`docs/acceptance.md`、`docs/known-limitations.md`|`make handover-check`|完善验证与交付|查看 acceptance.md|
+|P01|单机基础|VERIFIED|`Makefile`、`go.mod`、`ops/preflight.sh`、`docs/host-inventory.md`|`make doctor`|开发可用，禁止准入，见 results/doctor.txt|实机重新盘点|
+|P02|业务约定|VERIFIED|`contracts/manifest.schema.json`、`contracts/trades-v1.md`、`tests/fixtures/`、`internal/domain/`|`make test-contract`|字段、摘要及非法输入通过，见 results/local-final.txt|双方批准真实业务口径|
+|P03|运行边界|VERIFIED|`configs/schema/`、`docs/operations-boundary.md`、`internal/config/`|`make test-config`|配置和范围隔离通过，见 results/local-final.txt|真实范围待确认|
+|P04|持久化|IMPLEMENTED|`deploy/storage/`、`ops/check-volumes.sh`、`internal/storage/`|`make test-storage`|实例标记、路径和配额通过，见 results/local-final.txt|实机验独立卷、跨盘与 Pod 重建|
+|P05|数据库迁移|IMPLEMENTED|`db/migrations/`、`internal/store/pg/`、`cmd/recon/main.go`|`make test-db`|12 次迁移、漂移保护、前缀升级回滚通过，见 results/fault-final.txt|多连接及真实上版受阻，见 results/verify.txt|
+|P06|同机接入|VERIFIED|`internal/ingest/`、`internal/ingest/database_test.go`|`make test-ingest`|A02–05 接入及原件留存，见 acceptance-results.md|复核正式来源的 UID 和目录|
+|P07|交易日历|VERIFIED|`internal/calendar/`、`tests/fixtures/calendar/`|`make test-calendar`|跨日、休市、缺日历和长停机通过，见 results/download.txt|真实日历须签批|
+|P08|调度与巡检|IMPLEMENTED|`internal/schedule/scan.go`、`internal/store/pg/db.go`、`cmd/recon/main.go`|`make test-scan`|A01、A06 串行通过，见 results/download.txt|A07 双扫描与人工补跑受阻|
+|P09|租约接管|IMPLEMENTED|`internal/schedule/lease.go`、`internal/schedule/replay.go`、`internal/app/worker.go`|`make test-lease`|过期接管和旧令牌拒绝通过，见 results/download.txt|A08 待独立连接和 20 个竞争者|
+|P10|文件处理|VERIFIED|`internal/reconcile/parser.go`、`internal/reconcile/sort.go`、`internal/reconcile/merge.go`、`cmd/recon/check.go`|`make test-parser`|极小块、重复、乱序、容量，见 results/local-final.txt|实机按 A20 复测|
+|P11|逐笔对账|VERIFIED|`internal/reconcile/match.go`、`internal/reconcile/diff.go`、`tests/golden/`|`make test-match`|交叉对比和抵消样本，见 results/A10.json|实机按 A20 复测|
+|P12|守恒校验|VERIFIED|`internal/reconcile/control.go`、`internal/reconcile/summary.go`|`make test-core`|守恒注入、编译程序退出 4，见 results/fault-final.txt|实机按 A20 复测|
+|P13|报告版本|IMPLEMENTED|`internal/report/`、`internal/publish/`、`tests/integration/workflow_test.go`|`make test-publish`|指针切换、重放、撤回通过，见 results/download.txt|待并发审批与故障断电|
+|P14|差异处置|VERIFIED|`internal/cases/`、`db/migrations/008_case_visibility.sql`|`make test-cases`|消失、复发、事件和陈旧版本通过，见 results/download.txt|浏览器工作台复测|
+|P15|回执管理|IMPLEMENTED|`internal/delivery/`、`internal/app/service.go`|`make test-delivery`|签收重放与下载中断通过，见 results/download.txt|待并发更正与签收|
+|P16|Go API|IMPLEMENTED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|Go 处理器、幂等与契约测试，见 results/local-final.txt|待实际 HTTP 监听与全链|
+|P17|身份权限|IMPLEMENTED|`internal/auth/`、`internal/store/pg/db.go`、`docs/rbac.md`、`tests/security/`|`make test-auth`|只读拒绝、自审、撤权和审计通过，见 results/download.txt|A17 待独立脱敏审查|
+|P18|运维门户|IMPLEMENTED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发 WAR 及脚本通过，见 results/portal-final.txt|目标 Maven、Tomcat 和 A18 浏览器受阻|
+|P19|单节点 K3s|IMPLEMENTED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见 results/local-final.txt|待 K3s 真实部署及重建|
+|P20|入口联调|IMPLEMENTED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|语法、证书与代理路径核对，见 results/blocked.txt|TCP 监听及 A18 受阻|
+|P21|离线发布|BLOCKED|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|解包重建见 results/components.txt，正式构建见 results/blocked.txt|需离线输入、JDK17、Maven、容器及隔离机|
+|P22|监控|IMPLEMENTED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`runbooks/alerts.md`|`make test-alerts`|主机巡检中断和恢复测试，见 results/local-final.txt|待停集群和真实告警演练|
+|P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`|WAL 切换、清单及损坏检测，见 results/local-final.txt|A23 待异盘及备份链|
+|P24|重启恢复|IMPLEMENTED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore`|启动核对和复核 SQL 通过，见 results/local-final.txt|A22、A23 待真实计时|
+|P25|故障测试|IMPLEMENTED|`tests/fault/`、`runbooks/failures.md`|`make test-fault`|中断、错误、重试与容量回归通过，见 results/fault-final.txt|待真实断电、并发和 V03|
+|P26|性能与权限|IMPLEMENTED|`tests/perf/`、`tests/security/`、`ops/capacity.sh`|`make qualify`|多档纯引擎及三轮数据库压测，见 ../tests/bench/README.md|A17、A20 待目标机|
+|P27|开始影子运行|BLOCKED|`ops/shadow.sh`、`docs/shadow/baseline.md`|`make shadow-check`|已实现影子验证与签名核对，见 results/blocked.txt|缺获批基准和首日独立证据|
+|P28|影子核对|BLOCKED|`ops/compare-shadow.sh`、`docs/shadow/ledger.csv`|`make shadow-verify`|已实现五日核验入口，见 results/blocked.txt|A24 缺五个连续有效日|
+|P29|切换与回退|BLOCKED|`ops/cutover.sh`、`runbooks/change.md`、`runbooks/rollback.md`|`make drill-cutover`|冻结、切换与回退脚本已实现，见 results/blocked.txt|A25 缺演练及获批窗口|
+|P30|交接|IMPLEMENTED|`README.md`、`runbooks/handover.md`、`docs/acceptance.md`、`docs/known-limitations.md`|`make handover-check`|文档清点通过，见 results/handover.txt|A26 待两批观察与独立签收|
 
 ## 执行日志
 
 - 2026-12-27 读取计划全文。空工程，Fedora 44 WSL，Go 1.26.12，JRE 25，PostgreSQL 16.15。缺 Maven、JDK 17、K3s、独立介质。默认 .git 只读，隔离 Git 工作树。Go 依赖由本机模块缓存导入。
 - 2026-12-27 先跑配置、文件与迁移失败用例，再实现校验。见 results/*-red.txt。已用 PG16 单用户进程在独立目录串行执行空库升级、重跑、接入、过期接管、候选、独立发布、签收、B 更正、回执重放及权限拒绝。套接字启动失败见 results/socket.txt。修正单用户测试退出清理误调用 pg_ctl 的问题。完整 20 连接测试保留在 make test-db。
+- 2026-12-27 复测前七次迁移到当前版。独立巡检账号缺 candidate 列权限，见 results/inspection-red.txt。迁移 011 补最小读取权限，012 阻止跨环境授予角色。已复验 12 次迁移、重复执行、冲突回滚及历史审计。
+- 2026-12-27 受控投递故障重现中断后仍有完成事件，见 results/download-red.txt。拆分 DOWNLOAD_STARTED、DOWNLOAD、DOWNLOAD_UNKNOWN，补失败告警，修复后见 results/download.txt。并发分支补独立连接、实际运行账号与陈旧进度断言。重新核实租约资格，回收只考虑过期失败尝试。
+- 2026-12-27 修复首装 K3s 执行权限、注册就绪与入口启动竞态，增补断网验收脚本和夹具。列表直接显示业务时区，待签收数量按身份区分。工程 WAR 重建一致。脚本、Go 竞态、vet、真实库串行和中断回归通过，见 results/local-final.txt、results/race-final.txt、results/fault-final.txt、results/portal-final.txt。
+- 2026-12-27 提交 a7f6cab 后逐条重跑 A01–A26，15 PASS、11 BLOCKED。make verify 在 PostgreSQL 监听时报错。make build-release 依赖不齐。现场入口无目标时均拒绝执行。未重启或变更宿主机，未连接生产实例、发送正式报告或推送远程。
+
+- 2026-12-27 增加 ops/review-outbox.sh 和 deploy/backup/review-outbox.sql。tests/integration/recovery_test.go 先暴露单用户传输不能一次处理多个 SELECT，拆分到同一连接执行后通过。已核对库中 UNKNOWN 重试、错误与重复处置、双重冻结以及批准提交前回滚，见 results/recovery-1.txt 和 results/recovery-2.txt。
+- 2026-12-27 大批量入库改用 INSERT RETURNING 直接关联新差异身份。真实数据库重跑后，验收汇总为 15 PASS、11 BLOCKED，最新运行基准为 111690d。完整镜像和目标机依赖仍受阻。组件档验证见 results/components.txt。除首次工程源码，Git bundle 也保留修复历史。
+
+- 2026-12-27 当前分段写入实现三轮齐件至候选可查分别为 78.227、77.890、76.993 秒，每轮实际写入 150 万条差异。最慢为第 1 轮，扫描和排队 2020 毫秒，Worker 76206 毫秒。三轮均通过守恒检查。见 ../tests/bench/full-stage.ndjson。旧写法只保留完整一轮，第二轮准备时主动结束旧对照。目标环境 A20 仍需实测。
+
+## 恢复开发
+
+1. 先核对当前代码、[原始要求](../单机证券日终对账平台_Codex生产级详细开发计划.md)、[验收记录](acceptance-results.md)与[未闭项](known-limitations.md)。工作区未能初始化 .git，完整提交另有 Git bundle。解包前先在 dist 目录运行 `sha256sum -c SHA256SUMS`，再到新目录执行 `git clone /绝对路径/dist/recon-ops.bundle recon-ops`。合成验收证据包另行解到仓库根目录，运行 `make acceptance-report` 核对。
+2. 在可监听 Unix 套接字的非 root 隔离环境，先复跑 `make test-db test-lease` 和 A07、A08。补真实进程故障与并发签收、更正测试。已有单用户记录不能覆盖这些断言。
+3. 依[安装手册](../runbooks/install.md)核对目标工具链与受信离线输入。执行 `make verify`、`make build-release`，再对无缓存专机运行 verify-offline、test-entry、test-e2e、qualify 和恢复演练。跟踪 [V01–V07](changes.md)，没有证据的项目不得改绿。
+4. 正式范围启用前完成获批基准、连续五日业务复核、授权变更和独立交接。仅限工程复测时运行 `make verify-local test-fault handover-local`。

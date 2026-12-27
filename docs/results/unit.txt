@@ -1,0 +1,6 @@
+go test -count=1 ./internal/config
+ok  	recon/internal/config	0.002s
+go test -count=1 ./internal/storage
+ok  	recon/internal/storage	0.003s
+go test -count=1 ./internal/calendar
+ok  	recon/internal/calendar	0.004s

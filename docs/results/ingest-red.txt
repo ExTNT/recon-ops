@@ -1,0 +1,8 @@
+# recon/internal/ingest [recon/internal/ingest.test]
+internal/ingest/intake_test.go:5:5: undefined: Identity
+internal/ingest/intake_test.go:6:7: undefined: Archive
+internal/ingest/intake_test.go:7:10: undefined: Archive
+internal/ingest/intake_test.go:10:9: undefined: Archive
+internal/ingest/intake_test.go:12:9: undefined: Archive
+FAIL	recon/internal/ingest [build failed]
+FAIL

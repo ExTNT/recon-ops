@@ -1,0 +1,7 @@
+--- FAIL: TestAmbiguousJSON (0.00s)
+    config_test.go:21: ambiguous JSON {"timezone":"UTC","timezone":"CET"}
+    config_test.go:21: ambiguous JSON {"calendar":{"2026-12-18":"OPEN","2026-12-18":"CLOSED"}}
+    config_test.go:21: ambiguous JSON {"timezone":"UTC","TimeZone":"CET"}
+FAIL
+FAIL	recon/internal/config	0.002s
+FAIL

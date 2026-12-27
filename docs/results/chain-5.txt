@@ -1,0 +1,30 @@
+bash ops/test-db.sh sql
+PostgreSQL 16 standalone schema, grants and constraints PASS 12
+bash ops/test-db.sh standalone
+PostgreSQL 16 standalone · serial transactions only
+=== RUN   TestUpgrade
+    upgrade_test.go:17: requires independent recovery instance
+--- SKIP: TestUpgrade (0.00s)
+=== RUN   TestWorkflow
+2026/12/27 15:34:20 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=3
+    workflow_test.go:373: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:374: EVIDENCE A13
+    workflow_test.go:375: EVIDENCE A15
+    workflow_test.go:412: EVIDENCE A05
+    workflow_test.go:415: EVIDENCE A01
+    workflow_test.go:420: EVIDENCE A16
+2026/12/27 15:34:20 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=5 revision=3 build=integration error_code=RESOURCE_LIMIT elapsed_ms=1
+2026/12/27 15:34:20 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=6 revision=3 build=integration elapsed_ms=2
+    workflow_test.go:449: EVIDENCE A12
+    workflow_test.go:452: scratch quota 1 byte → 67108864 bytes; old current report and 3 source manifests retained
+    workflow_test.go:454: EVIDENCE A21
+2026/12/27 15:34:20 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=4 attempt_id=7 revision=4 build=integration elapsed_ms=5
+    workflow_test.go:493: EVIDENCE A02
+2026/12/27 15:34:20 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=5 attempt_id=8 revision=5 build=integration error_code=DUPLICATE_KEY elapsed_ms=1
+    workflow_test.go:503: EVIDENCE A04
+2026/12/27 15:34:20 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=6 attempt_id=9 revision=6 build=integration elapsed_ms=6
+    workflow_test.go:516: EVIDENCE A14
+    workflow_test.go:548: EVIDENCE A06
+--- PASS: TestWorkflow (3.21s)
+PASS
+ok  	recon/tests/integration	3.217s

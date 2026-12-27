@@ -1,0 +1,41 @@
+bash ops/test-db.sh sql
+PostgreSQL 16 standalone schema, grants and constraints PASS 11
+=== RUN   TestUpgrade
+--- PASS: TestUpgrade (0.07s)
+PASS
+ok  	recon/tests/integration	0.078s
+go test -count=1 -v ./tests/fault
+=== RUN   TestCrashHelper
+    engine_test.go:33: invoked by TestInterrupt only
+--- SKIP: TestCrashHelper (0.00s)
+=== RUN   TestInterrupt
+=== RUN   TestInterrupt/sort
+=== RUN   TestInterrupt/stage
+--- PASS: TestInterrupt (0.01s)
+    --- PASS: TestInterrupt/sort (0.01s)
+    --- PASS: TestInterrupt/stage (0.01s)
+=== RUN   TestDiskQuota
+--- PASS: TestDiskQuota (0.00s)
+PASS
+ok  	recon/tests/fault	0.021s
+PostgreSQL 16 standalone · serial transactions only
+=== RUN   TestUpgrade
+    upgrade_test.go:17: requires independent recovery instance
+--- SKIP: TestUpgrade (0.00s)
+=== RUN   TestWorkflow
+    workflow_test.go:346: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:347: EVIDENCE A13
+    workflow_test.go:348: EVIDENCE A15
+    workflow_test.go:385: EVIDENCE A05
+    workflow_test.go:388: EVIDENCE A01
+    workflow_test.go:393: EVIDENCE A16
+    workflow_test.go:422: EVIDENCE A12
+    workflow_test.go:425: scratch quota 1 byte → 67108864 bytes; old current report and 3 source manifests retained
+    workflow_test.go:427: EVIDENCE A21
+    workflow_test.go:466: EVIDENCE A02
+    workflow_test.go:476: EVIDENCE A04
+    workflow_test.go:489: EVIDENCE A14
+    workflow_test.go:521: EVIDENCE A06
+--- PASS: TestWorkflow (3.22s)
+PASS
+ok  	recon/tests/integration	3.228s

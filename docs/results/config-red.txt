@@ -1,0 +1,5 @@
+# recon/internal/config [recon/internal/config.test]
+internal/config/config_test.go:4:5: undefined: Rule
+internal/config/config_test.go:6:5: undefined: Decode
+FAIL	recon/internal/config [build failed]
+FAIL

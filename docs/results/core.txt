@@ -1,0 +1,12 @@
+go test -count=1 ./internal/domain ./internal/reconcile -run 'TestContract|TestAmount'
+ok  	recon/internal/domain	0.003s
+ok  	recon/internal/reconcile	0.004s
+go test -count=1 ./internal/reconcile -run 'TestContract|TestSort|TestParser'
+ok  	recon/internal/reconcile	0.118s
+go test -count=1 ./internal/reconcile -run 'TestMatch|TestOffset|TestReference'
+ok  	recon/internal/reconcile	0.043s
+go test -count=1 ./internal/domain ./internal/reconcile ./internal/report
+ok  	recon/internal/domain	0.002s
+ok  	recon/internal/reconcile	0.145s
+ok  	recon/internal/report	0.007s
+CGO_ENABLED=0 go build -trimpath -ldflags "-X main.version=1.0.0-rc.1" -o bin/recon ./cmd/recon

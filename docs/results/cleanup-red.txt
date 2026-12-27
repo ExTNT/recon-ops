@@ -1,0 +1,13 @@
+bash ops/test-db.sh sql
+PostgreSQL 16 standalone schema, grants and constraints PASS 12
+bash ops/test-db.sh standalone
+PostgreSQL 16 standalone · serial transactions only
+# recon/tests/integration [recon/tests/integration.test]
+tests/integration/workflow_test.go:550:6: no new variables on left side of :=
+tests/integration/workflow_test.go:550:9: cannot use d.C.Root + "/work/attempt-1" (value of type string) as M value in assignment
+tests/integration/workflow_test.go:552:19: cannot use old (variable of map type M) as string value in argument to os.Mkdir
+tests/integration/workflow_test.go:557:17: cannot use old (variable of map type M) as string value in argument to os.Stat
+tests/integration/workflow_test.go:562:20: cannot use old (variable of map type M) as string value in argument to os.Stat
+FAIL	recon/tests/integration [build failed]
+FAIL
+make: *** [Makefile:53: test-standalone] Error 1

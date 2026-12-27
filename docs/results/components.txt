@@ -1,0 +1,5 @@
+archive and inventory verified, files 562
+packaged CLI output equals A10
+offline Go rebuild identical
+--- PASS: TestWorkflow (3.44s)
+unpacked engineering components verified

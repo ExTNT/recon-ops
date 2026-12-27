@@ -1,0 +1,6 @@
+# recon/tests/perf [recon/tests/perf.test]
+tests/perf/main_test.go:9:6: undefined: config
+tests/perf/main_test.go:10:9: undefined: generate
+tests/perf/main_test.go:11:9: undefined: generate
+FAIL	recon/tests/perf [build failed]
+FAIL

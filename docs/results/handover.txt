@@ -1,0 +1,6 @@
+handover files present
+make handover-local exit=0
+handover files present
+BLOCKED A26 requires RECON_HANDOVER_RECORD, independent signature and evidence
+make: *** [ops.mk:35: handover-check] Error 3
+make handover-check exit=2

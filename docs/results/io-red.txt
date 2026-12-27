@@ -1,0 +1,17 @@
+# recon/internal/storage [recon/internal/storage.test]
+internal/storage/storage_test.go:5:5: undefined: Check
+internal/storage/storage_test.go:7:8: undefined: Check
+internal/storage/storage_test.go:8:5: undefined: Check
+internal/storage/storage_test.go:10:10: undefined: Join
+internal/storage/storage_test.go:11:10: undefined: Join
+internal/storage/storage_test.go:13:10: undefined: Put
+internal/storage/storage_test.go:15:10: undefined: Put
+internal/storage/storage_test.go:16:10: undefined: Put
+# recon/internal/calendar [recon/internal/calendar.test]
+internal/calendar/calendar_test.go:5:7: undefined: Resolve
+internal/calendar/calendar_test.go:6:9: undefined: Resolve
+internal/calendar/calendar_test.go:7:9: undefined: Resolve
+internal/calendar/calendar_test.go:8:9: undefined: Resolve
+FAIL	recon/internal/calendar [build failed]
+FAIL	recon/internal/storage [build failed]
+FAIL

@@ -1,0 +1,31 @@
+# recon-ops 命令速查
+
+默认在源码根目录以普通用户执行。版本默认 1.0.0-rc.1，目标 linux/amd64。自动验证不得使用正式数据、默认集群上下文或实际投递对象。BLOCKED 为缺少前提，make 返回非零。
+
+|make 目标|依赖与权限|操作和输出|
+|---|---|---|
+|help、doctor|Linux 用户，bash、findmnt 等|显示说明或只读盘点，现场准入单独列出|
+|build|Go 和 vendor|生成 bin/recon|
+|test-contract、test-config、test-storage、test-calendar|Go|校验字段、运行参数、临时文件和日历|
+|test-parser、test-match、test-core|Go|流式解析、归并、逐笔核算、报告与守恒|
+|test-sql、test-standalone|非 root，PostgreSQL 16 命令、Python、Go|私有目录单用户 PostgreSQL 校验 DDL、SQL、角色、串行业务。RECON_RACE=1 开启竞态检测|
+|test-ingest、test-scan、test-publish、test-cases、test-delivery、test-api、test-auth|同上|按共同业务依赖重放真实数据库链，模块用例见 tests/integration 与 internal/ingest|
+|test-fault|同上|临时目录内中止子进程、注入配额限制、部分迁移失败与恢复|
+|test-db、test-lease|同上，另需 Unix 套接字、C 编译器|新建隔离 PG 服务，测试双扫描、20 个领取竞争者和失租保护|
+|test-portal-js、test-portal-local|Node.js 20+、Python，后者还需开发编译器和本地 JAR|页面逻辑及工程 WAR，环境变量见 docs/portal.md|
+|test-portal|JDK 17、Maven 3.9、锁定依赖、Node.js、Python|mvn verify 生成 portal/target/ops.war|
+|test-deploy、test-entry-local、test-alerts、test-backup、test-ops|Python 3.11+、PyYAML、kubectl、Nginx、OpenSSL、ShellCheck、PG16|临时目录渲染、语法、证书、巡检、损坏和 WAL 标记回归，无现场变更|
+|verify-local|以上本地工具、Go 竞态支持|非破坏性验证、静态检查及 Git 差异检查|
+|verify|verify-local、Unix 套接字、JDK 17 和 Maven|另跑独立数据库服务和正式门户构建|
+|acceptance CASE=A10、acceptance-report|Python 3，按索引要求本地工具|写 evidence/运行号/编号 和 docs/acceptance-results.md，现场项只生成清单|
+|source-package|Linux amd64、Go、Python、tar、已构建的 WAR|在 dist 生成工程组件归档与摘要，含 Go 的 OCI 镜像|
+|verify-components|普通用户、Go、Python 3.12+、PG16、已生成的本地工程包|私有目录解包、清单与物料核对、禁用 Go 代理重建程序并重放 A10、SQL 和串行链路|
+|build-release VERSION=1.0.0-rc.1 ARCH=amd64|专用构建端 Docker、JDK 17、Maven 缓存、kubectl、受信 OFFLINE_DIR|新建五个镜像，生成 dist/recon-ops-*。不复用或覆盖同名发行包|
+|verify-offline PROFILE=compact、test-entry|专用隔离机 root、RECON_ISOLATED_INSTANCE，首项还需 OFFLINE_PACKAGE|只读核对已安装实例、镜像、证书与入口，现场证据另存|
+|test-e2e|Playwright、Chromium、受信 CA、E2E_CONFIG 和 E2E_INSTANCE|在合成 TEST01 实例写入业务、下载与签收。禁止生产运行|
+|qualify|专用隔离机 root、TEST 范围、五个空业务日、已批准压测变更|向隔离 inbox 写入多档负载，输出 /var/lib/recon/qualify 下的计时和资源记录|
+|drill-restore、drill-cutover|独立介质和专用恢复机、有效变更，默认只预检|缺条件退出，实际写入须按 runbooks 的显式入口执行|
+|shadow-check、shadow-verify|获准影子目录、来源与复核人签名，专用范围|只读核实首日或五日基准、封存制品与禁投递|
+|handover-local、handover-check|工程文件，后者另需独立签署的交接记录|核对清单和人员证据，禁止自动签收|
+
+运维命令按 runbooks/install.md 和 runbooks/change.md 的实例号、目录与授权范围执行。所有测试结果均应注明环境。

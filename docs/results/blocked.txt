@@ -1,0 +1,83 @@
+make test-db
+waiting for server to start.... stopped waiting
+pg_ctl: could not start server
+Examine the log output.
+2026-12-27 15:32:33.914 CST [19] LOG:  starting PostgreSQL 16.15 on x86_64-redhat-linux-gnu, compiled by gcc (GCC) 16.1.1 20260515 (Red Hat 16.1.1-2), 64-bit
+2026-12-27 15:32:33.914 CST [19] LOG:  could not bind Unix address "/tmp/recon-pg.rFRpROAN/.s.PGSQL.5432": Operation not permitted
+2026-12-27 15:32:33.914 CST [19] WARNING:  could not create Unix-domain socket in directory "/tmp/recon-pg.rFRpROAN"
+2026-12-27 15:32:33.914 CST [19] FATAL:  could not create any Unix-domain sockets
+2026-12-27 15:32:33.915 CST [19] LOG:  database system is shut down
+BLOCKED PostgreSQL socket. Run make test-sql for standalone checks.
+make: *** [Makefile:29: test-db] Error 3
+make exit=2
+make test-portal
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (0.6182ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.8826ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.595601ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.694ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.2736ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7.349101
+python3 -m py_compile tests/e2e/*.py
+BLOCKED: 缺少 Maven，需 JDK 17 + Maven 3.9 与依赖缓存
+make: *** [portal.mk:10: test-portal] Error 2
+make exit=2
+make test-entry
+Certificate will not expire
+/tmp/recon-nginx.F8s9JsMi/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.F8s9JsMi/.nginx.96IRqw2t syntax is ok
+nginx: [emerg] socket() 127.0.0.1:8443 failed (1: Operation not permitted)
+nginx: configuration file /tmp/recon-nginx.F8s9JsMi/.nginx.96IRqw2t test failed
+BLOCKED TCP bind. Syntax, certificate, prefix and target tests only.
+Certificate will not expire
+/tmp/recon-nginx.F8s9JsMi/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.F8s9JsMi/.nginx.Xu0EX8cu syntax is ok
+nginx: [emerg] socket() 127.0.0.1:8443 failed (1: Operation not permitted)
+nginx: configuration file /tmp/recon-nginx.F8s9JsMi/.nginx.Xu0EX8cu test failed
+BLOCKED TCP bind. Syntax, certificate, prefix and target tests only.
+BLOCKED A18 requires RECON_ISOLATED_INSTANCE and isolated TLS entry
+make: *** [ops.mk:10: test-entry] Error 3
+make exit=2
+make test-e2e
+python3 tests/e2e/portal.py
+BLOCKED: 需指定隔离实例的 E2E_CONFIG，见 docs/portal.md
+make: *** [portal.mk:15: test-e2e] Error 1
+make exit=2
+make build-release
+BLOCKED javac mvn OFFLINE_DIR/SHA256SUMS OFFLINE_DIR/images.json
+make: *** [ops.mk:23: build-release] Error 3
+make exit=2
+make verify-offline
+BLOCKED A18 needs OFFLINE_PACKAGE and RECON_ISOLATED_INSTANCE
+make: *** [ops.mk:25: verify-offline] Error 3
+make exit=2
+make qualify
+CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-X main.version=1.0.0-rc.1" -o bin/recon ./cmd/recon
+bash ops/qualify.sh
+BLOCKED A20 needs isolated VM, RECON_ISOLATED_INSTANCE, RECON_QUALIFY_SCOPE, RECON_QUALIFY_CHANGE and five unused RECON_QUALIFY_DAYS
+make: *** [Makefile:45: qualify] Error 3
+make exit=2
+make drill-restore
+BLOCKED requires isolated host, --restore OLD_ID NEW_ID POINT AGE_IDENTITY CHANGE
+make: *** [ops.mk:27: drill-restore] Error 3
+make exit=2
+make shadow-check
+BLOCKED A24 requires RECON_SHADOW_DIR, RECON_SHADOW_INSTANCE, RECON_SHADOW_TARGET and external approvals
+make: *** [ops.mk:29: shadow-check] Error 3
+make exit=2
+make shadow-verify
+BLOCKED A24 requires RECON_SHADOW_DIR, RECON_SHADOW_INSTANCE, RECON_SHADOW_TARGET and external approvals
+make: *** [ops.mk:31: shadow-verify] Error 3
+make exit=2
+make drill-cutover
+BLOCKED A25 requires isolated deployment; set RECON_ISOLATED_INSTANCE
+make: *** [ops.mk:33: drill-cutover] Error 3
+make exit=2

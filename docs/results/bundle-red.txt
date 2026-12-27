@@ -1,0 +1,6 @@
+# recon/internal/report [recon/internal/report.test]
+internal/report/bundle_test.go:22:11: undefined: OpenBundle
+internal/report/bundle_test.go:24:10: undefined: OpenBundle
+internal/report/bundle_test.go:36:17: undefined: OpenBundle
+FAIL	recon/internal/report [build failed]
+FAIL

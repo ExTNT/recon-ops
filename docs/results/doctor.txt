@@ -1,0 +1,31 @@
+kernel=Linux 6.18.54.1-microsoft-standard-WSL2 x86_64 GNU/Linux uid=1000
+NAME="Fedora Linux"
+VERSION_ID=44
+UTC=2026-12-27T07:02:28Z
+cpu=32 memoryKiB=16272592
+go version go1.26.12-X:nodwarf5 linux/amd64
+openjdk 25.0.5.1 2026-11-17
+javac missing
+mvn missing
+pg_ctl (PostgreSQL) 16.15
+psql (PostgreSQL) 16.15
+Docker version 29.10.2, build 1.fc44
+k3s missing
+Client Version: v1.34.13
+nginx version: nginx/1.30.9
+ShellCheck - shell script analysis tool
+selinux=Disabled
+k3s_owner=not_detected
+port=8443 free_or_unknown
+port=6443 free_or_unknown
+sda disk 722.9M ext4
+sdb disk    97M ext4
+sdc disk     4G swap
+sdd disk     1T ext4
+Filesystem     Inodes IUsed IFree IUse% Mounted on
+/dev/sdd          64M  562K   64M    1% /home/turing/Code/recon-ops
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdd       1007G   31G  926G   4% /home/turing/Code/recon-ops
+development=OK
+deployment=BLOCKED root k3s sqlite3 clock archive reports pgdata work inbox uploads instance
+production=BLOCKED A23_missing_backup_mount A18_offline_test A20_capacity A23_restore A24_shadow A25_cutover A26_signoff

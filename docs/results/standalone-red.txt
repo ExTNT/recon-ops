@@ -1,0 +1,7 @@
+bash ops/test-db.sh standalone
+=== RUN   TestWorkflow
+--- PASS: TestWorkflow (0.13s)
+PASS
+ok  	recon/tests/integration	1.145s
+pg_ctl: cannot stop server; single-user server is running (PID: 330)
+make: *** [Makefile:41: test-standalone] Error 1

@@ -1,0 +1,44 @@
+bash ops/test-db.sh sql
+2026-12-27 15:25:44.154 CST [19] ERROR:  permission denied for table candidate
+2026-12-27 15:25:44.154 CST [19] STATEMENT:  CREATE ROLE recon_app; CREATE ROLE recon_read; CREATE ROLE recon_backup; CREATE TABLE schema_migration(version int primary key,checksum text);
+	BEGIN;
+	CREATE TABLE system_gate(
+	 singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+	 instance_id text NOT NULL UNIQUE, boot_id text NOT NULL, frozen boolean NOT NULL DEFAULT true,
+	 reason text NOT NULL DEFAULT 'INITIAL', version bigint NOT NULL DEFAULT 1);
+	CREATE TABLE scope(id text PRIMARY KEY CHECK(id ~ '^[A-Za-z0-9_-]{3,64}$'),
+	 mode text NOT NULL CHECK(mode IN ('TEST','PRODUCTION','SHADOW')),enabled boolean NOT NULL DEFAULT false,
+	 rule_id bigint, version bigint NOT NULL DEFAULT 1);
+	CREATE TABLE source(scope_id text REFERENCES scope, source text CHECK(source IN ('A','B')), PRIMARY KEY(scope_id,source));
+	CREATE TABLE config_version(
+	 id bigserial PRIMARY KEY,scope_id text NOT NULL REFERENCES scope,config jsonb,grant_change jsonb,
+	 reason text NOT NULL,actor text NOT NULL,version bigint NOT NULL,state text NOT NULL DEFAULT 'PENDING' CHECK(state IN ('PENDING','APPROVED','REJECTED')),
+	 created_at timestamptz NOT NULL DEFAULT now(),CHECK((config IS NULL)<>(grant_change IS NULL)));
+	CREATE TABLE rule_version(id bigint PRIMARY KEY REFERENCES config_version, scope_id text NOT NULL REFERENCES scope, config jsonb NOT NULL,
+	 created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(scope_id,id));
+	ALTER TABLE scope ADD FOREIGN KEY(id,rule_id) REFERENCES rule_version(scope_id,id);
+	CREATE TABLE calendar_day(rule_id bigint REFERENCES rule_version,business_date date,kind text NOT NULL,PRIMARY KEY(rule_id,business_date));
+	INSERT INTO schema_migration values(1,'test'); COMMIT;
+	BEGIN;
+	CREATE TABLE expected_delivery(id bigserial PRIMARY KEY,scope_id text NOT NULL,business_date date NOT NULL,source text NOT NULL,
+	 file_type text NOT NULL DEFAULT 'trades' CHECK(file_type='trades'),rule_id bigint NOT NULL,arrival timestamptz NOT NULL,deadline timestamptz NOT NULL,
+	 state text NOT NULL DEFAULT 'EXPECTED' CHECK(state IN ('EXPECTED','RECEIVED','VALIDATED','QUARANTINED')),created_at timestamptz NOT NULL DEFAULT now(),
+	 FOREIGN KEY(scope_id,source) REFERENCES source,FOREIGN KEY(scope_id,rule_id) REFERENCES rule_version(scope_id,id),UNIQUE(scope_id,business_date,source,file_type));
+	CREATE TABLE input_manifest(id bigserial PRIMARY KEY,scope_id text NOT NULL,business_date date NOT NULL,source , byval = t)
+	----
+	 1: count = "0"	(typeid = 20, len = 8, typmod = -1, byval = t)
+	----
+	 1: count	(typeid = 20, len = 8, typmod = -1, byval = t)
+	----
+	 1: count = "0"	(typeid = 20, len = 8, typmod = -1, byval = t)
+	----
+	 1: count	(typeid = 20, len = 8, typmod = -1, byval = t)
+	----
+	 1: count = "0"	(typeid = 20, len = 8, typmod = -1, byval = t)
+	----
+	 1: count	(typeid = 20, len = 8, typmod = -1, byval = t)
+	----
+	 1: count = "0"	(typeid = 20, len = 8, typmod = -1, byval = t)
+	----
+backend>
+make: *** [Makefile:47: test-sql] Error 1

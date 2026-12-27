@@ -1,0 +1,9 @@
+bash ops/test-db.sh standalone
+PostgreSQL 16 standalone · serial transactions only
+=== RUN   TestWorkflow
+    workflow_test.go:340: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:341: EVIDENCE A13
+    workflow_test.go:342: EVIDENCE A15
+--- PASS: TestWorkflow (2.97s)
+PASS
+ok  	recon/tests/integration	2.973s

@@ -1,0 +1,22 @@
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (0.6049ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.7355ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.5415ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.6608ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.2725ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7.0679
+python3 -m py_compile tests/e2e/*.py
+bash portal/build-local.sh
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Servlet container checks passed (local connector, no listener)
+8702bfb038857253a44d84f4f0d3e79a5b313fcbe3d25b921849389be4fb0d37  target/ops.war
