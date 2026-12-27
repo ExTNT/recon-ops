@@ -60,6 +60,9 @@ func run(ctx context.Context, args []string) error {
 		return e
 	}
 	defer d.Close()
+	if e = awaitDatabase(ctx, d); e != nil {
+		return e
+	}
 	if args[0] == "migrate" {
 		if len(args) > 2 || len(args) == 2 && args[1] != "--init" {
 			return pg.Invalid

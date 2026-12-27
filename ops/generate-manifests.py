@@ -112,7 +112,8 @@ def workload(name):
         c['envFrom'] = [{'secretRef':{'name':'database'}},{'configMapRef':{'name':'runtime'}}]
         c['args'] = ['postgres','-c','archive_mode=on','-c',
                      'archive_command=pgbackrest --stanza=recon archive-push %p','-c','archive_timeout=300s',
-                     '-c','unix_socket_directories=/var/run/postgresql','-c','logging_collector=off']
+                     '-c','unix_socket_directories=/var/run/postgresql','-c','logging_collector=off',
+                     '-c','shared_preload_libraries=pg_stat_statements','-c','track_io_timing=on']
         for probe in ('livenessProbe','readinessProbe','startupProbe'):
             c[probe] = {'exec':dict(command=['pg_isready','-U','postgres','-d','recon','-h','127.0.0.1']),
                         'failureThreshold':120 if probe=='startupProbe' else 6,'timeoutSeconds':5}

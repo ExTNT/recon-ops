@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 umask 077
+mode=${1:-browser}
+[[ $mode == browser || $mode == load ]] || exit 2
 block() { echo "BLOCKED $*" >&2; exit 3; }
 [[ $EUID != 0 ]] || block 'non-root only'
 for dep in nginx certutil psql pg_ctl initdb openssl python3 curl java; do
@@ -25,19 +27,30 @@ PY
 for name in ${!PG@} ${!RECON_@}; do unset "$name"; done
 unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy
 d=$(mktemp -d /tmp/recon-stack.XXXXXXXX)
+area=$d
+db_options=''
 pids=()
 cleanup() {
     local pid
     for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || :; done
     for pid in "${pids[@]}"; do wait "$pid" 2>/dev/null || :; done
-    if [[ -s $d/data/postmaster.pid && -S $d/.s.PGSQL.5432 ]]; then pg_ctl -D "$d/data" -m fast -w stop; fi
-    if [[ -d $d/volumes ]]; then find "$d/volumes" -type d -exec chmod u+rwx {} +; fi
+    if [[ -s $area/data/postmaster.pid && -S $d/.s.PGSQL.5432 ]]; then pg_ctl -D "$area/data" -m fast -w stop; fi
+    if [[ -d $area/volumes ]]; then find "$area/volumes" -type d -exec chmod u+rwx {} +; fi
+    if [[ $area != "$d" && $area == "$PWD"/.local/stack-load.* ]]; then rm -rf -- "$area"; fi
     rm -rf -- "$d"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
+if [[ $mode == load ]]; then
+    [[ -x bin/recon-load ]] || block 'make test-load required'
+    mkdir -p .local
+    [[ $(realpath -e .local) == "$PWD/.local" ]] || block 'unsafe storage'
+    (( $(df -B1 --output=avail .local | tail -n1) >= 30*1024*1024*1024 )) || block '30 GiB free required'
+    area=$(mktemp -d "$PWD/.local/stack-load.XXXXXXXX")
+    db_options="-c shared_preload_libraries=pg_stat_statements -c track_io_timing=on"
+fi
 export PGHOST=$d PGUSER=postgres PGDATABASE=recon
-export RECON_INSTANCE=stack_${d##*.} RECON_ROOT=$d/volumes RECON_PROFILE=compact
+export RECON_INSTANCE=stack_${d##*.} RECON_ROOT=$area/volumes RECON_PROFILE=compact
 export E2E_INSTANCE=$RECON_INSTANCE E2E_CONFIG=$d/seed/e2e.json
 mkdir -p "$d"/{log,state,home} "$RECON_ROOT"/{inbox,uploads,archive,reports,work}
 for vol in "$RECON_ROOT"/*; do echo "$RECON_INSTANCE" >"$vol/.recon-instance"; done
@@ -51,9 +64,19 @@ for dir in "$d/home"/{.pki,.local/share/pki}/nssdb; do
     certutil -d "sql:$dir" -A -n stack-test-root -t 'C,,' -i "$d/ca.crt"
 done
 python3 tests/e2e/prepare.py --instance "$E2E_INSTANCE" --ca-file "$d/ca.crt" --output "$d/seed"
-initdb -D "$d/data" -U postgres -A trust --data-checksums --no-locale -E UTF8 >/dev/null
-pg_ctl -D "$d/data" -l "$d/log/postgres" -o "-h '' -k $d -c max_connections=48" -w start
+initdb -D "$area/data" -U postgres -A trust --data-checksums --no-locale -E UTF8 >/dev/null
+pg_ctl -D "$area/data" -l "$d/log/postgres" -o "-h '' -k $d -c max_connections=48 $db_options" -w start
 createdb recon
+if [[ $mode == load ]]; then
+    python3 - "$d/seed/bootstrap.json" <<'SEED'
+import sys,json
+from pathlib import Path
+p=Path(sys.argv[1])
+data=json.loads(p.read_text())
+data["users"]=[u for u in data["users"] if "RECIPIENT" not in u["roles"]]
+p.write_text(json.dumps(data))
+SEED
+fi
 OWNER_PASSWORD=$(openssl rand -hex 24) APP_PASSWORD=$(openssl rand -hex 24) \
 READ_PASSWORD=$(openssl rand -hex 24) BACKUP_PASSWORD=$(openssl rand -hex 24) bash deploy/images/init-db.sh >/dev/null
 export RECON_DSN="host=$d dbname=recon user=recon_owner sslmode=disable"
@@ -65,9 +88,12 @@ export RECON_DSN="host=$d dbname=recon user=recon_app sslmode=disable"
 for spec in api:18081 worker:18082 dispatch:18083; do
     RECON_ADDR=127.0.0.1:${spec#*:} bin/recon "${spec%:*}" >"$d/log/${spec%:*}" 2>&1 &
     pids+=("$!")
+    if [[ $spec == worker:* ]]; then worker_pid=$!; fi
 done
-(while :; do bin/recon scan >>"$d/log/scan" 2>&1 || :; sleep 2; done) &
-pids+=("$!")
+if [[ $mode == browser ]]; then
+    (while :; do bin/recon scan >>"$d/log/scan" 2>&1 || :; sleep 2; done) &
+    pids+=("$!")
+fi
 export CATALINA_BASE=$d/tomcat
 mkdir -p "$CATALINA_BASE"/{logs,temp,webapps,work}
 cp -r "$CATALINA_HOME/conf" "$CATALINA_BASE/"
@@ -93,6 +119,11 @@ for ((i=0;i<120;i++)); do
     sleep 0.5
 done
 ((i<120)) || block "stack readiness"
+if [[ $mode == load ]]; then
+    python3 -B -u tests/bench/live.py "${worker_pid:?}"
+    python3 tests/e2e/check_logs.py "$E2E_CONFIG" "$d/log" "$d/state" "$CATALINA_BASE/logs"
+    exit
+fi
 HOME="$d/home" XDG_DATA_HOME="$d/home/.local/share" XDG_CONFIG_HOME="$d/home/.config" python3 tests/e2e/portal.py
 counts=$(psql -XAtq -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM report), (SELECT count(*) FROM receipt), (SELECT count(*) FROM report WHERE state='CURRENT'), (SELECT count(*) FROM delivery_event WHERE action='DOWNLOAD'), (SELECT count(*) FROM case_work WHERE state='DISAPPEARED'), (SELECT count(*) FROM recon_case WHERE state='ASSIGNED'), (SELECT count(*) FROM case_event WHERE action='ASSIGN')")
 [[ $counts == '2|2|1|2|2|1|1' ]] || { echo "unexpected database counts $counts"; exit 1; }

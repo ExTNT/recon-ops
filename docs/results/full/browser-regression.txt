@@ -1,0 +1,11 @@
+openjdk version "17.0.21.1" 2026-11-17
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+waiting for server to start.... done
+server started
+{"revisions": 2, "receipts": 2, "first": "DIFF", "second": "MATCHED", "stale_approval_guarded": true, "browser": "159.0.8154.112"}
+PostgreSQL reports, receipts, current, downloads, disappeared cases, original assignments, assignment events = 2|2|1|2|2|1|1
+isolated log privacy checks passed for 11 files, 260 lines
+waiting for server to shut down.... done
+server stopped

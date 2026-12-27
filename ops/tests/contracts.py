@@ -97,10 +97,17 @@ class Operations(unittest.TestCase):
         raw=json.loads(run('20').stdout)
         self.assertEqual((raw['required_local_bytes'],raw['catch_up_seconds']),(300,11))
         ok=dict(rows_per_source=1500000,mode='all',different=1500000,matched=0,conserved=True,
-                rss_bytes=1,worker_seconds=600,end_to_end_seconds=900,rows_per_second=5000)
+                rss_bytes=1,worker_seconds=600,end_to_end_seconds=900,rows_per_second=5000,
+                work_bytes_peak=1,wal_bytes=1,system_vm_deltas={'oom_kill':0},
+                slowest_app_statement={'calls':1,'max_ms':1})
         qualify.check_result(ok)
-        for wrong in (dict(rows_per_second=4999),dict(worker_seconds=601),dict(conserved=False),dict(end_to_end_seconds=901)):
+        for wrong in (dict(rows_per_second=4999),dict(worker_seconds=601),dict(conserved=False),dict(end_to_end_seconds=901),
+                      dict(wal_bytes=0),dict(work_bytes_peak=0),dict(system_vm_deltas={'oom_kill':1})):
             with self.assertRaises(SystemExit):qualify.check_result(ok|wrong)
+
+        overload=ok|dict(rows_per_source=2000000,different=20000,matched=1980000,mode='mixed')
+        with self.assertRaises(SystemExit):qualify.check_result(overload)
+        qualify.check_result(overload|dict(rejected_disk_budget_exit=3))
 
     def test_no_implicit_action(self):
         env={'PATH':os.environ['PATH']}

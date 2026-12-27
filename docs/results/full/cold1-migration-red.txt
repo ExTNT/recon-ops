@@ -1,0 +1,11 @@
+1.0.0-lab.3 Fedora 44 Enforcing
+5/5 ctr imports completed and CRI image IDs matched package image pins.
+db-0 Ready, pgBackRest stanza-create and check completed. Public schema contains zero relations.
+job.batch/migrate-1-0-0-lab-3 created
+2026-12-27T08:49:05.387696913Z command_failed DEPENDENCY
+2026-12-27T08:49:19.232538357Z command_failed DEPENDENCY
+BackoffLimitExceeded
+error: timed out waiting for the condition on jobs/migrate-1-0-0-lab-3
+Existing isolated policy, dedicated probes without credentials. 18 pairs of pg_isready calls per app selector.
+migrate: first pair failed. Remaining 17 reached Service and Pod. portal: all 18 pairs denied.
+See cold1-routes.txt for every observation.

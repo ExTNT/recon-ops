@@ -16,7 +16,7 @@ VENDOR = {
     "k3s-selinux": ("rancher.asc", "c8cff216455126e9b9c918be925ea29ae257814a",
                     "7d2415f7fc532c365c8874bfad966566daaa0d04a9a5ba14d1db6080a9c12629")
 }
-TOOLS = """nginx-core rsync sqlite age logrotate python3-pyyaml postgresql16-server postgresql16
+TOOLS = """nginx-core make rsync sqlite age logrotate python3-pyyaml postgresql16-server postgresql16
 container-selinux policycoreutils-python-utils checkpolicy iptables-nft iproute conntrack-tools
 chrony tar gzip zstd jq socat openssl e2fsprogs audit kmod""".split()
 

@@ -42,7 +42,7 @@ db=$(docker run -d "${flags[@]}" --network none --env-file "$d/db" -e "RECON_INS
       for path in /srv/recon/pgdata /mnt/recon-backup; do echo "$RECON_INSTANCE" >"$path/.recon-instance"; done
       cp /srv/recon/pgdata/.recon-instance /srv/recon/pgdata/.allow-init
       mkdir -m 0700 /mnt/recon-backup/pg
-      exec /usr/local/bin/recon-db postgres -c archive_mode=on -c "archive_command=pgbackrest --stanza=recon archive-push %p" -c archive_timeout=300s -c unix_socket_directories=/var/run/postgresql
+      exec /usr/local/bin/recon-db postgres -c shared_preload_libraries=pg_stat_statements -c track_io_timing=on -c archive_mode=on -c "archive_command=pgbackrest --stanza=recon archive-push %p" -c archive_timeout=300s -c unix_socket_directories=/var/run/postgresql
     ')
 ids+=("$db")
 for ((attempt=0;attempt<60;attempt++)); do
@@ -56,6 +56,8 @@ flags+=(--network "container:$db")
 for opt in --init ''; do
     docker run --rm "${flags[@]}" -e "RECON_INSTANCE=$instance" --env-file "$d/OWNER" "$api_image" migrate ${opt:+"$opt"}
 done
+docker exec "$db" psql -Xq -U postgres -d recon -v ON_ERROR_STOP=1 -c "CREATE SCHEMA recon_perf AUTHORIZATION postgres; CREATE EXTENSION pg_stat_statements WITH SCHEMA recon_perf"
+docker exec "$db" psql -XAtq -U postgres -d recon -v ON_ERROR_STOP=1 -c "SELECT count(*)>0 FROM recon_perf.pg_stat_statements" | grep -Fx t
 api=$(docker run -d "${flags[@]}" -e "RECON_INSTANCE=$instance" -e RECON_ADDR=127.0.0.1:18081 --env-file "$d/APP" "$api_image" api)
 ids=("$api" "${ids[@]}")
 portal=$(docker run -d "${flags[@]}" --tmpfs /tmp --tmpfs /usr/local/tomcat/logs --tmpfs /usr/local/tomcat/work \

@@ -14,6 +14,7 @@
 |test-db、test-lease|同上，另需 Unix 套接字、C 编译器|新建隔离 PG 服务，测试双扫描、20 个领取竞争者和失租保护|
 |test-portal-js、test-portal-local|Node.js 20+、Python，后者还需开发编译器和本地 JAR|页面逻辑及工程 WAR，环境变量见 docs/portal.md|
 |test-portal|JDK 17、Maven 3.9、锁定依赖、Node.js、Python|mvn verify 生成 portal/target/ops.war|
+|test-load|test-stack 所需 Linux 工具、pg_stat_statements，工作区 30 GiB 空闲|新建私有服务并执行 5 轮 HTTP、数据库和磁盘负载，结果写入 tests/bench/service-时间.ndjson，清理测试数据|
 |test-stack|非 root、PG16、Nginx、JDK17、Maven、Tomcat 10.1、Playwright、Chromium、certutil、Node、Go|一次性 PostgreSQL、真实后端与 HTTPS 门户，核对两次签收、库内状态和普通日志。见 docs/portal.md|
 |test-images VERSION=1.0.0-rc.1|已构建同版本 Docker 镜像、Python、Docker|无外网、无宿主监听的容器测试，运行数据库、Go、Tomcat、pgBackRest 全备和 WAL 指定点恢复|
 |test-deploy、test-entry-local、test-alerts、test-backup、test-ops|Python 3.11+、PyYAML、kubectl、Nginx、OpenSSL、ShellCheck、PG16|临时目录渲染、语法、证书、巡检、损坏和 WAL 标记回归，无现场变更|

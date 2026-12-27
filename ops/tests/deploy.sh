@@ -25,6 +25,7 @@ pkg=$(mktemp -d /tmp/recon-e2e-package.XXXXXXXX)
 trap 'rm -rf "$pkg"' EXIT
 stage_e2e "$pkg"
 make --no-print-directory -C "$pkg" -n test-e2e | grep -Fx 'python3 tests/e2e/portal.py'
+[[ $(make --no-print-directory -C "$pkg" -n qualify) == 'bash ops/qualify.sh' ]]
 python3 -B - "$pkg" <<'PY'
 import hashlib,json,sys
 from pathlib import Path

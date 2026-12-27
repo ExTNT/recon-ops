@@ -1,0 +1,110 @@
+migrate
+08:51:21
+db:5432 - no response
+db-pod:5432 - no response
+08:51:26
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:51:31
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:51:35
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:51:40
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:51:45
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:51:49
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:51:54
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:51:59
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:52:03
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:52:08
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:52:13
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:52:18
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:52:22
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:52:27
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:52:32
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:52:36
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+08:52:41
+db:5432 - accepting connections
+db-pod:5432 - accepting connections
+portal
+08:51:21
+db:5432 - no response
+db-pod:5432 - no response
+08:51:26
+db:5432 - no response
+db-pod:5432 - no response
+08:51:31
+db:5432 - no response
+db-pod:5432 - no response
+08:51:35
+db:5432 - no response
+db-pod:5432 - no response
+08:51:40
+db:5432 - no response
+db-pod:5432 - no response
+08:51:45
+db:5432 - no response
+db-pod:5432 - no response
+08:51:49
+db:5432 - no response
+db-pod:5432 - no response
+08:51:54
+db:5432 - no response
+db-pod:5432 - no response
+08:51:59
+db:5432 - no response
+db-pod:5432 - no response
+08:52:03
+db:5432 - no response
+db-pod:5432 - no response
+08:52:08
+db:5432 - no response
+db-pod:5432 - no response
+08:52:13
+db:5432 - no response
+db-pod:5432 - no response
+08:52:17
+db:5432 - no response
+db-pod:5432 - no response
+08:52:22
+db:5432 - no response
+db-pod:5432 - no response
+08:52:27
+db:5432 - no response
+db-pod:5432 - no response
+08:52:31
+db:5432 - no response
+db-pod:5432 - no response
+08:52:36
+db:5432 - no response
+db-pod:5432 - no response
+08:52:41
+db:5432 - no response
+db-pod:5432 - no response

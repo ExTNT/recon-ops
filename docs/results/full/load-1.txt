@@ -1,0 +1,22 @@
+waiting for server to start.... done
+server started
+PostgreSQL 16.15 evidence service-20261227T083846Z.ndjson
+generating 2026-12-22 1000000 skew
+files complete 2026-12-27T08:38:47.134166+00:00
+2026-12-22 skew files to candidate 79.190590354 worker 3.2144339084625244
+generating 2026-12-23 1500000 all
+files complete 2026-12-27T08:40:07.681394+00:00
+2026-12-23 all files to candidate 175.938545878 worker 61.4003541469574
+generating 2026-12-24 1500000 all
+files complete 2026-12-27T08:43:08.254187+00:00
+2026-12-24 all files to candidate 120.46530763 worker 64.98699617385864
+generating 2026-12-25 1500000 all
+files complete 2026-12-27T08:45:13.582158+00:00
+2026-12-25 all files to candidate 115.643969616 worker 66.16645288467407
+generating 2026-12-26 2000000 mixed
+files complete 2026-12-27T08:47:14.348202+00:00
+2026-12-26 mixed files to candidate 60.64616603 worker 9.79568099975586
+slowest peak seconds 175.938545878
+isolated log privacy checks passed for 10 files, 1571 lines
+waiting for server to shut down.... done
+server stopped

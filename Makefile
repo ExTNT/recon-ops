@@ -41,7 +41,7 @@ acceptance-report:
 	@python3 ops/acceptance.py report
 source-package: build
 	bash ops/source-package.sh
-qualify: build
+qualify:
 	bash ops/qualify.sh
 
 .PHONY: test-sql
@@ -55,3 +55,8 @@ test-standalone:
 .PHONY: verify-components
 verify-components:
 	bash ops/verify-components.sh
+
+.PHONY: test-load
+test-load: build test-portal
+	CGO_ENABLED=0 go build -mod=vendor -buildvcs=false -trimpath -o bin/recon-load ./tests/perf
+	bash ops/tests/stack.sh load

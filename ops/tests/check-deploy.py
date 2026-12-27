@@ -44,6 +44,7 @@ for (kind,name),d in resources.items():
         for e in c.get('envFrom',[]):
             if 'secretRef' in e: assert e['secretRef']['name'] in secret_names
             else: assert ('ConfigMap',e['configMapRef']['name']) in resources
+assert 'shared_preload_libraries=pg_stat_statements' in pods['db']['containers'][0]['args']
 assert ('prometheus' in pods)==(profile=='standard')
 assert {'api','worker','scan','dispatch','portal','db','migrate'}<=pods.keys()
 for (kind,name),d in resources.items():
