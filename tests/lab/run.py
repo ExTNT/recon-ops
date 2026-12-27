@@ -222,7 +222,8 @@ def send_inputs(instance, bootstrap=True):
                'sudo tar -xf - -C /root/lab-input --no-same-owner')
     shutil.copyfile(LAB/"pressure.py", "pressure.py")
     shutil.copyfile(TOP/"ops/tests/monitoring.py", "monitoring.py")
-    paths = ["tls", "pressure.py", "monitoring.py"]
+    shutil.copyfile(LAB/"upgrade.sh","upgrade.sh")
+    paths = ["tls", "pressure.py", "monitoring.py", "upgrade.sh"]
     if bootstrap:
         paths.append("seed/bootstrap.json")
     data = sp.check_output(["tar", "-cf", "-", *paths])
@@ -246,7 +247,7 @@ def tunnel():
         yield
 
 
-def exercise(instance, version, pkg, disks, action, profile):
+def exercise(instance, version, pkg, disks, action, profile, next_version=None):
     env = identities(instance)
     guest = guest_command(instance,version,profile)
     record = None
@@ -277,6 +278,9 @@ def exercise(instance, version, pkg, disks, action, profile):
             recovery_test(instance, guest, lambda: wait_boot(vm, instance, True), tunnel, log)
             log("Checking work disk watermark and automatic retry")
             guest("pressure")
+        if action == "test-lab-upgrade":
+            from upgrade import cycle
+            guest = cycle(instance,version,next_version,profile)
         if action == "test-lab-rebuild":
             from replacement import checkpoint
             record = checkpoint(instance,version,profile)
@@ -286,13 +290,23 @@ def exercise(instance, version, pkg, disks, action, profile):
     return record
 
 
-def main(mode, version, image, release, scratch, action, profile):
+def main(mode, version, image, release, scratch, action, profile, previous_dir):
     os.umask(0o077)
-    require(action in {"test-lab", "test-lab-media", "test-lab-reboot", "test-lab-rebuild"}, "action")
+    require(action in {"test-lab", "test-lab-media", "test-lab-reboot", "test-lab-rebuild", "test-lab-upgrade"}, "action")
     require(mode in {"check", "isolated"}, "mode")
     base = Path(image).absolute()
     pkg, parent = Path(release).resolve(), Path(scratch).resolve()
     layout = check_files(version, base, pkg, parent, profile)
+    next_version, next_package = None, None
+    if action == "test-lab-upgrade":
+        from upgrade import compatible
+        require(previous_dir,"set RECON_LAB_PREVIOUS to a compatible prior release")
+        prior = Path(previous_dir).resolve(strict=True)
+        prior_version = (prior/"version").read_text().strip()
+        require(layout == check_files(prior_version,base,prior,parent,profile), "different volume layout")
+        compatible(prior,pkg)
+        next_version, next_package = version,pkg
+        version, pkg = prior_version, prior
     if action == "test-lab-rebuild":
         free = 76 if profile == "standard" else 60
         require(shutil.disk_usage(parent).free >= free << 30, f"{free} GiB scratch for three guests")
@@ -317,7 +331,10 @@ def main(mode, version, image, release, scratch, action, profile):
             require(any("0100007F:007B" in row for row in Path("/proc/net/udp").read_text().splitlines()),
                     "missing loopback NTP service")
             if action != "test-lab-media":
-                record = exercise(instance, version, pkg, disks, action, profile)
+                if next_package:
+                    from upgrade import change_media
+                    disks += change_media(next_package)
+                record = exercise(instance, version, pkg, disks, action, profile, next_version)
                 if record:
                     from replacement import replace
                     replace(instance,version,profile,record,base,pkg,layout)
@@ -329,5 +346,5 @@ def main(mode, version, image, release, scratch, action, profile):
 
 
 if __name__ == "__main__":
-    require(len(sys.argv) == 8, "use make test-lab")
+    require(len(sys.argv) == 9, "use make test-lab")
     main(*sys.argv[1:])

@@ -187,6 +187,10 @@ if [[ $stage == reopen ]]; then
     stage=activate
 fi
 case "$stage" in
+    change)
+        # shellcheck source=/dev/null
+        source /root/lab-input/upgrade.sh
+        ;;
     next-batches)
         [[ $(sql_read "select frozen,reason from system_gate") == 'f|open' &&
            $(sql_read "select count(*) from receipt") == 2 && ! -e /srv/recon/inbox/TEST01 ]]
