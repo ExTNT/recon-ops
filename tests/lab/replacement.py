@@ -10,7 +10,7 @@ import secrets
 import subprocess
 import time
 
-from run import (SSH, TARGET, boot_args, guest_command, log, output, prepare, require, run,
+from run import (SSH, TARGET, boot_args, guest_command, log, memory_backend, output, prepare, require, run,
                  send_inputs, service, tunnel, wait_boot)
 
 
@@ -172,7 +172,7 @@ def replace(old,version,profile,record,base,pkg,layout):
     with contextlib.chdir(target):
         drives=prepare(new,base,pkg,layout,"recon-new")
         drives+=attach(handoff,target,"handoff.raw")
-        if profile=="standard":
+        if memory_backend(profile)=="file":
             Path("ram").mkdir(mode=0o700)
         guest=guest_command(new,version,profile)
         stage=guest_command(new,version,profile,"replacement.sh")

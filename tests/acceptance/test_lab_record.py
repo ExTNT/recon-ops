@@ -7,6 +7,23 @@ from ops import lab_record
 
 
 class LabRecord(unittest.TestCase):
+    def test_host_backend_bound_to_real_guest_profile(self):
+        events=(Path(__file__).parents[1]/'fixtures/lab/reboot.txt').read_text().splitlines()
+        def read(*inputs):
+            return lab_record.measured([events[0], *inputs]+events[1:],
+                                       'test-lab-reboot','compact','1.0.0-lab.12',None)
+        compact='Guest TCG 4 vCPU 8448 MiB host memory anonymous'
+        standard='Guest TCG 8 vCPU 16384 MiB host memory file'
+        self.assertNotIn('guest_resources',read())
+        self.assertEqual(lab_record.safe_line(standard),standard)
+        self.assertIsNone(lab_record.safe_line(standard+'/tmp/private'))
+        self.assertEqual(read(compact)['guest_resources'],
+                         {'vcpus':4,'memory_mib':8448,'host_backend':'anonymous'})
+        for inputs in [(standard,),(compact,compact),(compact.replace('anonymous','file'),),
+                       (compact.replace('8448','16384'),)]:
+            with self.assertRaises(ValueError):
+                read(*inputs)
+
     def test_bounded_guest_failure_detail(self):
         rows = [
             'FAIL: Browser query case-events status 502 after 12 ms',
@@ -60,6 +77,11 @@ class LabRecord(unittest.TestCase):
                     exit_code=0,elapsed_ms=total+30000,harness_sha256='a'*64,release_sha256='b'*64,
                     prior_sha256=None,transcript_sha256='c'*64,events=events,observed=metrics)
         lab_record.validate(record)
+        configured=events[:1]+['Guest TCG 4 vCPU 8448 MiB host memory anonymous']+events[1:]
+        current=record|dict(schema='guest-3',events=configured,observed=parse(configured))
+        lab_record.validate(current)
+        with self.assertRaises(ValueError):lab_record.validate(record|dict(schema='guest-3'))
+        with self.assertRaises(ValueError):lab_record.validate(current|dict(schema='guest-2'))
         with self.assertRaises(ValueError):lab_record.validate(record|dict(elapsed_ms=total-1))
         with self.assertRaises(ValueError):lab_record.validate(record|dict(events=historical,observed=parse(historical)))
         lab_record.validate(record|dict(schema='guest-1',events=historical,observed=parse(historical)))

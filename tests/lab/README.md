@@ -4,6 +4,8 @@
 
 ## 准备
 
+内存文件写回缓慢的仿真宿主可以指定 `RECON_LAB_RAM=anonymous make test-lab PROFILE=standard VERSION=1.0.0-rc.1`。虚拟机仍为 8 核、16384 MiB，改用按需分配的匿名内存。默认互不影响，compact 本身已使用匿名内存。显式选择时需 systemd、cgroup v2 和至少 12 GiB 的 MemAvailable。启动器在一次性 scope 核验内存上限为可用量减 2 GiB，最高 19 GiB，另设交换上限 1 GiB。12 GiB 是防止启动时挤占宿主的下限。完整配置应为客机、浏览器和宿主留足内存，触发限额的失败须保留。guest-3 起保留并校验虚拟 CPU、客机内存和宿主内存方式。host memory 仅描述仿真环境，实机容量验证另计。
+
 - Linux x86_64，宿主空闲内存至少 10 GiB、可创建稀疏文件的临盘可用至少 25 GiB。默认 compact 演练使用 QEMU 纯软件仿真、4 个虚拟 CPU 和 8448 MiB 内存，耗时受硬件影响。standard 使用 8 个虚拟 CPU、16384 MiB 内存，临盘至少 41 GiB，客机内存文件在同一私有目录内，宿主还须保留足够内存运行 QEMU 和 Chromium。实际物理主机的性能和独立介质恢复能力另测。
 - 离线准备 Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2，583729152 字节。按发行方签名清单核实来源。程序还会对原盘和复制件核对 SHA-256 `28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f`。将已核准摘要的部署包解压到指定目录，保持程序可执行权限。
 - 需要 Bash、GNU Make、Python 3.12+、Playwright 及 Chromium、OpenSSH 客户端、OpenSSL、age、NSS certutil、curl、tar、cp、blkid、e2fsprogs、iproute、genisoimage、qemu-img、qemu-system-x86_64 含用户态网络、chronyd、util-linux 和 sudo。Chromium 可通过 E2E_CHROMIUM 指定绝对路径。测试根证书只加到临时浏览器配置。

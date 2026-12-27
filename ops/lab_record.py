@@ -97,7 +97,8 @@ FIXED=PHASES+[FINAL,LEDGER,MONITOR,CONNECTION,PRESSURE,HOLD,LIFT,ACCOUNT,REVOKED
              'Verified schema, accounts, approvals, deliveries, audit, references, book and session revocation',
              'Replacement verified and frozen. Separate output ownership, review and activation required.']
 HANDOVER=rf'Guest handover checked 27 files ({VERSION}) ({HEX})'
-PATTERNS=[*FAILURE_DETAILS,TIMING,HANDOVER,HOME,ROTATED,GATEWAY,LOGINS,SUBMISSIONS,CHECKPOINT,
+GUEST_RESOURCES=r'Guest TCG (4|8) vCPU (8448|16384) MiB host memory (anonymous|file)'
+PATTERNS=[*FAILURE_DETAILS,GUEST_RESOURCES,TIMING,HANDOVER,HOME,ROTATED,GATEWAY,LOGINS,SUBMISSIONS,CHECKPOINT,
           FORWARD,PREFIX,UNCHANGED,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
           rf'ACTIVE {ID}',r'(?:k3s|containerd) [0-9]+ log lines, no external registry requests detected',
           r'[0-9-]{10}[|](?:LEASE_LOST|SUCCEEDED)[|][0-9]+[|][0-9]+[|][01]',
@@ -197,6 +198,13 @@ def measured(lines, action, profile, version, previous):
     check(first_activation,'initial writer activation missing')
     phases(lines,[first_activation[0][0],raw[0],CONNECTION,LEDGER,FINAL])
     out=dict(browser=json.loads(raw[0]),controllers=int(n),log_files=files,log_lines=count)
+    resources=found(lines,GUEST_RESOURCES)
+    if resources:
+        cpu,memory,backend=one(lines,GUEST_RESOURCES)
+        valid=(cpu,memory)==('8','16384') if profile=='standard' else (cpu,memory,backend)==('4','8448','anonymous')
+        check(valid,'guest profile does not match recorded resources')
+        phases(lines,[PHASES[0],f'Guest TCG {cpu} vCPU {memory} MiB host memory {backend}',PHASES[1]])
+        out['guest_resources']=dict(vcpus=int(cpu),memory_mib=int(memory),host_backend=backend)
     durations=found(lines,TIMING)
     if durations:
         expected=MAIN_STAGES+(('monitor',) if profile=='standard' else ())+CHANGE_STAGES.get(action,())
@@ -363,7 +371,7 @@ def validate(data):
     fields={'schema','environment','status','command','profile','version','previous','started_at',
             'exit_code','elapsed_ms','harness_sha256','release_sha256','prior_sha256','transcript_sha256',
             'events','observed'}
-    check(isinstance(data,dict) and set(data)==fields and data['schema'] in ('guest-1','guest-2')
+    check(isinstance(data,dict) and set(data)==fields and data['schema'] in ('guest-1','guest-2','guest-3')
           and data['environment']=='isolated-guest' and data['status']=='PASS'
           and type(data['exit_code']) is int and data['exit_code']==0
           and type(data['elapsed_ms']) is int and data['elapsed_ms']>0 and
@@ -379,7 +387,8 @@ def validate(data):
     else:
         check(data['prior_sha256'] is None,'unexpected prior release')
     metrics=measured(data['events'],action,data['profile'],data['version'],data['previous'])
-    check(('stage_ms' in metrics)==(data['schema']=='guest-2') and
+    check(('guest_resources' in metrics)==(data['schema']=='guest-3'),'unexpected guest resource record')
+    check(('stage_ms' in metrics)==(data['schema']!='guest-1') and
           sum(metrics.get('stage_ms',{}).values())<=data['elapsed_ms'],'missing or impossible guest stage times')
     check(json.dumps(metrics,sort_keys=True)==json.dumps(data['observed'],sort_keys=True),
           'observations and evidence differ')
@@ -481,7 +490,7 @@ def launch(argv):
     folder=ROOT/'evidence'/run_id
     check(folder.parent.resolve()==folder.parent,'unexpected evidence root')
     folder.mkdir(mode=0o700,parents=True)
-    data=dict(schema='guest-2',environment='isolated-guest',status='FAIL',command='make '+action,
+    data=dict(schema='guest-3',environment='isolated-guest',status='FAIL',command='make '+action,
               profile=profile,version=version,started_at=start.isoformat(),previous=None,
               events=[],observed={},harness_sha256=harness_digest(),prior_sha256=None,exit_code=None)
     transcript=hashlib.sha256()

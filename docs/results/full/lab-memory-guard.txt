@@ -1,0 +1,21 @@
+BLOCKED RECON_LAB_RAM must be auto or anonymous
+make: *** [Makefile:111: test-lab-media] Error 1
+2026-12-27T21:18:46+00:00 Fedora 44 Generic x86_64 28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f
+release inventory, SBOM and image configuration digests verified
+BLOCKED anonymous lab needs at least 12 GiB available.
+make: *** [Makefile:111: test-lab-media] Error 2
+2026-12-27T21:18:50+00:00 Fedora 44 Generic x86_64 28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f
+release inventory, SBOM and image configuration digests verified
+2026-12-27T21:18:51Z chronyd version 4.9 starting (+CMDMON +REFCLOCK +RTC +PRIVDROP +SCFILTER +SIGND +NTS +SECHASH +IPV6 +DEBUG)
+2026-12-27T21:18:51Z Disabled control of system clock
+2026-12-27T21:18:51+00:00 Fedora 44 Generic x86_64 28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f
+release inventory, SBOM and image configuration digests verified
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+2026-12-27T21:18:52+00:00 Only loopback, no external route
+Certificate request self-signature ok
+subject=CN=localhost
+Certificate will not expire
+tls/portal.crt: OK
+Created isolated bootstrap.json and e2e.json in a private directory
+2026-12-27T21:18:56+00:00 Prepared private media, TLS identities, seven empty disks and isolated NTP. No guest booted.
+2026-12-27T21:18:56Z chronyd exiting

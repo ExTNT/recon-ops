@@ -1,0 +1,27 @@
+F
+======================================================================
+FAIL: test_host_backend_bound_to_real_guest_profile (test_lab_record.LabRecord.test_host_backend_bound_to_real_guest_profile)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_lab_record.py", line 18, in test_host_backend_bound_to_real_guest_profile
+    self.assertEqual(lab_record.safe_line(standard),standard)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 'Guest TCG 8 vCPU 16384 MiB host memory file'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.005s
+
+FAILED (failures=1)
+E
+======================================================================
+ERROR: test_optional_anonymous_memory_keeps_standard_cpu_and_ram (test_lab.OfflineLabTest.test_optional_anonymous_memory_keeps_standard_cpu_and_ram)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/lab/test_lab.py", line 10, in test_optional_anonymous_memory_keeps_standard_cpu_and_ram
+    plain = run.boot_args([], "standard", "anonymous")
+TypeError: boot_args() takes from 1 to 2 positional arguments but 3 were given
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+FAILED (errors=1)

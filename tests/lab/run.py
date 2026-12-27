@@ -169,15 +169,23 @@ def service(*args):
                 proc.wait()
 
 
-def boot_args(disks, profile="compact"):
+def memory_backend(profile, mode=None):
+    resources(profile)
+    if mode is None:
+        mode = os.environ.get("RECON_LAB_RAM", "auto")
+    require(mode in ("auto", "anonymous"), "RECON_LAB_RAM must be auto or anonymous")
+    return "file" if profile == "standard" and mode == "auto" else "anonymous"
+
+
+def boot_args(disks, profile="compact", mode=None):
     cpus, memory = resources(profile)
     machine = "q35"
     extra = []
-    if profile == "standard":
+    if memory_backend(profile, mode) == "file":
         # A private file mapping lets the host reclaim guest cache pages.
         # QEMU opens an anonymous file in the temporary ram directory.
         machine += ",memory-backend=guestmem"
-        extra = ["-object", "memory-backend-file,id=guestmem,size=16384M,mem-path=ram,share=on"]
+        extra = ["-object", f"memory-backend-file,id=guestmem,size={memory}M,mem-path=ram,share=on"]
     return ["qemu-system-x86_64", "-name", "recon-check", "-nodefaults", "-no-user-config",
             *extra, "-machine", machine, "-accel", "tcg,thread=multi,tb-size=768", "-cpu", "max", "-smp", str(cpus),
             "-m", str(memory), "-display", "none", "-serial", "file:serial", "-monitor", "none",
@@ -265,8 +273,10 @@ def exercise(instance, version, pkg, disks, action, profile, next_version=None):
     guest = guest_command(instance,version,profile)
     record = None
     cpus, memory = resources(profile)
-    if profile == "standard":
+    backend = memory_backend(profile)
+    if backend == "file":
         Path("ram").mkdir(mode=0o700)
+    log(f"Guest TCG {cpus} vCPU {memory} MiB host memory {backend}")
     log(f"Starting disposable QEMU guest, {profile}, {cpus} vCPU, {memory} MiB, no KVM")
     with service(*boot_args(disks, profile)) as vm:
         wait_boot(vm, instance)
@@ -324,6 +334,7 @@ def main(mode, version, image, release, scratch, action, profile, previous_dir):
     os.umask(0o077)
     require(action in {"test-lab", "test-lab-media", "test-lab-reboot", "test-lab-rebuild", "test-lab-upgrade", "test-lab-migrate"}, "action")
     require(mode in {"check", "isolated"}, "mode")
+    memory_backend(profile)
     base = Path(image).absolute()
     pkg, parent = Path(release).resolve(), Path(scratch).resolve()
     layout = check_files(version, base, pkg, parent, profile)

@@ -6,6 +6,19 @@ import diagnostics
 
 
 class OfflineLabTest(unittest.TestCase):
+    def test_optional_anonymous_memory_keeps_standard_cpu_and_ram(self):
+        plain = run.boot_args([], "standard", "anonymous")
+        self.assertEqual(plain[plain.index("-m")+1], "16384")
+        self.assertEqual(plain[plain.index("-smp")+1], "8")
+        self.assertEqual(plain[plain.index("-machine")+1], "q35")
+        self.assertNotIn("-object", plain)
+        self.assertFalse(any("mem-path" in value for value in plain))
+        self.assertEqual(run.boot_args([], "compact", "auto"),
+                         run.boot_args([], "compact", "anonymous"))
+        for value in ("", "file", "anonymous,mem-path=/etc", "anonymous\n", "/dev/zero"):
+            with self.assertRaises(SystemExit):
+                run.boot_args([], "standard", value)
+
     def test_bounded_failure_summary_uses_fixed_values_only(self):
         raw = b'{"msg":"sql_failure","sqlstate":"55P03","reason":"private"}\n' * 2
         raw += b'{"msg":"request_failed","failure":"timeout","sqlstate":"private"}\n'
@@ -80,7 +93,7 @@ class OfflineLabTest(unittest.TestCase):
 
     def test_resources_follow_guest_profile(self):
         for profile,cpus,memory in [("compact","4","8448"),("standard","8","16384")]:
-            command = run.boot_args([], profile)
+            command = run.boot_args([], profile, "auto")
             self.assertEqual(command[command.index("-smp")+1], cpus)
             self.assertEqual(command[command.index("-m")+1], memory)
             self.assertEqual("-object" in command, profile=="standard")
