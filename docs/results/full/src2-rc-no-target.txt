@@ -1,0 +1,34 @@
+compact 37 resources checked
+standard 41 resources checked
+python3 tests/e2e/portal.py
+release E2E entry, exact inventory and four synthetic source manifests OK
+31 offline pages and 976 relative links verified
+31 offline pages and 976 relative links verified
+Public fixture replay from deployment package A09 OK
+Public fixture replay from deployment package A10 OK
+Public fixture replay from deployment package A11 OK
+Certificate will not expire
+/tmp/recon-nginx.r5EvKwL5/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.r5EvKwL5/.nginx.bezAgGZ7 syntax is ok
+nginx: configuration file /tmp/recon-nginx.r5EvKwL5/.nginx.bezAgGZ7 test is successful
+Certificate will not expire
+/tmp/recon-nginx.r5EvKwL5/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.r5EvKwL5/.nginx.b4EYAnzc syntax is ok
+nginx: configuration file /tmp/recon-nginx.r5EvKwL5/.nginx.b4EYAnzc test is successful
+watchdog early deadline warning and stale forecast lifecycle OK
+watchdog state survives partial metrics and API outages. Corruption retained and announced
+watchdog valid boundaries, invalid clocks and files, recovery, malformed and duplicate observations OK
+watchdog incident/gap/stall checks OK
+watchdog timestamp publication and replacement OK
+handover files present 27 inventory 7bac3992b3d53d8331272f507370f74027318e6f27851ee142abc95b0c8c1fe7
+lo               DOWN
+make verify-offline status 2 BLOCKED A18 needs OFFLINE_PACKAGE and RECON_ISOLATED_INSTANCE
+make test-entry status 2 BLOCKED A18 requires RECON_ISOLATED_INSTANCE and isolated TLS entry
+make test-e2e status 2 BLOCKED: 需指定隔离实例的 E2E_CONFIG，见 docs/portal.md
+make drill-restore status 2 BLOCKED restore preflight only. Use an isolated recovery host and set RECON_DRILL_APPLY=restore with the approved source, point, key and change.
+make qualify status 2 BLOCKED A20 needs isolated VM, RECON_ISOLATED_INSTANCE, RECON_QUALIFY_SCOPE, RECON_QUALIFY_CHANGE and five unused RECON_QUALIFY_DAYS
+make shadow-check status 2 BLOCKED A24 requires RECON_SHADOW_DIR, RECON_SHADOW_INSTANCE, RECON_SHADOW_TARGET and external approvals
+make shadow-verify status 2 BLOCKED A24 requires RECON_SHADOW_DIR, RECON_SHADOW_INSTANCE, RECON_SHADOW_TARGET and external approvals
+make drill-cutover status 2 BLOCKED A25 requires isolated deployment; set RECON_ISOLATED_INSTANCE
+make handover-check status 2 BLOCKED A26 requires RECON_HANDOVER_RECORD, independent signature and evidence
+PASS all nine non-authorized site checks refused with no site, no route, no credentials.

@@ -10,6 +10,8 @@
 
 2026-12-27，项目内 Git 已恢复。使用项目工具目录中的 Temurin 17.0.21.1、Maven 3.9.11、Tomcat 10.1.63，及专用 Docker 29.10.2 服务。未安装宿主 K3s，未重启宿主。开发数据库使用 PostgreSQL 16.15，容器 PostgreSQL 16.16，pgBackRest 2.60.2。WSL 未提供 KVM，专用测试机使用 QEMU 软件模拟。网络命名空间仅保留回环，测试授时读取 Hyper-V 参考时钟，chronyd 不控制宿主时间。虚机磁盘为同一设备上的独立镜像，不能证明业务卷和备份卷的物理隔离。
 
+2026-12-28 早间 WSL 开发环境重新启动。`uptime -s` 为北京时间 07:00:37，本轮首条持久日志在 07:01:13。宿主内核由 [6.18.54.1](results/full/pre-rc-host.txt) 变为 [6.18.58.1](results/full/src2-rc-host-restore.txt)。重新核对四个构建底座、全部离线依赖和 lab.28 回退包，未重新下载。宿主重启中断了两项数据库验证和一次尚未执行升级的客机安装。[A02、A03](results/full/src2-rc-restore-results.txt) 在当前内核上复测通过。软件仿真客机与使用宿主内核的非特权 K3s 应分开计量。
+
 ## 无外网的单机部署试验
 
 cold2 为 Fedora 44 Cloud x86_64 独立客机，QEMU TCG、4 vCPU、8448 MiB RAM、SELinux Enforcing。64 GiB 系统盘及七个 ext4 测试卷，均为宿主上的独立镜像文件。外层网络命名空间只有回环，安装包以只读光盘接入。宿主测试浏览器通过同一隔离空间内的 SSH 转发连接客机回环 HTTPS，节点服务未映射到外部网络。镜像导入前后核查见[网络记录](results/full/cold2-network.txt)。

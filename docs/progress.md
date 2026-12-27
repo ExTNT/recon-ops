@@ -8,7 +8,7 @@
 
 |编号|任务|状态|主要文件|命令|结果与证据|阻塞与下一步|
 |---|---|---|---|---|---|---|
-|P01|单机基础|VERIFIED|`Makefile`、`go.mod`、`ops/preflight.sh`、`docs/host-inventory.md`|`make doctor`|开发可用，现场待验，见 results/full/pre-rc-sqlite-verified.txt|实机重新盘点|
+|P01|单机基础|VERIFIED|`Makefile`、`go.mod`、`ops/preflight.sh`、`docs/host-inventory.md`|`make doctor`|开发可用，现场待验，见[重启后复核](results/full/src2-rc-host-restore.txt)|实机重新盘点|
 |P02|业务约定|VERIFIED|`contracts/manifest.schema.json`、`contracts/trades-v1.md`、`tests/fixtures/`、`internal/domain/`|`make test-contract`|字段、摘要及非法输入通过，见 results/local-final.txt|双方批准真实业务口径|
 |P03|运行边界|VERIFIED|`configs/schema/`、`docs/operations-boundary.md`、`internal/config/`|`make test-config`|配置和范围隔离通过，见 results/local-final.txt|真实范围待确认|
 |P04|持久化|VERIFIED|`deploy/storage/`、`ops/check-volumes.sh`、`internal/storage/`|`make test-storage`|实例标记、路径和配额通过，见 results/local-final.txt|客机七个独立文件系统和容器重启已验证，物理隔离见 A23|
@@ -26,7 +26,7 @@
 |P16|Go API|VERIFIED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api test-alert-events`|43 条路由、幂等、实库响应契约，见 results/full/control-empty.txt|实际 HTTPS 链通过，见 results/full/control-stack2.txt|
 |P17|身份权限|IMPLEMENTED|`internal/auth/`、`internal/store/pg/db.go`、`docs/rbac.md`、`tests/security/`|`make test-auth`|只读拒绝、自审、撤权和审计通过，见 results/download.txt|A17 待独立脱敏审查|
 |P18|运维门户|VERIFIED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal test-stack`|分片进度、尝试时间线、双版本对比、分币种守恒查验，见 results/full/control-stack2.txt、trace-stack.txt|断网 Chromium 双修订通过，见 results/full/cold2-e2e5.txt|
-|P19|单节点 K3s|VERIFIED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见 results/local-final.txt|隔离机数据库 Pod 重建和启动恢复通过，见 lab-validation.md|
+|P19|单节点 K3s|VERIFIED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见[本地核查](results/full/src2-rc-no-target.txt)|隔离机数据库 Pod 重建和启动恢复通过，见 lab-validation.md|
 |P20|入口联调|VERIFIED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|入口 TLS、API 正向探针、数据库负向探针通过，见 results/full/cold2-verify5.txt|Service 重建及告警通过，见 results/full/cold2-service.txt|
 |P21|离线发布|IMPLEMENTED|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|空机全程离线安装，见 results/full/cold2-init5.txt|隔离升级与回退已验证，待最终交接包|
 |P22|监控|VERIFIED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`db/migrations/019_alert_events.sql`、`internal/schedule/watch.go`、`runbooks/alerts.md`|`make test-alerts test-alert-events test-forecast`|主机巡检和业务事件。认领和提前预警见 results/full/forecast-metrics.txt|停扫、停 Worker、停 K3s 及恢复已实测，见 lab-validation.md。新版告警待离线全链|
@@ -34,9 +34,9 @@
 |P24|重启恢复|IMPLEMENTED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore test-rebuild`|拒绝错配制品，隔离复制实测 46 表全量核对，见 results/full/bindings-restore2.txt|原盘复测 349.75 秒，三机重建 2224.40 秒。见 lab-validation.md，A23 待异盘|
 |P25|故障测试|IMPLEMENTED|`tests/fault/`、`tests/integration/publication_crash_test.go`、`runbooks/failures.md`|`make test-publish-crash test-fault`|三次立即停库与两次 HTTP 进程退出，见 results/full/publish-crash3.txt。空间、重试与中断见 results/fault-final.txt|已实测并发、进程中断和整机重启，见 lab-validation.md。未物理断电|
 |P26|性能与权限|IMPLEMENTED|`tests/perf/`、`tests/security/`、`tests/bench/`、`ops/capacity.sh`|`make qualify`|隔离 K3s 原生节点三轮达标，K3s 纯软件仿真三轮超时，见[实测](../tests/bench/README.md)|A17、A20 待目标机|
-|P27|开始影子运行|BLOCKED|`ops/shadow.sh`、`docs/shadow/baseline.md`|`make shadow-check`|已实现影子验证与签名核对，见 results/blocked.txt|缺获批基准和首日独立证据|
-|P28|影子核对|BLOCKED|`ops/compare-shadow.sh`、`docs/shadow/ledger.csv`|`make shadow-verify`|已实现五日核验入口，见 results/blocked.txt|A24 缺五个连续有效日|
-|P29|切换与回退|BLOCKED|`ops/cutover.sh`、`runbooks/change.md`、`runbooks/rollback.md`|`make drill-cutover`|冻结、切换与回退脚本已实现，见 results/blocked.txt|V06 已在隔离环境排空恢复，A25 待正式业务口径和独立授权|
+|P27|开始影子运行|BLOCKED|`ops/shadow.sh`、`docs/shadow/baseline.md`|`make shadow-check`|已实现影子验证与签名核对，无独立基准时[拒绝执行](results/full/src2-rc-no-target.txt)|缺获批基准和首日独立证据|
+|P28|影子核对|BLOCKED|`ops/compare-shadow.sh`、`docs/shadow/ledger.csv`|`make shadow-verify`|签名核对、缺日和未处理更正见[影子工作流](shadow/baseline.md#工程复测)|A24 缺五个连续有效日|
+|P29|切换与回退|BLOCKED|`ops/cutover.sh`、`runbooks/change.md`、`runbooks/rollback.md`|`make drill-cutover`|已试验[排空与启用](results/full/cold2-cutover.txt)，未指定目标时[拒绝执行](results/full/src2-rc-no-target.txt)|V06 已在隔离环境排空恢复，A25 待正式业务口径和独立授权|
 |P30|交接|IMPLEMENTED|`README.md`、`runbooks/handover.md`、`ops/evidence_bundle.py`、`ops/delivery.py`、`docs/acceptance.md`|`make handover-check`、`make delivery-package`、`make verify-delivery`|27 件清单和两批 TEST 签收，见 results/full/handover-a26.txt|A26 待两批观察与独立签收|
 
 ## 执行日志
@@ -297,3 +297,4 @@
 - P25、P30，整理中断证据时[链接校验](results/full/src2-rc-fault-links.txt)拦截了未归档的记录。修复脱敏归档步骤并加入三份记录后[复验](results/full/src2-rc-fault-links2.txt)，31 页、970 条相对链接及 73 个章节跳转通过。
 - P17、P26、P30，1041237 的历史含 186 次提交和 2926 个不同的文件对象。[扩展筛查](results/full/src2-rc-history.txt)在原先三处合成样例之外报告九处数据库地址格式命中。逐处确认四个测试文件版本含日志拒绝样例、八处为 vendor 内 pgx 的示例注释。按已复核的文件对象和路径区分后[复测](results/full/src2-rc-history-reviewed.txt)无其余七类模式命中，五项日志、响应与回执定位测试通过。模式检查只覆盖所列规则，A17 仍需独立现场审核。
 - P01、P06、P07、P21、P25，[恢复后的盘点](results/full/src2-rc-host-restore.txt)通过开发项，现场和准入继续受阻。隔离构建服务按摘要读到四个 linux/amd64 基础镜像。逐件验证 207 项离线输入、238 项 Maven 依赖、lab.28 压缩包外层摘要、清单、SBOM 及镜像配置，23 个 SQL 与候选版逐字节相同。此前中断的 [A02、A03 新运行](results/full/src2-rc-restore-results.txt)分别耗时 769538、782109 毫秒。A02 经核准的 B 侧零成交，缺件提醒关闭一次，A 独有两笔。A03 半文件入库数为零，缺片、摘要错误、清单错误和冲突各一次。主目录复核两份证据及 4abd5ee 的构建源码清单一致。
+- P01、P19–P22、P24、P26–P30，宿主内核变为 6.18.58.1 后重跑[无目标环境验证](results/full/src2-rc-no-target.txt)。compact 37 项、standard 41 项、本地 Nginx 配置、巡检以及 27 份交接清单通过。另在无路由、普通用户、空 HOME 条件执行 `make verify-offline`、`test-entry`、`test-e2e`、`drill-restore`、`qualify`、`shadow-check`、`shadow-verify`、`drill-cutover`、`handover-check`。均在没有审批、实例或签名材料时返回 BLOCKED。此处通过的是拒绝路径，不能据此签收现场项目。
