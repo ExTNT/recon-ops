@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"recon/db"
 	"recon/internal/app"
 	"recon/internal/auth"
 	"recon/internal/config"
@@ -61,8 +62,15 @@ func TestShadowChain(t *testing.T) {
 	if _, err := owner.Exec(ctx, "insert into role_grant values ('SOURCE_A','TEST01','RECIPIENT')"); err == nil {
 		t.Fatal("database accepted a recipient in a shadow scope")
 	}
-	_, err = owner.Exec(ctx, "update system_gate set frozen=false")
-	must(t, err)
+	openOnlyShadow := func() {
+		t.Helper()
+		count(t, owner, "scope where enabled and mode<>'SHADOW'", 0)
+		var state string
+		must(t, owner.QueryRow(ctx, db.ActivationSQL).Scan(&state))
+		_, err := owner.ControlGate(ctx, "open", state)
+		must(t, err)
+	}
+	openOnlyShadow()
 	cfg.DSN = strings.Replace(cfg.DSN, "user=recon_owner", "user=recon_app", 1)
 	d, err := pg.Open(ctx, cfg)
 	must(t, err)
@@ -120,12 +128,47 @@ func TestShadowChain(t *testing.T) {
 	for _, table := range []string{"outbox", "delivery", "receipt"} {
 		count(t, d, table, 0)
 	}
+	// Compare the actual double-approved target against the synthetic five-day
+	// ledger under an administrative freeze. Never run it or grant any recipient.
+	_, err = owner.ControlGate(ctx, "freeze", "")
+	must(t, err)
+	target := auth.Seed{Scope: "NO_LIVE_SCOPE", Mode: "PRODUCTION"}
+	for _, role := range []string{"ADMIN", "REVIEWER"} {
+		u := "QA_" + role
+		target.Users = append(target.Users, auth.User{Username: u, Person: u, Password: pg.Token(), Roles: []string{role}})
+	}
+	must(t, auth.Bootstrap(ctx, owner, []byte(pg.JSON(target))))
+	for _, u := range target.Users {
+		login := api.call("", "sessions", M{"username": u.Username, "password": u.Password}, "", 200)
+		api.tokens[u.Username] = login["token"].(string)
+	}
+	setTarget := func(confirmed bool) {
+		t.Helper()
+		live := rule
+		live.Confirmed = confirmed
+		payload := []byte(pg.JSON(M{"scope_id": target.Scope, "config": live, "reason": "isolated policy binding test"}))
+		change := api.call("QA_ADMIN", "config-versions", payload, "", 200)
+		approval := []byte(pg.JSON(M{"scope_id": target.Scope, "version": change["version"], "reason": "frozen test comparison"}))
+		api.call("QA_REVIEWER", fmt.Sprintf("config-versions/%v/approve", change["id"]), approval, "", 200)
+		count(t, owner, "system_gate where frozen", 1)
+	}
+	setTarget(true)
+	count(t, owner, "scope where enabled and mode='PRODUCTION'", 1)
 	cmd := exec.CommandContext(ctx, "python3", "-B", "shadow_check.py", cfg.Root, sock)
 	raw, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("isolated shadow verification failed: %v\n%s", err, raw)
 	}
 	t.Logf("%s", raw)
+	setTarget(false)
+	openOnlyShadow()
+	var observations M
+	must(t, owner.QueryRow(ctx, `select json_build_object(
+      'synthetic',true,'valid_days',count(distinct b.business_date),'first_day',min(b.business_date),'last_day',max(b.business_date),
+      'differences',(select count(*) from stage_diff),'shadow_reports',(select count(*) from report),
+      'dispatched',(select count(*) from outbox),'receipts',(select count(*) from receipt))
+      from candidate c join batch b on b.id=c.batch_id join scope s on b.scope_id=s.id where s.mode='SHADOW'`).Scan(&observations))
+	observations["reviewed_mapping"] = true
 
 	// An existing signature is not evidence for an input which has been
 	// corrected in the meantime, even before the next scheduled enqueue.
@@ -168,4 +211,6 @@ func TestShadowChain(t *testing.T) {
 		}
 	}
 	t.Log("withdrawal and newly quarantined source invalidated two earlier shadow days")
+	observations["eligible_after_invalidation"] = len(result.Candidates)
+	t.Logf("OBSERVED A24 %s", pg.JSON(observations))
 }

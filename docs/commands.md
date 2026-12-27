@@ -51,3 +51,15 @@
 运行隔离客机后，可用 `make acceptance CASE=A22 RECON_LAB_RECORD="$RECON_LAB_RECORD"` 附入相符的重启测量文件。其他场景与包路径见[客机实测记录](../tests/lab/README.md#保存和复核客机实测)。保留原始运行号，技术结果与现场审批分别记录。
 
 A20 可复用已完成第二版采样的五批测量。指定 `QUALIFY_DIR` 为受控测量目录，`RELEASE_DIR` 为同版本、同清单的完整解包目录。先执行 `make review-qualification QUALIFY_DIR="$QUALIFY_DIR" RELEASE_DIR="$RELEASE_DIR"` ，再执行 `make acceptance CASE=A20 QUALIFY_DIR="$QUALIFY_DIR" RELEASE_DIR="$RELEASE_DIR"`。命令会重新核验包、五份原始采样、每批守恒和资源开销，保留原始文件摘要、最低速率和最慢耗时。峰值未达标记录 FAIL。自动测量全部通过后，该项还需要目标主机证据和独立复核，命令仍以 BLOCKED 结束。早期无原始计数或排序高水位的结果可单独复查。
+
+### 影子和交接的隔离技术检查
+
+在安装了构建和测试依赖的非 root 开发目录中运行。未设置 `RECON_LOCAL_TECHNICAL` 时 A24、A26 只生成现场核对表。
+
+```sh
+make acceptance CASE=A24 RECON_LOCAL_TECHNICAL=1
+make acceptance CASE=A26 RECON_LOCAL_TECHNICAL=1
+make acceptance-report
+```
+
+A24 用独立 PG16 临时实例执行 `test-shadow`。核对五个合成日期的签名、控制表、差异和冻结目标配置，确认撤回和更正会使旧证据失效。A26 调用 `handover-local test-stack`，记录交接文件清单摘要，核实 TEST 的两次修订与签收，检查重复批号、错误版本、错误模式和早于签收的时刻。两项通过时 `technical.json` 标记 `synthetic=true`，正式结论继续为 BLOCKED，验收程序退出 3，GNU make 退出 2。真实数据、人员、审批和现场签名仍按[影子基线](shadow/baseline.md)和[交接手册](../runbooks/handover.md)执行。

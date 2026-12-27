@@ -1,0 +1,10 @@
+A24 隔离技术实测 PASS 独立复核待办
+A24 BLOCKED  evidence/20261227T160657.737388Z-d9973785/A24/result.json
+需五个连续有效业务日的独立人工复核
+make: *** [Makefile:42: acceptance] Error 3
+{'case': 'A24', 'status': 'PASS', 'command': 'make test-shadow', 'environment': 'isolated-shadow', 'started_at': '2026-12-27T16:06:57.739066+00:00', 'exit_code': 0, 'query_sha256': 'e65d6c21e93847738682ac53bed66f0e3df1d212140dbde6be7fe28774fc5917', 'check_sha256': '4406763d7be48ac2c29578e5969cc2c99594d272ce6e6e189c4d7ac166a924fd', 'fixture_sha256': '251178eebc199e64f00ed92c24dc76156a67ca2bd58146215c9905efeb49228d', 'test_sha256': 'f9de982e43d76dee12bedadaced9afc86dc20b79fd13e30ad1dd4e56acedcb37', 'observed': {'synthetic': True, 'valid_days': 5, 'first_day': '2024-01-04', 'last_day': '2024-01-10', 'differences': 10, 'shadow_reports': 1, 'dispatched': 0, 'receipts': 0, 'reviewed_mapping': True, 'eligible_after_invalidation': 3}, 'elapsed_ms': 4612}
+A26 隔离技术实测 PASS 独立复核待办
+A26 BLOCKED  evidence/20261227T160702.408432Z-c2dfd9ba/A26/result.json
+需另一位值班人员按手册独立演练并签收
+make: *** [Makefile:42: acceptance] Error 3
+{'case': 'A26', 'status': 'PASS', 'command': 'make handover-local test-stack', 'environment': 'isolated-stack', 'started_at': '2026-12-27T16:07:02.410262+00:00', 'exit_code': 0, 'go_sha256': '28481a4b243336c6e3aa5d450540a0649430a199a0c2edd57196fee384e18dc0', 'war_sha256': '9f6ce05ce73ace3520e9a278d688c0ad1931fdac812a0e6f05a52621b702fa46', 'query_sha256': '82f7165d456e732fa9a8decb61688e66a876f26e5b48a83e5db5e8bc9ca5405a', 'observed': {'synthetic': True, 'test_batches': 2, 'duplicate': 1, 'wrong_version': 0, 'wrong_mode': 0, 'premature': 0, 'document_count': 26}, 'inventory_sha256': '818fb8fc130df197f490ef8330dd885f0fb8bd122cab691d60ed889914e95e82', 'browser': {'browser': '159.0.8154.112', 'revisions': 2, 'receipts': 2, 'first': 'DIFF', 'second': 'MATCHED', 'stale_approval_guarded': True, 'resumed': False, 'audited_views': 12, 'privacy': {'gateway_json': 135, 'cookie_checks': 12, 'report_parts': 8, 'log_files': 11, 'log_lines': 287, 'api_logout_checked': True, 'unauthorized_download_denied': True}}, 'elapsed_ms': 35535}

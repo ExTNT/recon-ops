@@ -118,7 +118,10 @@ def regression(data,sock,root):
     denied('exactly one or five')
     seal(rows)
     check()
-    denied('no approved rule',mode='activate')
+    check('activate')
+    denied('no approved rule',mode='activate',sample=record|{'production_config':None})
+    different=record['production_config']|{'calendar':calendar|{DAYS[3]:'OPEN'}}
+    denied('calendar differs',mode='activate',sample=record|{'production_config':different})
     denied('independent reviewer key',signer=source)
     denied('delivery not disabled',sample=record|{'recipient':True})
     denied('delivery not disabled',sample=record|{'delivered':True})
@@ -135,7 +138,7 @@ def regression(data,sock,root):
     with (root/'ledger.csv').open('ab') as fp:
         fp.write(b' ')
     denied('signature verification')
-    print('TEST ONLY: 5 shadow candidates, independent offset controls, one shadow approval, zero dispatches; 12 rejection paths.')
+    print('TEST ONLY: 5 shadow candidates, independent offset controls, one shadow approval, zero dispatches; 13 rejection paths and frozen target comparison.')
 
 
 if __name__=='__main__':

@@ -25,9 +25,9 @@
 |A21|PASS|临盘配额为 1 字节触发 RESOURCE_LIMIT 和告警。恢复到 64 MiB 后同批新尝试成功，保留原件和当前报告。|
 |A22|BLOCKED|[原盘客机重启](results/full/cold2-reboot.txt)从发起到恢复读写并完成补跑核验 352 秒，待目标主机复核。|
 |A23|BLOCKED|[空机恢复](lab-validation.md)两次验证相同 WAL 点、14 个文件引用和账目。底层仍为同一物理设备。未晋升为写入者，无正式 RPO 或 RTO 结论。|
-|A24|BLOCKED|缺双方确认的口径、授权的独立基准及连续五个有效业务日的人工对照。容量日期不能计入。|
+|A24|BLOCKED|[五个合成日的核对及冻结目标配置](results/full/shadow-technical-run1.txt)通过。缺双方确认的口径、授权的独立基准及连续五个有效业务日的人工对照。|
 |A25|BLOCKED|[V06 测试范围排空及恢复](results/full/cold2-cutover.txt)用时 133 秒，V07 尚无获批窗口及输出归属。|
-|A26|BLOCKED|交接清单可检查，缺正式两批观察、独立值班员操作记录和签字。|
+|A26|BLOCKED|[26 份交接文件及两次 TEST 签收](results/full/shadow-technical-run1.txt)已检查。缺正式两批观察、独立值班员操作记录和签字。|
 
 现场项执行 `make acceptance CASE=…` 生成核对清单，A17 还会执行隔离服务脱敏复测。`make acceptance-report` 按运行号核实命令、实际结果、复核及证据摘要。受控日志单独保存。复核所需材料及责任人见[限制清单](known-limitations.md)。
 

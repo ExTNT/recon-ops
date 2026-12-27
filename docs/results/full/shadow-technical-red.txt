@@ -1,0 +1,71 @@
+test_browser_measurements (test_technical.Technical.test_browser_measurements) ... ok
+test_evidence_is_allowlisted (test_technical.Technical.test_evidence_is_allowlisted) ... ok
+test_handover_observation_is_strictly_test_only (test_technical.Technical.test_handover_observation_is_strictly_test_only) ... ERROR
+test_manual_checklist_cannot_invent_measurements (test_technical.Technical.test_manual_checklist_cannot_invent_measurements) ... ok
+test_synthetic_shadow_cannot_be_relabelled_as_site_observations (test_technical.Technical.test_synthetic_shadow_cannot_be_relabelled_as_site_observations) ... ERROR
+test_target_is_never_a_shell_command (test_technical.Technical.test_target_is_never_a_shell_command) ... ERROR
+
+======================================================================
+ERROR: test_handover_observation_is_strictly_test_only (test_technical.Technical.test_handover_observation_is_strictly_test_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_technical.py", line 66, in test_handover_observation_is_strictly_test_only
+    filtered = technical.handover(data)
+               ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'ops.technical' has no attribute 'handover'
+
+======================================================================
+ERROR: test_synthetic_shadow_cannot_be_relabelled_as_site_observations (test_technical.Technical.test_synthetic_shadow_cannot_be_relabelled_as_site_observations)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_technical.py", line 55, in test_synthetic_shadow_cannot_be_relabelled_as_site_observations
+    filtered = technical.shadow(data)
+               ^^^^^^^^^^^^^^^^
+AttributeError: module 'ops.technical' has no attribute 'shadow'
+
+======================================================================
+ERROR: test_target_is_never_a_shell_command (test_technical.Technical.test_target_is_never_a_shell_command)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_technical.py", line 29, in test_target_is_never_a_shell_command
+    self.assertEqual(technical.command("A24"), ["make","test-shadow"])
+                     ~~~~~~~~~~~~~~~~~^^^^^^^
+  File "ops/technical.py", line 18, in command
+    raise ValueError("没有对应的本地自动检查")
+ValueError: 没有对应的本地自动检查
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.004s
+
+FAILED (errors=3)
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · shadow
+CREATE DATABASE
+=== RUN   TestShadowChain
+2026/12/28 00:05:18 INFO candidate_ready scope_id=TEST01 business_date=2024-01-04 batch_id=1 attempt_id=1 revision=1 build=shadow-test-build elapsed_ms=7
+2026/12/28 00:05:18 INFO candidate_ready scope_id=TEST01 business_date=2024-01-05 batch_id=2 attempt_id=2 revision=1 build=shadow-test-build elapsed_ms=5
+2026/12/28 00:05:18 INFO candidate_ready scope_id=TEST01 business_date=2024-01-08 batch_id=3 attempt_id=3 revision=1 build=shadow-test-build elapsed_ms=4
+2026/12/28 00:05:18 INFO candidate_ready scope_id=TEST01 business_date=2024-01-09 batch_id=4 attempt_id=4 revision=1 build=shadow-test-build elapsed_ms=5
+2026/12/28 00:05:18 INFO candidate_ready scope_id=TEST01 business_date=2024-01-10 batch_id=5 attempt_id=5 revision=1 build=shadow-test-build elapsed_ms=6
+    shadow_test.go:126: isolated shadow verification failed: exit status 1
+        approved shadow calendar and publication isolation verified TEST01
+        checked signed records TEST01 ['2024-01-04'] independent business acceptance still required
+        checked signed records TEST01 ['2024-01-04', '2024-01-05', '2024-01-08', '2024-01-09', '2024-01-10'] independent business acceptance still required
+        BLOCKED production scope has no approved rule
+--- FAIL: TestShadowChain (2.39s)
+FAIL
+FAIL	recon/tests/integration	2.393s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:82: test-shadow] Error 1

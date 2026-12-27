@@ -4,7 +4,7 @@ NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9
 
 postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 多连接项须独立启动服务。
 
-共保留 87 次执行记录，含 1 次失败。下表逐项取最新运行，独立于生产签收。
+共保留 89 次执行记录，含 1 次失败。下表逐项取最新运行，独立于生产签收。
 
 受控证据位于 `evidence/<运行号>/<编号>/result.json`。执行 `make acceptance CASE=A10` 可单项复测。
 
@@ -35,6 +35,6 @@ postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 
 |A21|postgres-standalone|性能 · 磁盘不足|PASS|—|20261227T075358.378229Z-113c102e|
 |A22|operator|恢复 · 主机重启|BLOCKED|—|20261227T075404.676261Z-4208a6d7|
 |A23|operator|恢复 · 异盘重建|BLOCKED|—|20261227T075404.709348Z-f0af2dd1|
-|A24|operator|切换 · 影子核对|BLOCKED|—|20261227T075404.742936Z-74e0e6e7|
+|A24|operator|切换 · 影子核对|BLOCKED|PASS|20261227T160657.737388Z-d9973785|
 |A25|operator|切换 · 切换与回撤|BLOCKED|—|20261227T075404.777769Z-ab2e554a|
-|A26|operator|交接 · 可操作性|BLOCKED|—|20261227T075404.811843Z-954ee91a|
+|A26|operator|交接 · 可操作性|BLOCKED|PASS|20261227T160702.408432Z-c2dfd9ba|

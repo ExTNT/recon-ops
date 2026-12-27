@@ -26,7 +26,9 @@ class Technical(unittest.TestCase):
 
     def test_target_is_never_a_shell_command(self):
         self.assertEqual(technical.command("A17"), ["make","test-stack"])
-        for name in ("make test-stack","A24","A17;date","A26","A25"):
+        self.assertEqual(technical.command("A24"), ["make","test-shadow"])
+        self.assertEqual(technical.command("A26"), ["make","handover-local","test-stack"])
+        for name in ("make test-stack","A24;sh","A17;date","A26 ","A25"):
             with self.assertRaises(ValueError):technical.command(name)
 
     def test_manual_checklist_cannot_invent_measurements(self):
@@ -45,3 +47,37 @@ class Technical(unittest.TestCase):
             technical.checked(record,folder/'result.json')
             artifact.write_text('{}')
             with self.assertRaises(ValueError):technical.checked(record,folder/'result.json')
+
+    def test_synthetic_shadow_cannot_be_relabelled_as_site_observations(self):
+        data = dict(synthetic=True, valid_days=5, differences=10, shadow_reports=1, dispatched=0,
+                    receipts=0, eligible_after_invalidation=3, first_day="2024-01-04", last_day="2024-01-10",
+                    reviewed_mapping=True, private="NEVER STORE")
+        filtered = technical.shadow(data)
+        self.assertNotIn("NEVER STORE", json.dumps(filtered))
+        for bad in (dict(synthetic=False),dict(valid_days=4),dict(receipts=1),
+                    dict(differences=9),dict(eligible_after_invalidation=5),dict(first_day="2024-01-05"),
+                    dict(reviewed_mapping=1),dict(dispatched=False),dict(dispatched=1)):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                technical.shadow(data | bad)
+
+    def test_handover_observation_is_strictly_test_only(self):
+        data = dict(synthetic=True, test_batches=2, wrong_mode=0, wrong_version=0,
+                    premature=0, duplicate=1, document_count=26, private="NEVER STORE")
+        filtered = technical.handover(data)
+        self.assertNotIn("NEVER STORE", json.dumps(filtered))
+        for bad in (dict(synthetic=False), dict(test_batches=1),dict(duplicate=True),dict(wrong_mode=1),
+                    dict(wrong_version=2),dict(premature=1),dict(document_count=0)):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                technical.handover(data | bad)
+
+    def test_shadow_marker_requires_one_passing_named_test(self):
+        sample=dict(synthetic=True,valid_days=5,first_day="2024-01-04",last_day="2024-01-10",
+                    differences=10,shadow_reports=1,dispatched=0,receipts=0,
+                    reviewed_mapping=True,eligible_after_invalidation=3)
+        observation="    shadow_test.go:215: OBSERVED A24 "+json.dumps(sample)+"\n"
+        success="--- PASS: TestShadowChain (3.34s)\n"
+        self.assertEqual(technical.measure("A24",observation+success),(sample,{}))
+        for bad in (observation, success, observation*2+success, observation+success*2,
+                    observation+success.replace("PASS","SKIP")):
+            with self.assertRaises(ValueError):
+                technical.measure("A24",bad)

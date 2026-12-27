@@ -3,12 +3,19 @@ set -euo pipefail
 # shellcheck source=ops/common.sh
 source "$(dirname "$0")/common.sh"
 cd "$RELEASE_ROOT"
+documents=(
+    README.md
+    docs/{progress,acceptance,acceptance-results,changes,known-limitations,portal,rbac,operations-boundary,commands,data-dictionary,lab-validation,host-inventory}.md
+    runbooks/{install,alerts,backup,recovery,failures,change,rollback,handover}.md
+    deploy/versions.lock contracts/{openapi.yaml,trades-v1.md} docs/shadow/{baseline.md,ledger.csv}
+)
 missing=()
-for f in README.md docs/{progress,acceptance,known-limitations,portal}.md runbooks/{install,alerts,backup,recovery,failures,change,rollback,handover}.md deploy/versions.lock docs/shadow/{baseline.md,ledger.csv}; do
-    [[ -s $f ]] || missing+=("$f")
+for f in "${documents[@]}"; do
+    [[ -s $f && -f $f && ! -L $f ]] || missing+=("$f")
 done
 ((${#missing[@]}==0)) || block "missing ${missing[*]}"
-echo 'handover files present'
+inventory=$(sha256sum -- "${documents[@]}" | sha256sum | awk '{print $1}')
+printf 'handover files present %d inventory %s\n' "${#documents[@]}" "$inventory"
 [[ ${1:-} == --local ]] && exit 0
 [[ -n ${RECON_HANDOVER_RECORD:-} && -s ${RECON_HANDOVER_RECORD:-} && -f /etc/recon/handover-review.pub ]] || block 'A26 requires RECON_HANDOVER_RECORD, independent signature and evidence'
 require_root

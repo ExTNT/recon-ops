@@ -106,13 +106,13 @@ def acquire(row, directory, result):
             if proof['status']=='FAIL':
                 result.update(status="FAIL",blocker="三轮峰值中至少一轮未达到容量目标")
             print(case,proof['environment'],proof['status'],proof['version'],"现场复核待办")
-        if case=="A17":
+        if case=="A17" or (case in ("A24","A26") and os.getenv("RECON_LOCAL_TECHNICAL")=="1"):
             proof = technical.run(case)
             result["technical"]=proof
             (directory/"technical.json").write_text(dump(proof))
             if proof["status"] == "FAIL":
-                result.update(status="FAIL",blocker="隔离浏览器或脱敏检查失败，须定位并复验")
-            print("A17 隔离脱敏实测",proof['status'],"独立复核待办")
+                result.update(status="FAIL",blocker="隔离技术检查失败，须定位并复验")
+            print(case,"隔离技术实测",proof['status'],"独立复核待办")
         return
     cmd = runner(row)
     result["command"] = " ".join(cmd)

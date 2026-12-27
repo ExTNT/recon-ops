@@ -15,6 +15,10 @@ def command(case):
     # Inputs never supply executable names or an installed instance address.
     if case=="A17":
         return ["make","test-stack"]
+    if case=="A24":
+        return ["make","test-shadow"]
+    if case=="A26":
+        return ["make","handover-local","test-stack"]
     raise ValueError("没有对应的本地自动检查")
 
 
@@ -47,10 +51,68 @@ def browser(record):
     return dict(safe,privacy=observed)
 
 
+def synthetic(data, required):
+    if not isinstance(data,dict) or any(type(data.get(k)) is not type(v) or data[k]!=v
+                                        for k,v in required.items()):
+        raise ValueError("合成数据核对不完整")
+    return {k:data[k] for k in required}
+
+
+def shadow(data):
+    return synthetic(data,dict(synthetic=True,valid_days=5,first_day="2024-01-04",last_day="2024-01-10",
+                               differences=10,shadow_reports=1,dispatched=0,receipts=0,
+                               reviewed_mapping=True,eligible_after_invalidation=3))
+
+
+def handover(data):
+    return synthetic(data,dict(synthetic=True,test_batches=2,duplicate=1,wrong_version=0,
+                               wrong_mode=0,premature=0,document_count=26))
+
+
+def environment(case):
+    return "isolated-shadow" if case=="A24" else "isolated-stack"
+
+
+def artifacts(case):
+    if case=="A24":
+        return {"query_sha256":"db/shadow.sql","check_sha256":"ops/shadow.py",
+                "fixture_sha256":"tests/integration/shadow_check.py",
+                "test_sha256":"tests/integration/shadow_test.go"}
+    files={"go_sha256":"bin/recon","war_sha256":"portal/target/ops.war"}
+    if case=="A26":
+        files["query_sha256"]="deploy/backup/handover.sql"
+    return files
+
+
+def one(pattern,text):
+    matches=re.findall(pattern,text,re.M)
+    if len(matches)!=1:
+        raise ValueError("缺少唯一实测记录")
+    return matches[0]
+
+
+def measure(case,text):
+    if case=="A24":
+        one(r"^--- PASS: TestShadowChain [(][0-9.]+s[)]$",text)
+        return shadow(json.loads(one(r"^\s*shadow_test\.go:\d+: OBSERVED A24 (\{.+\})$",text))), {}
+    measured=browser(json.loads(one(r'^(\{"revisions":.+\})$',text)))
+    logs=measured['privacy']
+    if (f"isolated log privacy checks passed for {logs['log_files']} files, {logs['log_lines']} lines" not in text
+            or "original assignments, assignment events = 2|2|1|2|2|1|1" not in text):
+        raise ValueError('缺少对应日志核对或数据库核验')
+    if case=="A26":
+        count,inventory=one(r"^handover files present ([0-9]+) inventory ([a-f0-9]{64})$",text)
+        values=json.loads(one(r"^OBSERVED A26 (\{.+\})$",text))
+        if not isinstance(values,dict):
+            raise ValueError('交接记录格式错误')
+        return handover(values|{"document_count":int(count)}), {"inventory_sha256":inventory,"browser":measured}
+    return measured, {}
+
+
 def run(case):
     args = command(case)
     start = time.monotonic()
-    record = dict(case=case, status="FAIL", command=" ".join(args), environment="isolated-stack",
+    record = dict(case=case, status="FAIL", command=" ".join(args), environment=environment(case),
                   started_at=datetime.now(timezone.utc).isoformat(), exit_code=None)
     try:
         env = {k:v for k,v in os.environ.items() if not k.startswith("E2E_") or k=="E2E_CHROMIUM"}
@@ -60,18 +122,11 @@ def run(case):
         if p.returncode:
             record["status"] = "BLOCKED" if "BLOCKED" in p.stdout else "FAIL"
         else:
-            rows = [line for line in p.stdout.splitlines() if line.startswith('{"revisions":')]
-            if len(rows) != 1:
-                raise ValueError('没有唯一的浏览器结果')
-            measured = browser(json.loads(rows[0]))
-            logs = measured['privacy']
-            if (f"isolated log privacy checks passed for {logs['log_files']} files, {logs['log_lines']} lines" not in p.stdout
-                    or "original assignments, assignment events = 2|2|1|2|2|1|1" not in p.stdout):
-                raise ValueError('缺少对应日志核对或数据库核验')
-            for filename,artifact in [('go_sha256','bin/recon'), ('war_sha256','portal/target/ops.war')]:
+            measured,extra=measure(case,p.stdout)
+            for filename,artifact in artifacts(case).items():
                 with (ROOT/artifact).open('rb') as fd:
                     record[filename] = hashlib.file_digest(fd,'sha256').hexdigest()
-            record.update(status="PASS", observed=measured)
+            record.update(status="PASS", observed=measured, **extra)
     except (OSError,ValueError,subprocess.SubprocessError) as exc:
         # Never retain command output, browser bodies or error text.
         record["failure"] = type(exc).__name__
@@ -84,45 +139,47 @@ def checked(record, path):
     proof = record.get('technical')
     if proof is None:
         return
-    if isinstance(proof,dict) and (proof.get('environment')=='isolated-guest' or proof.get('case')=='A20'):
-        if __package__:
-            from . import lab_record, load_record, signed_record
-        else:
-            import lab_record, load_record, signed_record
-        item=path.parent/'technical.json'
-        if item.is_symlink() or not item.is_file() or item.stat().st_size>1048576:
-            raise ValueError("隔离实测文件缺失")
-        raw=item.read_bytes()
-        try:
-            stored=signed_record.record(raw)
-        except SystemExit as exc:
-            raise ValueError("隔离实测文件无效") from exc
-        if ([e['sha256'] for e in record['evidence'] if e['file']==item.name] !=
-                [hashlib.sha256(raw).hexdigest()] or json.dumps(stored,sort_keys=True)!=json.dumps(proof,sort_keys=True)):
-            raise ValueError("隔离实测文件摘要或内容不符")
-        if proof.get('case')=='A20':
-            load_record.validate(proof)
-            if record["case_id"]!='A20' or (proof['status']=='FAIL' and record['status']!='FAIL'):
-                raise ValueError("容量证据场景或失败状态不匹配")
-            return
+    if __package__:
+        from . import lab_record, load_record, signed_record
+    else:
+        import lab_record, load_record, signed_record
+    item=path.parent/'technical.json'
+    if not isinstance(proof,dict) or item.is_symlink() or not item.is_file() or item.stat().st_size>1048576:
+        raise ValueError("隔离实测文件缺失")
+    raw=item.read_bytes()
+    try:
+        stored=signed_record.record(raw)
+    except SystemExit as exc:
+        raise ValueError("隔离实测文件无效") from exc
+    if ([e['sha256'] for e in record['evidence'] if e['file']==item.name] !=
+            [hashlib.sha256(raw).hexdigest()] or json.dumps(stored,sort_keys=True)!=json.dumps(proof,sort_keys=True)):
+        raise ValueError("隔离实测文件摘要或内容不符")
+    case=record['case_id']
+    if proof.get("case")!=case or (proof.get("status")=="FAIL" and record.get("status")!="FAIL"):
+        raise ValueError("实测场景或失败状态不匹配")
+    if case=="A20":
+        load_record.validate(proof)
+        return
+    if proof.get("environment")=="isolated-guest":
         data=proof.copy()
-        case=data.pop("case",None)
-        if case!=record["case_id"] or case not in lab_record.ACTIONS[lab_record.validate(data)]:
+        data.pop("case")
+        if case not in lab_record.ACTIONS[lab_record.validate(data)]:
             raise ValueError("客机证据场景不匹配")
         return
-    if (not isinstance(proof,dict) or proof.get('status') not in ('PASS','BLOCKED','FAIL') or
-            proof.get('case') != record['case_id'] or proof.get('environment') != "isolated-stack" or
-            proof.get('command') != " ".join(command(record['case_id']))):
+    if (proof.get('status') not in ('PASS','BLOCKED','FAIL') or
+            proof.get('environment')!=environment(case) or proof.get('command')!=" ".join(command(case))):
         raise ValueError("技术实测身份不符")
-    item=path.parent/'technical.json'
-    if (item.is_symlink() or not item.is_file() or
-            [e['sha256'] for e in record['evidence'] if e['file']==item.name] !=
-            [hashlib.sha256(item.read_bytes()).hexdigest()] or json.loads(item.read_bytes()) != proof):
-        raise ValueError("技术实测证据与记录不一致")
     if proof['status']=='PASS':
-        if (proof.get('exit_code') != 0 or not proof.get('started_at') or
-                type(proof.get('elapsed_ms')) is not int or proof['elapsed_ms'] < 1 or
+        expected=set(artifacts(case))
+        if case=="A26":
+            expected.add("inventory_sha256")
+            if browser(proof.get("browser"))!=proof.get("browser"):
+                raise ValueError("缺少交接测试的浏览器记录")
+        check={"A17":browser,"A24":shadow,"A26":handover}[case]
+        if (type(proof.get('exit_code')) is not int or proof['exit_code']!=0 or
+                not isinstance(proof.get('started_at'),str) or
+                datetime.fromisoformat(proof['started_at']).tzinfo is None or
+                type(proof.get('elapsed_ms')) is not int or proof['elapsed_ms']<1 or
                 any(not isinstance(proof.get(key),str) or not re.fullmatch('[a-f0-9]{64}',proof[key])
-                    for key in ('go_sha256','war_sha256')) or
-                browser(proof.get('observed')) != proof['observed']):
+                    for key in expected) or check(proof.get('observed'))!=proof['observed']):
             raise ValueError("缺少执行结果或可复核的制品摘要")

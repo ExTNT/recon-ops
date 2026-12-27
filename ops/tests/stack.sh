@@ -148,10 +148,13 @@ handover_batches() {
 }
 release=$(bin/recon version)
 completed=$(date +%s.%N)
-[[ $(handover_batches 1 2 TEST "$release" "$completed") == 2 ]]
-[[ $(handover_batches 1 1 TEST "$release" "$completed") == 1 ]]
-[[ $(handover_batches 1 2 PRODUCTION "$release" "$completed") == 0 ]]
-[[ $(handover_batches 1 2 TEST different-version "$completed") == 0 ]]
-[[ $(handover_batches 1 2 TEST "$release" 1) == 0 ]]
+complete=$(handover_batches 1 2 TEST "$release" "$completed")
+duplicate=$(handover_batches 1 1 TEST "$release" "$completed")
+wrong_mode=$(handover_batches 1 2 PRODUCTION "$release" "$completed")
+wrong_version=$(handover_batches 1 2 TEST different-version "$completed")
+premature=$(handover_batches 1 2 TEST "$release" 1)
+[[ $complete == 2 && $duplicate == 1 && $wrong_mode == 0 && $wrong_version == 0 && $premature == 0 ]]
+printf 'OBSERVED A26 {"synthetic":true,"test_batches":%d,"duplicate":%d,"wrong_mode":%d,"wrong_version":%d,"premature":%d}\n' \
+    "$complete" "$duplicate" "$wrong_mode" "$wrong_version" "$premature"
 echo "Handover SQL checked both deliveries and rejected duplicate, wrong mode, wrong version and premature records"
 python3 tests/e2e/check_logs.py "$E2E_CONFIG" "$d/log" "$d/state" "$CATALINA_BASE/logs"
