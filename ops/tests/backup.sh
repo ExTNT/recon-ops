@@ -82,11 +82,12 @@ with TemporaryDirectory(prefix='recon-wal-') as db:
     sql+='\n'.join(f.read_text() for f in sorted(Path('db/migrations').glob('*.sql')))
     name='recon_20261218T000000Z'
     sql+='\n'+Path('deploy/backup/point.sql').read_text().replace(":'point'", f"'{name}'")
-    sql+='\nselect pg_switch_wal();\n\n'
+    sql+='\nselect pg_switch_wal();\nset role recon_read;\n'
+    sql+=Path('deploy/backup/book.sql').read_text()+'\n\n'
     result=subprocess.run(['postgres','--single','-j','-D',db,'-c','logging_collector=off','postgres'],
                           input=sql,capture_output=True,text=True,check=True)
     assert not re.search(r'ERROR:|FATAL:',result.stderr),result.stderr[:900]
     assert re.search(r'pg_walfile_name = "[A-F0-9]{24}"',result.stdout)
     assert 'pg_switch_wal = "' in result.stdout
-print('PostgreSQL 16 standalone restore point and WAL switch OK. No repository restore performed.')
+print('PostgreSQL 16 standalone restore point, WAL switch and read-role work inventory OK. No repository restore performed.')
 PY

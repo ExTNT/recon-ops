@@ -27,7 +27,7 @@
 |verify-offline PROFILE=compact、test-entry|专用隔离机 root、RECON_ISOLATED_INSTANCE，首项还需 OFFLINE_PACKAGE|只读核对已安装实例、镜像、证书与入口，现场证据另存|
 |test-e2e|Playwright、Chromium、受信 CA、E2E_CONFIG 和 E2E_INSTANCE|在合成 TEST01 实例写入业务、下载与签收。禁止生产运行|
 |qualify|专用隔离机 root、TEST 范围、五个空业务日、已批准压测变更|向隔离 inbox 写入多档负载，输出 /var/lib/recon/qualify 下的计时和资源记录|
-|drill-restore、drill-cutover|独立介质和专用恢复机、有效变更，默认只预检|缺条件退出，实际写入须按 runbooks 的显式入口执行|
+|drill-restore、drill-cutover|专用隔离机、有效变更，默认只预检。写入须设置 RECON_DRILL_APPLY、RECON_DRILL_CHANGE 和 RECON_ISOLATED_INSTANCE|按[恢复手册](../runbooks/recovery.md)指定源、备份点和密钥，或按[变更手册](../runbooks/change.md)进行 TEST 停发再启用|
 |shadow-check、shadow-verify|获准影子目录、来源与复核人签名，专用范围|只读核实首日或五日基准、封存制品与禁投递|
 |handover-local、handover-check|工程文件，后者另需独立签署的交接记录|核对清单和人员证据，禁止自动签收|
 

@@ -41,9 +41,11 @@ else
 fi
 python3 "$RELEASE_ROOT/ops/release.py" verify "$release" "$version"
 record_stage VERIFIED "$version"
+require_change "$change" "$instance" "$action" "$version"
 drain "$instance"
 kn scale deployment api portal --replicas=0
 import_images "$release"
+require_change "$change" "$instance" "$action" "$version"
 RELEASE_ROOT=$release
 stage platform
 stage database
@@ -59,6 +61,7 @@ install_units
 wait_ready "$instance"
 book "$journal/after"
 cmp "$journal/before" "$journal/after" || block 'published data changed'
+require_change "$change" "$instance" "$action" "$version"
 ln -s "$release" "/srv/recon/.current.$change.new.$$"
 mv -Tf "/srv/recon/.current.$change.new.$$" /srv/recon/current
 echo "$version" >/etc/recon/installed.next

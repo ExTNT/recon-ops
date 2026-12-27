@@ -75,3 +75,4 @@
 
 - 2026-12-27 P18、P19、P22 在隔离专机 cold1 的 1.0.0-lab.4 复测。首次浏览器上传超时，定位为共享卷被新 Pod 换标后发生 503。冻结并核实没有业务批次与已登记文件，修改渲染器为每实例固定一组共享 MCS 标签，保留 Enforcing。重用原批准测试日历，定时扫描 09:12、09:14 UTC 成功，Chromium 两次下载签收，库内三份清单、两次尝试、两份报告、一个当前指针，两条消失差异保留分派记录。检查 580 行应用和主机日志。旧失败 Job 留档。独立空库 make test-stack 和 make test-ops 通过。见 results/full/cold1-upload.txt、cold1-browser.txt、ops-stack-final.txt。此轮含手工故障修复和续测，不计为连续空机安装。
 - 2026-12-27 P23、P24 cold1 定时器生成共同点 recon_20261227T091509Z，含三个归档和两份报告。ops/check-backup.sh 验证链与摘要时点龄 74 秒。增加新副本独立 SQLite 日志模式、封存后只读检查和定时备份有限等锁。原盘恢复先确认原版本和原运行状态，禁止通过重启解除运维冻结。make test-backup 与运行中集群快照测试通过。见 results/full/cold1-point.txt、backup-sqlite.txt。cold1 已关机，保留盘供诊断。下一步独占容量复测和冷安装、重启、升级回退与异机逻辑恢复。
+- 2026-12-27 P21、P24、P29 为演练增加显式 make 入口。补测发现未带时区的窗口触发 Python 类型异常，变更号未强制绑定恢复点。加入重复字段、人员、时区、版本、恢复点、隔离环境检查和阶段复核。升级和排空按 deploy/backup/book.sql 同时核对未完批次、尝试、候选与报告回执，明细键不写入操作日志。make test-backup、make test-ops 通过，含只读角色 SQL 和 16 项运维回归。见 results/full/change-guard-red.txt、change-guard.txt。

@@ -11,7 +11,9 @@ instance_id "$old"
 instance_id "$new"
 [[ $old != "$new" && $point =~ ^recon_[0-9]{8}T[0-9]{6}Z$ && -f $agekey && ! -L $agekey && $(stat -c %u:%a "$agekey") == 0:600 ]] || block 'identity or recovery key'
 [[ $(cat /etc/recon/environment) == isolated && ! -e /etc/recon/installed && ! -e /etc/rancher/k3s/k3s.yaml ]] || block 'dedicated recovery machine required'
-require_change "$change" "$new" restore
+version=$(cat "$RELEASE_ROOT/version")
+release_id "$version"
+require_change "$change" "$new" restore "$version" "$point"
 lock_instance
 start=$(date +%s)
 backup=/mnt/recon-backup
@@ -24,6 +26,8 @@ done
 src=$backup/points/$point
 [[ $(realpath -e "$src") == "$src" ]] || block 'point path'
 label=$(python3 "$RELEASE_ROOT/ops/point.py" verify "$src" "$old")
+[[ $(cat "$src/config/installed") == "$version" ]] || block 'point requires matching recovery tools'
+require_change "$change" "$new" restore "$version" "$point"
 [[ $(postgres --version) == *" 16."* ]] || block 'need PostgreSQL 16'
 getent passwd 999 >/dev/null || block 'isolated database uid 999 required'
 mkdir -m 0711 "$dest"

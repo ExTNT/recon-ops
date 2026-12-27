@@ -14,7 +14,7 @@
 
 1. 物理隔离原写入者与接收路径。记录离线时刻、变更号、旧实例、最新已交付报告和可能尚未入库的签收。替代主机不得已有 K3s 或应用。准备 PostgreSQL 16、同版 pgBackRest、age、SQLite、Python、rsync、setpriv 和专用的无登录 UID 999。保持数据和临时区加密。系统内独立维护 `/etc/recon/environment` 为 isolated，以及按 [变更手册](change.md) 批准的 restore 记录。
 2. 把备份介质以只读方式挂在 `/mnt/recon-backup`，核实原实例、物理设备及备份卷 UUID。新建专用空卷 `/srv/recon-drill`，卷内 `.recon-instance` 写全新实例编号。核对 age 私钥为 root 所有、0600，单独保管。验证备份目录版本、离线包摘要与恢复链。选择备份最近完整的 `recon_YYYYMMDDTHHMMSSZ` 点，不能选择 .partial。
-3. 使用经审核的发行包执行 `ops/restore-isolated.sh --restore "$OLD" "$NEW" "$POINT" "$AGE_IDENTITY" "$CHANGE"`。程序只写全新恢复根目录，核对文件、凭据和应用数据库恢复点。PG 仅启用私有 Unix 套接字，在指定恢复点暂停，执行只读一致性检查后停库。还原的原身份保留供核实，演练目录编号为新编号。受控目录内的 `recovery.tar` 含明文秘密，按密钥保管要求移交或处置。重复演练使用全新编号。
+3. 使用经审核的发行包执行 `ops/restore-isolated.sh --restore "$OLD" "$NEW" "$POINT" "$AGE_IDENTITY" "$CHANGE"`。变更记录的 backup 须与 POINT 完全一致，from_version、to_version 及工具包版本须匹配该点的安装版本。等价入口为 `RECON_DRILL_APPLY=restore RECON_DRILL_CHANGE="$CHANGE" RECON_ISOLATED_INSTANCE="$NEW" RECON_RESTORE_SOURCE="$OLD" RECON_RESTORE_POINT="$POINT" RECON_RESTORE_KEY="$AGE_IDENTITY" make drill-restore`。密钥参数仅为受控文件路径。程序只写全新恢复根目录，核对文件、凭据和应用数据库恢复点。PG 仅启用私有 Unix 套接字，在指定恢复点暂停，执行只读一致性检查后停库。还原的原身份保留供核实，演练目录编号为新编号。受控目录内的 `recovery.tar` 含明文秘密，按密钥保管要求移交或处置。重复演练使用全新编号。
 4. 由另一人核对数据时间点、实际归档、报告摘要、差异、角色、登录、审批、领取与签收。记录备份时间后每一笔可能已交付的业务对象和实际接收方说明。任何库与文件缺口、未知回执或异常批准须先调查，禁止自动继续投递。
 5. 集群状态与业务库分开处理。仅在隔离设备恢复旧 K3s 时，根据已验证的同版安装材料，保持 K3s 停止，使用新目录中的 SQLite 副本与同一 server token，核实 Secrets 加密材料、证书和节点身份。启动前隔离接收路径和卷，防止旧 CronJob、发件器及 Pod 抢先写入。换节点优先用经核验清单重建平台、静态 PV 和亲和关系，再由管理员受控恢复账号与令牌。旧业务库仍识别原实例，现场须另审新旧实例绑定、凭据轮换和启动代号，禁止把原点直接覆盖在运行库上。
 6. 脚本终止在只读检查。生产恢复需单独变更审批、DBA 决定恢复点之后的增量处置、重绑定实例、启用唯一写入者、恢复调度和投递。按 V07 核实后记录两批完整业务和实际 RPO、RTO。本地还原检查未覆盖人工晋升和整机恢复时间。

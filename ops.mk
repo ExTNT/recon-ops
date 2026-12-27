@@ -24,13 +24,13 @@ build-release:
 verify-offline:
 	@ops/verify-offline.sh "$(PROFILE)"
 drill-restore:
-	@ops/restore-isolated.sh
+	@ops/drill.sh restore
 shadow-check:
 	@ops/shadow.sh
 shadow-verify:
 	@ops/compare-shadow.sh
 drill-cutover:
-	@ops/cutover.sh
+	@ops/drill.sh cutover
 handover-check:
 	@ops/handover.sh
 .PHONY: handover-local

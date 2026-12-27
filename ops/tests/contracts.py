@@ -35,8 +35,41 @@ class Operations(unittest.TestCase):
                starts=(now-dt.timedelta(seconds=60)).isoformat(),expires=(now+dt.timedelta(seconds=60)).isoformat())
         change.validate(a,'sample','upgrade','V2',now)
         for bad in (dict(instance='foreign'),dict(operator='B'),dict(approved=False),dict(actions='upgrade'),
-                    dict(to_version='V3'),dict(expires=now.isoformat())):
+                    dict(to_version='V3'),dict(expires=now.isoformat()),dict(starts='2026-01-01'),
+                    dict(operator=' B '),dict(reviewer='b',operator='B'),dict(reason=' '),
+                    dict(actions=['upgrade','invalid']),dict(operator=1)):
             with self.assertRaises(ValueError): change.validate(a|bad,'sample','upgrade','V2',now)
+
+    def test_approval_binding(self):
+        with self.assertRaises(ValueError):
+            change.decode(b'{"approved":false,"approved":true}')
+        x=dict(backup="recon_20261227T091509Z",from_version="1.0.0",to_version="1.0.0")
+        change.bind(x, 'activate', '1.0.0', 'isolated')
+        change.bind(x, 'restore', '1.0.0', 'isolated', x["backup"])
+        with self.assertRaises(ValueError):
+            change.bind(x, 'restore', '1.0.0', 'isolated', "recon_20261227T090249Z")
+        with self.assertRaises(ValueError):
+            change.bind(x, 'activate', '2.0.0', 'isolated')
+        with self.assertRaises(ValueError):
+            change.bind(x|dict(test_only=True), 'activate', '1.0.0', 'production')
+        with self.assertRaises(ValueError):
+            change.bind(x|dict(backup='other'), 'activate', '1.0.0', 'isolated')
+        updated=x|dict(to_version='1.1.0')
+        change.bind(updated, 'upgrade', '1.0.0', 'isolated')
+        change.bind(updated, 'upgrade', '1.1.0', 'isolated')
+        with self.assertRaises(ValueError):
+            change.bind(updated, 'upgrade', '1.0.1', 'isolated')
+        with self.assertRaises(ValueError):
+            change.bind(updated, 'activate', '1.1.0', 'isolated')
+
+    def test_drill_entry_missing_input(self):
+        for target,op in [('drill-restore','restore'),('drill-cutover','cutover')]:
+            for params in (dict(RECON_DRILL_APPLY=op),dict(RECON_DRILL_APPLY='y')):
+                r=subprocess.run(['make',target],env={'PATH':os.environ['PATH'],**params},
+                                 capture_output=True,text=True)
+                self.assertNotEqual(r.returncode,0)
+                self.assertIn('BLOCKED',r.stderr)
+                self.assertIn('RECON_DRILL',r.stderr)
 
     def test_consecutive_and_missing_calendar(self):
         dates={f'2026-12-{i}':('CLOSED' if i in [19,20] else 'OPEN') for i in range(17,24)}

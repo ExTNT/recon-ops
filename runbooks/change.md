@@ -13,9 +13,9 @@
 |starts、expires|含时区的 ISO 8601 时间，例如 2026-12-18T19:00:00+08:00。按业务截止时间扣除旧版恢复、重跑、复核、签收和余量设置最晚放弃时间|
 |from_version、to_version|完整旧版、目标版本。非升级操作填当前版|
 |backup、approved|已核对的恢复点编号与布尔批准值|
-|actions|按实际范围列出获准动作，选自 freeze、activate、upgrade、rollback、drill、resume、restore、rotate、qualify|
+|actions|按实际范围列出获准动作，选自 freeze、activate、upgrade、rollback、drill、resume、restore、rotate、qualify、review-day、review-outbox|
 
-由独立审批渠道下发文件。操作系统 root 可更改文件，文件本身不能取代机构的批准记录。技术演练、正式切换、回退应分别授权。关闭窗口后不能继续执行写动作。
+由独立审批渠道下发文件。操作系统 root 可更改文件，文件本身不能取代机构的批准记录。技术演练、正式切换、回退应分别授权。关闭窗口后不能继续执行写动作。时间必须带时区，动作和字段不允许重复。除紧急冻结、事件复核和隔离还原，脚本还会核对批准备份点属于本机。升级和回退会在冻结、套用清单和切换版本指针前复查批准窗口。只准演练的记录须标记 test_only 为 true，仅限 isolated。
 
 ## V01 与 V02
 
@@ -26,7 +26,7 @@
 
 ## V06 与 V07
 
-1. `ops/cutover.sh --freeze "$ID" "$CHANGE"` 执行授权冻结与排空。审查变更目录 before、jobs。若仍有未知回执，先逐接收人核实，不重发。用相同封存输入比对候选。停止第二输出者、隔离旧实例或经原流程维护人证明已停写。确认只有本实例获权后由值班管理员在 root 受控的 `/etc/recon/output-owner` 写入实例 ID。该文件是授权登记，跨主机互斥仍须独立物理隔离。
-2. 仅在 `/etc/recon/environment` 为 isolated、全部范围为 TEST 的专用主机执行 `ops/cutover.sh --drill "$ID" "$CHANGE"`。按实际变更窗口执行故障注入、回退，再核对两次正式账目和控制结果。试验通过不能代替正式批准。
+1. `ops/cutover.sh --freeze "$ID" "$CHANGE"` 执行授权冻结与排空。审查变更目录 before、jobs。before 和 after 逐项记录报告、候选、批次、尝试、当前指针、待发、送达与回执的身份、状态和摘要。核对这两份账，未完任务不可无故丢失。若仍有未知回执，先逐接收人核实，不重发。用相同封存输入比对候选。停止第二输出者、隔离旧实例或经原流程维护人证明已停写。确认只有本实例获权后由值班管理员在 root 受控的 `/etc/recon/output-owner` 写入实例 ID。该文件是授权登记，跨主机互斥仍须独立物理隔离。
+2. 仅在 `/etc/recon/environment` 为 isolated、全部范围为 TEST 的专用主机执行 `ops/cutover.sh --drill "$ID" "$CHANGE"`，等价入口为 `RECON_DRILL_APPLY=cutover RECON_ISOLATED_INSTANCE="$ID" RECON_DRILL_CHANGE="$CHANGE" make drill-cutover`。按实际变更窗口执行故障注入、回退，再核对两次正式账目和控制结果。试验通过不能代替正式批准。
 3. 生产启用前完成 [影子核对](../docs/shadow/baseline.md)。为每个生产范围提供独立证据并设置 RECON_SHADOW_DIR。禁用旧系统正式输出后，核对归档链、待发与回执，运行 `ops/cutover.sh --activate "$ID" "$CHANGE"`。脚本只在冻结状态核实放行，检查运行版本、证据、挂载和当前账目，随后启动 Worker、dispatch 和定时扫描。检查调度恢复及无重发，至少观察两批。审批时限不足、发现未解释差异、守恒失败、区域越权、备份损坏或双写风险立即中止。
 4. 记录变更结果、时间、损失区间、值班和审批人员、遗留风险、回退判断及受控证据。A25、V06 与 V07 分别判定。未签署不能宣布上线。

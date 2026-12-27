@@ -2,27 +2,86 @@
 import datetime as dt
 import json
 from pathlib import Path
+import re
 import stat
 import sys
 
+ACTIONS = {
+    'activate', 'upgrade', 'rollback', 'drill', 'resume', 'restore', 'rotate',
+    'qualify', 'freeze', 'review-day', 'review-outbox',
+}
+
+
+def decode(raw):
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError('duplicate change fields')
+        return obj
+    if len(raw) > 65536:
+        raise ValueError('change too large')
+    return json.loads(raw, object_pairs_hook=unique)
+
 
 def validate(x, instance, action, target, now):
-    if not all(x.get(key) for key in ('change','operator','reviewer','reason','backup','from_version','to_version','expires','starts','approved','actions')):
+    keys = ('instance', 'change', 'operator', 'reviewer', 'reason', 'backup',
+            'from_version', 'to_version', 'expires', 'starts')
+    if not isinstance(x, dict) or any(not isinstance(x.get(k), str) or not x[k].strip() or
+                                      x[k] != x[k].strip() for k in keys):
         raise ValueError('missing change metadata')
-    if x.get('instance')!=instance or x['operator']==x['reviewer'] or x['approved'] is not True:
+    if (x['instance'] != instance or x['operator'].casefold() == x['reviewer'].casefold()
+            or x.get('approved') is not True):
         raise ValueError('approval')
-    if action not in x['actions'] or not isinstance(x['actions'],list) or target and x['to_version']!=target:
+    actions = x.get('actions')
+    if (not isinstance(actions, list) or action not in actions
+            or any(not isinstance(item, str) or item not in ACTIONS for item in actions)
+            or len(set(actions)) != len(actions) or target and x['to_version'] != target):
         raise ValueError('action or version')
-    if not dt.datetime.fromisoformat(x['starts']) <= now < dt.datetime.fromisoformat(x['expires']):
+    starts, expires = (dt.datetime.fromisoformat(x[key]) for key in ('starts', 'expires'))
+    if starts.tzinfo is None or expires.tzinfo is None or not starts <= now < expires:
         raise ValueError('change window')
 
 
-if __name__=='__main__':
-    p=Path(sys.argv[1])
-    s=p.lstat()
-    if not stat.S_ISREG(s.st_mode) or s.st_uid!=0 or s.st_mode & 0o077:
-        raise SystemExit('BLOCKED approval file permissions')
-    x=json.loads(p.read_text())
-    if x['change']!=p.stem:
-        raise SystemExit('BLOCKED change identity')
-    validate(x,*sys.argv[2:],dt.datetime.now(dt.timezone.utc))
+def bind(x, action, installed, environment, restore_point=None):
+    if x.get('test_only', False) is not False and (x.get('test_only') is not True or environment != 'isolated'):
+        raise ValueError('test approval outside isolation')
+    if not re.fullmatch(r'recon_[0-9]{8}T[0-9]{6}Z', x['backup']):
+        raise ValueError('backup identity')
+    if action == 'restore':
+        if environment != 'isolated' or x['backup'] != restore_point:
+            raise ValueError('restore point or environment')
+    if action in ('upgrade', 'rollback'):
+        if installed not in (x['from_version'], x['to_version']) or x['from_version'] == x['to_version']:
+            raise ValueError('installed version')
+    elif installed != x['from_version'] or installed != x['to_version']:
+        raise ValueError('operation bound to another version')
+
+
+def main(path, instance, action, target, restore_point=None):
+    s = path.lstat()
+    if not stat.S_ISREG(s.st_mode) or s.st_uid != 0 or stat.S_IMODE(s.st_mode) != 0o600 or s.st_size > 65536:
+        raise ValueError('approval file permissions or size')
+    x = decode(path.read_bytes())
+    validate(x, instance, action, target, dt.datetime.now(dt.timezone.utc))
+    if x['change'] != path.stem:
+        raise ValueError('change identity')
+    site = Path('/etc/recon')
+    environment = (site/'environment').read_text().strip() if (site/'environment').is_file() else None
+    installed = target if action == 'restore' else (site/'installed').read_text().strip()
+    bind(x, action, installed, environment, restore_point)
+    # A safety freeze must remain possible when the repository is impaired.
+    # The full chain and maximum point age are checked by check-backup.sh.
+    if action not in ('restore', 'freeze', 'review-day', 'review-outbox'):
+        metadata = Path('/mnt/recon-backup/points') / x['backup'] / 'point.json'
+        if metadata.resolve(strict=True) != metadata:
+            raise ValueError('backup path')
+        point = decode(metadata.read_bytes())
+        if point['instance'] != instance or point['name'] != x['backup']:
+            raise ValueError('wrong backup')
+
+
+if __name__ == '__main__':
+    try:
+        main(Path(sys.argv[1]), *sys.argv[2:])
+    except (KeyError, ValueError, TypeError, OSError, IndexError) as exc:
+        raise SystemExit('BLOCKED invalid change, window or backup binding (' + type(exc).__name__ + ')')

@@ -14,12 +14,7 @@ journal_open() {
     fi
 }
 book() {
-    sql_read "SELECT 'report',id::text,state FROM report
-        UNION ALL SELECT 'receipt',id::text,delivery_id::text FROM receipt
-        UNION ALL SELECT 'delivery',id::text,state FROM delivery
-        UNION ALL SELECT 'outbox',id::text,state FROM outbox
-        UNION ALL SELECT 'current',scope_id||':'||business_date,coalesce(current_report_id::text,'-') FROM day_control
-        ORDER BY 1,2,3" >"$1"
+    sql_read "$(cat "$RELEASE_ROOT/deploy/backup/book.sql")" >"$1"
 }
 drain() {
     local id=$1
