@@ -1,0 +1,4 @@
+PostgreSQL 16.16 bookworm, pgBackRest 2.60.2
+uid=999(postgres) gid=999(postgres) groups=999(postgres)
+dr--r--r-- 2 root root 4096 Dec 27 08:19 /etc/pgbackrest
+P00  ERROR: [041]: unable to open file '/etc/pgbackrest/pgbackrest.conf' for read: [13] Permission denied

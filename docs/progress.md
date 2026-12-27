@@ -24,9 +24,9 @@
 |P18|运维门户|IMPLEMENTED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发 WAR 及脚本通过，见 results/portal-final.txt|Maven 与 Tomcat 已就绪，A18 浏览器待验证|
 |P19|单节点 K3s|IMPLEMENTED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见 results/local-final.txt|待 K3s 真实部署及重建|
 |P20|入口联调|IMPLEMENTED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|语法、证书与代理路径核对，见 results/blocked.txt|HTTPS 就绪探测已通过，A18 待验证|
-|P21|离线发布|IN_PROGRESS|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|解包重建见 results/components.txt，正式构建见 results/blocked.txt|需离线输入、JDK17、Maven、容器及隔离机|
+|P21|离线发布|IN_PROGRESS|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|解包重建见 results/components.txt，正式构建见 results/blocked.txt|已完成依赖与容器验证，待干净虚拟机|
 |P22|监控|IMPLEMENTED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`runbooks/alerts.md`|`make test-alerts`|主机巡检中断和恢复测试，见 results/local-final.txt|待停集群和真实告警演练|
-|P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`|WAL 切换、清单及损坏检测，见 results/local-final.txt|A23 待异盘及备份链|
+|P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`|WAL 切换、清单及损坏检测，见 results/local-final.txt|A23 待异盘与完整制品链，容器内 WAL 恢复已通过|
 |P24|重启恢复|IMPLEMENTED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore`|启动核对和复核 SQL 通过，见 results/local-final.txt|A22、A23 待真实计时|
 |P25|故障测试|IMPLEMENTED|`tests/fault/`、`runbooks/failures.md`|`make test-fault`|中断、错误、重试与容量回归通过，见 results/fault-final.txt|待真实断电、并发和 V03|
 |P26|性能与权限|IMPLEMENTED|`tests/perf/`、`tests/security/`、`ops/capacity.sh`|`make qualify`|多档纯引擎及三轮数据库压测，见 ../tests/bench/README.md|A17、A20 待目标机|
@@ -59,3 +59,6 @@
 - 2026-12-27 恢复项目内 Git 历史，复测独立 PostgreSQL 16.15 服务。make test-db、make acceptance CASE=A07、CASE=A08 均通过。并发审批与迟到签收得到 200、409、409。验收汇总 17 PASS、9 BLOCKED。开始准备断网包、JDK 17、浏览器及虚拟机，专用 Docker 禁用网桥和防火墙管理。
 
 - 2026-12-27 更新 go.mod、go.sum 和 vendor。Go 1.26.12 编译，pgx 5.14.1、x/crypto 0.62.0，go mod verify、make test-db、make test-fault、go test -race 和 go vet 通过，见 results/full/dependencies.txt。临时预取缓存使用系统 JRE 25 时报 release version 17 not supported，切换为已验证的 Temurin 17.0.21.1 后 Maven 3.9.11 实际离线 clean verify 构建 WAR 通过，见 results/full/maven.txt。Tomcat 10.1.63 与本机 Nginx HTTPS 就绪，浏览器运行时尚未就绪，见 results/full/stack-initial.txt。
+
+- 2026-12-27 端到端镜像自检暴露 pgBackRest 父目录权限缺少执行位，见 results/full/pgbackrest-red.txt。修复后 ops/tests/images.sh check2 localhost/recon-qa 成功。容器非 root、根文件系统只读，无外网，实际运行 PostgreSQL 16.16、Go、JSP 与指标，做全量备份，恢复到命名 WAL 标记，标记前后写入值分别核对，见 results/full/images-1.txt。此处复用开发机存储，不能作为 A23 异盘验收。
+- 2026-12-27 新增 ops/rpms.py，实测 195 个 RPM 签名和架构，DNF 空根仅本地仓库解决依赖，见 results/full/rpms.txt。打包夹具文件数断言先失败，改为校验完整路径集合，保留目录外敏感资料排除限制。make test-ops 通过，见 results/full/packaging-red.txt、packaging.txt。

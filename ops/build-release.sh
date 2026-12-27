@@ -17,7 +17,8 @@ inputs=$(realpath -e "$OFFLINE_DIR")
 [[ $(go env GOVERSION) == go1.26.12* && $(javac -version 2>&1) == javac\ 17.* ]] || fail 'Go 1.26.12 JDK 17'
 mvn -v | grep -q 'Java version: 17\.' || fail 'Maven runtime JDK'
 docker info >/dev/null || fail 'docker'
-python3 ops/release.py inputs "$inputs" "$v"
+python3 -B ops/release.py inputs "$inputs" "$v"
+python3 -B ops/rpms.py verify "$inputs/rpms"
 mkdir -p dist
 tmp=$(mktemp -d dist/.release.XXXXXXXX)
 trap 'rm -rf "$tmp"' EXIT
@@ -49,7 +50,7 @@ for app in engine db portal prometheus alertmanager; do
            *) docker tag "$base" "$tag";;
         esac
     fi
-    docker image save "$tag" -o "$pkg/$app.tar"
+    docker image save --platform=linux/amd64 "$tag" -o "$pkg/$app.tar"
 done
 go version -m "$pkg/recon" >"$pkg/go-modules.txt"
 cp portal/pom.xml "$pkg/"

@@ -1,11 +1,12 @@
-ARG BASE
+ARG BASE=scratch
 FROM ${BASE}
 COPY deb/ /tmp/deb/
-RUN dpkg -i /tmp/deb/*.deb && rm -rf /tmp/deb && pgbackrest version && postgres --version | grep -q ' 16\.' && test "$(id -u postgres)" = 999
+RUN dpkg -i /tmp/deb/*.deb && rm -rf /tmp/deb && pgbackrest version && postgres --version | grep -q ' 16\.' && test "$(id -u postgres)" = 999 && mkdir -p /etc/pgbackrest && chmod 0755 /etc/pgbackrest
 COPY --chmod=0444 pgbackrest.conf /etc/pgbackrest/pgbackrest.conf
 COPY --chmod=0555 init-db.sh /docker-entrypoint-initdb.d/00-users.sh
 COPY --chmod=0555 pg-start.sh /usr/local/bin/recon-db
 ENV PGDATA=/srv/recon/pgdata/data PGHOST=/var/run/postgresql POSTGRES_DB=recon POSTGRES_INITDB_ARGS="--data-checksums --auth-host=scram-sha-256"
 USER 999:999
+RUN test -r /etc/pgbackrest/pgbackrest.conf && pgbackrest --stanza=recon info >/dev/null
 ENTRYPOINT ["/usr/local/bin/recon-db"]
 CMD ["postgres"]

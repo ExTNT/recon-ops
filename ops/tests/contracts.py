@@ -21,6 +21,7 @@ import change
 import point
 import qualify
 import release
+import rpms
 import shadow
 
 
@@ -55,6 +56,16 @@ class Operations(unittest.TestCase):
             (root/'bad').unlink()
             c.write_text(release.checksum(f)+'  ../source\n')
             with self.assertRaises(SystemExit): release.inventory(root,c.name)
+
+    def test_rpm_signer_is_bound_to_package(self):
+        for package, signer in [('nginx-core',rpms.FEDORA), ('pgbackrest',rpms.VENDOR['pgbackrest'][1]),
+                                ('k3s-selinux',rpms.VENDOR['k3s-selinux'][1])]:
+            signature=f"Header OpenPGP V4 RSA/SHA256 signature, key fingerprint: {signer}: OK"
+            rpms.check_signature(package,signature)
+            for bad in [signature.replace("OK","NOKEY"),'Payload SHA256 digest: OK',
+                        signature.replace(signer,"1"*40),signature+'\n'+signature]:
+                with self.assertRaises(SystemExit):
+                    rpms.check_signature(package,bad)
 
     def test_architecture_and_tag(self):
         with TemporaryDirectory() as tmp:

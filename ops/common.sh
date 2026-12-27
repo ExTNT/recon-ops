@@ -86,7 +86,7 @@ stage_e2e() {
     local root=$1 side
     mkdir -p "$root"/tests/e2e "$root"/tests/fixtures/offset/{A,B}
     cp "$RELEASE_ROOT"/{Makefile,portal.mk,ops.mk} "$root/"
-    cp "$RELEASE_ROOT"/tests/e2e/{prepare,portal}.py "$root/tests/e2e/"
+    cp "$RELEASE_ROOT"/tests/e2e/{prepare,portal,check_logs}.py "$root/tests/e2e/"
     for side in A B; do
         cp "$RELEASE_ROOT/tests/fixtures/offset/$side"/{manifest.json,trades-001.csv} "$root/tests/fixtures/offset/$side/"
     done

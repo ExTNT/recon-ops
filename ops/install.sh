@@ -54,6 +54,10 @@ done
 [[ $(realpath -m "$release") == "$release" && $(realpath -m /var/lib/recon) == /var/lib/recon ]] || block 'unsafe release/state directory'
 openssl x509 -noout -checkend 86400 -in /etc/recon/portal.crt
 diff <(openssl x509 -in /etc/recon/portal.crt -pubkey -noout) <(openssl pkey -in /etc/recon/portal.key -pubout -passin pass:)
+# Resolve only the tools we use from signed local media. Run before reserving a new identity.
+python3 -B "$RELEASE_ROOT/ops/rpms.py" install "$RELEASE_ROOT/rpms"
+for cmd in nginx rsync sqlite3 curl pgbackrest age logrotate; do command -v "$cmd" >/dev/null || block "missing RPM $cmd"; done
+python3 -c 'import yaml'
 install -d /srv/recon/releases /etc/recon/changes /var/lib/recon
 chmod 0755 /var/lib/recon /srv/recon/releases
 cp -a "$RELEASE_ROOT" "$release"
@@ -63,9 +67,6 @@ ln -s "$release" /srv/recon/current
 printf '%s\n' "$instance" >/etc/recon/instance
 printf '%s\n' "$profile" >/etc/recon/profile
 "$RELEASE_ROOT/ops/check-volumes.sh" "$instance" prepare >/etc/recon/volumes
-dnf -y --disablerepo='*' install "$release"/rpms/*.rpm
-for cmd in nginx rsync sqlite3 curl pgbackrest age logrotate; do command -v "$cmd" >/dev/null || block "missing RPM $cmd"; done
-python3 -c 'import yaml'
 install -m 0644 /etc/recon/ca.crt /etc/recon-ca.crt
 install -m 0644 /etc/recon/instance /etc/recon-id
 install -d -o nginx -g nginx -m 0700 /var/lib/recon/nginx

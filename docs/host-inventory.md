@@ -3,3 +3,7 @@
 2026-12-27 首次执行 `make doctor` 读取 Fedora 44 WSL (x86_64)、32 个逻辑 CPU、16272592 KiB 内存、工作区 ext4，普通用户。Go 1.26.12、PostgreSQL 16.15、OpenJDK 25 JRE、kubectl 1.34.13、Nginx 1.30.9、ShellCheck 可用，PATH 缺 javac、mvn、k3s、sqlite3。Docker 客户端存在但当前用户不能连接守护进程。未见可核实的 NTP、生产卷、独立备份介质或 K3s 安装。开发可继续，部署及生产准入受阻。
 
 目标主机待登记。安装前另存 `make doctor`、`lsblk -o NAME,TYPE,PKNAME,SIZE,LABEL`、`df -ih`、`timedatectl`、`getenforce` 与端口占用核对结果。向值班人员提供脱敏副本。按虚机所在物理磁盘追溯备份设备，虚拟磁盘名不同不足以通过 A23。compact 最低 4 核 8 GiB、standard 最低 8 核 16 GiB。镜像与业务计算共享资源，按实测核准并发和磁盘额度。
+
+## 隔离开发复测
+
+2026-12-27，项目内 Git 已恢复。使用项目工具目录中的 Temurin 17.0.21.1、Maven 3.9.11、Tomcat 10.1.63，及专用 Docker 29.10.2 服务。未安装宿主 K3s，未重启宿主。开发数据库使用 PostgreSQL 16.15，容器 PostgreSQL 16.16，pgBackRest 2.60.2。WSL 未提供 KVM，专用测试机使用 QEMU 软件模拟。网络命名空间仅保留回环，测试授时读取 Hyper-V 参考时钟，chronyd 不控制宿主时间。虚机磁盘为同一设备上的独立镜像，不能证明业务卷和备份卷的物理隔离。

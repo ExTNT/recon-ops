@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Run only explicitly named, preloaded images. Private network namespace + tmpfs. No host ports.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+umask 077
+version=${1:?version}
+base=${2:-localhost/recon}
+[[ $version =~ ^[a-zA-Z0-9_.-]+$ && $base =~ ^localhost/recon(-qa)?$ ]] || exit 2
+db_image=$base/db:$version
+api_image=$base/engine:$version
+portal_image=$base/portal:$version
+for image in "$db_image" "$api_image" "$portal_image"; do
+    docker image inspect "$image" --format '{{.Os}}/{{.Architecture}} {{.Config.User}} {{.Id}}'
+done
+d=$(mktemp -d /tmp/recon-containers.XXXXXXXX)
+ids=()
+cleanup() {
+    local id
+    for id in "${ids[@]}"; do
+        docker stop --time 12 "$id" >/dev/null 2>&1 || :
+        docker rm "$id" >/dev/null 2>&1 || :
+    done
+    rm -rf -- "$d"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+python3 - "$d" <<'PY'
+import secrets, sys
+from pathlib import Path
+root=Path(sys.argv[1])
+passwords={k:secrets.token_hex(32) for k in ['POSTGRES','OWNER','APP','READ','BACKUP']}
+(root/'db').write_text(''.join(f'{k}_PASSWORD={v}\n' for k,v in passwords.items()))
+for role in ['OWNER','APP']:
+    (root/role).write_text(f'RECON_DSN=postgresql://recon_{role.lower()}:{passwords[role]}@127.0.0.1:5432/recon?sslmode=disable\n')
+PY
+flags=(--pull never --cap-drop ALL --security-opt no-new-privileges --read-only)
+instance=img_${d##*.}
+db=$(docker run -d "${flags[@]}" --network none --env-file "$d/db" -e "RECON_INSTANCE=$instance" \
+    --tmpfs /tmp:uid=999,gid=999,mode=0700,size=512m --tmpfs /var/run/postgresql:uid=999,gid=999,mode=0700 \
+    --tmpfs /srv/recon/pgdata:uid=999,gid=999,mode=0700,size=512m --tmpfs /mnt/recon-backup:uid=999,gid=999,mode=0700,size=512m \
+    --entrypoint /bin/bash "$db_image" -ec '
+      for path in /srv/recon/pgdata /mnt/recon-backup; do echo "$RECON_INSTANCE" >"$path/.recon-instance"; done
+      cp /srv/recon/pgdata/.recon-instance /srv/recon/pgdata/.allow-init
+      mkdir -m 0700 /mnt/recon-backup/pg
+      exec /usr/local/bin/recon-db postgres -c archive_mode=on -c "archive_command=pgbackrest --stanza=recon archive-push %p" -c archive_timeout=300s -c unix_socket_directories=/var/run/postgresql
+    ')
+ids+=("$db")
+for ((attempt=0;attempt<60;attempt++)); do
+    if docker exec "$db" pg_isready -h 127.0.0.1 -U postgres -d recon >/dev/null; then break; fi
+    sleep 1
+done
+((attempt<60)) || { echo 'database startup failed'; exit 1; }
+docker exec "$db" pgbackrest --stanza=recon stanza-create
+docker exec "$db" pgbackrest --stanza=recon check
+flags+=(--network "container:$db")
+for opt in --init ''; do
+    docker run --rm "${flags[@]}" -e "RECON_INSTANCE=$instance" --env-file "$d/OWNER" "$api_image" migrate ${opt:+"$opt"}
+done
+api=$(docker run -d "${flags[@]}" -e "RECON_INSTANCE=$instance" -e RECON_ADDR=127.0.0.1:18081 --env-file "$d/APP" "$api_image" api)
+ids=("$api" "${ids[@]}")
+portal=$(docker run -d "${flags[@]}" --tmpfs /tmp --tmpfs /usr/local/tomcat/logs --tmpfs /usr/local/tomcat/work \
+    -e RECON_API=http://127.0.0.1:18081 "$portal_image")
+ids=("$portal" "${ids[@]}")
+for ((attempt=0;attempt<60;attempt++)); do
+    if docker exec "$portal" curl -fs --max-time 4 http://127.0.0.1:8080/ops/readyz; then break; fi
+    sleep 1
+done
+((attempt<60)) || { echo 'portal startup failed'; exit 1; }
+docker exec "$portal" curl -fsS --max-time 10 http://127.0.0.1:8080/ops/ >"$d/portal.html"
+grep -q 'id="login"' "$d/portal.html"
+docker exec "$portal" curl -fsS http://127.0.0.1:18081/metrics | grep '^recon_'
+docker exec "$db" pgbackrest --stanza=recon --type=full backup
+point=$(date -u +recon_%Y%m%dT%H%M%SZ)
+sql() { docker exec -i "$db" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d recon "$@"; }
+sql -c "UPDATE system_gate SET reason='before_marker'"
+wal=$(sql -v "point=$point" <deploy/backup/point.sql | tail -n1 | cut -d '|' -f3)
+[[ $wal =~ ^[0-9A-F]{24}$ ]] || exit 1
+sql -c "UPDATE system_gate SET reason='after_marker'"
+sql -c 'SELECT pg_switch_wal()' >/dev/null
+docker exec "$db" pgbackrest --stanza=recon check
+docker exec "$db" pgbackrest --stanza=recon archive-get "$wal" /tmp/check.wal
+docker exec "$db" pgbackrest --stanza=recon --pg1-path=/tmp/restore --type=name --target="$point" --target-action=pause restore
+docker exec "$db" pg_ctl -D /tmp/restore -l /tmp/recovery.log -o "-c listen_addresses='' -c unix_socket_directories=/tmp -c archive_mode=off -c default_transaction_read_only=on" -w start
+recovered() { docker exec -i "$db" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -h /tmp -d recon "$@"; }
+for ((attempt=0;attempt<60;attempt++)); do
+    if [[ $(recovered -c 'select pg_get_wal_replay_pause_state()') == paused ]]; then break; fi
+    sleep 1
+done
+((attempt<60)) || { echo 'restore point not reached'; exit 1; }
+[[ $(recovered -c 'select instance_id, reason from system_gate') == "$instance|before_marker" ]]
+[[ $(sql -c 'select reason from system_gate') == after_marker ]]
+[[ $(recovered <deploy/backup/assert.sql) == $'0\n0\n0\n0\n0\n0' ]]
+docker exec "$db" pg_ctl -D /tmp/restore -m fast -w stop
+echo "PASS image startup, repeated migrations, JSP, portal readiness, metrics, full backup, WAL retrieval, PITR $point, independent SQL assertions"

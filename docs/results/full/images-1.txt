@@ -1,0 +1,17 @@
+linux/amd64 999:999 sha256:92d2407f0691385ea09e788a87c9bee06304990a5dac6d46fd9721a8d950649a
+linux/amd64 10001:10001 sha256:4c6af7e2aa52d5a6b6e9be9d8507d773b1f44ce108f5664ae1349d4701cc699b
+linux/amd64 10001:10001 sha256:c6ca94c1bc30619cedab500a744566d93122231d4d801310e11042cabb8c3893
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+recon_scan_age_seconds 0
+recon_queue_depth 0
+recon_expired_leases 0
+recon_overdue_receipts 0
+recon_open_alerts 0
+waiting for server to start.... done
+server started
+waiting for server to shut down.... done
+server stopped
+PASS image startup, repeated migrations, JSP, portal readiness, metrics, full backup, WAL retrieval, PITR recon_20261227T082116Z, independent SQL assertions

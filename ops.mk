@@ -36,3 +36,7 @@ handover-check:
 .PHONY: handover-local
 handover-local:
 	@ops/handover.sh --local
+
+.PHONY: test-images
+test-images:
+	@ops/tests/images.sh "$(VERSION)"

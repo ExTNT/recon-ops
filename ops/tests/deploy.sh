@@ -21,7 +21,9 @@ from pathlib import Path
 from ops.release import inventory
 root=Path(sys.argv[1])
 files=[p for p in root.rglob('*') if p.is_file()]
-assert len(files)==9
+expected={'Makefile','portal.mk','ops.mk','tests/e2e/prepare.py','tests/e2e/portal.py','tests/e2e/check_logs.py'}
+expected.update(f'tests/fixtures/offset/{side}/{file}' for side in 'AB' for file in ('manifest.json','trades-001.csv'))
+assert {f.relative_to(root).as_posix() for f in files} == expected
 with (root/'CHECKSUMS').open('x') as hashes:
     for path in files:
         print(hashlib.sha256(path.read_bytes()).hexdigest(),path.relative_to(root),file=hashes,sep='  ')
