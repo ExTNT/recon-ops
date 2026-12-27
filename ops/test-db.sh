@@ -1,18 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ $# == 1 && $1 =~ ^(upgrade|sql|db|dictionary|check-dictionary|shadow|enrollment|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
+[[ $# == 1 && $1 =~ ^(upgrade|history|history-small|sql|db|dictionary|check-dictionary|shadow|enrollment|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
     { echo 'BLOCKED select an explicit test target';exit 3; }
 for tool in initdb pg_ctl postgres psql; do command -v "$tool" >/dev/null || { echo "BLOCKED $tool"; exit 3; }; done
 [[ "$(postgres --version)" == *" 16."* && $EUID != 0 ]] || { echo "BLOCKED PostgreSQL 16 and non-root required"; exit 3; }
-unset RECON_TEST_DATA RECON_TEST_SOCKET RECON_UPGRADE_DATA RECON_STANDALONE_NEW
+unset RECON_HISTORY_ROWS RECON_TEST_DATA RECON_TEST_SOCKET RECON_UPGRADE_DATA RECON_STANDALONE_NEW
 unset PGHOST PGDATABASE PGUSER PGPORT PGOPTIONS PGSERVICE PGSERVICEFILE PGDATA PGPASSWORD PGSSLMODE PGHOSTADDR PGAPPNAME
 dir=$(mktemp -d /tmp/recon-pg.XXXXXXXX)
+data=$dir/data
+if [[ $1 == history || $1 == history-small ]]; then
+ mkdir -p .local
+ [[ $(realpath -e .local) == "$PWD/.local" && $(df -B1 --output=avail .local | tail -n1) -ge 8589934592 ]] ||
+   { rmdir "$dir"; echo 'BLOCKED history test needs 8 GiB'; exit 3; }
+ data=$(mktemp -d "$PWD/.local/history.XXXXXXXX")
+ if [[ $1 == history ]]; then export RECON_HISTORY_ROWS=1500000; fi
+fi
 cleanup() {
- if [[ -s $dir/data/postmaster.pid && -S $dir/.s.PGSQL.5432 ]]; then pg_ctl -D "$dir/data" -w -m fast stop; fi
+ if [[ -s $data/postmaster.pid && -S $dir/.s.PGSQL.5432 ]]; then pg_ctl -D "$data" -w -m fast stop; fi
+ if [[ $data == "$PWD"/.local/history.* ]]; then rm -rf -- "$data"; fi
  rm -rf -- "$dir"
 }
 trap cleanup EXIT
-initdb --no-locale -E UTF8 -D "$dir/data" -A trust -U recon_owner >/dev/null
+initdb --no-locale -E UTF8 -D "$data" -A trust -U recon_owner >/dev/null
 if [[ ${1:-} == upgrade ]]; then
  RECON_UPGRADE_DATA=$dir/data go test -count=1 -v -run TestUpgrade ./tests/integration
  exit
@@ -33,7 +42,7 @@ if [[ ${1:-} == sql ]]; then
   python3 tests/integration/sql.py "$dir/data"
   exit
 fi
-if ! pg_ctl -D "$dir/data" -l "$dir/log" -o "-h '' -k $dir -c max_connections=32 -c logging_collector=off" -w start; then
+if ! pg_ctl -D "$data" -l "$dir/log" -o "-h '' -k $dir -c max_connections=32 -c logging_collector=off" -w start; then
  cat "$dir/log"
  echo 'BLOCKED PostgreSQL socket. Run make test-sql for standalone checks.'
  exit 3
@@ -45,6 +54,11 @@ psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_accounts_test TEMPLATE temp
 psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE recon_app LOGIN; CREATE ROLE recon_read; CREATE ROLE recon_backup;'
 echo "PostgreSQL 16 service · Unix socket and separate clients · $1"
 export RECON_TEST_SOCKET=$dir
+psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_history_test TEMPLATE template0"
+if [[ $1 == history || $1 == history-small ]]; then
+ go test -timeout=60m -count=1 -v -run '^TestLegacyCaseHistory$' ./tests/integration
+ exit
+fi
 if [[ $1 == enrollment ]]; then
  go test -count=1 -v -run "^TestAccountEnrollment$" ./tests/integration
  exit

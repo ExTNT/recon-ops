@@ -1,0 +1,19 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · history
+CREATE DATABASE
+=== RUN   TestLegacyCaseHistory
+    history_test.go:50: schema 012, 1500001 published identities, load 33.535225182s
+    history_test.go:54: migration to 014 in 2.772371s
+    history_test.go:74: history preserved, first appearances 2,1500000,1,1 closed 1, unapproved invisible, repeat migration OK
+--- PASS: TestLegacyCaseHistory (37.10s)
+PASS
+ok  	recon/tests/integration	37.111s
+waiting for server to shut down.... done
+server stopped

@@ -1,0 +1,8 @@
+Sun Dec 27 12:38:34 UTC 2026
+Error from server (NotFound): jobs.batch "migrate-1-0-0-lab-9" not found
+BLOCKED cannot read migration status for job/migrate-1-0-0-lab-9. Inspect it before retrying
+Sun Dec 27 12:39:00 UTC 2026
+job/migrate-1-0-0-lab-8 completed UID 6ffd0a93-83f9-45d4-b445-0bcc113cdafc
+job.batch/migrate-1-0-0-lab-9-wpvbr completed UID 99577cf0-1c72-4709-a0b5-c326ba2e9c77
+BLOCKED unexpected migration job
+PASS both migration identifiers and rejection of an unrelated workload

@@ -76,7 +76,15 @@ func (d *DB) Tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	}
 }
 func (d *DB) Migrate(ctx context.Context, init bool) error {
+	// Historical backfills may legitimately outlive the 30s service
+	// deadline. The migration Job has a 30-minute active deadline.
+	ctx, cancel := context.WithTimeout(ctx, 25*time.Minute)
+	defer cancel()
 	return d.Tx(ctx, func(t pgx.Tx) error {
+		// Keep lock_timeout. Never change timeouts outside this transaction.
+		if _, e := t.Exec(ctx, "SET LOCAL statement_timeout = '20min'"); e != nil {
+			return e
+		}
 		if _, e := t.Exec(ctx, "SELECT pg_advisory_xact_lock(61990852)"); e != nil {
 			return e
 		}

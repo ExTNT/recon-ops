@@ -1,0 +1,75 @@
+package integration
+
+import (
+	"os"
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"recon/db"
+	"recon/internal/config"
+	"recon/internal/store/pg"
+)
+
+// Exercise a pre-counter database on a private PostgreSQL 16 server. Include
+// a stale lease, repeat appearances, a closed case and an unapproved result.
+func TestLegacyCaseHistory(t *testing.T) {
+	sock := os.Getenv("RECON_TEST_SOCKET")
+	if sock == "" {
+		t.Skip("needs an isolated PostgreSQL server")
+	}
+	if !regexp.MustCompile(`^/tmp/recon-pg\.[[:alnum:]]{8}$`).MatchString(sock) {
+		t.Fatal("unknown test socket")
+	}
+	rows := 256
+	if os.Getenv("RECON_HISTORY_ROWS") == "1500000" {
+		rows = 1500000
+	}
+	ctx := t.Context()
+	d, err := pg.Open(ctx, config.Runtime{Instance: "history", Boot: "new", Pool: 1,
+		DSN: "host=" + sock + " dbname=recon_history_test user=recon_owner sslmode=disable"})
+	must(t, err)
+	defer d.Close()
+	exec := func(query string, args ...any) { t.Helper(); _, err := d.Exec(ctx, query, args...); must(t, err) }
+	exec("create table schema_migration(version int primary key,checksum text not null)")
+	files, err := db.SQL.ReadDir("migrations")
+	must(t, err)
+	for i, file := range files[:12] {
+		data, err := db.SQL.ReadFile("migrations/" + file.Name())
+		must(t, err)
+		exec(string(data))
+		exec("insert into schema_migration values($1,$2)", i+1, pg.Hash(string(data)))
+	}
+	fixture, err := os.ReadFile("legacy_cases.sql")
+	must(t, err)
+	exec("set statement_timeout='15min'")
+	start := time.Now()
+	exec(strings.ReplaceAll(string(fixture), "NROWS", strconv.Itoa(rows)))
+	t.Logf("schema 012, %d published identities, load %s", rows+1, time.Since(start))
+	exec("set statement_timeout='30s'")
+	start = time.Now()
+	must(t, d.Migrate(ctx, false))
+	t.Logf("migration to %03d in %s", len(files), time.Since(start))
+	must(t, d.Migrate(ctx, false))
+	must(t, d.Ready(ctx))
+	var timeout, additions string
+	must(t, d.QueryRow(ctx, "show statement_timeout").Scan(&timeout))
+	if timeout != "30s" {
+		t.Fatalf("session timeout changed to %s", timeout)
+	}
+	must(t, d.QueryRow(ctx, "select string_agg(new_cases::text,',' order by id) from attempt").Scan(&additions))
+	if additions != "2,"+strconv.Itoa(rows)+",1,1" {
+		t.Fatal("incorrect first appearances", additions)
+	}
+	count(t, d, "day_control where current_report_id=2 and published_cases="+strconv.Itoa(rows+1)+" and closed_cases=1", 1)
+	count(t, d, "case_work where id=1 and state='CLOSED'", 1)
+	count(t, d, "case_work where id=2 and state='DISAPPEARED'", 1)
+	count(t, d, "case_work where id="+strconv.Itoa(rows+1)+" and state='OPEN'", 1)
+	count(t, d, "case_work where id="+strconv.Itoa(rows+2), 0)
+	count(t, d, "audit_event where request_id='history'", 1)
+	count(t, d, "report where state='CURRENT'", 1)
+	count(t, d, "case_occurrence", rows+6)
+	t.Log("history preserved, first appearances", additions, "closed 1, unapproved invisible, repeat migration OK")
+}

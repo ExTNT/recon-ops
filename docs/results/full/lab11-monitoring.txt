@@ -1,0 +1,44 @@
+linux/amd64 999:999 sha256:95395d3412547e4265089620077c64a8f9020d6828c9642f8b862ffec8d04d79
+linux/amd64 10001:10001 sha256:11c662faad6c8d91128cef7901e2464269269b45afac7703e796f4519cd3d6f6
+linux/amd64 10001:10001 sha256:8604814392cc86a5ea1525c7798bf3efe12d43d41ab63b8e40d36482d164134d
+database collation/ctype/encoding=C|C|UTF8
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+t
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+Checking '/config/alertmanager.yml'  SUCCESS
+Found:
+ - global config
+ - route
+ - 0 inhibit rules
+ - 1 receivers
+ - 0 templates
+Checking /config/prometheus.yml
+  SUCCESS: 1 rule files found
+ SUCCESS: /config/prometheus.yml is valid prometheus config file syntax
+
+Checking /config/rules.yml
+  SUCCESS: 6 rules found
+2026-12-27T12:26:30+00:00 deployed monitor configuration, no listener on api:8080
+2026-12-27T12:26:30+00:00 up=[], active ApiDown alerts in Alertmanager=0
+2026-12-27T12:26:56+00:00 up=['0'], active ApiDown alerts in Alertmanager=0
+2026-12-27T12:28:19+00:00 up=['0'], active ApiDown alerts in Alertmanager=1
+2026-12-27T12:28:19+00:00 starting Go API with migrated PostgreSQL
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+2026-12-27T12:28:20+00:00 up=['0'], active ApiDown alerts in Alertmanager=1
+2026-12-27T12:28:28+00:00 up=['1'], active ApiDown alerts in Alertmanager=1
+2026-12-27T12:28:46+00:00 up=['1'], active ApiDown alerts in Alertmanager=0
+2026-12-27T12:28:46+00:00 PASS standard scrape, active ApiDown, resolution and current queue depth
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+recon_scan_age_seconds 0
+recon_queue_depth 0
+recon_expired_leases 0
+recon_overdue_receipts 0
+recon_open_alerts 0
+waiting for server to start.... done
+server started
+waiting for server to shut down.... done
+server stopped
+PASS image startup, repeated migrations, JSP, portal readiness, metrics, full backup, WAL retrieval, PITR recon_20261227T122851Z, independent SQL assertions

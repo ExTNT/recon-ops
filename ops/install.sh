@@ -121,7 +121,7 @@ kn rollout status statefulset/db --timeout=80s
 kn exec db-0 -- pgbackrest --stanza=recon stanza-create
 kn exec db-0 -- pgbackrest --stanza=recon check
 stage migration
-kn wait --for=condition=complete --timeout=80s "job/migrate-${version//./-}"
+wait_migration "job/migrate-${version//./-}"
 maintenance "$instance" freeze
 stage application
 install_units

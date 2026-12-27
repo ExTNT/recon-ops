@@ -25,6 +25,29 @@ lock_instance() {
 }
 kc() { /usr/local/bin/k3s kubectl --kubeconfig=/etc/rancher/k3s/k3s.yaml --request-timeout=90s "$@" 7>&- 8>&- 9>&-; }
 kn() { kc -n recon "$@"; }
+# A schema backfill can outlive a single kubectl request. Poll the same
+# Job UID and respect its deadline. Never switch the application on failure.
+wait_migration() {
+    local job=$1 first='' now flags record deadline=$((SECONDS + 1830))
+    [[ $job =~ ^job([.]batch)?/migrate-[a-z0-9-]+$ ]] || block 'unexpected migration job'
+    while (( SECONDS < deadline )); do
+        record=$(kn get "$job" --request-timeout=15s -o 'jsonpath={.metadata.uid}{"|"}{range .status.conditions[?(@.status=="True")]}{.type}{" "}{end}') ||
+            block "cannot read migration status for $job. Inspect it before retrying"
+        IFS='|' read -r now flags <<<"$record"
+        [[ $now =~ ^[a-f0-9-]{36}$ ]] || block 'invalid migration UID'
+        if [[ -z $first ]]; then first=$now; fi
+        [[ $now == "$first" ]] || block 'migration job replaced'
+        if [[ " $flags " == *" Failed "* || " $flags " == *" FailureTarget "* ]]; then
+            block "$job failed. Inspect the Job and migration ledger before retrying"
+        fi
+        if [[ " $flags " == *" Complete "* ]]; then
+            echo "$job completed UID $now"
+            return 0
+        fi
+        sleep 4
+    done
+    block "$job not complete within 1830s. Check the migration ledger and keep output frozen"
+}
 assert_instance() {
     local id=$1
     require_root

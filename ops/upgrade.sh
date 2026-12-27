@@ -54,8 +54,9 @@ record_stage DATABASE "$version"
 # Always migrate with a new uniquely named job. It verifies applied checksums inside the migration lock.
 job=$(python3 "$release/ops/render.py" "$profile" "$node" "$instance" "$version" --stage migration --upgrade |
       python3 -c 'import sys,yaml; j=yaml.safe_load(sys.stdin); m=j["metadata"]; m["generateName"]=m.pop("name")+"-"; yaml.safe_dump(j,sys.stdout)' | kn create -f - -o name)
-kn wait --for=condition=complete --timeout=80s "$job"
+wait_migration "$job"
 record_stage MIGRATED "$version"
+require_change "$change" "$instance" "$action" "$version"
 stage application
 install_units
 wait_ready "$instance"
