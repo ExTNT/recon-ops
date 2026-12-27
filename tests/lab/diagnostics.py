@@ -10,6 +10,9 @@ EVENTS = ("request_failed", "sql_failure", "audit_failed", "database_connect_pen
 STATES = ("57014", "55P03", "40001", "40P01", "53300", "57P01", "57P02", "57P03",
           "08006", "08001", "08003", "08000")
 LIMIT = 16 << 20
+WARNINGS = ("Unhealthy", "BackOff", "Failed", "FailedScheduling", "FailedMount",
+            "FailedAttachVolume", "FailedCreatePodSandBox", "Evicted", "Killing",
+            "NetworkNotReady", "FailedCreate", "FailedKillPod", "SandboxChanged")
 
 
 def known(value, values):
@@ -34,6 +37,23 @@ def summarize(mode, raw):
                     known(obj.get("sqlstate"), STATES))] += 1
         return [f"Guest API event {a} classification {b} sqlstate {c} count {n}"
                 for (a,b,c),n in sorted(groups.items())] or ["Guest API no classified events"]
+    if mode == "events":
+        groups = Counter()
+        for event in json.loads(raw)["items"]:
+            obj = event.get("involvedObject") or {}
+            if event.get("type") != "Warning" or obj.get("kind") != "Pod":
+                continue
+            component = known(obj.get("name","").partition("-")[0], COMPONENTS)
+            n = event.get("count", 1)
+            if component == "other" or type(n) is not int or not 0 < n < 1_000_000:
+                continue
+            reason = known(event.get("reason"), WARNINGS)
+            message = event.get("message","")
+            probe = next((name.lower() for name in ("Startup","Readiness","Liveness")
+                          if isinstance(message,str) and message.startswith(name+" probe failed")), "other")
+            groups[(component,reason,probe)] += n
+        return [f"Guest {app} warning {reason} probe {probe} count {n}"
+                for (app,reason,probe),n in sorted(groups.items())] or ["Guest no classified pod warnings"]
     if mode != "pods":
         raise ValueError("diagnostic mode")
     doc = json.loads(raw)

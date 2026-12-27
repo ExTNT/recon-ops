@@ -1,0 +1,21 @@
+linux/amd64 10001:10001 sha256:1d4683e1fc3ed91c4deb4f2e2407456f18621c97bc507e66926464e8dc916e08
+Separate portal containers, no API. Two cores, 768 MiB, read-only root. End = HTTP 200 health and rendered login JSP. Times exclude container creation.
+default elapsed_ms=2885 peak_bytes=110088192 cpu_us=5838650
+disconnected readyz status=502
+c1 elapsed_ms=2344 peak_bytes=101318656 cpu_us=3528531
+disconnected readyz status=502
+serial-c1 elapsed_ms=2241 peak_bytes=99921920 cpu_us=3401475
+disconnected readyz status=502
+serial-c1 elapsed_ms=2254 peak_bytes=99917824 cpu_us=3413884
+disconnected readyz status=502
+c1 elapsed_ms=2449 peak_bytes=100147200 cpu_us=3623181
+disconnected readyz status=502
+default elapsed_ms=2875 peak_bytes=110993408 cpu_us=5799754
+disconnected readyz status=502
+c1 elapsed_ms=2402 peak_bytes=100102144 cpu_us=3592153
+disconnected readyz status=502
+default elapsed_ms=3113 peak_bytes=111140864 cpu_us=6249651
+disconnected readyz status=502
+serial-c1 elapsed_ms=2247 peak_bytes=96907264 cpu_us=3399024
+disconnected readyz status=502
+PASS every disconnected readyz check refused readiness.

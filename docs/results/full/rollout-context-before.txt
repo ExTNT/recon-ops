@@ -1,0 +1,16 @@
+E
+======================================================================
+ERROR: test_rollout_warnings_keep_only_counts_components_and_probe_types (test_lab.OfflineLabTest.test_rollout_warnings_keep_only_counts_components_and_probe_types)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/lab/test_lab.py", line 50, in test_rollout_warnings_keep_only_counts_components_and_probe_types
+    self.assertEqual(diagnostics.summarize("events",raw),[
+                     ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File ".local/guest-docs/tests/lab/diagnostics.py", line 38, in summarize
+    raise ValueError("diagnostic mode")
+ValueError: diagnostic mode
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)

@@ -68,16 +68,24 @@ docker exec "$db" psql -XAtq -U postgres -d recon -v ON_ERROR_STOP=1 -c "SELECT 
 if [[ ${RECON_TEST_MONITORING:-} == 1 ]]; then
     python3 -B ops/tests/monitoring.py "$db" "$base" "$version" "$instance" "$d/APP"
 fi
-api=$(docker run -d "${flags[@]}" -e "RECON_INSTANCE=$instance" -e RECON_ADDR=127.0.0.1:18081 --env-file "$d/APP" "$api_image" api)
-ids=("$api" "${ids[@]}")
 portal=$(docker run -d "${flags[@]}" --tmpfs /tmp --tmpfs /usr/local/tomcat/logs --tmpfs /usr/local/tomcat/work \
     -e RECON_API=http://127.0.0.1:18081 "$portal_image")
 ids=("$portal" "${ids[@]}")
+for ((attempt=0;attempt<60;attempt++)); do
+    if docker exec "$portal" curl -fs --max-time 4 http://127.0.0.1:8080/ops/healthz >/dev/null; then break; fi
+    sleep 1
+done
+((attempt<60)) || { echo 'portal liveness failed'; exit 1; }
+[[ $(docker exec "$portal" curl -sS -o /dev/null -w '%{response_code}' --max-time 5 http://127.0.0.1:8080/ops/readyz) == 503 ]]
+echo 'Portal alive and correctly not ready (503) with API stopped'
+api=$(docker run -d "${flags[@]}" -e "RECON_INSTANCE=$instance" -e RECON_ADDR=127.0.0.1:18081 --env-file "$d/APP" "$api_image" api)
+ids=("$api" "${ids[@]}")
 for ((attempt=0;attempt<60;attempt++)); do
     if docker exec "$portal" curl -fs --max-time 4 http://127.0.0.1:8080/ops/readyz; then break; fi
     sleep 1
 done
 ((attempt<60)) || { echo 'portal startup failed'; exit 1; }
+echo 'Portal ready after API startup'
 docker exec "$portal" curl -fsS --max-time 10 http://127.0.0.1:8080/ops/ >"$d/portal.html"
 grep -q 'id="login"' "$d/portal.html"
 docker exec "$portal" curl -fsS http://127.0.0.1:18081/metrics | grep '^recon_'

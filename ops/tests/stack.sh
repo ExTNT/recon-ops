@@ -121,7 +121,8 @@ cat >"$CATALINA_BASE/conf/server.xml" <<'XML'
   </Service>
 </Server>
 XML
-RECON_API=http://127.0.0.1:18081 "$CATALINA_HOME/bin/catalina.sh" run >"$d/log/tomcat" 2>&1 &
+RECON_API=http://127.0.0.1:18081 CATALINA_OPTS="-XX:TieredStopAtLevel=1 -Djava.awt.headless=true" \
+    "$CATALINA_HOME/bin/catalina.sh" run >"$d/log/tomcat" 2>&1 &
 pids+=("$!")
 mkdir -m 0700 "$d/state/logs"
 sed -e "s|@IP@:8080|127.0.0.1:18080|g;s|@TLS@|$d|g;s|@STATE@|$d/state|g" deploy/nginx/recon.conf >"$d/nginx.conf"

@@ -102,6 +102,19 @@ public final class Gateway extends HttpServlet {
         res.getOutputStream().write(body.toString().getBytes(StandardCharsets.UTF_8));
     }
 
+    private boolean backendReady() {
+        var probe = HttpRequest.newBuilder(URI.create(api + "/readyz")).timeout(Duration.ofSeconds(3)).GET().build();
+        try {
+            return CLIENT.send(probe, HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (IOException e) {
+            // Connection refusal and a timed-out probe both mean unavailable.
+            return false;
+        }
+    }
+
     @Override protected void service(HttpServletRequest req, HttpServletResponse res) throws IOException {
         String id = req.getHeader("X-Request-ID");
         if (id == null || !ID.matcher(id).matches()) id = UUID.randomUUID().toString();
@@ -113,9 +126,7 @@ public final class Gateway extends HttpServlet {
                 return;
             }
             if ("GET".equals(req.getMethod()) && "/readyz".equals(req.getServletPath())) {
-                var probe = HttpRequest.newBuilder(URI.create(api + "/readyz")).timeout(Duration.ofSeconds(3)).GET().build();
-                int status = CLIENT.send(probe, HttpResponse.BodyHandlers.discarding()).statusCode();
-                res.setStatus(status == 200 ? 200 : 503);
+                res.setStatus(backendReady() ? 200 : 503);
                 return;
             }
             forward(req, res, id);

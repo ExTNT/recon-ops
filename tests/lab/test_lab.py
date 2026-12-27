@@ -35,6 +35,24 @@ class OfflineLabTest(unittest.TestCase):
         self.assertEqual(diagnostics.summarize("api",b"x"*(diagnostics.LIMIT+1)),
                          ["Guest diagnostics exceeded limit"])
 
+    def test_rollout_warnings_keep_only_counts_components_and_probe_types(self):
+        event = dict(type="Warning", reason="Unhealthy", count=2,
+                     involvedObject={"kind":"Pod","name":"portal-545769f466-xf12w"},
+                     message="Readiness probe failed: private address")
+        raw = json.dumps(dict(items=[
+            event, event | dict(count=1),
+            event | dict(reason="FailedMount",message="some private path"),
+            event | dict(message="Startup probe failed: private output"),
+            event | dict(reason="not for export",message="private"),
+            event | dict(involvedObject={"kind":"Pod","name":"private"}),
+            event | dict(type="Normal"), event | dict(count=True)
+        ])).encode()
+        self.assertEqual(diagnostics.summarize("events",raw),[
+            "Guest portal warning FailedMount probe other count 2",
+            "Guest portal warning Unhealthy probe readiness count 3",
+            "Guest portal warning Unhealthy probe startup count 2",
+            "Guest portal warning other probe other count 2"])
+
     def setUp(self):
         self.table = (run.TOP/"deploy/storage/volumes.tsv").read_text()
 

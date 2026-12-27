@@ -15,6 +15,26 @@ if [[ ! -e /root/lab-input/seed ]]; then node=recon-new; fi
 [[ $version =~ ^[0-9]+[.][0-9]+[.][0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
 release="/media/recon/recon-ops-$version-linux-amd64"
 
+# Capture evidence on a failed rollout while the disposable node still exists.
+# Sample only after failure, and keep the original status even if K3s is down.
+rollout_failure() {
+    local result=$? mode
+    trap - EXIT
+    if [[ $result != 0 && -x /usr/local/bin/k3s && -r /etc/rancher/k3s/k3s.yaml &&
+          -f /root/lab-input/diagnostics.py ]]; then
+        for mode in pods events; do
+            timeout 18s /usr/local/bin/k3s kubectl --kubeconfig=/etc/rancher/k3s/k3s.yaml \
+                --request-timeout=14s -n recon get "$mode" -o json 2>/dev/null |
+                python3 -IB /root/lab-input/diagnostics.py "$mode" ||
+                echo 'Guest rollout sample unavailable'
+        done
+    fi
+    exit "$result"
+}
+case "$stage" in
+    install|reinstall|activate|change) trap rollout_failure EXIT ;;
+esac
+
 if [[ $stage == install ]]; then
     date -u
     [[ $(getenforce) == Enforcing && -z $(swapon --show=NAME --noheadings) ]]
