@@ -1,10 +1,10 @@
 # A01–A26 最新验收记录
 
-NOT_RUN 0 · PASS 15 · FAIL 0 · BLOCKED 11
+NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9
 
 postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 多连接项须独立启动服务。
 
-共保留 83 次执行记录，含 0 次失败。下表逐项取最新运行，独立于生产签收。
+共保留 85 次执行记录，含 0 次失败。下表逐项取最新运行，独立于生产签收。
 
 受控证据位于 `evidence/<运行号>/<编号>/result.json`。执行 `make acceptance CASE=A10` 可单项复测。
 
@@ -16,8 +16,8 @@ postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 
 |A04|postgres-standalone|接入 · 重复与非法记录|PASS|20261227T075318.464429Z-9597d5a4|
 |A05|postgres-standalone|接入 · 原件留存|PASS|20261227T075325.011892Z-502a8029|
 |A06|postgres-standalone|调度 · 整点漏触发|PASS|20261227T075329.163024Z-b750b3b2|
-|A07|postgres|调度 · 并行补跑|BLOCKED|20261227T075333.370238Z-6bc05edb|
-|A08|postgres|调度 · 旧执行回写|BLOCKED|20261227T075333.794501Z-803513e8|
+|A07|postgres|调度 · 并行补跑|PASS|20261227T080928.721316Z-76603dea|
+|A08|postgres|调度 · 旧执行回写|PASS|20261227T081006.256454Z-51882fcb|
 |A09|local|对账 · 完全一致与行序变化|PASS|20261227T075334.222609Z-b3bd4741|
 |A10|local|对账 · 总额相等但逐笔不同|PASS|20261227T075334.582346Z-97420075|
 |A11|local|对账 · 单边与守恒|PASS|20261227T075335.412875Z-6ef613d0|

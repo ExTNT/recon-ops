@@ -8,23 +8,23 @@
 |P02|业务约定|VERIFIED|`contracts/manifest.schema.json`、`contracts/trades-v1.md`、`tests/fixtures/`、`internal/domain/`|`make test-contract`|字段、摘要及非法输入通过，见 results/local-final.txt|双方批准真实业务口径|
 |P03|运行边界|VERIFIED|`configs/schema/`、`docs/operations-boundary.md`、`internal/config/`|`make test-config`|配置和范围隔离通过，见 results/local-final.txt|真实范围待确认|
 |P04|持久化|IMPLEMENTED|`deploy/storage/`、`ops/check-volumes.sh`、`internal/storage/`|`make test-storage`|实例标记、路径和配额通过，见 results/local-final.txt|实机验独立卷、跨盘与 Pod 重建|
-|P05|数据库迁移|IMPLEMENTED|`db/migrations/`、`internal/store/pg/`、`cmd/recon/main.go`|`make test-db`|12 次迁移、漂移保护、前缀升级回滚通过，见 results/fault-final.txt|多连接及真实上版受阻，见 results/verify.txt|
+|P05|数据库迁移|IMPLEMENTED|`db/migrations/`、`internal/store/pg/`、`cmd/recon/main.go`|`make test-db`|12 次迁移、漂移保护、前缀升级回滚通过，见 results/fault-final.txt|多连接已通过，真实上版仍待提供|
 |P06|同机接入|VERIFIED|`internal/ingest/`、`internal/ingest/database_test.go`|`make test-ingest`|A02–05 接入及原件留存，见 acceptance-results.md|复核正式来源的 UID 和目录|
 |P07|交易日历|VERIFIED|`internal/calendar/`、`tests/fixtures/calendar/`|`make test-calendar`|跨日、休市、缺日历和长停机通过，见 results/download.txt|真实日历须签批|
-|P08|调度与巡检|IMPLEMENTED|`internal/schedule/scan.go`、`internal/store/pg/db.go`、`cmd/recon/main.go`|`make test-scan`|A01、A06 串行通过，见 results/download.txt|A07 双扫描与人工补跑受阻|
-|P09|租约接管|IMPLEMENTED|`internal/schedule/lease.go`、`internal/schedule/replay.go`、`internal/app/worker.go`|`make test-lease`|过期接管和旧令牌拒绝通过，见 results/download.txt|A08 待独立连接和 20 个竞争者|
+|P08|调度与巡检|VERIFIED|`internal/schedule/scan.go`、`internal/store/pg/db.go`、`cmd/recon/main.go`|`make test-scan`|A01、A06 及 A07 双扫描与补跑通过，见 results/full/pg-service-1.txt|现场验证定时任务|
+|P09|租约接管|VERIFIED|`internal/schedule/lease.go`、`internal/schedule/replay.go`、`internal/app/worker.go`|`make test-lease`|A08 独立连接、20 个竞争者及失租写入拒绝通过，见 results/full/pg-service-1.txt|目标机验证进程终止|
 |P10|文件处理|VERIFIED|`internal/reconcile/parser.go`、`internal/reconcile/sort.go`、`internal/reconcile/merge.go`、`cmd/recon/check.go`|`make test-parser`|极小块、重复、乱序、容量，见 results/local-final.txt|实机按 A20 复测|
 |P11|逐笔对账|VERIFIED|`internal/reconcile/match.go`、`internal/reconcile/diff.go`、`tests/golden/`|`make test-match`|交叉对比和抵消样本，见 results/A10.json|实机按 A20 复测|
 |P12|守恒校验|VERIFIED|`internal/reconcile/control.go`、`internal/reconcile/summary.go`|`make test-core`|守恒注入、编译程序退出 4，见 results/fault-final.txt|实机按 A20 复测|
-|P13|报告版本|IMPLEMENTED|`internal/report/`、`internal/publish/`、`tests/integration/workflow_test.go`|`make test-publish`|指针切换、重放、撤回通过，见 results/download.txt|待并发审批与故障断电|
+|P13|报告版本|IMPLEMENTED|`internal/report/`、`internal/publish/`、`tests/integration/workflow_test.go`|`make test-publish`|指针切换、重放、撤回通过，见 results/download.txt|并发审批已通过，待故障断电|
 |P14|差异处置|VERIFIED|`internal/cases/`、`db/migrations/008_case_visibility.sql`|`make test-cases`|消失、复发、事件和陈旧版本通过，见 results/download.txt|浏览器工作台复测|
-|P15|回执管理|IMPLEMENTED|`internal/delivery/`、`internal/app/service.go`|`make test-delivery`|签收重放与下载中断通过，见 results/download.txt|待并发更正与签收|
+|P15|回执管理|IMPLEMENTED|`internal/delivery/`、`internal/app/service.go`|`make test-delivery`|签收重放与下载中断通过，见 results/download.txt|并发更正与签收已测，见 results/full/pg-service-1.txt|
 |P16|Go API|IMPLEMENTED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|Go 处理器、幂等与契约测试，见 results/local-final.txt|待实际 HTTP 监听与全链|
 |P17|身份权限|IMPLEMENTED|`internal/auth/`、`internal/store/pg/db.go`、`docs/rbac.md`、`tests/security/`|`make test-auth`|只读拒绝、自审、撤权和审计通过，见 results/download.txt|A17 待独立脱敏审查|
 |P18|运维门户|IMPLEMENTED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发 WAR 及脚本通过，见 results/portal-final.txt|目标 Maven、Tomcat 和 A18 浏览器受阻|
 |P19|单节点 K3s|IMPLEMENTED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见 results/local-final.txt|待 K3s 真实部署及重建|
 |P20|入口联调|IMPLEMENTED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|语法、证书与代理路径核对，见 results/blocked.txt|TCP 监听及 A18 受阻|
-|P21|离线发布|BLOCKED|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|解包重建见 results/components.txt，正式构建见 results/blocked.txt|需离线输入、JDK17、Maven、容器及隔离机|
+|P21|离线发布|IN_PROGRESS|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|解包重建见 results/components.txt，正式构建见 results/blocked.txt|需离线输入、JDK17、Maven、容器及隔离机|
 |P22|监控|IMPLEMENTED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`runbooks/alerts.md`|`make test-alerts`|主机巡检中断和恢复测试，见 results/local-final.txt|待停集群和真实告警演练|
 |P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`|WAL 切换、清单及损坏检测，见 results/local-final.txt|A23 待异盘及备份链|
 |P24|重启恢复|IMPLEMENTED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore`|启动核对和复核 SQL 通过，见 results/local-final.txt|A22、A23 待真实计时|
@@ -55,3 +55,5 @@
 2. 在可监听 Unix 套接字的非 root 隔离环境，先复跑 `make test-db test-lease` 和 A07、A08。补真实进程故障与并发签收、更正测试。已有单用户记录不能覆盖这些断言。
 3. 依[安装手册](../runbooks/install.md)核对目标工具链与受信离线输入。执行 `make verify`、`make build-release`，再对无缓存专机运行 verify-offline、test-entry、test-e2e、qualify 和恢复演练。跟踪 [V01–V07](changes.md)，没有证据的项目不得改绿。
 4. 正式范围启用前完成获批基准、连续五日业务复核、授权变更和独立交接。仅限工程复测时运行 `make verify-local test-fault handover-local`。
+
+- 2026-12-27 恢复项目内 Git 历史，复测独立 PostgreSQL 16.15 服务。make test-db、make acceptance CASE=A07、CASE=A08 均通过。并发审批与迟到签收得到 200、409、409。验收汇总 17 PASS、9 BLOCKED。开始准备断网包、JDK 17、浏览器及虚拟机，专用 Docker 禁用网桥和防火墙管理。
