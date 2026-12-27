@@ -14,7 +14,9 @@ for c in go javac mvn docker tar sha256sum kubectl; do command -v "$c" >/dev/nul
 [[ -n ${OFFLINE_DIR:-} && -s $OFFLINE_DIR/SHA256SUMS && -s $OFFLINE_DIR/images.json ]] || missing+=(OFFLINE_DIR/SHA256SUMS OFFLINE_DIR/images.json)
 (( ${#missing[@]} == 0 )) || fail "${missing[*]}"
 inputs=$(realpath -e "$OFFLINE_DIR")
-[[ $(go env GOVERSION) == go1.26.12* && $(javac -version 2>&1) == javac\ 17.0.21.1 ]] || fail 'Go 1.26.12 JDK 17'
+unset GOROOT GOFLAGS GOEXPERIMENT GOAMD64 MAVEN_ARGS
+export GOENV=off GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local GOWORK=off
+[[ $(go env GOVERSION) =~ ^go1[.]26[.]12(-X:nodwarf5)?$ && $(javac -version 2>&1) == javac\ 17.0.21.1 ]] || fail 'Go 1.26.12 JDK 17'
 maven_version=$(mvn --version)
 [[ $maven_version == *'Apache Maven 3.9.11 '* && $maven_version == *'Java version: 17.0.21.1,'* ]] ||
     fail 'Maven 3.9.11 and JDK 17.0.21.1 required'

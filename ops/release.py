@@ -19,6 +19,47 @@ def checksum(file):
         return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
+# Bind the binaries and operator scripts to the corresponding source bundle.
+# Subsequent measurement logs and handover records have their own inventories.
+SOURCE_INPUTS = ('go.mod','go.sum','Makefile','engine.mk','ops.mk','portal.mk','cmd',
+                 'internal','db','contracts','configs','deploy','vendor','ops',
+                 'portal/pom.xml','portal/src','tests/perf','tests/e2e','tests/integration',
+                 'tests/standalone','tests/golden','tests/fixtures','tests/acceptance',
+                 'tests/security','tests/contract','tests/fault','tests/bench/live.py')
+
+
+def source_manifest(source):
+    files=[]
+    for name in SOURCE_INPUTS:
+        root=source/name
+        require(root.exists() and not root.is_symlink(),'missing build source '+name)
+        for f in [root] if root.is_file() else root.rglob('*'):
+            rel=f.relative_to(source)
+            if '__pycache__' in rel.parts or f.suffix in ('.log','.pyc','.ndjson'):
+                continue
+            require(not f.is_symlink() and (f.is_file() or f.is_dir()),'invalid source path '+str(rel))
+            if f.is_file():
+                require(not any(c in str(rel) for c in ('\\','\n','\r')),'unsupported source name')
+                files.append(rel.as_posix())
+    return ''.join(checksum(source/f)+'  '+f+'\n' for f in sorted(files))
+
+
+def check_sources(source,manifest):
+    require(manifest.is_file() and not manifest.is_symlink() and
+            source_manifest(source)==manifest.read_text(),'build source mismatch')
+
+
+def check_artifacts(root,materials,version,images):
+    require(materials.get('version')==version and materials.get('images')==images,
+            'SBOM version or image mismatch')
+    expected={name:checksum(root/name) for name in ('recon','recon-load','ops.war')}
+    require(materials.get('artifacts')==expected,'binary or WAR differs from SBOM')
+    source=root/'SOURCE.sha256'
+    if 'source_manifest_sha256' in materials or source.exists():
+        require(source.is_file() and checksum(source)==materials.get('source_manifest_sha256'),
+                'source manifest differs from SBOM')
+
+
 def inventory(root, name):
     hashes = {}
     for row in (root/name).read_text().splitlines():
@@ -114,7 +155,9 @@ def main(action, root, v):
         (root/'images.lock.json').write_text(json.dumps(lock,indent=2)+'\n')
         with zipfile.ZipFile(root/'ops.war') as z:
             jars={n:hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if n.endswith('.jar')}
-        sbom={'version':v,'tools':json.loads((root/'deploy/versions.lock').read_text()),
+        manifest=root/'SOURCE.sha256'
+        manifest.write_text(source_manifest(DEPLOY.parent))
+        sbom={'version':v,'source_manifest_sha256':checksum(manifest),'tools':json.loads((root/'deploy/versions.lock').read_text()),
               'artifacts':{f:checksum(root/f) for f in ['recon','recon-load','ops.war']},
               'maven':(root/'deploy/maven.sha256').read_text().splitlines(),
               'images':lock, 'bases':json.loads((root/'images.json').read_text()), 'java_archives':jars,
@@ -124,11 +167,14 @@ def main(action, root, v):
         require(lock==json.loads((root/'images.lock.json').read_text()),'images.lock')
         for p in ['ops.war','recon','k3s','install.sh','sbom.json','k3s-airgap-images-amd64.tar.zst']:
             require((root/p).stat().st_size>0,'missing '+p)
-        print('release inventory and image configuration digests verified')
+        check_artifacts(root,json.loads((root/'sbom.json').read_text()),v,lock)
+        print('release inventory, SBOM and image configuration digests verified')
 
 
 if __name__=='__main__':
-    if sys.argv[1]=='maven':
+    if sys.argv[1]=='sources':
+        check_sources(DEPLOY.parent,Path(sys.argv[2]))
+    elif sys.argv[1]=='maven':
         stage_maven(Path(sys.argv[2]), Path(sys.argv[3]))
     else:
         main(sys.argv[1],Path(sys.argv[2]),sys.argv[3])

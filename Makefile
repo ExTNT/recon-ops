@@ -60,3 +60,8 @@ verify-components:
 test-load: build test-portal
 	CGO_ENABLED=0 go build -mod=vendor -buildvcs=false -trimpath -o bin/recon-load ./tests/perf
 	bash ops/tests/stack.sh load
+
+RELEASE_DIR ?= dist/recon-ops-$(VERSION)-linux-$(ARCH)
+.PHONY: reproduce
+reproduce:
+	@bash ops/reproduce.sh "$(RELEASE_DIR)"

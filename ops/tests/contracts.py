@@ -143,6 +143,37 @@ class Operations(unittest.TestCase):
             link.symlink_to(data)
             with self.assertRaises(SystemExit):signed_record.checked_file(link,1000)
 
+    def test_rebuild_sources(self):
+        a=release.source_manifest(ROOT)
+        self.assertIn('  db/activation.sql\n',a)
+        self.assertIn('  portal/src/main/webapp/assets/portal.js\n',a)
+        self.assertIn('  vendor/modules.txt\n',a)
+        self.assertNotIn('  .local/',a)
+        self.assertNotIn('  portal/target/',a)
+        self.assertNotIn('__pycache__',a)
+        with TemporaryDirectory() as tmp:
+            manifest=Path(tmp)/'SOURCE.sha256'
+            manifest.write_text(a)
+            release.check_sources(ROOT,manifest)
+            manifest.write_text(a[:-9])
+            with self.assertRaises(SystemExit):release.check_sources(ROOT,manifest)
+
+    def test_sbom_inputs(self):
+        with TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            for name in ('recon','recon-load','ops.war','SOURCE.sha256'):
+                (base/name).write_text(name)
+            tags={'test':'sha256:'+'a'*64}
+            contents=dict(version='1.2.3',images=tags,artifacts={key:release.checksum(base/key)
+                            for key in ('recon','recon-load','ops.war')},
+                          source_manifest_sha256=release.checksum(base/'SOURCE.sha256'))
+            release.check_artifacts(base,contents,'1.2.3',tags)
+            for bad in (dict(version='1.2.4'),dict(images={}),dict(artifacts={}),
+                        dict(source_manifest_sha256='0'*64)):
+                with self.assertRaises(SystemExit):release.check_artifacts(base,contents|bad,'1.2.3',tags)
+            (base/'ops.war').write_text('changed')
+            with self.assertRaises(SystemExit):release.check_artifacts(base,contents,'1.2.3',tags)
+
     def test_input_validation(self):
         with TemporaryDirectory() as tmp:
             root=Path(tmp)

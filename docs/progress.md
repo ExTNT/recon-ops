@@ -94,3 +94,4 @@
 - 2026-12-27 P30 原人工验收 PASS 只检查复核人字段。新增对 result.json 已签署字节、不同人员、外部可信公钥及完整附件的核验。缺独立签名和签后篡改均拒绝。六个验收生成器测试通过，见 results/full/acceptance-signed-{red,green}.txt。汇总保持 17 PASS、9 BLOCKED。
 - 2026-12-27 P22 独立执行三次中断，分别核查真实积压、扫描间隔和 K3s 主机状态。QUEUE_STALLED、扫描超时和 K3S_DOWN 均有打开、恢复和关闭记录，见 lab-validation.md。
 - 2026-12-27 P21、P30 初查 lab.6 的离线文档有 11 个相对链接在部署包外。新增 ops/installed_docs.py 递归检查，只补入引用的公开材料。遗漏的抵消样例已补齐，未批准文件引用拒绝。make test-deploy 通过，见 results/full/manual-links-red.txt、manual-golden-red.txt 和 manual-links-green.txt。
+- 2026-12-27 P21、P30 新增 SOURCE.sha256 并通过物料清单关联构建输入和三个可执行制品。新增 make reproduce，使用临时空 Go 缓存和锁定的本地 Maven 仓库重编译并逐字节比较。先验证失败，再通过摘要漂移和拒绝符号链接测试。make test-ops 25 项通过，见 results/full/source-manifest-{red,green}.txt 和 rebuild-preflight.txt。实包复现结果另记。

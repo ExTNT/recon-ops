@@ -1,0 +1,25 @@
+test_rebuild_sources (__main__.Operations.test_rebuild_sources) ... ERROR
+test_sbom_inputs (__main__.Operations.test_sbom_inputs) ... ERROR
+
+======================================================================
+ERROR: test_rebuild_sources (__main__.Operations.test_rebuild_sources)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 147, in test_rebuild_sources
+    a=release.source_manifest(ROOT)
+      ^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'release' has no attribute 'source_manifest'
+
+======================================================================
+ERROR: test_sbom_inputs (__main__.Operations.test_sbom_inputs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 170, in test_sbom_inputs
+    release.check_artifacts(base,contents,'1.2.3',tags)
+    ^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'release' has no attribute 'check_artifacts'
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+FAILED (errors=2)

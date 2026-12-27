@@ -10,6 +10,10 @@
 4. 将 PGDG Fedora 和 Rancher 公共签名证书放在 `rpms/keys/pgdg.asc` 与 `rpms/keys/rancher.asc`。在 Fedora 44 构建端运行 `python3 ops/rpms.py index "$OFFLINE_DIR/rpms"`。逐包按包名校验签名方后生成 DNF 本地仓库。目标端将再次使用临时密钥环校验同一批 RPM，只从本地目录解析工具依赖。系统发行版的签名证书取自目标机。第三方签名证书仅授权 pgbackrest 和 k3s-selinux。密钥或版本变化须重新审查来源。对核过签名的完整输入目录制作 `SHA256SUMS`，通过独立渠道保管清单摘要。在上级目录执行 `(cd "$OFFLINE_DIR" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > inputs.sha256` 后校对并将清单放入输入目录。目录中不应夹带其他文件、符号链接或密钥。复建此版时应直接使用本版介质中的 rpms、deb、K3s 程序及基础镜像清单等锁定输入，沿用原有 repodata。重新索引会改变仓库时间戳和摘要。更换任何依赖需先独立确认来源，更新 [版本锁](../deploy/versions.lock)、[离线输入清单](../deploy/offline.sha256) 及对应依赖摘要，以新版本重新构建验收。
 5. `export OFFLINE_DIR` 后执行 `make build-release VERSION=1.0.0-rc.1 ARCH=amd64`，使用全新版本号。产出 `dist/recon-ops-<版本>-linux-amd64/` 及 tar.gz。检查 `CHECKSUMS`、`images.lock.json`、`sbom.json`、`go-modules.txt`、`version`、镜像清单和恢复材料。预存容器设置 Never，安装后比对实际镜像 ID。给接收方独立交付签名及包摘要。只持有源码或缺失镜像的包不能离线安装。
 
+### 核对交付源码与可执行文件
+
+在普通构建账号下解开工程源码与同版部署包。先单独核对受信发行摘要，再从源码目录运行 `RECON_MAVEN_REPO=/受控路径/本地仓库 make reproduce RELEASE_DIR=/受控路径/解开发行目录`。构建机需要与 go-modules.txt 首行一致的 Go 工具链。本次在 Fedora 44 上使用 Go 1.26.12 的 nodwarf5 构建、JDK 17.0.21.1 和 Maven 3.9.11。SOURCE.sha256 关联应用、部署、依赖及自动化测试源码，不包含后补的验收记录。校验软件物料清单、镜像配置及来源后，工具在全新临时目录中禁用 Go 网络解析、使用 vendor 和锁定的 Maven 依赖，逐字节比对 recon、recon-load 和 ops.war。重建程序不操作容器服务。镜像内容与外层归档使用各自的发布摘要验收，未承诺跨工具链生成同一压缩归档。
+
 ## 准备存储与网络
 
 1. 先核实系统盘和全部数据盘物理关系。按 `deploy/storage/volumes.tsv` 给出独立持久挂载、卷标、UID 及最低容量。生产按批准的日增量与保留天数扩大。compact 4 核 8 GiB，standard 8 核 16 GiB，临盘预算分别 8 GiB、32 GiB。每个卷使用固定 UUID、加密卷、文件系统配额。备份不得与业务卷或系统盘共用物理设备。虚机设备隔离须在宿主机核实。系统、K3s 状态、数据库、交付制品与日志也需静态加密。
