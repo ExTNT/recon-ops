@@ -4,7 +4,7 @@ NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9
 
 postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 多连接项须独立启动服务。
 
-共保留 94 次执行记录，含 1 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。
+共保留 95 次执行记录，含 1 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。
 
 受控证据位于 `evidence/<运行号>/<编号>/result.json`。执行 `make acceptance CASE=A10` 可单项复测。
 
@@ -31,7 +31,7 @@ postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 
 |A17|operator|权限 · 敏感数据|BLOCKED|PASS|20261227T121004.302515Z-dd1f1d47|
 |A18|operator|部署 · 本机离线安装|BLOCKED|—|20261227T075358.276646Z-2334c151|
 |A19|operator|部署 · 迁移与应用回退|BLOCKED|—|20261227T075358.309504Z-9dae2633|
-|A20|operator|性能 · 整批峰值|BLOCKED|PASS|20261227T162050.626955Z-9530bcf7|
+|A20|operator|性能 · 整批峰值|BLOCKED|PASS|20261227T182847.560097Z-c835b6b7|
 |A21|postgres-standalone|性能 · 磁盘不足|PASS|—|20261227T173750.081401Z-d4f3e1b6|
 |A22|operator|恢复 · 主机重启|BLOCKED|—|20261227T075404.676261Z-4208a6d7|
 |A23|operator|恢复 · 异盘重建|BLOCKED|—|20261227T075404.709348Z-f0af2dd1|
@@ -46,7 +46,7 @@ postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 
 |编号|技术检查范围与结果|
 |---|---|
 |A17|隔离浏览器 · 135 次 JSON 响应，286 行日志|
-|A20|原生 Podman 1.0.0-lab.15 · 峰值最慢 180.564 秒|
+|A20|本机非特权 K3s 1.0.0-lab.20 · 峰值最慢 187.142 秒|
 |A24|合成 5 日 · 差异 10 条，发件 0 条|
 |A26|合成 TEST · 交接文件 26 份，已签收批次 2 个|
 
