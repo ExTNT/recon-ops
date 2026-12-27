@@ -99,9 +99,9 @@ def regression(data,sock,root):
         writer.writerows(lines)
         write_signed(root,'ledger.csv',csvtext.getvalue().encode(),review_key)
 
-    def check(mode='five',sample=record,signer=review):
+    def check(mode='five',sample=record,signer=review,fixture=True):
         shadow.verify(root,mode,'shadow-test','shadow-test-build',pin,'TEST01',
-                      storage=data,source=source,review=signer,record=sample)
+                      storage=data,source=source,review=signer,record=sample,fixture=fixture)
 
     def denied(expected,**options):
         try:
@@ -111,6 +111,7 @@ def regression(data,sock,root):
         else:
             raise AssertionError('expected rejection: '+expected)
 
+    denied('test evidence',mode='prepare',fixture=False)
     check('prepare')
     seal(rows[:1])
     check('first')
@@ -134,7 +135,7 @@ def regression(data,sock,root):
     with (root/'ledger.csv').open('ab') as fp:
         fp.write(b' ')
     denied('signature verification')
-    print('TEST ONLY: 5 shadow candidates, independent offset controls, one shadow approval, zero dispatches; 11 rejection paths.')
+    print('TEST ONLY: 5 shadow candidates, independent offset controls, one shadow approval, zero dispatches; 12 rejection paths.')
 
 
 if __name__=='__main__':

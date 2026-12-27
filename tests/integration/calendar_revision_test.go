@@ -17,9 +17,11 @@ import (
 	"recon/internal/store/pg"
 )
 
-// Reopening a previously closed date must preserve the first validated side.
-// This runs independently of the main workflow and uses the application role.
-func TestCalendarRevision(t *testing.T) {
+func calendarFixture(t *testing.T, database string) (*pg.DB, client, time.Time, *config.Rule, func(string)) {
+	t.Helper()
+	if database != "recon_calendar_test" && database != "recon_versions_test" {
+		t.Fatal("private test DB required")
+	}
 	sock := os.Getenv("RECON_TEST_SOCKET")
 	if sock == "" {
 		t.Skip("make test-calendar-revision")
@@ -29,7 +31,7 @@ func TestCalendarRevision(t *testing.T) {
 	}
 	ctx := t.Context()
 	cfg := config.Runtime{Instance: "calendar-test", Version: "calendar-build", Pool: 6, Boot: "boot-test", Root: t.TempDir(),
-		Chunk: 1 << 20, Disk: 64 << 20, DSN: "host=" + sock + " dbname=recon_calendar_test user=recon_owner sslmode=disable"}
+		Chunk: 1 << 20, Disk: 64 << 20, DSN: "host=" + sock + " dbname=" + database + " user=recon_owner sslmode=disable"}
 	for _, name := range []string{"archive", "inbox", "uploads", "reports", "work"} {
 		volume := filepath.Join(cfg.Root, name)
 		must(t, os.Mkdir(volume, 0700))
@@ -60,7 +62,7 @@ func TestCalendarRevision(t *testing.T) {
 	cfg.DSN = strings.Replace(cfg.DSN, "user=recon_owner", "user=recon_app", 1)
 	d, e := pg.Open(ctx, cfg)
 	must(t, e)
-	defer d.Close()
+	t.Cleanup(d.Close)
 	api := client{t, httpapi.New(d), map[string]string{}}
 	for _, u := range seed.Users {
 		m := api.call("", "sessions", M{"username": u.Username, "password": u.Password}, "", 200)
@@ -78,6 +80,14 @@ func TestCalendarRevision(t *testing.T) {
 		m := api.call("ADMIN", "config-versions", M{"config": rule, "reason": "calendar review"}, "", 200)
 		api.call("REVIEWER", fmt.Sprintf("config-versions/%v/approve", m["id"]), M{"version": m["version"], "reason": "independent review"}, "", 200)
 	}
+	return d, api, now, &rule, approve
+}
+
+// Reopening a previously closed date must preserve the first validated side.
+// This runs independently of the main workflow and uses the application role.
+func TestCalendarRevision(t *testing.T) {
+	ctx := t.Context()
+	d, api, now, rule, approve := calendarFixture(t, "recon_calendar_test")
 	scan := func() { t.Helper(); must(t, schedule.Scan(ctx, d, scope, now)) }
 	approve("OPEN")
 	place(t, d, "A")

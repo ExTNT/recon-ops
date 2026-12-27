@@ -1,0 +1,25 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · input-versions
+CREATE DATABASE
+=== RUN   TestInputVersions
+2026/12/27 21:21:33 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=8
+2026/12/27 21:21:33 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=2 revision=2 build=calendar-build elapsed_ms=4
+2026/12/27 21:21:33 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=3 revision=3 build=calendar-build error_code=DUPLICATE_KEY elapsed_ms=0
+2026/12/27 21:21:33 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=4 attempt_id=4 revision=4 build=calendar-build elapsed_ms=4
+2026/12/27 21:21:33 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=6 attempt_id=6 revision=6 build=calendar-build elapsed_ms=4
+    input_versions_test.go:130: stale correction rule rejected, late duplicate preserved the newer validated delivery
+    input_versions_test.go:131: both newer malformed versions blocked; approvals and replays rejected, automatic pairing resumed only on corrected inputs
+--- PASS: TestInputVersions (1.43s)
+PASS
+ok  	recon/tests/integration	1.436s
+waiting for server to shut down.... done
+server stopped

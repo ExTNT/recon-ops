@@ -78,7 +78,7 @@ func register(ctx context.Context, d *pg.DB, a Identity, key, actor string, mark
 			return save()
 		}
 		var prev int
-		if e := t.QueryRow(ctx, `select coalesce(max(source_version) filter(where error_code not in ('VERSION_CONFLICT','INVALID_CORRECTION','STALE_VERSION') or error_code is null),0),coalesce(bool_or(source_version=$4),false) from input_manifest where scope_id=$1 and business_date=$2::text::date and source=$3`, a.Scope, a.Date, a.Side, a.Version).Scan(&prev, &existing); e != nil {
+		if e := t.QueryRow(ctx, `select coalesce(max(source_version) filter(where `+pg.ChainMember+`),0),coalesce(bool_or(source_version=$4),false) from input_manifest where scope_id=$1 and business_date=$2::text::date and source=$3`, a.Scope, a.Date, a.Side, a.Version).Scan(&prev, &existing); e != nil {
 			return e
 		}
 		code := reconcile.Code(invalid)
@@ -124,7 +124,8 @@ func register(ctx context.Context, d *pg.DB, a Identity, key, actor string, mark
 		if _, e := t.Exec(ctx, "update input_manifest set state=$2 where id=$1", id, state); e != nil {
 			return e
 		}
-		if _, e := t.Exec(ctx, `update expected_delivery set state=$4 where scope_id=$1 and business_date=$2::text::date and source=$3 and state<>'VALIDATED'`, a.Scope, a.Date, a.Side, state); e != nil {
+		if _, e := t.Exec(ctx, `update expected_delivery set state=$4 where scope_id=$1 and business_date=$2::text::date and source=$3
+ and (state<>'VALIDATED' or exists(select from input_manifest where id=$5 and `+pg.ChainMember+`))`, a.Scope, a.Date, a.Side, state, id); e != nil {
 			return e
 		}
 		if e := save(); e != nil {

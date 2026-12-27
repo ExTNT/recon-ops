@@ -32,7 +32,7 @@
 |EXPECTED 或待更正 → RECEIVED → VALIDATED|扫描器核实目录身份、分片、字节、摘要、计数和控制总额。更正明确引用前版|归档后在登记事务内写 input_manifest、input_file、应到项及扫描标记，记录 RECEIVED 和 VALIDATED。已登记归档不重复写入|缺前版报 MISSING_PREDECESSOR 并等待。半成品保留原状|
 |RECEIVED → QUARANTINED|扫描器发现非法清单、结构、计数、同版冲突或更正引用不符|保留归档，登记错误码、可定位的分片和逻辑行、告警与 QUARANTINED 审计|VERSION_CONFLICT、STALE_VERSION、INVALID_CORRECTION 等。不得用同版覆盖原件|
 |VALIDATED → QUARANTINED|Worker 归并时识别同侧重复键|标记对应 input_manifest、expected_delivery，尝试和批次失败，ATTEMPT_FAILED|DUPLICATE_KEY。由供方以新版本更正|
-|无批次或新快照 → QUEUED|scan 确认双侧齐件，或已批准更正。日控制未冻结，快照锁定两侧版本、规则及有序文件|input_snapshot、snapshot_file、batch，目标修订与日版本递增，QUEUED。自动扫描同一快照复用批次|FROZEN 或 STALE_VERSION。禁止混用两版分片|
+|无批次或新快照 → QUEUED|scan 确认双侧齐件，或已批准更正。日控制未冻结，先找出 A、B 各自最新在链版本，再要求两者均校验通过。快照锁定两侧版本、规则及有序文件|input_snapshot、snapshot_file、batch，目标修订与日版本递增，QUEUED。自动扫描同一快照复用批次|FROZEN 或 STALE_VERSION。禁止混用两版分片|
 |QUEUED、RUNNING、REVIEW_PENDING → SUPERSEDED|新修订成为目标，旧批尚未正式发布|旧批更新状态，在途旧尝试置 CANCELLED，保留阶段数据和原审批证据|旧目标续约失败。已发布版在新修订获批前仍为当前版|
 |QUEUED → RUNNING|Worker 领取当前修订，到达可领时间、无有效重任务、范围和业务日可用|batch 令牌和版本递增，建立 RUNNING 尝试，租约 90 秒，CLAIM|没有可领项时等待。并发领取由队列锁及唯一索引保护|
 |RUNNING → RUNNING|持有人每 20 秒续约。进度、分段写和封存均核对修订、批次、尝试、令牌及数据库时钟|heartbeat_at、lease_until，stage_diff 和进度按尝试隔离。预建差异身份和出现索引|过期不得续活。更新零行、LEASE_LOST 或 FROZEN 时停止当前计算|
@@ -40,7 +40,7 @@
 |RUNNING → FAILED，批次 → QUEUED 或 FAILED|有效持有人报告失败。STORAGE_ERROR、RESOURCE_LIMIT、CANCELLED 在令牌 1 至 3 时允许退避|尝试保留错误码和结束时间，批次写下次可领时刻，分别退避 30、120、600 秒并加小幅抖动。记录 ATTEMPT_FAILED 和告警|超过次数或不可重试错误转人工。INVARIANT_FAILED、BAD_DIGEST 触发当日保护|
 |RUNNING → SUCCEEDED，批次 → REVIEW_PENDING|Worker 封存制品，守恒通过、摘要存在且写入进度等于全部差异数|control_total、candidate、尝试结束时间、批次状态及 SEALED。制品写完而事务失败时保持私有|INVARIANT_FAILED、STALE_VERSION、LEASE_LOST。没有候选不得批准|
 |QUEUED、RUNNING、REVIEW_PENDING → CANCELLED|OPS 说明原因并提交当前目标批次版本|批次、在途尝试、日控制版本，接口审计|STALE_VERSION。已正式发布须走撤回|
-|可预览 → 申请 PENDING → APPROVED|OPS 预览，再于 15 分钟内按原快照、当前指针和模式申请。独立 REVIEWER 校验日版本后批准|replay_preview、replay_request、approval 与接口审计。RETRY 只将 FAILED 或 CANCELLED 的目标批次重新排队。CORRECTION 建新修订|FORBIDDEN、FROZEN、STALE_VERSION。快照、当前版本或目标变化后重新预览|
+|可预览 → 申请 PENDING → APPROVED|OPS 预览，再于 15 分钟内按原快照、当前指针和模式申请。独立 REVIEWER 校验日版本后批准|replay_preview、replay_request、approval 与接口审计。RETRY 只将 FAILED 或 CANCELLED 的目标批次重新排队。CORRECTION 建新修订|FORBIDDEN、FROZEN、STALE_VERSION。申请和审批时在日锁内复查两侧文件及当前指针。更正还要核对最新规则版本。输入版本、规则或目标变化后重新预览|
 
 ## 发布与领取
 

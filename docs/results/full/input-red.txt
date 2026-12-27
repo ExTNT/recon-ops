@@ -1,0 +1,22 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · input-versions
+CREATE DATABASE
+=== RUN   TestInputVersions
+2026/12/27 21:18:57 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=7
+    input_versions_test.go:68: request REVIEWER candidates/1/approve 200 != 409 body {"id":1,"report_id":1,"request_id":"7d91bef94ed11a94f34d1c0149d78cc78da37762f6564e0556275db840cd7399","revision":1,"state":"PUBLISHED"}
+--- FAIL: TestInputVersions (1.33s)
+FAIL
+FAIL	recon/tests/integration	1.337s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:97: test-input-versions] Error 1

@@ -112,7 +112,10 @@ func (l Lease) Fail(ctx context.Context, d *pg.DB, code string, detail *reconcil
 			if e := pg.One(ctx, t, `update input_manifest m set state='QUARANTINED',error_code=$2,part_no=$3,line=$4 from input_snapshot s where s.id=$1 and m.id=case when $5='A' then s.a else s.b end`, l.Snapshot, code, detail.PartNo, detail.Line, detail.Source); e != nil {
 				return e
 			}
-			if _, e := t.Exec(ctx, `update expected_delivery set state='QUARANTINED' where scope_id=$1 and business_date=$2::text::date and source=$3`, l.Scope, l.Date, detail.Source); e != nil {
+			if _, e := t.Exec(ctx, `update expected_delivery set state='QUARANTINED' where scope_id=$1 and business_date=$2::text::date and source=$3
+ and not exists(select from input_manifest n join input_snapshot s on s.id=$4
+   where n.scope_id=$1 and n.business_date=$2::text::date and n.source=$3 and n.state='VALIDATED'
+   and n.id>case when $3='A' then s.a else s.b end)`, l.Scope, l.Date, detail.Source, l.Snapshot); e != nil {
 				return e
 			}
 		}

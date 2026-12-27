@@ -63,6 +63,11 @@ func Request(ctx context.Context, t pgx.Tx, s, u, step string, r Replay) (pg.Obj
 		if e != nil {
 			return nil, e
 		}
+		if r.Mode == "RETRY" {
+			if e = pg.CheckSnapshot(ctx, t, x, snap, false); e != nil {
+				return nil, e
+			}
+		}
 		if e = t.QueryRow(ctx, `insert into replay_preview(scope_id,business_date,mode,snapshot_id,version,actor,expected_current_report_id) values($1,$2::text::date,$3,$4,$5,$6,$7) returning id`, s, r.Date, r.Mode, snap, x.Version, u, x.Current).Scan(&r.Preview); e != nil {
 			return nil, e
 		}
@@ -73,6 +78,9 @@ func Request(ctx context.Context, t pgx.Tx, s, u, step string, r Replay) (pg.Obj
 		if e == pgx.ErrNoRows {
 			return nil, pg.Conflict
 		}
+		return nil, e
+	}
+	if e = pg.CheckSnapshot(ctx, t, x, snap, mode == "CORRECTION"); e != nil {
 		return nil, e
 	}
 	if step == "request" {

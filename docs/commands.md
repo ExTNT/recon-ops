@@ -10,6 +10,7 @@
 |test-contract、test-config、test-storage、test-calendar|Go|校验字段、运行参数、临时文件和日历|
 |test-parser、test-match、test-core|Go|流式解析、归并、逐笔核算、报告与守恒|
 |test-sql、test-standalone|非 root，PostgreSQL 16 命令、Python、Go|私有目录单用户 PostgreSQL 校验 DDL、SQL、角色、串行业务。RECON_RACE=1 开启竞态检测|
+|test-input-versions|普通账号、PostgreSQL 16、Go|按两侧不同版本重走登记、审批、补跑、归并失败和后续更正。断言隔离版本不会触发回用旧文件|
 |test-calendar-revision|普通账号、PostgreSQL 16、Go|隔离数据库实测半到件后日历临时休市、重新开市、单次入队、跨日时限、非法补跑日期和旧快照|
 |test-ingest、test-scan、test-publish、test-cases、test-delivery、test-api、test-auth|非 root，PG16、Go、C 编译器、Unix 套接字|按共同业务依赖重放独立多连接数据库链，模块用例见 tests/integration 与 internal/ingest|
 |test-fault|同上及 Python|临时目录内中止子进程、注入配额限制、部分迁移失败与恢复|

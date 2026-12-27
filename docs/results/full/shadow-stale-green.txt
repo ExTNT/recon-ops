@@ -1,0 +1,87 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · shadow
+CREATE DATABASE
+=== RUN   TestShadowChain
+2026/12/27 21:22:24 INFO candidate_ready scope_id=TEST01 business_date=2024-01-04 batch_id=1 attempt_id=1 revision=1 build=shadow-test-build elapsed_ms=8
+2026/12/27 21:22:24 INFO candidate_ready scope_id=TEST01 business_date=2024-01-05 batch_id=2 attempt_id=2 revision=1 build=shadow-test-build elapsed_ms=5
+2026/12/27 21:22:24 INFO candidate_ready scope_id=TEST01 business_date=2024-01-08 batch_id=3 attempt_id=3 revision=1 build=shadow-test-build elapsed_ms=3
+2026/12/27 21:22:24 INFO candidate_ready scope_id=TEST01 business_date=2024-01-09 batch_id=4 attempt_id=4 revision=1 build=shadow-test-build elapsed_ms=3
+2026/12/27 21:22:24 INFO candidate_ready scope_id=TEST01 business_date=2024-01-10 batch_id=5 attempt_id=5 revision=1 build=shadow-test-build elapsed_ms=3
+    shadow_test.go:128: approved shadow calendar and publication isolation verified TEST01
+        checked signed records TEST01 ['2024-01-04'] independent business acceptance still required
+        checked signed records TEST01 ['2024-01-04', '2024-01-05', '2024-01-08', '2024-01-09', '2024-01-10'] independent business acceptance still required
+        TEST ONLY: 5 shadow candidates, independent offset controls, one shadow approval, zero dispatches; 12 rejection paths.
+    shadow_test.go:170: withdrawal and newly quarantined source invalidated two earlier shadow days
+--- PASS: TestShadowChain (2.44s)
+PASS
+ok  	recon/tests/integration	2.444s
+waiting for server to shut down.... done
+server stopped
+compact 37 resources checked
+standard 41 resources checked
+python3 tests/e2e/portal.py
+release E2E entry, inventory and offset fixtures OK
+29 offline pages and 278 relative links verified
+29 offline pages and 278 relative links verified
+Certificate will not expire
+/tmp/recon-nginx.W56NSa8W/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.W56NSa8W/.nginx.wIbz7BJ1 syntax is ok
+nginx: configuration file /tmp/recon-nginx.W56NSa8W/.nginx.wIbz7BJ1 test is successful
+Certificate will not expire
+/tmp/recon-nginx.W56NSa8W/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.W56NSa8W/.nginx.Cmi4ArlG syntax is ok
+nginx: configuration file /tmp/recon-nginx.W56NSa8W/.nginx.Cmi4ArlG test is successful
+watchdog incident/gap/stall checks OK
+BLOCKED dry run. --apply INSTANCE or installed systemd schedule required
+mount refusal, file inventory, recovery point and damage checks OK
+online SQLite WAL copy, namespace UID, read-only checks, snapshot immutability and overwrite guard OK
+PostgreSQL 16 standalone restore point, WAL switch and read-role work inventory OK. No repository restore performed.
+isolated recovery identities, certificate match, 10 invalid archives and output privacy verified
+test_approval_binding (__main__.Operations.test_approval_binding) ... ok
+test_architecture_and_tag (__main__.Operations.test_architecture_and_tag) ... ok
+test_backup_parents (__main__.Operations.test_backup_parents) ... ok
+test_backup_release_switch (__main__.Operations.test_backup_release_switch) ... ok
+test_capacity (__main__.Operations.test_capacity) ... ok
+test_capacity_all_rounds (__main__.Operations.test_capacity_all_rounds) ... ok
+test_change_backup_release (__main__.Operations.test_change_backup_release) ... ok
+test_consecutive_and_missing_calendar (__main__.Operations.test_consecutive_and_missing_calendar) ... ok
+test_detached_approval (__main__.Operations.test_detached_approval) ... ok
+test_drill_entry_missing_input (__main__.Operations.test_drill_entry_missing_input) ... ok
+test_enrollment_roster (__main__.Operations.test_enrollment_roster) ... ok
+test_explicit_approvals (__main__.Operations.test_explicit_approvals) ... ok
+test_handover_record (__main__.Operations.test_handover_record) ... ok
+test_initial_handoff (__main__.Operations.test_initial_handoff) ... ok
+test_input_validation (__main__.Operations.test_input_validation) ... ok
+test_manifests_current (__main__.Operations.test_manifests_current) ... ok
+test_no_implicit_action (__main__.Operations.test_no_implicit_action) ... ok
+test_outbox_existing_delivery (__main__.Operations.test_outbox_existing_delivery) ... ok
+test_pinned_material (__main__.Operations.test_pinned_material) ... ok
+test_portal_staging (__main__.Operations.test_portal_staging) ... ok
+test_private_restore_settings (__main__.Operations.test_private_restore_settings) ... ok
+test_qualification_journal (__main__.Operations.test_qualification_journal) ... ok
+test_qualification_killed (__main__.Operations.test_qualification_killed) ... ok
+test_qualification_sampling (__main__.Operations.test_qualification_sampling) ... ok
+test_qualification_staging (__main__.Operations.test_qualification_staging) ... ok
+test_qualification_swap_samples (__main__.Operations.test_qualification_swap_samples) ... ok
+test_rebuild_sources (__main__.Operations.test_rebuild_sources) ... ok
+test_resolved_runtime (__main__.Operations.test_resolved_runtime) ... ok
+test_rpm_signer_is_bound_to_package (__main__.Operations.test_rpm_signer_is_bound_to_package) ... ok
+test_sbom_inputs (__main__.Operations.test_sbom_inputs) ... ok
+test_shadow_ledger_structure (__main__.Operations.test_shadow_ledger_structure) ... ok
+test_shadow_target_and_review (__main__.Operations.test_shadow_target_and_review) ... ok
+test_signed_outbox_review (__main__.Operations.test_signed_outbox_review) ... ok
+test_syntax (__main__.Operations.test_syntax) ... ok
+
+----------------------------------------------------------------------
+Ran 34 tests in 2.810s
+
+OK

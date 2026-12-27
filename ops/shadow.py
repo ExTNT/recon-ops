@@ -18,8 +18,13 @@ REVIEW=Path('/etc/recon/shadow-review.pub')
 FIELDS='business_date,source_a,source_b,differences,controls,summary,report,elapsed_ms,unexplained,explanation,operator,reviewer'.split(',')
 
 
-def policy_record(root,source=SOURCE):
-    return decode(verified_bytes(root/'baseline.json',root/'baseline.sig',source))
+def policy_record(root,source=SOURCE,*,fixture=False):
+    policy=decode(verified_bytes(root/'baseline.json',root/'baseline.sig',source))
+    # No environment or CLI option enables fixtures on the installed path.
+    require(policy.get('test_only',False) is fixture and
+            (not fixture or source!=SOURCE and source.parent==root),
+            'test evidence is not a site baseline')
+    return policy
 
 
 def ledger(text):
@@ -80,9 +85,9 @@ def check_row(row, item, date, policy, root, storage):
     require(note.is_file() and note.resolve()==note and note.stat().st_size>0 and row['explanation']==checksum(note),'missing explanation')
 
 
-def verify(root, mode, instance, release, pin, scope, *, storage, source, review, record):
+def verify(root, mode, instance, release, pin, scope, *, storage, source, review, record, fixture=False):
     require(mode in ('prepare','first','five','activate'),'unrecognized shadow check')
-    policy=policy_record(root,source)
+    policy=policy_record(root,source,fixture=fixture)
     require(policy['instance']==instance and policy['scope_id']==scope==record['scope_id'],'scope or host mismatch')
     require(policy['production_scope']==root.name and scope!=root.name,'invalid mapping')
     require(policy['independent_origin'] in ('authorized-manual','legacy-system') and policy['approved'] is True,'independent authorization')

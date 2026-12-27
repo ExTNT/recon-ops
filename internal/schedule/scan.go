@@ -97,10 +97,7 @@ func prebuild(ctx context.Context, d *pg.DB, s string, now time.Time) error {
 func Snapshot(ctx context.Context, t pgx.Tx, x pg.Day) (int64, string, error) {
 	var a, b, r int64
 	var actor string
-	e := t.QueryRow(ctx, `select a.id,b.id,s.rule_id,case when a.id>b.id then a.actor else b.actor end from scope s
- join lateral (select * from input_manifest where scope_id=s.id and business_date=$2::text::date and source='A' and state='VALIDATED' order by source_version desc limit 1) a on true
- join lateral (select * from input_manifest where scope_id=s.id and business_date=$2::text::date and source='B' and state='VALIDATED' order by source_version desc limit 1) b on true
- where s.id=$1 and s.enabled`, x.Scope, x.Date).Scan(&a, &b, &r, &actor)
+	e := t.QueryRow(ctx, pg.CurrentInputs, x.Scope, x.Date).Scan(&a, &b, &r, &actor)
 	if e != nil {
 		return 0, "", e
 	}

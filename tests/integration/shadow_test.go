@@ -3,6 +3,7 @@ package integration
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -15,6 +16,8 @@ import (
 	"recon/internal/auth"
 	"recon/internal/config"
 	"recon/internal/httpapi"
+	"recon/internal/ingest"
+	"recon/internal/reconcile"
 	"recon/internal/schedule"
 	"recon/internal/store/pg"
 )
@@ -51,7 +54,7 @@ func TestShadowChain(t *testing.T) {
 	defer owner.Close()
 	must(t, owner.Migrate(ctx, true))
 	seed := auth.Seed{Scope: scope, Mode: "SHADOW"}
-	for _, role := range []string{"ADMIN", "REVIEWER", "SOURCE_A", "SOURCE_B"} {
+	for _, role := range []string{"ADMIN", "REVIEWER", "SOURCE_A", "SOURCE_B", "OPS"} {
 		seed.Users = append(seed.Users, auth.User{Username: role, Person: role, Password: pg.Token(), Roles: []string{role}})
 	}
 	must(t, auth.Bootstrap(ctx, owner, []byte(pg.JSON(seed))))
@@ -123,4 +126,46 @@ func TestShadowChain(t *testing.T) {
 		t.Fatalf("isolated shadow verification failed: %v\n%s", err, raw)
 	}
 	t.Logf("%s", raw)
+
+	// An existing signature is not evidence for an input which has been
+	// corrected in the meantime, even before the next scheduled enqueue.
+	first := m["business_date"].(string)
+	other := days[0]
+	if other == first {
+		other = days[1]
+	}
+	dir := "../fixtures/offset/A/"
+	csv, err := os.ReadFile(dir + "trades-001.csv")
+	must(t, err)
+	csv = bytes.ReplaceAll(csv, []byte(day), []byte(other))
+	csv = bytes.Replace(csv, []byte("10000"), []byte("-10000"), 1)
+	raw, err = os.ReadFile(dir + "manifest.json")
+	must(t, err)
+	var replacement reconcile.Manifest
+	must(t, json.Unmarshal(raw, &replacement))
+	replacement.SourceVersion, replacement.CorrectsVersion, replacement.BusinessDate = 2, 1, other
+	replacement.Parts[0].Bytes = int64(len(csv))
+	replacement.Parts[0].SHA256 = pg.Hash(string(csv))
+	prefix := "uploads?scope_id=" + scope + "&business_date=" + other + "&source=A&source_version=2&name="
+	api.call("SOURCE_A", prefix+"trades-001.csv", csv, "", 200)
+	api.call("SOURCE_A", prefix+"manifest.json", []byte(pg.JSON(replacement)), "", 200)
+	must(t, ingest.Scan(ctx, d, scope))
+	count(t, d, "input_manifest where source_version=2 and state='QUARANTINED'", 1)
+	api.call("OPS", "reports/1/withdrawals", M{"reason": "withdraw shadow evidence", "version": 1}, "", 200)
+	api.call("REVIEWER", "withdrawals/1/approve", M{"reason": "superseded evidence", "version": 1}, "", 200)
+	count(t, d, "report where state='WITHDRAWN'", 1)
+	query := exec.CommandContext(ctx, "psql", "-XAtq", "-h", sock, "-U", "recon_owner", "-d", "recon_shadow_test", "-v", "ON_ERROR_STOP=1", "-v", "shadow_scope=TEST01", "-v", "target_scope=NO_LIVE_SCOPE", "-f", "../../db/shadow.sql")
+	raw, err = query.Output()
+	must(t, err)
+	var result struct{ Candidates []struct{ Date string } }
+	must(t, json.Unmarshal(raw, &result))
+	if len(result.Candidates) != 3 {
+		t.Fatalf("shadow evidence reused a withdrawn or replaced candidate: %v", result.Candidates)
+	}
+	for _, c := range result.Candidates {
+		if c.Date == other || c.Date == first {
+			t.Fatal("stale shadow candidate", c.Date)
+		}
+	}
+	t.Log("withdrawal and newly quarantined source invalidated two earlier shadow days")
 }
