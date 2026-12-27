@@ -1,0 +1,29 @@
+test_input_validation (__main__.Operations.test_input_validation) ... FAIL
+test_pinned_material (__main__.Operations.test_pinned_material) ... ERROR
+
+======================================================================
+ERROR: test_pinned_material (__main__.Operations.test_pinned_material)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./ops/tests/contracts.py", line 106, in test_pinned_material
+    release.check_pins(base,pins)
+    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'release' has no attribute 'check_pins'
+
+======================================================================
+FAIL: test_input_validation (__main__.Operations.test_input_validation)
+----------------------------------------------------------------------
+SystemExit: BLOCKED inventory mismatch ['lost', 'source']
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "./ops/tests/contracts.py", line 91, in test_input_validation
+    with self.assertRaisesRegex(SystemExit,missing): release.inventory(root,c.name)
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: "missing source expected c9d0036bed6744bcdf692fc980d8717d7e5f5a4f4e8266b4a84982602fb1cd09" does not match "BLOCKED inventory mismatch ['lost', 'source']"
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+FAILED (failures=1, errors=1)

@@ -86,11 +86,31 @@ class Operations(unittest.TestCase):
             c=root/'SHA256SUMS'
             c.write_text(release.checksum(f)+'  ./source\n')
             self.assertIn('source',release.inventory(root,c.name))
+            f.rename(root/'lost')
+            missing="missing source expected "+release.checksum(root/'lost')
+            with self.assertRaisesRegex(SystemExit,missing): release.inventory(root,c.name)
+            (root/'lost').rename(f)
             (root/'bad').symlink_to(f)
             with self.assertRaises(SystemExit): release.inventory(root,c.name)
             (root/'bad').unlink()
             c.write_text(release.checksum(f)+'  ../source\n')
             with self.assertRaises(SystemExit): release.inventory(root,c.name)
+
+    def test_pinned_material(self):
+        with TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            (base/'SHA256SUMS').write_text("a")
+            (base/'images.json').write_text("b")
+            pins=dict(input_manifest_sha256=release.checksum(base/'SHA256SUMS'),
+                      image_manifest_sha256=release.checksum(base/'images.json'))
+            release.check_pins(base,pins)
+            for name in ['SHA256SUMS', 'images.json']:
+                f=base/name
+                data=f.read_bytes()
+                f.write_text("replacement")
+                with self.assertRaisesRegex(SystemExit,'expected'):
+                    release.check_pins(base,pins)
+                f.write_bytes(data)
 
     def test_rpm_signer_is_bound_to_package(self):
         for package, signer in [('nginx-core',rpms.FEDORA), ('pgbackrest',rpms.VENDOR['pgbackrest'][1]),

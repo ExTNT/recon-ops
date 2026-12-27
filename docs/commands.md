@@ -23,6 +23,7 @@
 |acceptance CASE=A10、acceptance-report|Python 3，按索引要求本地工具|写 evidence/运行号/编号 和 docs/acceptance-results.md，现场项只生成清单|
 |source-package|Linux amd64、Go、Python、tar、已构建的 WAR|在 dist 生成工程组件归档与摘要，含 Go 的 OCI 镜像|
 |verify-components|普通用户、Go、Python 3.12+、PG16、已生成的本地工程包|私有目录解包、清单与物料核对、禁用 Go 代理重建程序并重放 A10、SQL 和串行链路|
+|maven-cache|锁定的 JAR 与 POM 已在 RECON_MAVEN_REPO 或 ~/.m2/repository|只打包清单所列文件并重验摘要，输出 dist/recon-maven-版本.tar.gz|
 |build-release VERSION=1.0.0-rc.1 ARCH=amd64|专用构建端 Docker、JDK 17、Maven 缓存、kubectl、受信 OFFLINE_DIR|新建五个镜像，生成 dist/recon-ops-*。不复用或覆盖同名发行包|
 |verify-offline PROFILE=compact、test-entry|专用隔离机 root、RECON_ISOLATED_INSTANCE，首项还需 OFFLINE_PACKAGE|只读核对已安装实例、镜像、证书与入口，现场证据另存|
 |test-e2e|Playwright、Chromium、受信 CA、E2E_CONFIG 和 E2E_INSTANCE|在合成 TEST01 实例写入业务、下载与签收。禁止生产运行|

@@ -14,8 +14,10 @@ for c in go javac mvn docker tar sha256sum kubectl; do command -v "$c" >/dev/nul
 [[ -n ${OFFLINE_DIR:-} && -s $OFFLINE_DIR/SHA256SUMS && -s $OFFLINE_DIR/images.json ]] || missing+=(OFFLINE_DIR/SHA256SUMS OFFLINE_DIR/images.json)
 (( ${#missing[@]} == 0 )) || fail "${missing[*]}"
 inputs=$(realpath -e "$OFFLINE_DIR")
-[[ $(go env GOVERSION) == go1.26.12* && $(javac -version 2>&1) == javac\ 17.* ]] || fail 'Go 1.26.12 JDK 17'
-mvn -v | grep -q 'Java version: 17\.' || fail 'Maven runtime JDK'
+[[ $(go env GOVERSION) == go1.26.12* && $(javac -version 2>&1) == javac\ 17.0.21.1 ]] || fail 'Go 1.26.12 JDK 17'
+maven_version=$(mvn --version)
+[[ $maven_version == *'Apache Maven 3.9.11 '* && $maven_version == *'Java version: 17.0.21.1,'* ]] ||
+    fail 'Maven 3.9.11 and JDK 17.0.21.1 required'
 docker info >/dev/null || fail 'docker'
 python3 -B ops/release.py inputs "$inputs" "$v"
 python3 -B ops/rpms.py verify "$inputs/rpms"
@@ -33,7 +35,8 @@ chmod 0755 "$pkg/k3s"
 printf '%s\n' "$v" >"$pkg/version"
 CGO_ENABLED=0 go build -mod=vendor -trimpath -ldflags "-X main.version=$v" -o "$pkg/recon" ./cmd/recon
 CGO_ENABLED=0 go build -mod=vendor -trimpath -o "$pkg/recon-load" ./tests/perf
-mvn -o -B -f portal/pom.xml clean verify
+python3 -B ops/release.py maven "${RECON_MAVEN_REPO:-$HOME/.m2/repository}" "$tmp/maven"
+mvn -o -B -Dmaven.repo.local="$(realpath "$tmp/maven")" -f portal/pom.xml clean verify
 cp portal/target/ops.war "$pkg/"
 cp -a deploy/images/. deploy/backup/pgbackrest.conf "$pkg"/{ops.war,recon,deb} "$tmp/images/"
 for app in engine db portal prometheus alertmanager; do

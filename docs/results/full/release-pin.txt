@@ -1,0 +1,15 @@
+test_input_validation (__main__.Operations.test_input_validation) ... ok
+test_pinned_material (__main__.Operations.test_pinned_material) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+OK
+238 Maven artifacts staged and verified
+3f4e391ad1491c2998c43bbf20b4f6ff04bb57e2bc341e65e1ddf00552e72261  dist/recon-maven-1.0.0-rc.1.tar.gz
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.158 s -- in cn.recon.GatewayTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Building war: ./portal/target/ops.war
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2026-12-27T17:23:13+08:00
+aebc9f5ad1a4b3430396e8604e56e6e4724b76a97cfc07b6571ec404fb2d3d80  portal/target/ops.war

@@ -9,5 +9,20 @@
   "tomcat": "10.1",
   "source_lock": "OFFLINE_DIR/SHA256SUMS",
   "image_lock": "OFFLINE_DIR/images.json",
-  "built_lock": "images.lock.json"
+  "built_lock": "images.lock.json",
+  "javac": "17.0.21.1",
+  "maven": "3.9.11",
+  "postgresql_recovery_rpm": "16.15",
+  "pgbackrest": "2.60.2",
+  "tomcat_image": "10.1.63",
+  "input_manifest_sha256": "5bbd027b7bfcd07eeb667536f5885565f24080e721bf4a40a50c117635b7b1ca",
+  "image_manifest_sha256": "b3388a259163c983b9a3e39835bd4740f1c37661d3ed6cfa3fec0620096115d9",
+  "maven_manifest_sha256": "9701483bb8e9acedc21c4dde37d91a6fda43e752222c88cf606b8bdc8f4da8e2",
+  "base_images": {
+    "alertmanager": "prom/alertmanager@sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba",
+    "db": "postgres@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa",
+    "portal": "tomcat@sha256:ac406dc6659bc79b9753039b89ac69eb849547fe8fb1c3724ea48aa54bad3c6f",
+    "prometheus": "prom/prometheus@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996"
+  },
+  "postgresql_container": "16.16"
 }
