@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-umask 027
 cd "$(dirname "$0")/.."
+# shellcheck source=ops/common.sh
+source ops/common.sh
+umask 027
 v=${1:-} arch=${2:-}
 fail() { echo "BLOCKED $*" >&2; exit 3; }
 [[ $v =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ && $arch == amd64 && $(uname -m) == x86_64 ]] || fail 'version/architecture'
@@ -22,8 +24,11 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/pkg" "$tmp/images"
 pkg=$(realpath "$tmp/pkg")
 cp -a ops deploy db docs runbooks contracts configs README.md "$pkg/"
+stage_e2e "$pkg"
 find "$pkg" -name __pycache__ -type d -prune -exec rm -rf '{}' +
 cp -a "$inputs"/{SHA256SUMS,images.json,k3s,k3s-airgap-images-amd64.tar.zst,install.sh,rpms,deb} "$pkg/"
+# Downloads commonly arrive as mode 0644. Store executable permissions in the tarball.
+chmod 0755 "$pkg/k3s"
 printf '%s\n' "$v" >"$pkg/version"
 CGO_ENABLED=0 go build -mod=vendor -trimpath -ldflags "-X main.version=$v" -o "$pkg/recon" ./cmd/recon
 CGO_ENABLED=0 go build -mod=vendor -trimpath -o "$pkg/recon-load" ./tests/perf

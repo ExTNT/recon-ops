@@ -40,7 +40,15 @@ func Claim(ctx context.Context, d *pg.DB) (Lease, error) {
 		if e = d.Active(ctx, t, l.Scope); e != nil {
 			return e
 		}
-		if e = t.QueryRow(ctx, `update batch set fence_token=fence_token+1,state='RUNNING',version=version+1 where id=$1 returning fence_token`, l.Batch).Scan(&l.Token); e != nil {
+		// READ COMMITTED takes a new snapshot for this statement. Recheck all
+		// eligibility after obtaining the day lock. A cancellation, newer target
+		// or renewal can have committed during the initial queue scan.
+		if e = t.QueryRow(ctx, `update batch b set fence_token=fence_token+1,state='RUNNING',version=b.version+1
+ from day_control x where b.id=$1 and b.scope_id=x.scope_id and b.business_date=x.business_date
+ and not x.frozen and b.revision=x.target_revision
+ and ((b.state='QUEUED' and b.available_at<=clock_timestamp()) or b.state='RUNNING')
+ and not exists(select from attempt where state='RUNNING' and lease_until>clock_timestamp())
+ returning b.fence_token`, l.Batch).Scan(&l.Token); e != nil {
 			return e
 		}
 		if _, e = t.Exec(ctx, `update attempt set state='LEASE_LOST',finished_at=clock_timestamp() where batch_id=$1 and state='RUNNING' and lease_until<=clock_timestamp()`, l.Batch); e != nil {

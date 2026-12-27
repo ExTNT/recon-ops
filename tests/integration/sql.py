@@ -9,6 +9,11 @@ from prepare import check
 sql+=check()
 sql+=pathlib.Path("tests/integration/constraints.sql").read_text()
 sql+="\nSET ROLE recon_read;\n"+pathlib.Path("deploy/backup/assert.sql").read_text()+"\nRESET ROLE;\n"
+decision=pathlib.Path("deploy/backup/review-day.sql").read_text()
+for k,v in {"scope":"alpha","day":"2026-12-18","version":"1","instance":"local","change":"test-case"}.items():
+ decision=decision.replace(":'"+k+"'","'"+v+"'")
+sql+="INSERT INTO day_control(scope_id,business_date,frozen) VALUES('alpha','2026-12-18',true);\n"+decision
+sql+="DO $$BEGIN IF NOT EXISTS(SELECT FROM audit_event WHERE action='DAY_REVIEWED') THEN RAISE EXCEPTION 'audit absent'; END IF;END$$;"
 sql+="\nSELECT 'SQL_OK'::text AS result;\n"
 r=subprocess.run(["postgres","--single","-j","-D",sys.argv[1],"-c","logging_collector=off","postgres"],input=sql.replace("\n\n","\n")+"\n",capture_output=True,text=True)
 if r.returncode or "ERROR:" in r.stderr or "FATAL:" in r.stderr or "SQL_OK" not in r.stdout:

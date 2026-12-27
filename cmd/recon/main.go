@@ -24,7 +24,7 @@ var version = "dev"
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "recon check|version|migrate|bootstrap|rotate|gate|api|worker|scan|dispatch")
+		fmt.Fprintln(os.Stderr, "recon check|version|migrate|bootstrap|rotate|gate|cleanup|api|worker|scan|dispatch")
 		os.Exit(2)
 	}
 	if os.Args[1] == "check" {
@@ -70,6 +70,14 @@ func run(ctx context.Context, args []string) error {
 		return e
 	}
 	switch args[0] {
+	case "cleanup":
+		if len(args) == 1 {
+			return app.Cleanup(ctx, d, false)
+		}
+		if len(args) == 3 && args[1] == "--apply" && args[2] == c.Instance {
+			return app.Cleanup(ctx, d, true)
+		}
+		return pg.Invalid
 	case "scan":
 		scope := ""
 		if len(args) == 3 && args[1] == "--scope" && config.ID.MatchString(args[2]) {

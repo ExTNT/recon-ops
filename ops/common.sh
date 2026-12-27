@@ -8,6 +8,12 @@ export RELEASE_ROOT
 block() { echo "BLOCKED $*" >&2; exit 3; }
 instance_id() { [[ $1 =~ ^[A-Za-z0-9_-]{3,64}$ ]] || block 'invalid instance'; }
 release_id() { [[ $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || block 'invalid release id'; }
+verify_k3s_binary() {
+    local binary=$1 actual
+    [[ -f $binary && ! -L $binary && -x $binary ]] || block 'K3s binary is not executable. Check the offline package and mount flags.'
+    actual=$("$binary" --version | awk 'NR==1{print $3}') || block 'cannot run K3s binary'
+    [[ $actual == v1.34.13+k3s1 ]] || block 'K3s version'
+}
 require_root() { [[ $EUID == 0 ]] || block 'root on dedicated host required'; }
 require_change() {
     [[ $1 =~ ^[A-Za-z0-9_-]{3,64}$ && -s /etc/recon/changes/$1.json ]] || block 'approved change required'
@@ -67,11 +73,21 @@ wait_ready() {
     kn get svc api -o jsonpath='{.spec.clusterIP}' >/etc/recon-metrics-ip
     chmod 0644 /etc/recon-metrics-ip
     "$RELEASE_ROOT/ops/render-nginx.sh" --apply "$1"
-    "$RELEASE_ROOT/ops/verify.sh"
+    "$RELEASE_ROOT/ops/verify.sh" --wait
 }
 install_units() {
     install -m 0644 "$RELEASE_ROOT"/deploy/systemd/recon-* /etc/systemd/system/
     install -m 0644 "$RELEASE_ROOT/deploy/nginx/logrotate" /etc/logrotate.d/recon-nginx
     systemctl daemon-reload
     systemctl enable recon-nginx.service recon-watchdog.timer recon-backup.timer recon-recover.service
+}
+# Include only executable test sources and public synthetic inputs. No local browser profiles or credentials.
+stage_e2e() {
+    local root=$1 side
+    mkdir -p "$root"/tests/e2e "$root"/tests/fixtures/offset/{A,B}
+    cp "$RELEASE_ROOT"/{Makefile,portal.mk,ops.mk} "$root/"
+    cp "$RELEASE_ROOT"/tests/e2e/{prepare,portal}.py "$root/tests/e2e/"
+    for side in A B; do
+        cp "$RELEASE_ROOT/tests/fixtures/offset/$side"/{manifest.json,trades-001.csv} "$root/tests/fixtures/offset/$side/"
+    done
 }

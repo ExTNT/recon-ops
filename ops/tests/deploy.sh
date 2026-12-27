@@ -7,3 +7,28 @@ for p in compact standard; do
 done
 if python3 ops/render.py standard bad/name bad/name latest >/dev/null 2>&1; then exit 1; fi
 if ops/check-volumes.sh INVALID! 2>/dev/null; then exit 1; fi
+# shellcheck source=ops/common.sh
+source ops/common.sh
+if (verify_k3s_binary deploy/versions.lock) 2>/dev/null; then exit 1; fi
+if (verify_k3s_binary "$(command -v bash)") 2>/dev/null; then exit 1; fi
+pkg=$(mktemp -d /tmp/recon-e2e-package.XXXXXXXX)
+trap 'rm -rf "$pkg"' EXIT
+stage_e2e "$pkg"
+make --no-print-directory -C "$pkg" -n test-e2e | grep -Fx 'python3 tests/e2e/portal.py'
+python3 -B - "$pkg" <<'PY'
+import hashlib,json,sys
+from pathlib import Path
+from ops.release import inventory
+root=Path(sys.argv[1])
+files=[p for p in root.rglob('*') if p.is_file()]
+assert len(files)==9
+with (root/'CHECKSUMS').open('x') as hashes:
+    for path in files:
+        print(hashlib.sha256(path.read_bytes()).hexdigest(),path.relative_to(root),file=hashes,sep='  ')
+assert len(inventory(root,'CHECKSUMS'))==len(files)
+for side in ('A','B'):
+    folder=root/'tests/fixtures/offset'/side
+    m=json.loads((folder/'manifest.json').read_text())
+    assert m['source']==side and m['parts'][0]['sha256']==hashlib.sha256((folder/'trades-001.csv').read_bytes()).hexdigest()
+print('release E2E entry, inventory and offset fixtures OK')
+PY

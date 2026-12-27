@@ -11,7 +11,8 @@ def route(method,path,role="",fields="",state="按授权范围读取"):
   params.append(dict(name=name,**{"in":kind},required=required,schema={"type":"string"}))
  if "{id}" in path:param("id","path")
  if method=="GET" and path!="/v1/me" or path=="/v1/uploads":param("scope_id")
- if method=="GET" and "{" not in path and not path.endswith(("/me","/dashboard")):
+ paged=method=="GET" and (("{" not in path and not path.endswith(("/me","/dashboard"))) or path.endswith(("/attempts","/differences","/events")))
+ if paged:
   for p in "limit cursor state business_date reason".split():param(p,required=False)
  op=dict(parameters=params,description=state,**{"x-roles":role,"x-fields":fields})
  if path=="/v1/sessions":op["security"]=[]
@@ -27,7 +28,13 @@ def route(method,path,role="",fields="",state="按授权范围读取"):
    content={"application/json":{"schema":{"type":"object","additionalProperties":False,"properties":props,"required":[k for k in props if k not in ("grant","config","assignee")]}}}
   op["requestBody"]={"required":True,"content":content}
  status="202" if path=="/v1/replay-requests" and method=="POST" else "200"
- op["responses"]={status:{"description":"成功。对象、分页 items 和 next_cursor 或报告 ZIP"}}
+ response={"type":"object"}
+ if paged:
+  response.update(required=["items","next_cursor","timezone"],properties={
+   "items":{"type":"array","items":{"type":"object"}},"next_cursor":{"type":"string"},"timezone":{"type":"string"}})
+ content={"application/json":{"schema":response}}
+ if path.endswith("/download"):content={"application/zip":{"schema":{"type":"string","format":"binary"}}}
+ op["responses"]={status:{"description":"成功","content":content}}
  for code,msg in zip("400 401 403 404 409 413 422 503".split(),"参数 会话 授权 不存在 版本或状态 超限 数据无效 依赖不可用".split()):
   op["responses"][code]={"description":msg+"。包含 request_id、code、message、retryable"}
  schema["paths"].setdefault(path,{})[method.lower()]=op

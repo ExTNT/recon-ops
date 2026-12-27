@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"github.com/jackc/pgx/v5"
+	"log/slog"
+	"os"
 	"path/filepath"
 	"recon/internal/reconcile"
 	"recon/internal/report"
@@ -81,7 +83,12 @@ func Execute(ctx context.Context, d *pg.DB, l schedule.Lease) error {
 		return storage.ErrLimit
 	}
 	path := fmt.Sprintf("%s/%s/%d/%d", l.Scope, l.Date, l.Revision, l.Attempt)
-	opts := reconcile.Options{WorkDir: base, ChunkBytes: d.C.Chunk, DiskBytes: min(d.C.Disk, free/2), FanIn: 12}
+	work := filepath.Join(base, "attempt-"+m.AttemptID)
+	if e = os.Mkdir(work, 0700); e != nil {
+		return e
+	}
+	defer os.Remove(work)
+	opts := reconcile.Options{WorkDir: work, ChunkBytes: d.C.Chunk, DiskBytes: min(d.C.Disk, free/2), FanIn: 12}
 	res, e := report.Create(ctx, d.C.Root+"/reports/"+path, m, opts, func(rows []reconcile.Difference) error { return Stage(ctx, d, l, rows) })
 	if e != nil {
 		return e
@@ -121,16 +128,21 @@ func Work(ctx context.Context, d *pg.DB) error {
 	if e != nil {
 		return e
 	}
+	started := time.Now()
+	logger := slog.With("scope_id", l.Scope, "business_date", l.Date, "batch_id", l.Batch, "attempt_id", l.Attempt, "revision", l.Revision, "build", d.C.Version)
 	if e = Execute(ctx, d, l); e != nil {
 		code := reconcile.Code(e)
 		if errors.Is(e, storage.ErrLimit) {
 			code = "RESOURCE_LIMIT"
 		}
+		logger.Error("worker_failed", "error_code", code, "elapsed_ms", time.Since(started).Milliseconds())
 		var detail *reconcile.Error
 		errors.As(e, &detail)
 		if fail := l.Fail(ctx, d, code, detail); fail != nil {
 			return errors.Join(e, fail)
 		}
+	} else {
+		logger.Info("candidate_ready", "elapsed_ms", time.Since(started).Milliseconds())
 	}
 	return e
 }

@@ -38,9 +38,14 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
  (select count(*) from expected_delivery where scope_id=$1 and not retired and state<>'VALIDATED' and arrival<now()) late,
  (select count(*) from expected_delivery where scope_id=$1 and not retired and state<>'VALIDATED' and arrival between now() and now()+interval '30 minutes') due,
  (select count(*) from batch where scope_id=$1 and state in ('QUEUED','RUNNING')) processing,
- (select count(*) from delivery d join report z on z.id=d.report_id where z.scope_id=$1 and d.state in ('AVAILABLE','OVERDUE')) unacked,
- (select count(*) from case_work where scope_id=$1 and state<>'CLOSED') open_cases
- from scope s left join rule_version r on r.id=s.rule_id left join scan_cursor c on s.id=c.scope_id where s.id=$1`, s)
+ (select count(*) from delivery d join report z on z.id=d.report_id where z.scope_id=$1 and d.state in ('AVAILABLE','OVERDUE')
+ and (d.recipient=$2 or not exists(select 1 from role_grant where username=$2 and scope_id=$1 and role='RECIPIENT'))) unacked,
+ (select count(*) from recon_case v join day_control x using(scope_id,business_date)
+ join report curr on curr.id=x.current_report_id join batch current_batch on current_batch.id=curr.batch_id
+ where v.scope_id=$1 and (v.state<>'CLOSED' or v.handled_revision<current_batch.revision)
+ and exists(select from case_occurrence o join candidate k on k.attempt_id=o.attempt_id
+ join report history on history.candidate_id=k.id where o.case_id=v.id)) open_cases
+ from scope s left join rule_version r on r.id=s.rule_id left join scan_cursor c on s.id=c.scope_id where s.id=$1`, s, u)
 		if e != nil {
 			return nil, e
 		}
@@ -60,6 +65,10 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
 	sql, ok := lists[path]
 	if !ok && path != "candidates/{id}/differences" {
 		return nil, pg.Missing
+	}
+	var zone string
+	if err := t.QueryRow(ctx, `select coalesce(r.config->>'timezone','') from scope s left join rule_version r on s.rule_id=r.id where s.id=$1`, s).Scan(&zone); err != nil {
+		return nil, err
 	}
 	limit := 50
 	cursor := int64(0)
@@ -94,7 +103,7 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
 			}
 			items = append(items, obj)
 		}
-		return pg.Object{"items": items, "next_cursor": next}, rows.Err()
+		return pg.Object{"items": items, "next_cursor": next, "timezone": zone}, rows.Err()
 	}
 	filter := ""
 	if path == "cases" {
@@ -135,5 +144,5 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
 		}
 		items = append(items, obj)
 	}
-	return pg.Object{"items": items, "next_cursor": next}, rows.Err()
+	return pg.Object{"items": items, "next_cursor": next, "timezone": zone}, rows.Err()
 }

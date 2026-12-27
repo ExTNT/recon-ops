@@ -27,6 +27,8 @@ for path in /srv/recon/current /etc/systemd/system/k3s.service.d /etc/recon/inst
     [[ ! -e $path && ! -L $path ]] || block "existing installation or data at $path"
 done
 command -v k3s >/dev/null && block 'existing K3s'
+# Validate the packaged binary before reserving the instance or touching the data volumes.
+verify_k3s_binary "$RELEASE_ROOT/k3s"
 [[ $(uname -m) == x86_64 && -d /run/systemd/system && $(timedatectl show -p NTPSynchronized --value) == yes ]] || block 'host architecture, systemd or clock'
 if ! grep -qx 'ID=fedora' /etc/os-release || ! grep -qx 'VERSION_ID=44' /etc/os-release; then block 'Fedora 44 required'; fi
 for path in /srv/recon/{pgdata,reports,archive,uploads,work} /mnt/recon-backup; do
@@ -64,7 +66,6 @@ printf '%s\n' "$profile" >/etc/recon/profile
 dnf -y --disablerepo='*' install "$release"/rpms/*.rpm
 for cmd in nginx rsync sqlite3 curl pgbackrest age logrotate; do command -v "$cmd" >/dev/null || block "missing RPM $cmd"; done
 python3 -c 'import yaml'
-[[ $("$release/k3s" --version | awk 'NR==1{print $3}') == v1.34.13+k3s1 ]] || block 'K3s version'
 install -m 0644 /etc/recon/ca.crt /etc/recon-ca.crt
 install -m 0644 /etc/recon/instance /etc/recon-id
 install -d -o nginx -g nginx -m 0700 /var/lib/recon/nginx
@@ -82,6 +83,12 @@ install -m 0755 "$release/k3s" /usr/local/bin/k3s
 install -m 0600 "$release/k3s-airgap-images-amd64.tar.zst" /var/lib/rancher/k3s/agent/images/
 install -m 0644 "$release/deploy/systemd/k3s-volumes.conf" /etc/systemd/system/k3s.service.d/volumes.conf
 INSTALL_K3S_SKIP_DOWNLOAD=true INSTALL_K3S_SKIP_SELINUX_RPM=true sh "$release/install.sh" server --secrets-encryption --disable=traefik,servicelb,local-storage --write-kubeconfig-mode=600
+# A newly started API server can be ready before the kubelet registers its Node.
+for ((attempt=1;attempt<=30;attempt++)); do
+    if nodes=$(kc get nodes -o name --request-timeout=4s 2>/dev/null) && [[ -n $nodes ]]; then break; fi
+    [[ $attempt != 30 ]] || block 'K3s node registration timed out'
+    sleep 2
+done
 kc wait node --all --for=condition=Ready --timeout=80s
 node=$(kc get nodes -o jsonpath='{.items[*].metadata.labels.kubernetes\.io/hostname}')
 [[ $node =~ ^[a-z0-9.-]+$ ]] || block 'need exactly one node'

@@ -46,3 +46,11 @@ test("清单最后上传，拒绝越界路径、超限和重复分片", () => {
         assert.throws(()=>uploadFiles([f,bad]));
     }
 });
+test("待签收按领取身份区分统计范围，列表独立使用服务端业务时区", async () => {
+    const {unackedLabel,time}=await import("../main/webapp/assets/model.js");
+    assert.equal(unackedLabel(["RECIPIENT","OPS"]),"我的待签收");
+    assert.equal(unackedLabel(["ADMIN"]),"范围待签收");
+    assert.match(time("2026-12-18T18:30:00Z","Asia/Shanghai"),/^2026-12-19 02:30:00$/);
+    assert.equal(time("2026-12-18T16:00:00Z","Asia/Shanghai"),"2026-12-19 00:00:00");
+    assert.match(time("2026-12-18T18:30:00Z","UTC"),/^2026-12-18 18:30:00$/);
+});

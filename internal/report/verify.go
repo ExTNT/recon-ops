@@ -25,22 +25,36 @@ func OpenVerified(ctx context.Context, dir, digest, name string) (*os.File, erro
 	if name != index && name != differences && name != controls && name != summary {
 		return nil, invalid()
 	}
-	var chosen *os.File
+	files, err := OpenBundle(ctx, dir, digest)
+	if err != nil {
+		return nil, err
+	}
+	for n, f := range files {
+		if n != name {
+			f.Close()
+		}
+	}
+	return files[name], nil
+}
+
+// OpenBundle reads each member once. On success the caller owns all four
+// descriptors, pinned at byte zero even if their paths are subsequently replaced.
+func OpenBundle(ctx context.Context, dir, digest string) (map[string]*os.File, error) {
+	if e := ctx.Err(); e != nil {
+		return nil, e
+	}
+	files := make(map[string]*os.File, 4)
 	defer func() {
-		if chosen != nil {
-			chosen.Close()
+		for _, f := range files {
+			f.Close()
 		}
 	}()
 	f, e := reconcile.OpenFile(filepath.Join(dir, index))
 	if e != nil {
 		return nil, e
 	}
+	files[index] = f
 	b, e := io.ReadAll(io.LimitReader(f, 1<<20))
-	if name == index {
-		chosen = f
-	} else {
-		f.Close()
-	}
 	if e != nil {
 		return nil, e
 	}
@@ -61,24 +75,24 @@ func OpenVerified(ctx context.Context, dir, digest, name string) (*os.File, erro
 		if e != nil {
 			return nil, e
 		}
-		err := verifyFile(ctx, f, buf, file)
-		if err != nil {
-			f.Close()
+		files[file.Name] = f
+		if err := verifyFile(ctx, f, buf, file); err != nil {
 			return nil, err
 		}
-		if name == file.Name {
-			chosen = f
-		} else {
-			f.Close()
+	}
+	for _, f := range files {
+		if _, err := f.Seek(0, io.SeekStart); err != nil {
+			return nil, err
 		}
 	}
-	if _, err := chosen.Seek(0, io.SeekStart); err != nil {
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	result := chosen
-	chosen = nil
+	result := files
+	files = nil
 	return result, nil
 }
+
 func verifyFile(ctx context.Context, f *os.File, buf []byte, m file) error {
 	h := sha256.New()
 	var size, rows int64

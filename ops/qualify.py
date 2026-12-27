@@ -100,6 +100,7 @@ def run(scope, day, rows, mode, output, generator):
               extract(epoch from c.created_at),c.artifact,c.digest,c.summary
               from batch b left join attempt a on a.batch_id=b.id left join candidate c on c.attempt_id=a.id
               where {where} order by a.id desc limit 1""")
+        observed=time.time_ns()
         longest=max(longest,float(query("select coalesce(max(extract(epoch from clock_timestamp()-query_start)),0) from pg_stat_activity where state='active' and pid<>pg_backend_pid()")))
         if row:
             state,queued,started,finished,key,digest,summary=row.split('|',6)
@@ -113,10 +114,12 @@ def run(scope, day, rows, mode, output, generator):
     stats=json.loads(summary)
     require(stats['count_a']==stats['count_b']==rows,'row count mismatch')
     worker=float(finished)-float(started)
-    candidate=float(finished)-start/1e9
+    # now() on the candidate row is the transaction start. Use the time
+    # of the first successful read, including polling and commit latency.
+    candidate=(observed-start)/1e9
     require(0<worker<=candidate,'invalid clocks')
     record=dict(day=day,mode=mode,rows_per_source=rows,ready_at_epoch_ns=start,worker_seconds=worker,
-                end_to_end_seconds=candidate,scan_and_validate_seconds=float(queued)-start/1e9,
+                end_to_end_seconds=candidate,candidate_observed_epoch_ns=observed,scan_and_validate_seconds=float(queued)-start/1e9,
                 queue_seconds=float(started)-float(queued),rows_per_second=2*rows/worker,
                 rss_bytes=mem,work_bytes_peak=temp,portal_ready_seconds_max=portal,wal_bytes=wal,
                 read_bytes_per_second=(read-read0)/candidate,write_bytes_per_second=(write-write0)/candidate,

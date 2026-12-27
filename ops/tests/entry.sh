@@ -13,3 +13,4 @@ if ops/render-nginx.sh --test "$d" '10.43.0.1;bad' 2>/dev/null; then exit 1; fi
 cmp "$d/nginx.conf" "$d/known"
 ops/render-nginx.sh --test "$d" 10.43.0.8
 grep -Fq 'proxy_pass http://10.43.0.8:8080;' "$d/nginx.conf"
+if ops/verify.sh --invalid >/dev/null 2>&1; then exit 1; else [[ $? == 2 ]]; fi

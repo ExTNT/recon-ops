@@ -44,7 +44,9 @@ func Decide(ctx context.Context, t pgx.Tx, s, u string, b Binding, approve bool)
 	}
 	var batch int64
 	var submitter, sa, sb string
-	if e = t.QueryRow(ctx, `select b.id,b.actor,a.actor,z.actor from candidate c join batch b on b.id=c.batch_id join input_snapshot i on i.id=b.snapshot_id join input_manifest a on i.a=a.id join input_manifest z on z.id=i.b where c.id=$1 and b.revision=$2 and b.state='REVIEW_PENDING' and c.digest=$3 and b.snapshot_id=$4 and c.version=$5 and c.expected_current_report_id=$6 for update of b`, b.ID, x.Revision, b.Digest, b.Snapshot, b.Version, b.Current).Scan(&batch, &submitter, &sa, &sb); e != nil {
+	if e = t.QueryRow(ctx, `select b.id,b.actor,a.actor,z.actor from candidate c join batch b on b.id=c.batch_id join input_snapshot i on i.id=b.snapshot_id join input_manifest a on i.a=a.id join input_manifest z on z.id=i.b where c.id=$1 and b.revision=$2 and b.state='REVIEW_PENDING' and c.digest=$3 and b.snapshot_id=$4 and c.version=$5 and c.expected_current_report_id=$6
+ and not exists(select 1 from input_manifest n where n.scope_id=b.scope_id and n.business_date=b.business_date and n.state='VALIDATED'
+  and n.source_version>case when n.source='A' then a.source_version else z.source_version end) for update of b`, b.ID, x.Revision, b.Digest, b.Snapshot, b.Version, b.Current).Scan(&batch, &submitter, &sa, &sb); e != nil {
 		if e == pgx.ErrNoRows {
 			return nil, pg.Conflict
 		}

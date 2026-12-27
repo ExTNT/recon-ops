@@ -54,7 +54,7 @@ func Request(ctx context.Context, t pgx.Tx, s, u, step string, r Replay) (pg.Obj
 	var mode string
 	if step == "preview" {
 		if r.Mode == "RETRY" {
-			e = t.QueryRow(ctx, `select snapshot_id from batch where scope_id=$1 and business_date=$2::text::date and revision=$3 and state in ('FAILED','CANCELLED')`, s, r.Date, x.Revision).Scan(&snap)
+			e = t.QueryRow(ctx, `select snapshot_id from batch where scope_id=$1 and business_date=$2::text::date and revision=$3 and (state='CANCELLED' or state='FAILED' and error_code in ('STORAGE_ERROR','RESOURCE_LIMIT','CANCELLED'))`, s, r.Date, x.Revision).Scan(&snap)
 		} else if r.Mode == "CORRECTION" {
 			snap, _, e = Snapshot(ctx, t, x)
 		} else {
@@ -88,7 +88,7 @@ func Request(ctx context.Context, t pgx.Tx, s, u, step string, r Replay) (pg.Obj
 		return nil, pg.Conflict
 	}
 	if mode == "RETRY" {
-		if e = pg.One(ctx, t, `update batch set state='QUEUED',available_at=now(),version=version+1,actor=$4 where scope_id=$1 and business_date=$2::text::date and revision=$3 and state in ('FAILED','CANCELLED') and snapshot_id=$5`, s, r.Date, x.Revision, actor, snap); e != nil {
+		if e = pg.One(ctx, t, `update batch set state='QUEUED',available_at=now(),version=version+1,actor=$4 where scope_id=$1 and business_date=$2::text::date and revision=$3 and (state='CANCELLED' or state='FAILED' and error_code in ('STORAGE_ERROR','RESOURCE_LIMIT','CANCELLED')) and snapshot_id=$5`, s, r.Date, x.Revision, actor, snap); e != nil {
 			return nil, e
 		}
 		if e = pg.One(ctx, t, `update day_control set version=version+1 where scope_id=$1 and business_date=$2::text::date`, s, r.Date); e != nil {

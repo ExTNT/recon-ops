@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"github.com/jackc/pgx/v5"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -17,6 +18,7 @@ import (
 	"recon/internal/storage"
 	"recon/internal/store/pg"
 	"strconv"
+	"time"
 )
 
 type uploaded struct {
@@ -61,6 +63,16 @@ func receive(d *pg.DB, r *http.Request) (uploaded, error) {
 func (f uploaded) register(ctx context.Context, t pgx.Tx, u string) (pg.Object, error) {
 	// The bytes are durable before this short transaction. A failed commit leaves
 	// an immutable name; a later identical submission can finish registration.
+	if _, e := t.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1,1))", filepath.Dir(f.final)); e != nil {
+		return nil, e
+	}
+	var foreign bool
+	if e := t.QueryRow(ctx, `select exists(select 1 from upload where scope_id=$1 and business_date=$2::text::date and source=$3 and source_version=$4 and actor<>$5)`, f.Scope, f.Date, f.Side, f.Version, u).Scan(&foreign); e != nil {
+		return nil, e
+	}
+	if foreign {
+		return nil, pg.Forbidden
+	}
 	if e := os.Link(f.temp, f.final); e != nil {
 		if !os.IsExist(e) {
 			return nil, e
@@ -75,6 +87,9 @@ func (f uploaded) register(ctx context.Context, t pgx.Tx, u string) (pg.Object, 
 		}
 		if existing != f.hash {
 			if e = os.Link(f.temp, filepath.Join(filepath.Dir(f.temp), "conflict-"+f.hash)); e != nil && !os.IsExist(e) {
+				return nil, e
+			}
+			if e = storage.Sync(filepath.Dir(f.temp)); e != nil {
 				return nil, e
 			}
 			if _, e = t.Exec(ctx, `insert into day_control(scope_id,business_date) values($1,$2::text::date) on conflict do nothing`, f.Scope, f.Date); e != nil {
@@ -143,20 +158,22 @@ func (s *Server) download(ctx context.Context, w http.ResponseWriter, req, scope
 		return
 	}
 	names := []string{"summary.json", "control-totals.csv", "differences.csv", "manifest.json"}
-	var files []*os.File
-	for _, n := range names {
-		f, e := report.OpenVerified(ctx, base+"/"+path, digest, n)
-		if e != nil {
-			if ctx.Err() == nil {
-				_ = d.Tx(ctx, func(t pgx.Tx) error {
-					return pg.Alert(ctx, t, scope, date, "ARTIFACT_INVALID", strconv.FormatInt(id, 10), true)
-				})
+	files, e := report.OpenBundle(ctx, base+"/"+path, digest)
+	if e != nil {
+		if ctx.Err() == nil {
+			if er := d.Tx(ctx, func(t pgx.Tx) error {
+				return pg.Alert(ctx, t, scope, date, "ARTIFACT_INVALID", strconv.FormatInt(id, 10), true)
+			}); er != nil {
+				fail(er)
+				return
 			}
-			fail(e)
-			return
 		}
-		defer f.Close()
-		files = append(files, f)
+		fail(e)
+		return
+	}
+	var deliveryID int64
+	for _, file := range files {
+		defer file.Close()
 	}
 	if e := d.Tx(ctx, func(t pgx.Tx) error {
 		if e := authorize(t); e != nil {
@@ -165,10 +182,12 @@ func (s *Server) download(ctx context.Context, w http.ResponseWriter, req, scope
 		if e := d.Active(ctx, t, scope); e != nil {
 			return e
 		}
-		if _, e := delivery.Access(ctx, t, scope, *u, id, 0, true); e != nil {
+		assignment, e := delivery.Access(ctx, t, scope, *u, id, 0, true)
+		if e != nil {
 			return e
 		}
-		return pg.Audit(ctx, t, scope, *u, req, "DOWNLOAD", pg.Object{"report_id": id})
+		deliveryID = assignment["id"].(int64)
+		return pg.Audit(ctx, t, scope, *u, req, "DOWNLOAD_STARTED", pg.Object{"report_id": id, "delivery_id": deliveryID})
 	}); e != nil {
 		fail(e)
 		return
@@ -176,15 +195,48 @@ func (s *Server) download(ctx context.Context, w http.ResponseWriter, req, scope
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=recon-%d.zip", id))
-	z := zip.NewWriter(w)
-	for i, f := range files {
-		a, e := z.Create(names[i])
-		if e != nil {
-			return
+	// Do not hold any database locks while streaming. Failure or process death
+	// must never satisfy the receipt prerequisite.
+	action := "DOWNLOAD"
+	if err := writeZIP(ctx, w, names, files); err != nil {
+		action = "DOWNLOAD_UNKNOWN"
+	}
+	logCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if err := d.Tx(logCtx, func(t pgx.Tx) error {
+		if _, err := t.Exec(logCtx, `insert into delivery_event(delivery_id,action,actor) values($1,$2,$3)`, deliveryID, action, *u); err != nil {
+			return err
 		}
-		if _, e = io.Copy(a, f); e != nil {
-			return
+		if action == "DOWNLOAD_UNKNOWN" {
+			if err := pg.Alert(logCtx, t, scope, date, action, strconv.FormatInt(deliveryID, 10), false); err != nil {
+				return err
+			}
+		}
+		return pg.Audit(logCtx, t, scope, *u, req, action, pg.Object{"report_id": id, "delivery_id": deliveryID})
+	}); err != nil {
+		slog.Error("download_event_failed", "request_id", req, "delivery_id", deliveryID)
+	}
+}
+
+func writeZIP(ctx context.Context, w http.ResponseWriter, names []string, files map[string]*os.File) error {
+	z := zip.NewWriter(w)
+	for _, name := range names {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		a, err := z.Create(name)
+		if err != nil {
+			return err
+		}
+		if _, err = io.Copy(a, files[name]); err != nil {
+			return err
 		}
 	}
-	_ = z.Close()
+	if err := z.Close(); err != nil {
+		return err
+	}
+	if err := http.NewResponseController(w).Flush(); err != nil {
+		return err
+	}
+	return ctx.Err()
 }

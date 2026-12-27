@@ -53,8 +53,8 @@
 |outbox PENDING → SENT，投递 → AVAILABLE|dispatch 核验摘要、有效指针、领取角色和冻结条件|唯一领取记录、delivery_event、outbox 和 AVAILABLE 审计。已有领取记录时核对同一业务键|失去领取资格且无原登记时冻结待发。不可把响应丢失当作重新投递依据|
 |PENDING → 延后重试或 UNKNOWN|发件检查失败。前三次失败分别延后 30、120、600 秒|更新 tries、next_at，追加或更新 ARTIFACT_UNAVAILABLE 告警。第四次失败转 UNKNOWN 并冻结业务日|UNKNOWN 需逐对象核实，禁止盲目重新发件|
 |AVAILABLE → OVERDUE|dispatch 到领取截止仍未签收|delivery、delivery_event 和 OVERDUE 告警|未撤回且仍为当前报告时可继续下载、签收|
-|AVAILABLE、OVERDUE、ACKED → 状态不变|RECIPIENT 下载自己的有效当前报告，服务核验制品和指针|追加 DOWNLOAD 事件与审计后流式返回 ZIP。此事件表示已授权开始传输|NOT_FOUND、FROZEN、DEPENDENCY。不能据此认定接收方完整收妥|
-|AVAILABLE 或 OVERDUE → ACKED|RECIPIENT 提交同一报告与本人投递编号，存在下载事件|唯一 receipt、delivery、ACKED 事件、对应超时告警关闭和接口审计。重复签收返回既有回执|DOWNLOAD_REQUIRED、NOT_FOUND、FROZEN。更正与签收按日控制行串行决定|
+|AVAILABLE、OVERDUE、ACKED → 状态不变|RECIPIENT 下载自己的有效当前报告，服务核验制品和指针|先追加 DOWNLOAD_STARTED 后流式返回 ZIP。服务端完成 ZIP 并刷新响应才记 DOWNLOAD，传输错误记 DOWNLOAD_UNKNOWN 并告警|NOT_FOUND、FROZEN、DEPENDENCY。不能据此认定接收方完整收妥|
+|AVAILABLE 或 OVERDUE → ACKED|RECIPIENT 提交同一报告与本人投递编号，存在 DOWNLOAD 完成事件|唯一 receipt、delivery、ACKED 事件、对应超时告警关闭和接口审计。重复签收返回既有回执|DOWNLOAD_REQUIRED、NOT_FOUND、FROZEN。更正与签收按日控制行串行决定|
 |AVAILABLE 或 OVERDUE → FROZEN|报告被替代或撤回|投递状态与 FROZEN 事件|不能再下载或首次签收，不删除原事件|
 
 ## 差异单

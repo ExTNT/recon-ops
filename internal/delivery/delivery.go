@@ -102,7 +102,7 @@ func Access(ctx context.Context, t pgx.Tx, s, u string, rid, did int64, download
 		return nil, pg.Frozen
 	}
 	if download {
-		_, e = t.Exec(ctx, `insert into delivery_event(delivery_id,action,actor) values($1,'DOWNLOAD',$2)`, id, u)
+		_, e = t.Exec(ctx, `insert into delivery_event(delivery_id,action,actor) values($1,'DOWNLOAD_STARTED',$2)`, id, u)
 		return pg.Object{"id": id}, e
 	}
 	if !received {

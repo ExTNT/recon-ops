@@ -18,6 +18,9 @@ const writers = {
 export function allowed(roles, action) {
     return Object.hasOwn(writers,action) && roles.some(role=>writers[action].includes(role));
 }
+export function unackedLabel(roles) {
+    return allowed(roles,"assignments") ? "我的待签收" : "范围待签收";
+}
 export function route(hash) {
     const [raw, query=""] = hash.slice(1).split("?");
     const page = Object.hasOwn(panels, raw) ? raw : "home";
@@ -86,10 +89,20 @@ export function esc(value) {
 export function label(key) {
     return Object.hasOwn(fields,key) ? fields[key] : key;
 }
-export function time(value,zone) {
+let clockZone,clockFormatter;
+export function time(value,zone="Asia/Shanghai") {
     if(!value) return "—";
     try {
-        return new Intl.DateTimeFormat("sv-SE",{timeZone:zone,dateStyle:"short",timeStyle:"medium",hour12:false}).format(new Date(value));
+        if(clockZone!==zone) {
+            clockFormatter=new Intl.DateTimeFormat("en-US",{
+                timeZone:zone,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",
+                hour:"2-digit",minute:"2-digit",second:"2-digit"
+            });
+            clockZone=zone;
+        }
+        const fields={};
+        for(const part of clockFormatter.formatToParts(new Date(value))) fields[part.type]=part.value;
+        return fields.year+"-"+fields.month+"-"+fields.day+" "+fields.hour+":"+fields.minute+":"+fields.second;
     } catch {return value;}
 }
 export function text(value,key="",zone="Asia/Shanghai") {

@@ -2,7 +2,8 @@
 set -euo pipefail
 for tool in initdb pg_ctl postgres psql; do command -v "$tool" >/dev/null || { echo "BLOCKED $tool"; exit 3; }; done
 [[ "$(postgres --version)" == *" 16."* && $EUID != 0 ]] || { echo "BLOCKED PostgreSQL 16 and non-root required"; exit 3; }
-unset PGHOST PGDATABASE PGUSER PGPORT PGOPTIONS PGSERVICE PGDATA PGPASSWORD
+unset RECON_TEST_DATA RECON_TEST_SOCKET RECON_UPGRADE_DATA RECON_STANDALONE_NEW
+unset PGHOST PGDATABASE PGUSER PGPORT PGOPTIONS PGSERVICE PGSERVICEFILE PGDATA PGPASSWORD PGSSLMODE PGHOSTADDR PGAPPNAME
 dir=$(mktemp -d /tmp/recon-pg.XXXXXXXX)
 cleanup() {
  if [[ -s $dir/data/postmaster.pid && -S $dir/.s.PGSQL.5432 ]]; then pg_ctl -D "$dir/data" -w -m fast stop; fi
@@ -26,7 +27,7 @@ if [[ ${1:-} == sql ]]; then
   python3 tests/integration/sql.py "$dir/data"
   exit
 fi
-if ! pg_ctl -D "$dir/data" -l "$dir/log" -o "-h '' -k $dir -c logging_collector=off" -w start; then
+if ! pg_ctl -D "$dir/data" -l "$dir/log" -o "-h '' -k $dir -c max_connections=32 -c logging_collector=off" -w start; then
  cat "$dir/log"
  echo 'BLOCKED PostgreSQL socket. Run make test-sql for standalone checks.'
  exit 3

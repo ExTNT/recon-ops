@@ -1,5 +1,5 @@
 import {panels, roleNames, route, link, allowed, text, badge, time, esc, label, columns,
-    details, compareTrades, candidateBody, receiptBody, uploadFiles} from "./model.js";
+    details, compareTrades, candidateBody, receiptBody, uploadFiles, unackedLabel} from "./model.js";
 
 const $ = id=>document.getElementById(id);
 const modal=$("modal"), body=$("body"), notice=$("notice");
@@ -218,7 +218,7 @@ function summary(d) {
         ["迟到文件","late","files","deliveries",{state:"LATE"}],
         ["临近截止","due","files","deliveries",{state:"DUE"}],
         ["排队与计算","processing","batches","batches",{state:"PROCESSING"}],
-        ["待签收","unacked","reports","assignments",{state:"UNACKED"}],
+        [unackedLabel(roles),"unacked","reports","assignments",{state:"UNACKED"}],
         ["未结差异","open_cases","cases","cases",{state:"UNCLOSED"}]
     ];
     const cards=pairs.map(([title,key,page,view,f])=>
@@ -260,11 +260,13 @@ async function render(message="") {
     }
     body.innerHTML=tabs+'<p class="muted">正在查询…</p>';
     try {
-        const dashboard=await read("dashboard");
+        // Each list owns its timezone. A slow dashboard must not block review or receipt.
+        const params=endpoint==="dashboard"?{}:{limit:endpoint==="config-versions"?5:50,...filter};
+        const data=await read(endpoint,params);
         if(seq!==serial) return;
-        zone=dashboard.timezone||"Asia/Shanghai";
+        zone=data.timezone||"Asia/Shanghai";
         if(endpoint==="dashboard") {
-            body.innerHTML=tabs+summary(dashboard)+`<section class="panel">
+            body.innerHTML=tabs+summary(data)+`<section class="panel">
                 <div class="line"><h2>值班操作</h2><div class="actions">
                 <a class="btn" href="#home?view=alerts&amp;state=OPEN">未结告警</a>
                 <a class="btn" href="#batches?view=batches&amp;state=REVIEW_PENDING">待复核候选</a>
@@ -272,8 +274,6 @@ async function render(message="") {
                 <p>候选通过独立复核后才会成为正式报告。下载与签收分别记录。</p></section>`;
             return;
         }
-        const data=await read(endpoint,{limit:endpoint==="config-versions"?5:50,...filter});
-        if(seq!==serial) return;
         rows=data.items||[];
         const tools=[];
         if(page==="files" && (can("uploadA") || can("uploadB"))) tools.push(action("upload","上传分片与清单","","primary"));

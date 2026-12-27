@@ -43,6 +43,9 @@ func fixture(t *testing.T) (*pg.DB, context.Context) {
 	ctx := t.Context()
 	dir := os.Getenv("RECON_TEST_DATA")
 	sock := os.Getenv("RECON_TEST_SOCKET")
+	if dir != "" && sock != "" {
+		t.Fatal("ambiguous database configuration")
+	}
 	if dir == "" && sock == "" {
 		t.Skip("make test-standalone or make test-db")
 	}
@@ -110,7 +113,7 @@ func count(t *testing.T, d *pg.DB, q string, want int) {
 func TestWorkflow(t *testing.T) {
 	d, ctx := fixture(t)
 	now := time.Date(2026, 12, 19, 0, 0, 0, 0, time.UTC)
-	cfg := config.Rule{Timezone: "Asia/Shanghai", Start: day, Arrival: "18:00", Deadline: "01:30", Owner: "operator", Mapping: "trade-csv/v1", Calendar: map[string]string{day: "OPEN", "2026-12-19": "CLOSED"}}
+	cfg := config.Rule{Timezone: "Asia/Shanghai", Start: day, Arrival: "18:00", Deadline: "01:30", Owner: "operator", Retention: 1, Mapping: "trade-csv/v1", Calendar: map[string]string{day: "OPEN", "2026-12-19": "CLOSED"}}
 	api := client{t, httpapi.New(d), map[string]string{}}
 	seed := auth.Seed{Scope: scope, Mode: "TEST"}
 	for _, role := range []string{"ADMIN", "REVIEWER", "HANDLER", "RECIPIENT", "AUDITOR", "SOURCE_B", "OPS"} {
@@ -126,6 +129,15 @@ func TestWorkflow(t *testing.T) {
 	if os.Getenv("RECON_TEST_DATA") != "" {
 		_, e = d.Exec(ctx, "SET ROLE recon_app")
 		must(t, e)
+	} else {
+		// Close the admin pool before the first business request.
+		clientConfig := d.C
+		clientConfig.DSN = strings.Replace(clientConfig.DSN, "user=recon_owner", "user=recon_app", 1)
+		runtimeDB, err := pg.Open(ctx, clientConfig)
+		must(t, err)
+		d.Close()
+		*d = *runtimeDB
+		must(t, d.Ready(ctx))
 	}
 	for _, u := range seed.Users {
 		m := api.call("", "sessions", M{"username": u.Username, "password": u.Password}, "", 200)
@@ -158,7 +170,7 @@ func TestWorkflow(t *testing.T) {
 		wg.Wait()
 		count(t, d, "batch", 1)
 		count(t, d, "input_snapshot", 1)
-		t.Log("EVIDENCE A07")
+
 	}
 	must(t, schedule.Scan(ctx, d, scope, now))
 	must(t, schedule.Scan(ctx, d, scope, now))
@@ -201,7 +213,22 @@ func TestWorkflow(t *testing.T) {
 	if !errors.Is(first.Renew(ctx, d), schedule.Lost) {
 		t.Fatal("renewed after expiry")
 	}
-	next, e := schedule.Claim(ctx, d)
+	takeover := d
+	if os.Getenv("RECON_TEST_SOCKET") != "" {
+		c := d.C
+		c.Pool = 1
+		takeover, e = pg.Open(ctx, c)
+		must(t, e)
+		defer takeover.Close()
+		var oldPID, nextPID int
+		must(t, d.QueryRow(ctx, "SELECT pg_backend_pid()").Scan(&oldPID))
+		must(t, takeover.QueryRow(ctx, "SELECT pg_backend_pid()").Scan(&nextPID))
+		if oldPID == nextPID {
+			t.Fatal("takeover reused worker connection")
+		}
+		t.Logf("worker PID %d, takeover PID %d", oldPID, nextPID)
+	}
+	next, e := schedule.Claim(ctx, takeover)
 	must(t, e)
 	if first.Token >= next.Token || !errors.Is(first.Renew(ctx, d), schedule.Lost) {
 		t.Fatal("fence")
@@ -210,10 +237,16 @@ func TestWorkflow(t *testing.T) {
 	if !errors.Is(app.Seal(ctx, d, first, "obsolete", report.Result{}), schedule.Lost) {
 		t.Fatal("stale worker submitted")
 	}
+	if !errors.Is(app.Stage(ctx, d, first, nil), schedule.Lost) {
+		t.Fatal("stale worker advanced progress")
+	}
+	must(t, app.Execute(ctx, takeover, next))
 	if os.Getenv("RECON_TEST_SOCKET") != "" {
+		t.Logf("lease tokens %d -> %d, stale progress and candidate rows 0", first.Token, next.Token)
+		count(t, d, "attempt where state='LEASE_LOST' and progress=0", 1)
+		count(t, d, "candidate c join attempt a on c.attempt_id=a.id where a.state='LEASE_LOST'", 0)
 		t.Log("EVIDENCE A08")
 	}
-	must(t, app.Execute(ctx, d, next))
 	count(t, d, "candidate", 1)
 	count(t, d, "stage_diff", 2)
 	count(t, d, "case_work", 0)
@@ -278,6 +311,11 @@ func (c client) call(user, path string, b any, key string, want int) M {
 	must(c.t, json.Unmarshal(w.Body.Bytes(), &o))
 	return o
 }
+
+type interruptedDownload struct{ *httptest.ResponseRecorder }
+
+func (interruptedDownload) Write([]byte) (int, error) { return 0, errors.New("receiver disconnected") }
+
 func (c client) chain(d *pg.DB, now time.Time) {
 	t := c.t
 	ctx := t.Context()
@@ -308,6 +346,9 @@ func (c client) chain(d *pg.DB, now time.Time) {
 	get("REVIEWER", "requests/publish1")
 	count(t, d, "outbox", 1)
 	count(t, d, "case_work", 2)
+	if get("HANDLER", "cases")["timezone"] != "Asia/Shanghai" || get("HANDLER", "dashboard")["open_cases"] != float64(2) {
+		t.Fatal("dashboard totals or zone")
+	}
 	row := list("HANDLER", "cases")[0].(M)
 	path := fmt.Sprintf("cases/%.0f/events", row["id"])
 	event := func(user, action string, version any, want int) M {
@@ -317,6 +358,9 @@ func (c client) chain(d *pg.DB, now time.Time) {
 	event("HANDLER", "SUBMIT", row["version"], 409)
 	m = event("HANDLER", "SUBMIT", m["version"], 200)
 	event("REVIEWER", "CLOSE", m["version"], 200)
+	if get("HANDLER", "dashboard")["open_cases"] != float64(1) {
+		t.Fatal("closed case included")
+	}
 	if len(list("HANDLER", path)) != 3 {
 		t.Fatal("case history")
 	}
@@ -328,6 +372,14 @@ func (c client) chain(d *pg.DB, now time.Time) {
 		b := M{"report_id": n, "delivery_id": n}
 		c.call("RECIPIENT", "receipts", b, "", 409)
 		get("RECIPIENT", "assignments")
+		if n == 1 {
+			r := httptest.NewRequest("GET", "/v1/reports/1/download?scope_id="+scope, nil)
+			r.Header.Set("Authorization", "Bearer "+c.tokens["RECIPIENT"])
+			c.h.ServeHTTP(interruptedDownload{httptest.NewRecorder()}, r)
+			count(t, d, "delivery_event where action='DOWNLOAD'", 0)
+			count(t, d, "delivery_event where action='DOWNLOAD_UNKNOWN'", 1)
+			c.call("RECIPIENT", "receipts", b, "", 409)
+		}
 		get("RECIPIENT", fmt.Sprintf("reports/%d/download", n))
 		count(t, d, "receipt", n-1)
 		k := fmt.Sprintf("receipt%d", n)
@@ -365,6 +417,9 @@ func (c client) chain(d *pg.DB, now time.Time) {
 	c.call("REVIEWER", "candidates/1/approve", first, "publish1", 200)
 	count(t, d, "day_control where current_report_id=2", 1)
 	count(t, d, "case_work where state='DISAPPEARED'", 2)
+	if get("HANDLER", "dashboard")["open_cases"] != float64(2) {
+		t.Fatal("disappeared cases need confirmation")
+	}
 	count(t, d, "case_event", 3)
 	count(t, d, "report where state='SUPERSEDED'", 1)
 	c.call("RECIPIENT", "reports/1/download", nil, "", 404)
@@ -422,7 +477,19 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	preview := c.call("OPS", "replay-previews", M{"mode": "CORRECTION", "business_date": day}, "", 200)
 	q := M{"reason": "reprocess", "business_date": day, "mode": "CORRECTION", "preview_id": preview["id"], "snapshot_id": preview["snapshot_id"], "expected_current_report_id": 2}
 	request := c.call("OPS", "replay-requests", q, "", 202)
+	var scanDone chan error
+	if os.Getenv("RECON_TEST_SOCKET") != "" {
+		scanDone = make(chan error, 1)
+		go func() { scanDone <- schedule.Scan(ctx, d, "", now) }()
+	}
 	c.call("REVIEWER", "replay-requests/1/approve", M{"reason": "approved", "version": request["version"]}, "", 200)
+	if scanDone != nil {
+		must(t, <-scanDone)
+		count(t, d, "batch where state='QUEUED' and revision=3", 1)
+		count(t, d, "batch", 3)
+		count(t, d, "day_control where target_revision=3 and current_report_id=2", 1)
+		t.Log("EVIDENCE A07")
+	}
 	l, e := schedule.Claim(ctx, d)
 	must(t, e)
 	must(t, app.Stage(ctx, d, l, []reconcile.Difference{{Key: "abandoned", Kind: "L", Reasons: []string{"ONLY_A"}, A: &reconcile.Trade{TradeID: "abandoned"}}}))
@@ -546,4 +613,21 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	count(t, d, "alert where code='MISSING_CALENDAR' and closed_at is null", 0)
 	count(t, d, "scan_cursor where watermark='"+now.AddDate(0, 0, 107).Format(time.DateOnly)+"'", 1)
 	t.Log("EVIDENCE A06")
+	// Only a failed, expired and unreferenced attempt beyond retention may be reclaimed.
+	expiredWork := d.C.Root + "/work/attempt-1"
+	live := d.C.Root + "/work/attempt-2"
+	must(t, os.Mkdir(expiredWork, 0700))
+	must(t, os.Mkdir(live, 0700))
+	_, e = d.Exec(ctx, "update attempt set finished_at=now()-interval '2 days',lease_until=now()-interval '2 days' where id in (1,2)")
+	must(t, e)
+	must(t, app.Cleanup(ctx, d, false))
+	_, e = os.Stat(expiredWork)
+	must(t, e)
+	must(t, app.Cleanup(ctx, d, true))
+	_, e = os.Stat(live)
+	must(t, e)
+	if _, e = os.Stat(expiredWork); !os.IsNotExist(e) {
+		t.Fatal("stale scratch")
+	}
+
 }
