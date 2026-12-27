@@ -1,9 +1,27 @@
 import unittest
+import json
 
 import run
+import diagnostics
 
 
 class OfflineLabTest(unittest.TestCase):
+    def test_bounded_failure_summary_uses_fixed_values_only(self):
+        raw = b'{"msg":"sql_failure","sqlstate":"55P03","reason":"private"}\n' * 2
+        raw += b'{"msg":"request_failed","failure":"timeout","sqlstate":"private"}\n'
+        raw += b'{"msg":"private","sqlstate":"55P03"}\nNOT_JSON\n{"msg":[]}\n'
+        self.assertEqual(diagnostics.summarize("api",raw),[
+            "Guest API event request_failed classification timeout sqlstate other count 1",
+            "Guest API event sql_failure classification other sqlstate 55P03 count 2"])
+        state = dict(ready=True, restartCount=2,
+                     lastState=dict(terminated=dict(reason="OOMKilled",message="private")))
+        doc = dict(items=[dict(metadata=dict(labels=dict(app=app),name="private"),
+                               status=dict(containerStatuses=[state])) for app in ("api","private")])
+        self.assertEqual(diagnostics.summarize("pods",json.dumps(doc).encode()),
+                         ["Guest api containers 1 ready 1 restarts 2 last OOM 1"])
+        self.assertEqual(diagnostics.summarize("api",b"x"*(diagnostics.LIMIT+1)),
+                         ["Guest diagnostics exceeded limit"])
+
     def setUp(self):
         self.table = (run.TOP/"deploy/storage/volumes.tsv").read_text()
 

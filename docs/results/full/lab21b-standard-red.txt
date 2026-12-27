@@ -1,0 +1,88 @@
+Only loopback, no external route
+Guest SSH host key matched, clock synchronized
+Verified absent /etc/rancher/k3s
+Verified absent /var/lib/rancher/k3s
+Verified absent /usr/local/bin/k3s
+Verified absent /etc/recon/instance
+Verified absent /srv/recon
+portal healthz OK
+portal readyz OK
+portal JSP, six tabs and 5 WAR assets verified. Home 213.0 ms, total 583.0 ms
+portal anonymous session and identity denial verified. Init 109.6 ms, denial 1692.6 ms
+runtime 1.0.0-lab.21 frozen verified 8 controllers, image IDs, volumes, policies, settings and local routing
+Installed frozen. Bootstrap identities and complete change approval before activation.
+portal healthz OK
+portal readyz OK
+portal JSP, six tabs and 5 WAR assets verified. Home 140.4 ms, total 409.0 ms
+portal anonymous session and identity denial verified. Init 47.8 ms, denial 41.1 ms
+runtime 1.0.0-lab.21 prepared verified 8 controllers, image IDs, volumes, policies, settings and local routing
+runtime 1.0.0-lab.21 active verified 8 controllers, image IDs, volumes, policies, settings and local routing
+ACTIVE lab_check_d0c5bfee743d
+Guest approved backup QA_ACTIVATE 1.0.0-lab.21 WAL epoch 1798399637 registered 1798399716
+FAIL: Browser login 5 failed at submit, AssertionError after 8166 ms. Response timings csrf 204 at 246 ms, me 401 at 278 ms, csrf 204 at 320 ms, sessions 503 at 8166 ms
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.120 0.119
+Guest method, entry and upstream status, elapsed and upstream seconds DELETE 200 200 0.082 0.082
+Guest method, entry and upstream status, elapsed and upstream seconds GET 204 204 0.030 0.030
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.026 0.026
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.011 0.011
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.032 0.032
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.054 0.055
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.054 0.055
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.022 0.021
+Guest method, entry and upstream status, elapsed and upstream seconds GET 204 204 0.017 0.016
+Guest method, entry and upstream status, elapsed and upstream seconds GET 401 401 0.020 0.020
+Guest method, entry and upstream status, elapsed and upstream seconds GET 204 204 0.020 0.020
+Guest method, entry and upstream status, elapsed and upstream seconds POST 200 200 3.763 3.764
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.113 0.113
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.072 0.072
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.073 0.073
+Guest method, entry and upstream status, elapsed and upstream seconds POST 200 200 9.643 9.643
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.160 0.160
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.096 0.095
+Guest method, entry and upstream status, elapsed and upstream seconds DELETE 200 200 0.083 0.082
+Guest method, entry and upstream status, elapsed and upstream seconds GET 204 204 0.019 0.019
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.032 0.032
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.027 0.026
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.022 0.022
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.029 0.030
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.022 0.022
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.015 0.015
+Guest method, entry and upstream status, elapsed and upstream seconds GET 204 204 0.017 0.018
+Guest method, entry and upstream status, elapsed and upstream seconds GET 401 401 0.013 0.013
+Guest method, entry and upstream status, elapsed and upstream seconds GET 204 204 0.012 0.012
+Guest method, entry and upstream status, elapsed and upstream seconds POST 200 200 0.872 0.873
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.171 0.171
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.082 0.082
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.077 0.077
+Guest method, entry and upstream status, elapsed and upstream seconds DELETE 200 200 0.056 0.056
+Guest method, entry and upstream status, elapsed and upstream seconds GET 204 204 0.012 0.012
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.018 0.018
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.011 0.011
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.029 0.028
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.012 0.012
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.032 0.032
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.009 0.010
+Guest method, entry and upstream status, elapsed and upstream seconds GET 204 204 0.009 0.010
+Guest method, entry and upstream status, elapsed and upstream seconds GET 401 401 0.008 0.009
+Guest method, entry and upstream status, elapsed and upstream seconds GET 204 204 0.948 0.948
+Guest method, entry and upstream status, elapsed and upstream seconds POST 200 200 0.732 0.732
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.129 0.130
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.086 0.087
+Guest method, entry and upstream status, elapsed and upstream seconds POST 200 200 0.497 0.498
+Guest method, entry and upstream status, elapsed and upstream seconds POST 200 200 0.363 0.362
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.073 0.074
+Guest method, entry and upstream status, elapsed and upstream seconds DELETE 200 200 0.089 0.089
+Guest method, entry and upstream status, elapsed and upstream seconds GET 204 204 0.022 0.022
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.028 0.029
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.031 0.032
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.019 0.020
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.014 0.015
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.033 0.033
+Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.025 0.025
+Guest method, entry and upstream status, elapsed and upstream seconds GET 204 204 0.015 0.014
+Guest method, entry and upstream status, elapsed and upstream seconds GET 401 401 0.021 0.021
+Guest method, entry and upstream status, elapsed and upstream seconds GET 204 204 0.016 0.016
+Guest method, entry and upstream status, elapsed and upstream seconds GET 504 504 3.470 3.471
+Guest method, entry and upstream status, elapsed and upstream seconds POST 503 503 7.838 7.838
+Guest login, denial, configuration, reports, receipts|4|0|1|0|0
+Guest measurement FAIL evidence/lab-20261227T190758.240416Z-8e3844fd/measurement.json

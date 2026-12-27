@@ -1,0 +1,27 @@
+test_bounded_failure_summary_uses_fixed_values_only (test_lab.OfflineLabTest.test_bounded_failure_summary_uses_fixed_values_only) ... ok
+test_local_pressure_is_refused (test_lab.OfflineLabTest.test_local_pressure_is_refused) ... ok
+test_no_guest_access_directly_to_host_devices (test_lab.OfflineLabTest.test_no_guest_access_directly_to_host_devices) ... ok
+test_reject_destructive_inputs (test_lab.OfflineLabTest.test_reject_destructive_inputs) ... ok
+test_reject_unsafe_inputs_before_image_check (test_lab.OfflineLabTest.test_reject_unsafe_inputs_before_image_check) ... ok
+test_reservation_only_on_the_empty_17_gib_work_volume (test_lab.OfflineLabTest.test_reservation_only_on_the_empty_17_gib_work_volume) ... ok
+test_resources_follow_guest_profile (test_lab.OfflineLabTest.test_resources_follow_guest_profile) ... ok
+test_rotation_checks_the_only_test_scope_before_forcing_a_rollover (test_lab.OfflineLabTest.test_rotation_checks_the_only_test_scope_before_forcing_a_rollover) ... ok
+test_volume_registry (test_lab.OfflineLabTest.test_volume_registry) ... ok
+test_busy_lock_cannot_enter_the_operation (test_maintenance.MaintenanceWaitTest.test_busy_lock_cannot_enter_the_operation) ... ok
+test_change_can_still_run_after_contention (test_maintenance.MaintenanceWaitTest.test_change_can_still_run_after_contention) ... ok
+test_only_an_exact_preflight_refusal_can_retry (test_maintenance.MaintenanceWaitTest.test_only_an_exact_preflight_refusal_can_retry) ... ok
+test_repeated_preflight_contention_is_bounded (test_maintenance.MaintenanceWaitTest.test_repeated_preflight_contention_is_bounded) ... ok
+test_change_is_synthetic_and_closed (test_replacement.ReplacementLabTest.test_change_is_synthetic_and_closed) ... Verified OK
+ok
+test_only_regular_sparse_files (test_replacement.ReplacementLabTest.test_only_regular_sparse_files) ... ok
+test_preservation_approval (test_replacement.ReplacementLabTest.test_preservation_approval) ... Verified OK
+Verified OK
+ok
+test_forward_upgrade_requires_unchanged_prefix_and_new_migration (test_upgrade.UpgradeLabTest.test_forward_upgrade_requires_unchanged_prefix_and_new_migration) ... ok
+test_refuse_unrelated_account (test_upgrade.UpgradeLabTest.test_refuse_unrelated_account) ... ok
+test_rollbacks_require_identical_live_migrations (test_upgrade.UpgradeLabTest.test_rollbacks_require_identical_live_migrations) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 1.102s
+
+OK

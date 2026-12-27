@@ -406,6 +406,15 @@ with Path(sys.argv[1]).open("rb") as f:
                 all(re.fullmatch(rb"\d{1,5}\.\d{3}|-",x) for x in parts[5:])):
             print("Guest method, entry and upstream status, elapsed and upstream seconds",b" ".join(parts[2:]).decode("ascii"))
 PY
+        kn logs deploy/api --since=15m --tail=500 --limit-bytes=1048576 2>/dev/null |
+            python3 -IB /root/lab-input/diagnostics.py api || echo 'Guest API sample unavailable'
+        kn get pods -l 'app in (worker,dispatch,scan,api,db,portal)' -o json 2>/dev/null |
+            python3 -IB /root/lab-input/diagnostics.py pods || echo 'Guest pod sample unavailable'
+        sql_admin "select 'Guest DB connections, blocked, idle transaction, rollbacks, deadlocks',
+           (select count(*) from pg_stat_activity where datname=current_database()),
+           (select count(*) from pg_stat_activity where datname=current_database() and wait_event_type='Lock'),
+           (select count(*) from pg_stat_activity where datname=current_database() and state like 'idle in transaction%'),
+           xact_rollback,deadlocks from pg_stat_database where datname=current_database()"
         sql_admin "select 'Guest login, denial, configuration, reports, receipts',
            (select count(*) from audit_event where action='LOGIN'),
            (select count(*) from audit_event where action='LOGIN_DENIED'),
