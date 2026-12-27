@@ -1,0 +1,59 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · activation
+CREATE DATABASE
+=== RUN   TestActivationGuard
+    activation_test.go:137: gate waiting on another transaction missed the approval window and was refused without writes
+    activation_test.go:142: disabled production scope could not be enabled while open, reviewed approval won the race, stale activation left gate frozen, rechecked activation succeeded
+--- PASS: TestActivationGuard (2.95s)
+PASS
+ok  	recon/tests/integration	2.962s
+waiting for server to shut down.... done
+server stopped
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · shadow
+CREATE DATABASE
+=== RUN   TestShadowChain
+2026/12/28 00:49:41 INFO candidate_ready scope_id=TEST01 business_date=2024-01-04 batch_id=1 attempt_id=1 revision=1 build=shadow-test-build elapsed_ms=8
+2026/12/28 00:49:41 INFO candidate_ready scope_id=TEST01 business_date=2024-01-05 batch_id=2 attempt_id=2 revision=1 build=shadow-test-build elapsed_ms=4
+2026/12/28 00:49:41 INFO candidate_ready scope_id=TEST01 business_date=2024-01-08 batch_id=3 attempt_id=3 revision=1 build=shadow-test-build elapsed_ms=4
+2026/12/28 00:49:41 INFO candidate_ready scope_id=TEST01 business_date=2024-01-09 batch_id=4 attempt_id=4 revision=1 build=shadow-test-build elapsed_ms=3
+2026/12/28 00:49:41 INFO candidate_ready scope_id=TEST01 business_date=2024-01-10 batch_id=5 attempt_id=5 revision=1 build=shadow-test-build elapsed_ms=4
+    shadow_test.go:162: approved shadow calendar and publication isolation verified TEST01
+        checked signed records TEST01 ['2024-01-04'] independent business acceptance still required
+        checked signed records TEST01 ['2024-01-04', '2024-01-05', '2024-01-08', '2024-01-09', '2024-01-10'] independent business acceptance still required
+        checked signed records TEST01 ['2024-01-04', '2024-01-05', '2024-01-08', '2024-01-09', '2024-01-10'] independent business acceptance still required
+        TEST ONLY: 5 shadow candidates, independent offset controls, one shadow approval, zero dispatches; 13 rejection paths and frozen target comparison.
+    shadow_test.go:213: withdrawal and newly quarantined source invalidated two earlier shadow days
+    shadow_test.go:215: OBSERVED A24 {"differences":10,"dispatched":0,"eligible_after_invalidation":3,"first_day":"2024-01-04","last_day":"2024-01-10","receipts":0,"reviewed_mapping":true,"shadow_reports":1,"synthetic":true,"valid_days":5}
+--- PASS: TestShadowChain (3.39s)
+PASS
+ok  	recon/tests/integration	3.401s
+waiting for server to shut down.... done
+server stopped
+test_signed_replacement_review (__main__.Operations.test_signed_replacement_review) ... ok
+test_shadow_target_and_review (__main__.Operations.test_shadow_target_and_review) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.022s
+
+OK
