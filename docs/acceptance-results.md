@@ -4,7 +4,7 @@ NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9
 
 postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 多连接项须独立启动服务。
 
-共保留 95 次执行记录，含 1 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。
+共保留 96 次执行记录，含 1 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。
 
 受控证据位于 `evidence/<运行号>/<编号>/result.json`。执行 `make acceptance CASE=A10` 可单项复测。
 
@@ -12,7 +12,7 @@ postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 
 
 |编号|环境|场景|状态|技术实测|运行号|
 |---|---|---|---|---|---|
-|A01|postgres-standalone|日历 · 休市与跨日|PASS|—|20261227T075304.815754Z-1d3ee0f1|
+|A01|postgres|日历 · 休市与跨日|PASS|—|20261227T202456.987733Z-3f28336a|
 |A02|postgres-standalone|日历 · 缺件与零成交|PASS|—|20261227T075309.143300Z-bf949e04|
 |A03|postgres-standalone|接入 · 半文件与错版本|PASS|—|20261227T075313.464433Z-55872743|
 |A04|postgres-standalone|接入 · 重复与非法记录|PASS|—|20261227T075318.464429Z-9597d5a4|
