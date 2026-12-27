@@ -97,11 +97,14 @@ models["RecentBatch"] = obj(dict(
 models["Dashboard"] = answer(
     instance_id=ident, enabled=boolean, mode=mode, gate_frozen=boolean, server_time=timestamp,
     timezone=nullable(string), scan_at=nullable(timestamp), scan_age_seconds=nullable(integer),
-    calendar=string, backup_at=nullable(timestamp), expected=count, late=count, due=count,
+    calendar=string, backup_at=nullable(timestamp), backup_point_at=nullable(timestamp),
+    backup_age_seconds=nullable(integer), expected=count, late=count, due=count,
     processing=count, unacked=count, open_cases=count, pending_reviews=count, open_alerts=count,
     disk_free_bytes=count, disk_ready=boolean, recent_batches=array(ref("RecentBatch"), maxItems=5))
 models["Dashboard"]["description"] = (
     "同一个数据库快照中的范围指标。系统冻结或实例、启动标识不符均返回 gate_frozen。"
+    "backup_at 为文件同步后的登记时刻，backup_point_at 为 WAL 恢复标记时刻。"
+    "backup_age_seconds 按数据库时钟计算，与后者相差的整秒数。仅返回当前实例及版本的最近登记，未查到均为空。"
     "领取人只统计本人待签收。磁盘检查针对报告卷，同时检查块和文件节点余量。")
 scope_fields = dict(id=positive, scope_id=ident, created_at=timestamp)
 dated = dict(**scope_fields, business_date=date)

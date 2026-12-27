@@ -55,7 +55,7 @@ export const fields = {
     count_a:"A 侧笔数",count_b:"B 侧笔数",total_a_minor:"A 侧金额",total_b_minor:"B 侧金额",conserved:"守恒校验",
     scheduled_at:"排队时间",started_at:"开始时间",finished_at:"结束时间",next_attempt_at:"下次尝试",
     alert_id:"告警编号",receipt_id:"回执编号",received_at:"接收时间",validated_at:"校验时间",published_at:"发布时间",
-    scan_at:"最近扫描",disk_free_bytes:"磁盘剩余",backup_at:"最近备份",owner:"值班负责人",retention_days:"留存天数",grant_change:"授权变更",due:"结案截止",
+    scan_at:"最近扫描",disk_free_bytes:"磁盘剩余",backup_at:"备份登记",backup_point_at:"共同恢复点",backup_age_seconds:"恢复点距今（秒）",owner:"值班负责人",retention_days:"留存天数",grant_change:"授权变更",due:"结案截止",
     submitter:"提交人",rule_id:"规则编号",manifest:"清单",last_seen:"最近出现",
     available_at:"可领取时间",progress:"已处理笔数",build:"构建版本",frozen:"已冻结"
 };
@@ -203,6 +203,13 @@ export function dutyStatus(d) {
         if(calendar==="日历缺失") warnings.push("当天交易日历缺失，请核对配置。");
     }
     if(d.disk_ready===false) warnings.push("报告卷无法读取，或剩余空间、可用文件节点已触发保护。");
+    if(!d.backup_point_at || !Number.isInteger(d.backup_age_seconds)) {
+        warnings.push("当前实例和版本缺少共同恢复点记录，请核查备份服务。");
+    } else if(d.backup_age_seconds<0) {
+        warnings.push("共同恢复点晚于服务器时间，请核对授时。");
+    } else if(d.backup_age_seconds>900) {
+        warnings.push("共同恢复点距今已超过 15 分钟，请核查备份介质和 WAL 归档。");
+    }
     return {calendar,title,warnings};
 }
 

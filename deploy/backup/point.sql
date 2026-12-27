@@ -4,5 +4,5 @@ BEGIN;
 SET LOCAL lock_timeout='5s';
 LOCK TABLE candidate,input_manifest,upload,alert IN SHARE MODE;
 :file_references
-SELECT 'point',extract(epoch from clock_timestamp())::bigint,pg_walfile_name(pg_create_restore_point(:'point'));
+SELECT 'point',floor(extract(epoch from clock_timestamp()))::bigint,pg_walfile_name(pg_create_restore_point(:'point'));
 COMMIT;

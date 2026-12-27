@@ -1,0 +1,47 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · file-point
+CREATE DATABASE
+=== RUN   TestFilePoint
+2026/12/28 01:08:06 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=1.0.0-point-test elapsed_ms=11
+    file_point_test.go:42: quarantine classifications ,,BAD_DIGEST,INVALID_MANIFEST
+    file_point_test.go:76: Dashboard distinguished earlier version and instance, missing evidence, old and current WAL epochs, and rejected duplicate registration
+    file_point_test.go:127: rsync included committed portal bytes, excluded interrupted and post-marker uploads
+    file_point_test.go:167: 7 WAL-aligned references: 2 accepted, 2 quarantined, 1 candidate, 1 pending upload and 1 conflict. Missing or altered bytes blocked.
+--- PASS: TestFilePoint (2.36s)
+PASS
+ok  	recon/tests/integration	2.365s
+waiting for server to shut down.... done
+server stopped
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · history-small
+CREATE DATABASE
+=== RUN   TestLegacyCaseHistory
+    history_test.go:51: schema 012, 257 published identities, load 59.110799ms
+    history_test.go:55: migration to 016 in 83.818499ms
+    history_test.go:77: Pre-016 backup registration preserved, unknown WAL marker left unknown
+    history_test.go:78: history preserved, first appearances 2,256,1,1 closed 1, unapproved invisible, repeat migration OK
+--- PASS: TestLegacyCaseHistory (3.63s)
+PASS
+ok  	recon/tests/integration	3.642s
+waiting for server to shut down...................... done
+server stopped

@@ -149,6 +149,24 @@ def setup():
     return sync_playwright, users
 
 
+def backup_present(dashboard):
+    """Compare the portal's age with database time, not the browser's clock."""
+    fields=("backup_at","backup_point_at","backup_age_seconds")
+    check(all(k in dashboard for k in fields),"首页缺少恢复点字段")
+    if all(dashboard[k] is None for k in fields):
+        return False
+    check(type(dashboard["backup_age_seconds"]) is int,"恢复点年龄字段错误")
+    try:
+        registered,marker,now=(dt.datetime.fromisoformat(dashboard[k])
+                               for k in ("backup_at","backup_point_at","server_time"))
+    except (TypeError,ValueError,KeyError):
+        raise AssertionError("恢复点时刻缺失或格式错误") from None
+    check(all(t.tzinfo is not None for t in (registered,marker,now)) and registered>=marker
+          and int(now.timestamp())-int(marker.timestamp())==dashboard["backup_age_seconds"],
+          "恢复点时刻与数据库时钟不一致")
+    return True
+
+
 def fixture(side, revision):
     original = INPUT / side
     csv_path = INPUT / ("A" if revision == 2 else side) / "trades-001.csv"
@@ -366,6 +384,11 @@ def test_flow(browser, users):
     }""")
     if target.get("mode") != "TEST" or target.get("instance_id") != os.getenv("E2E_INSTANCE"):
         block("实际连接的数据库实例或范围模式与隔离目标不一致")
+    has_point=backup_present(target)
+    if os.getenv("RECON_LAB_VERIFY_POINT")=="1":
+        check(has_point,"客机首份备份未在同一实例和版本中登记")
+    if os.getenv("RECON_STACK_PRIVACY")=="1":
+        check(not has_point,"空库测试出现未执行的备份")
     nav(admin, "admin")
     today = dt.datetime.now(ZoneInfo("Asia/Shanghai")).date()
     calendar = {(DAY + dt.timedelta(days=i)).isoformat(): ("OPEN" if i == 0 else "CLOSED")
@@ -452,6 +475,15 @@ def test_flow(browser, users):
         logout(reviewer)
     ops = login("OPS")
     ops.get_by_role("heading", name="运行状态", exact=False).wait_for()
+    for name in ("共同恢复点","备份登记"):
+        value=ops.get_by_text(name,exact=True)
+        text=value.locator("xpath=following-sibling::dd[1]").inner_text()
+        if os.getenv("RECON_LAB_VERIFY_POINT")=="1":
+            check(text!="暂无记录","客机首份备份未显示")
+        if os.getenv("RECON_STACK_PRIVACY")=="1":
+            check(text=="暂无记录","未备份首页出现时刻")
+    if os.getenv("RECON_STACK_PRIVACY")=="1":
+        ops.get_by_text("当前实例和版本缺少共同恢复点记录",exact=False).first.wait_for()
     nav(ops, "batches")
     ops.locator("button[data-op=replay]").wait_for()
     check(not query(ops, "batches"), "测试范围已有批次")

@@ -47,7 +47,9 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
    left join candidate k on k.attempt_id=a.id left join report r on r.candidate_id=k.id
    where b.scope_id=$1 order by b.id desc limit 5
  ) recent),'[]'::jsonb) recent_batches,
- (select max(created_at) from recovery_point) as backup_at,r.config->>'timezone' as timezone,c.scan_at,
+ p.created_at as backup_at,p.marker_at as backup_point_at,
+ floor(extract(epoch from now()))::bigint-extract(epoch from p.marker_at)::bigint as backup_age_seconds,
+ r.config->>'timezone' as timezone,c.scan_at,
  coalesce(r.config->'calendar'->>to_char(now() at time zone (r.config->>'timezone'),'YYYY-MM-DD'),'MISSING') as calendar,
  (select count(*) from expected_delivery where scope_id=$1 and not retired and state<>'VALIDATED') expected,
  (select count(*) from expected_delivery where scope_id=$1 and not retired and state<>'VALIDATED' and arrival<now()) late,
@@ -57,7 +59,12 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
  and (d.recipient=$2 or not exists(select 1 from role_grant where username=$2 and scope_id=$1 and role='RECIPIENT'))) unacked,
  (select coalesce(sum(published_cases-closed_cases),0) from day_control
   where scope_id=$1 and current_report_id is not null) open_cases
- from scope s cross join system_gate g left join rule_version r on r.id=s.rule_id left join scan_cursor c on s.id=c.scope_id where s.id=$1`, s, u, d.C.Boot, d.C.Instance)
+ from scope s cross join system_gate g left join rule_version r on r.id=s.rule_id left join scan_cursor c on s.id=c.scope_id
+ left join (
+   select created_at,marker_at from recovery_point
+   where instance_id=$4 and release_version=$5 and marker_at is not null
+   order by created_at desc,point_key desc limit 1
+ ) p on true where s.id=$1`, s, u, d.C.Boot, d.C.Instance, d.C.Version)
 		if e != nil {
 			return nil, e
 		}

@@ -1,6 +1,6 @@
 # PostgreSQL 数据字典
 
-在 PostgreSQL 16 的空库执行 15 次迁移后读取系统目录。共 42 张表、4 个视图、326 个字段。
+在 PostgreSQL 16 的空库执行 16 次迁移后读取系统目录。共 42 张表、4 个视图、329 个字段。
 
 按范围授权，业务日按范围时区解释。时间戳保存绝对时刻。视图空值由来源和连接方式决定。编号字段的序列不承诺连续。
 
@@ -916,9 +916,14 @@
 |字段|数据库类型|必填|默认值|含义|
 |---|---|---|---|---|
 |`point_key`|`text`|是|—|备份介质上的恢复点编号|
-|`created_at`|`timestamp with time zone`|是|`now()`|记录创建时刻|
+|`created_at`|`timestamp with time zone`|是|`now()`|文件封存和同步完成后的登记时刻|
+|`instance_id`|`text`|否|—|生成备份的原实例标识，重建后不冒充新实例|
+|`release_version`|`text`|否|—|生成备份的发行版本，须与当前程序一致才计入首页|
+|`marker_at`|`timestamp with time zone`|否|—|数据库创建 WAL 恢复标记的时间，旧记录未取证时为空|
 
 - 约束 `PRIMARY KEY (point_key)`
+- 约束 `CHECK (num_nonnulls(instance_id, release_version, marker_at) = 0 OR num_nonnulls(instance_id, release_version, marker_at) = 3 AND instance_id ~ '^[A-Za-z0-9_-]{3,64}$'::text AND release_version ~ '^[0-9]+[.][0-9]+[.][0-9]+(-[a-zA-Z0-9.-]+)?$'::text AND isfinite(marker_at) AND marker_at <= created_at AND marker_at >= '1970-01-01 08:00:01+08'::timestamp with time zone)`
+- 附加索引 `CREATE INDEX recovery_point_dashboard ON public.recovery_point USING btree (instance_id, release_version, created_at DESC, point_key DESC) WHERE (marker_at IS NOT NULL)`
 
 ## 迁移文件
 
@@ -939,3 +944,4 @@
 |[013_principal_mode.sql](../db/migrations/013_principal_mode.sql)|`68e21f56c19490aeae98aa591318b29b941a1ce581f3ad3c999a620ea395a66f`|
 |[014_case_counts.sql](../db/migrations/014_case_counts.sql)|`39cde85a5fea93e2e62cf8d1c89da4005fa6edc093a206e32f4ebf1622465468`|
 |[015_evidence_hold.sql](../db/migrations/015_evidence_hold.sql)|`f58b8354ee0947a1d9bf7cdc31a73a09827ebf26bd88adf29bfe119848dba311`|
+|[016_recovery_marker.sql](../db/migrations/016_recovery_marker.sql)|`03aa6ae5c8dc7d6fad73e998bf973f91debdeb9c37e01d7fa29456a9ddfa04b1`|

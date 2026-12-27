@@ -206,7 +206,7 @@ def identities(instance):
         run("certutil", "-d", "sql:" + str(dest), "-N", "--empty-password")
         run("certutil", "-d", "sql:" + str(dest), "-A", "-n", "recon-check",
             "-t", "C,,", "-i", "tls/ca.crt")
-    return dict(os.environ, HOME=str(home), E2E_INSTANCE=instance,
+    return dict(os.environ, HOME=str(home), E2E_INSTANCE=instance, RECON_LAB_VERIFY_POINT="1",
                 E2E_CONFIG=str(Path.cwd()/"seed/e2e.json"), XDG_DATA_HOME=str(home/".local/share"),
                 XDG_CONFIG_HOME=str(home/".config"))
 

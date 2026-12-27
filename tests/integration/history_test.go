@@ -44,6 +44,7 @@ func TestLegacyCaseHistory(t *testing.T) {
 	}
 	fixture, err := os.ReadFile("legacy_cases.sql")
 	must(t, err)
+	exec("insert into recovery_point(point_key,created_at) values('recon_20261202T000000Z','2026-12-02T00:06:00Z')")
 	exec("set statement_timeout='15min'")
 	start := time.Now()
 	exec(strings.ReplaceAll(string(fixture), "NROWS", strconv.Itoa(rows)))
@@ -71,5 +72,8 @@ func TestLegacyCaseHistory(t *testing.T) {
 	count(t, d, "audit_event where request_id='history'", 1)
 	count(t, d, "report where state='CURRENT'", 1)
 	count(t, d, "case_occurrence", rows+6)
+	count(t, d, `recovery_point where point_key='recon_20261202T000000Z' and created_at='2026-12-02T00:06:00Z'
+        and instance_id is null and release_version is null and marker_at is null`, 1)
+	t.Log("Pre-016 backup registration preserved, unknown WAL marker left unknown")
 	t.Log("history preserved, first appearances", additions, "closed 1, unapproved invisible, repeat migration OK")
 }

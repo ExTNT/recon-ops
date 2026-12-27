@@ -5,8 +5,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"recon/internal/app"
 	"recon/internal/ingest"
@@ -69,6 +71,9 @@ func TestFilePoint(t *testing.T) {
 		t.Fatal("missing marker")
 	}
 	refs := marker[:pos]
+	markerEpoch, e := strconv.ParseInt(strings.Split(string(marker[pos:]), "|")[1], 10, 64)
+	must(t, e)
+	testPointDashboard(t, api, markerEpoch)
 	for kind, n := range map[string]int{"archive": 2, "quarantine": 2, "reports": 1, "uploads": 2} {
 		if actual := bytes.Count(refs, []byte(kind+"|")); actual != n {
 			t.Fatalf("missing %s references, want %d got %d", kind, n, actual)
@@ -160,4 +165,71 @@ func TestFilePoint(t *testing.T) {
 		verify(true)
 	}
 	t.Log("7 WAL-aligned references: 2 accepted, 2 quarantined, 1 candidate, 1 pending upload and 1 conflict. Missing or altered bytes blocked.")
+}
+
+// Use a real database connection to exercise the same registration query as the
+// backup service. Never infer a current point from the insertion timestamp.
+func testPointDashboard(t *testing.T, api client, markerEpoch int64) {
+	t.Helper()
+	snapshot := func() M { return api.call("OPS", "dashboard", nil, "", 200) }
+	missing := func() {
+		t.Helper()
+		summary := snapshot()
+		for _, key := range []string{"backup_at", "backup_point_at", "backup_age_seconds"} {
+			if value, ok := summary[key]; !ok || value != nil {
+				t.Fatalf("missing point leaked %s=%v", key, value)
+			}
+		}
+	}
+	missing()
+	run := func(args ...string) ([]byte, error) {
+		base := []string{"-XAtq", "-h", os.Getenv("RECON_TEST_SOCKET"), "-U", "recon_owner", "-d", "recon_points_test", "-v", "ON_ERROR_STOP=1"}
+		return exec.CommandContext(t.Context(), "psql", append(base, args...)...).CombinedOutput()
+	}
+	if out, err := run("-c", `insert into recovery_point(point_key) values ('recon_20261202T000000Z');
+        insert into recovery_point(point_key,instance_id,release_version,marker_at) values
+        ('recon_20261203T000000Z','old-instance','1.0.0-point-test',now()),
+        ('recon_20261204T000000Z','calendar-test','1.0.0-previous',now())`); err != nil {
+		t.Fatalf("prior version: %v %s", err, out)
+	}
+	missing()
+	register := func(key string, epoch int64, instance string) ([]byte, error) {
+		t.Helper()
+		return run("-v", "point="+key, "-v", "instance="+instance, "-v", "release=1.0.0-point-test",
+			"-v", "epoch="+strconv.FormatInt(epoch, 10), "-f", "../../deploy/backup/register.sql")
+	}
+	if out, err := register("recon_20261205T000000Z", markerEpoch, "wrong-host"); err == nil && len(out) > 0 {
+		t.Fatal("registered a foreign point")
+	}
+	if _, err := register("recon_20261205T000000Z", markerEpoch+86400, "calendar-test"); err == nil {
+		t.Fatal("registered a future restore point")
+	}
+	if _, err := run("-c", "insert into recovery_point(point_key,marker_at) values('recon_20261205T000000Z',now())"); err == nil {
+		t.Fatal("registered a marker without source fields")
+	}
+	missing()
+	key := "recon_20261206T000000Z"
+	// An old point can have just been copied to the backup medium.
+	if out, err := register(key, markerEpoch-1800, "calendar-test"); err != nil || strings.TrimSpace(string(out)) != key {
+		t.Fatalf("register old point: %v %s", err, out)
+	}
+	if out, err := register(key, markerEpoch, "calendar-test"); err == nil {
+		t.Fatalf("reused checkpoint identity: %s", out)
+	}
+	old := snapshot()
+	if old["backup_age_seconds"].(float64) < 1798 || old["backup_at"] == old["backup_point_at"] {
+		t.Fatal("recent registration must not hide old WAL marker")
+	}
+	if out, err := register("recon_20261218T000000Z", markerEpoch, "calendar-test"); err != nil {
+		t.Fatalf("register marker: %v %s", err, out)
+	}
+	latest := snapshot()
+	stamp, err := time.Parse(time.RFC3339Nano, latest["backup_point_at"].(string))
+	must(t, err)
+	now, err := time.Parse(time.RFC3339Nano, latest["server_time"].(string))
+	must(t, err)
+	if stamp.Unix() != markerEpoch || int64(latest["backup_age_seconds"].(float64)) != now.Unix()-markerEpoch {
+		t.Fatal("dashboard marker and clock differ from WAL point")
+	}
+	t.Log("Dashboard distinguished earlier version and instance, missing evidence, old and current WAL epochs, and rejected duplicate registration")
 }

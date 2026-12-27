@@ -70,7 +70,8 @@ test("差异原因使用中文，状态菜单保留业务入口筛选并转义�
 
 test("值班状态按服务器时钟分辨冻结、休市、失联和停用", async () => {
     const {dutyStatus}=await import("../main/webapp/assets/model.js");
-    const ready={enabled:true,gate_frozen:false,calendar:"OPEN",scan_age_seconds:12,disk_ready:true};
+    const ready={enabled:true,gate_frozen:false,calendar:"OPEN",scan_age_seconds:12,disk_ready:true,
+        backup_point_at:"2026-12-26T03:00:00Z",backup_age_seconds:10};
     assert.equal(dutyStatus(ready).title,"运行中");
     assert.equal(dutyStatus({...ready,calendar:"CLOSED"}).calendar,"休市");
     assert.equal(dutyStatus({...ready,calendar:"11:00"}).calendar,"特殊时段 11:00");
@@ -79,6 +80,11 @@ test("值班状态按服务器时钟分辨冻结、休市、失联和停用", as
     assert.match(dutyStatus({...ready,scan_age_seconds:null}).warnings.join(""),/扫描记录/);
     assert.match(dutyStatus({...ready,calendar:"MISSING"}).warnings.join(""),/日历/);
     assert.match(dutyStatus({...ready,disk_ready:false}).warnings.join(""),/报告卷/);
+    assert.equal(dutyStatus({...ready,backup_age_seconds:900}).warnings.length,0);
+    assert.match(dutyStatus({...ready,backup_age_seconds:901}).warnings.join(""),/恢复点.*15 分钟/);
+    assert.match(dutyStatus({...ready,backup_age_seconds:-1}).warnings.join(""),/恢复点.*授时/);
+    assert.match(dutyStatus({...ready,backup_age_seconds:null,backup_point_at:null,
+        backup_at:"2026-12-26T03:00:00Z"}).warnings.join(""),/缺少.*恢复点/);
     const frozen=dutyStatus({...ready,gate_frozen:true,scan_age_seconds:400});
     assert.equal(frozen.title,"已冻结");
     assert.doesNotMatch(frozen.warnings.join(""),/失联/);

@@ -186,6 +186,10 @@ SPECIAL = {
     'delivery.deadline':'本次分配的签收截止时刻',
     'replay_request.mode':'补跑方式，原快照重试或输入更正',
     'replay_preview.mode':'补跑方式，原快照重试或输入更正',
+    'recovery_point.marker_at':'数据库创建 WAL 恢复标记的时间，旧记录未取证时为空',
+    'recovery_point.instance_id':'生成备份的原实例标识，重建后不冒充新实例',
+    'recovery_point.release_version':'生成备份的发行版本，须与当前程序一致才计入首页',
+    'recovery_point.created_at':'文件封存和同步完成后的登记时刻',
     'candidate.digest':'候选清单及制品校验使用的封存摘要',
 }
 

@@ -46,6 +46,9 @@ func calendarFixture(t *testing.T, database string) (*pg.DB, client, time.Time, 
 			return err
 		}))
 	})
+	if database == "recon_points_test" {
+		cfg.Version = "1.0.0-point-test"
+	}
 	owner, e := pg.Open(ctx, cfg)
 	must(t, e)
 	defer owner.Close()

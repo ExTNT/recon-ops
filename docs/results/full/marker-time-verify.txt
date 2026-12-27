@@ -1,0 +1,97 @@
+bash ops/test-db.sh dictionary
+在 PostgreSQL 16 的空库执行 16 次迁移后读取系统目录。共 42 张表、4 个视图、329 个字段。
+bash ops/test-db.sh check-dictionary
+在 PostgreSQL 16 的空库执行 16 次迁移后读取系统目录。共 42 张表、4 个视图、329 个字段。
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (0.8379ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.2425ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.5682ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.6226ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.3012ms)
+✔ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (7.8236ms)
+✔ 差异原因使用中文，状态菜单保留业务入口筛选并转义未知值 (0.4671ms)
+✔ 值班状态按服务器时钟分辨冻结、休市、失联和停用 (0.3613ms)
+✔ 日历仅接受唯一日期，拒绝被 JSON 覆盖的重复键和不存在的日期 (0.9119ms)
+✔ 月历以周一为首列，按公历处理闰年、年界和缺失日 (1.012ms)
+✔ 日历区间显式生效并逐日列出新增、覆盖和清除，原快照保持不变 (0.4778ms)
+✔ 连续覆盖从启用日期开始，保留空缺，不猜测开休市 (3.4483ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 30.2904
+python3 -m py_compile tests/e2e/*.py
+python3 -m unittest discover -s tests/e2e -v
+test_canary_without_label (test_check_logs.LogTests.test_canary_without_label) ... ok
+test_log_canaries (test_check_logs.LogTests.test_log_canaries) ... ok
+test_portal_payload_and_report_credentials (test_check_logs.LogTests.test_portal_payload_and_report_credentials) ... ok
+test_only_record_allowlisted_events_and_non_sensitive_status (test_views.LoginTimings.test_only_record_allowlisted_events_and_non_sensitive_status) ... ok
+test_summary_cannot_include_later_business_requests (test_views.LoginTimings.test_summary_cannot_include_later_business_requests) ... ok
+test_private_directory_only (test_views.ScreenshotTests.test_private_directory_only) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.002s
+
+OK
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · file-point
+CREATE DATABASE
+=== RUN   TestFilePoint
+2026/12/28 01:05:50 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=1.0.0-point-test elapsed_ms=7
+    file_point_test.go:42: quarantine classifications ,,BAD_DIGEST,INVALID_MANIFEST
+    file_point_test.go:76: Dashboard distinguished earlier version and instance, missing evidence, old and current WAL epochs, and rejected duplicate registration
+    file_point_test.go:127: rsync included committed portal bytes, excluded interrupted and post-marker uploads
+    file_point_test.go:167: 7 WAL-aligned references: 2 accepted, 2 quarantined, 1 candidate, 1 pending upload and 1 conflict. Missing or altered bytes blocked.
+--- PASS: TestFilePoint (2.33s)
+PASS
+ok  	recon/tests/integration	2.332s
+waiting for server to shut down.... done
+server stopped
+BLOCKED dry run. --apply INSTANCE or installed systemd schedule required
+mount refusal, file inventory, recovery point and damage checks OK
+online SQLite WAL copy, namespace UID, read-only checks, snapshot immutability and overwrite guard OK
+PostgreSQL 16 standalone restore point, WAL switch and read-role work inventory OK. No repository restore performed.
+isolated recovery identities, certificate match, 10 invalid archives and output privacy verified
+bash ops/test-db.sh sql
+PostgreSQL 16 standalone schema, grants and constraints PASS 16
+ok  	recon/tests/contract	0.069s
+=== RUN   TestUpgrade
+--- PASS: TestUpgrade (0.10s)
+PASS
+ok  	recon/tests/integration	0.105s
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · history-small
+CREATE DATABASE
+=== RUN   TestLegacyCaseHistory
+    history_test.go:50: schema 012, 257 published identities, load 71.4946ms
+    history_test.go:54: migration to 016 in 304.776ms
+    history_test.go:74: history preserved, first appearances 2,256,1,1 closed 1, unapproved invisible, repeat migration OK
+--- PASS: TestLegacyCaseHistory (6.22s)
+PASS
+ok  	recon/tests/integration	6.222s
+waiting for server to shut down................... done
+server stopped

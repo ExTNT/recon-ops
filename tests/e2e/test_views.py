@@ -51,3 +51,18 @@ class LoginTimings(unittest.TestCase):
         self.assertLessEqual(len(p.events),8)
         p.response(BASE+"gateway/reports/99/download",200)
         self.assertNotIn("reports",p.summary())
+
+
+class BackupClock(unittest.TestCase):
+    def test_age_and_registration(self):
+        from portal import backup_present
+        source={"backup_at":"2026-12-27T17:06:02.123Z","backup_point_at":"2026-12-28T01:03:00+08:00",
+                "server_time":"2026-12-27T17:06:10.456Z","backup_age_seconds":190}
+        self.assertTrue(backup_present(source))
+        missing={k:None for k in source if k.startswith("backup")}
+        self.assertFalse(backup_present(missing))
+        for bad in (source|{"backup_age_seconds":8},source|{"backup_age_seconds":True},
+                    source|{"backup_at":"2026-12-27T17:02:59Z"},
+                    source|{"backup_point_at":"2026-12-27T17:03:00"},source|{"backup_point_at":None},{}):
+            with self.assertRaises(AssertionError):
+                backup_present(bad)

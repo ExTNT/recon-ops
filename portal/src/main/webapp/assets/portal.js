@@ -232,7 +232,8 @@ function summary(d) {
     const info=[
         ["范围模式",({TEST:"测试",SHADOW:"影子",PRODUCTION:"正式"})[d.mode]||"未提供"],["业务日历",calendar],["最近扫描",d.scan_at?time(d.scan_at,zone):"无扫描记录"],
         ["可用空间",d.disk_free_bytes!=null?(Number(d.disk_free_bytes)/1073741824).toFixed(1)+" GiB":"无磁盘数据"],
-        ["最近备份",d.backup_at?time(d.backup_at,zone):"未收到备份证据"]
+        ["共同恢复点",d.backup_point_at?time(d.backup_point_at,zone):"暂无记录"],
+        ["备份登记",d.backup_at?time(d.backup_at,zone):"暂无记录"]
     ];
     return `${warnings.length?'<div role="status" class="message attention">'+esc(warnings.join(" "))+'</div>':""}
         <div class="tiles">${cards}</div><section class="panel">

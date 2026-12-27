@@ -71,7 +71,10 @@ backup_point() (
     mv "$repo/.next" "$repo/latest"
     sync -f "$repo"
     write_marker /var/lib/recon/recovery-point "$timestamp"
-    sql_admin "insert into recovery_point(point_key) values('$name') on conflict do nothing" >/dev/null
+    registered=$(kn exec -i db-0 -- psql -XAtq -d recon -U postgres -v ON_ERROR_STOP=1 \
+        -v "point=$name" -v "instance=$instance" -v "release=$(cat "$RELEASE_ROOT/version")" \
+        -v "epoch=$timestamp" <"$RELEASE_ROOT/deploy/backup/register.sql")
+    [[ $registered == "$name" ]] || block 'could not register recovery point for this instance'
     echo "point=$name epoch=$timestamp"
 )
 if [[ ${BASH_SOURCE[0]} != "$0" ]]; then return 0; fi
