@@ -1,0 +1,65 @@
+TEST scopes only, no recipient grants published-20261227T124158Z.ndjson rows per source 1500000
+processing 2026-12-26 revision 1 all
+before_approval 15.54 ms HTTP OK
+no_visibility 15.90 ms HTTP OK
+approve 194.85 ms HTTP OK
+after_approval 8.85 ms HTTP OK
+first_page 23.07 ms HTTP OK
+next_page 15.82 ms HTTP OK
+empty_reason 13.03 ms HTTP OK
+amount_page 22.96 ms HTTP OK
+assign 15.10 ms HTTP OK
+submit 11.35 ms HTTP OK
+close 12.65 ms HTTP OK
+after_closure 9.41 ms HTTP OK
+single_closed 16.39 ms HTTP OK
+empty_state 13.56 ms HTTP OK
+processing 2026-12-26 revision 2 match
+before_approval 11.79 ms HTTP OK
+approve 21.08 ms HTTP OK
+after_approval 7.87 ms HTTP OK
+first_page 13.76 ms HTTP OK
+next_page 13.01 ms HTTP OK
+empty_reason 12.49 ms HTTP OK
+amount_page 15.03 ms HTTP OK
+amount_next 14.40 ms HTTP OK
+amount_next 13.75 ms HTTP OK
+amount_next 14.39 ms HTTP OK
+amount_next 14.29 ms HTTP OK
+amount_next 14.82 ms HTTP OK
+amount_next 17.46 ms HTTP OK
+amount_next 15.96 ms HTTP OK
+amount_next 16.02 ms HTTP OK
+amount_next 16.67 ms HTTP OK
+amount_next 14.99 ms HTTP OK
+amount_next 15.16 ms HTTP OK
+amount_next 13.50 ms HTTP OK
+amount_next 13.90 ms HTTP OK
+amount_next 14.63 ms HTTP OK
+amount_next 14.43 ms HTTP OK
+amount_next 19.87 ms HTTP OK
+amount_next 14.88 ms HTTP OK
+amount_next 16.23 ms HTTP OK
+amount_next 13.64 ms HTTP OK
+amount_next 14.14 ms HTTP OK
+amount_next 14.28 ms HTTP OK
+amount_next 14.00 ms HTTP OK
+confirm_disappearance 12.62 ms HTTP OK
+after_confirmation 8.69 ms HTTP OK
+empty_open 12.53 ms HTTP OK
+empty_reopened 12.60 ms HTTP OK
+empty_assigned 16.36 ms HTTP OK
+empty_submitted 12.97 ms HTTP OK
+still_closed 16.64 ms HTTP OK
+return_disappearance 9.81 ms HTTP OK
+reopen_disappearance 10.46 ms HTTP OK
+manual_open 12.53 ms HTTP OK
+manual_amount_open 14.35 ms HTTP OK
+manual_reopened 29.67 ms HTTP OK
+manual_amount_reopened 18.62 ms HTTP OK
+all_open 6.99 ms HTTP OK
+reason index scans 1
+verified closure, disappearance and one current revision without dispatch
+isolated log privacy checks passed for 10 files, 172 lines
+waiting for server to shut down.... done
+server stopped

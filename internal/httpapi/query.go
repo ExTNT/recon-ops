@@ -116,15 +116,29 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
 		return pg.Object{"items": items, "next_cursor": next, "timezone": zone}, rows.Err()
 	}
 	filter := ""
-	if path == "cases" {
-		filter = " and ($5='' or $5=any(x.reasons))"
+	if path == "cases" && q.Get("reason") != "" {
+		// Containment uses the GIN index on reasons. Scalar ANY
+		// would scan the entire history for an absent reason.
+		filter = " and x.reasons @> array[$5::text]"
 	}
 	state := q.Get("state")
 	if path == "cases" {
+		// Pooled connections may switch to a generic plan based on
+		// estimated selectivity. This page ranges from zero to millions
+		// of matches. Only re-plan inside this transaction.
+		if _, e := t.Exec(ctx, "SET LOCAL plan_cache_mode = force_custom_plan"); e != nil {
+			return nil, e
+		}
 		// Effective state remains authoritative. Narrow the candidate set
 		// before entering the lateral revision and history joins.
 		sql += ` w where exists (select from day_control d where d.scope_id=$1
       and d.current_report_id is not null and ($4::text='' or d.business_date=nullif($4::text,'')::date))`
+		if state == "OPEN" || state == "REOPENED" {
+			// On a matched correction an untouched case can only be
+			// DISAPPEARED. A reviewer may still return or reopen a
+			// disappearance, so always retain manually edited rows.
+			sql += " and (w.row_version>1 or w.business_date in (" + currentDiffDays + "))"
+		}
 		switch state {
 		case "CLOSED", "ASSIGNED", "SUBMITTED":
 			sql += ` and w.id in (select v.id from recon_case v where v.scope_id=$1 and v.state=$3
@@ -172,7 +186,12 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
 	     and x.created_at < ((nullif($4::text,'')::date+1)::timestamp at time zone $9::text)))`
 	}
 	query := `select to_jsonb(x),x.id from (` + sql + `) x where x.scope_id=$1 and ($2::bigint=0 or x.id<$2) and ` +
-		stateFilter + " and " + dayFilter + ` and $5::text is not null and $7::text is not null and $8::bigint is not null` + filter + " order by x.id desc limit $6"
+		stateFilter + " and " + dayFilter + ` and $5::text is not null and $7::text is not null and $8::bigint is not null` + filter
+	if path == "cases" {
+		query = casePage(query, state, q.Get("reason") != "")
+	} else {
+		query += orderedPage
+	}
 	rows, e := t.Query(ctx, query, args...)
 	if e != nil {
 		return nil, e
@@ -196,4 +215,42 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
 		items = append(items, obj)
 	}
 	return pg.Object{"items": items, "next_cursor": next, "timezone": zone}, rows.Err()
+}
+
+const orderedPage = " order by x.id desc limit $6"
+const currentDiffDays = `select r.business_date from report r join candidate k on k.id=r.candidate_id
+ join attempt a on a.id=k.attempt_id where r.scope_id=$1 and r.state='CURRENT'
+ and ($4::text='' or r.business_date=nullif($4::text,'')::date)
+ and a.progress is distinct from 0`
+
+// For sparse matches an ordered backward index scan under LIMIT
+// can visit every identity. Probe an unordered, bounded set first.
+// Both branches share a snapshot. If the probe fills, the original
+// ordered query runs on all qualifying rows with the same keyset cursor.
+func casePage(query, state string, hasReason bool) string {
+	const keys = `c.scope_id=$1 and ($4::text='' or c.business_date=nullif($4::text,'')::date)
+ and ($2::bigint=0 or c.id<$2)`
+	const reasonIDs = "select c.id from recon_case c where " + keys + " and c.reasons @> array[$5::text]"
+	var prelude, probe, guard string
+	if state == "OPEN" || state == "REOPENED" {
+		// With no current discrepancies, only an explicit case event
+		// can have returned or reopened an old identity. The authoritative
+		// view still decides its effective state and which rows are visible.
+		prelude = "has_diff as (select exists(" + currentDiffDays + ") as present), "
+		probe = `select e.case_id as id from case_event e join recon_case c on c.id=e.case_id
+ where not (select present from has_diff) and ` + keys
+		if hasReason {
+			probe += " union all " + reasonIDs + " and (select present from has_diff)"
+		} else {
+			guard = "not (select present from has_diff) and "
+		}
+	} else if hasReason {
+		probe = reasonIDs
+	} else {
+		return query + orderedPage
+	}
+	return "with " + prelude + "picked as materialized (" + probe + " limit 1025), strategy as (select " +
+		guard + "count(*)<1025 as sparse from picked) (" + query +
+		" and (select sparse from strategy) and x.id=any(array(select id from picked))" + orderedPage +
+		") union all (" + query + " and not (select sparse from strategy)" + orderedPage + ") order by 2 desc"
 }

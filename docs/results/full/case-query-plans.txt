@@ -1,0 +1,17 @@
+Isolated POSTGRESQL 16.15. 1,500,000 identities. Day 2026-12-26. Same bounded query, two reason distributions (0 and 1,500,000).
+EXPLAIN ANALYZE under explicitly forced generic planning
+                ->  Bitmap Index Scan on case_reason  (cost=0.00..126.58 rows=7500 width=0) (actual time=0.129..0.129 rows=0 loops=1)
+                                                              ->  Bitmap Index Scan on case_reason  (cost=0.00..126.58 rows=7500 width=0) (never executed)
+Planning Time: 8.231 ms
+Execution Time: 0.785 ms
+                ->  Bitmap Index Scan on case_reason  (cost=0.00..126.58 rows=7500 width=0) (actual time=48.711..48.712 rows=1500004 loops=1)
+                                                              ->  Bitmap Index Scan on case_reason  (cost=0.00..126.58 rows=7500 width=0) (actual time=46.552..46.552 rows=1500004 loops=1)
+Planning Time: 0.024 ms
+Execution Time: 14060.175 ms
+EXPLAIN ANALYZE with parameter-specific plan
+                ->  Bitmap Index Scan on case_reason  (cost=0.00..126.58 rows=7500 width=0) (actual time=1.906..1.907 rows=0 loops=1)
+Planning Time: 10.779 ms
+Execution Time: 2.385 ms
+Planning Time: 4.429 ms
+Execution Time: 2.985 ms
+case_reason|4

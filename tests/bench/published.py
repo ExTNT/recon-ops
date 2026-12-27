@@ -93,6 +93,16 @@ def main(pid, size):
             require(len(first['items']) == 50 and first['next_cursor'], 'first page')
             second = cases('next_page', '&state='+state+'&cursor='+first['next_cursor'])
             require(len(second['items']) == 50 and second['items'][0]['id'] < first['items'][-1]['id'], 'cursor')
+            require(not cases('empty_reason', '&reason=SECURITY_ID')['items'], 'unexpected security mismatch')
+            amount = cases('amount_page', '&reason=AMOUNT_MINOR')
+            require(len(amount['items']) == 50 and amount['next_cursor'], 'missing amount cases')
+            if revision == 2:
+                previous = amount['items'][-1]['id']
+                for _ in range(22):
+                    amount = cases('amount_next', '&reason=AMOUNT_MINOR&cursor='+amount['next_cursor'])
+                    require(len(amount['items']) == 50 and amount['items'][0]['id'] < previous
+                            and amount['next_cursor'], 'reason cursor stopped at the probe size')
+                    previous = amount['items'][-1]['id']
             if revision == 1:
                 pending = submit(handler, 'assign', first['items'][0], 'ASSIGN', assignee=assignee)
                 reviewed = submit(handler, 'submit', pending, 'SUBMIT')
@@ -104,12 +114,25 @@ def main(pid, size):
                 require(not cases('empty_state', '&state=REOPENED')['items'], 'spurious reopened cases')
             else:
                 require(first['items'][0]['state'] == 'DISAPPEARED', 'disappeared review')
-                submit(reviewer, 'confirm_disappearance', first['items'][0], 'CLOSE')
+                confirmed = submit(reviewer, 'confirm_disappearance', first['items'][0], 'CLOSE')
                 dashboard('after_confirmation', rows-1)
+                for name in ('OPEN', 'REOPENED', 'ASSIGNED', 'SUBMITTED'):
+                    require(not cases('empty_'+name.lower(), '&state='+name)['items'],
+                            'unexpected state after disappearance')
+                require(len(cases('still_closed', '&state=CLOSED')['items']) == 1, 'closed after correction')
+                returned = submit(reviewer, 'return_disappearance', first['items'][1], 'RETURN')
+                reopened = submit(reviewer, 'reopen_disappearance', confirmed, 'REOPEN')
+                for name, record in [('OPEN', returned), ('REOPENED', reopened)]:
+                    require([item['id'] for item in cases('manual_'+name.lower(), '&state='+name)['items']]
+                            == [record['id']], 'missing manual transition')
+                    require([item['id'] for item in cases('manual_amount_'+name.lower(),
+                            '&state='+name+'&reason=AMOUNT_MINOR')['items']] == [record['id']], 'reason lost a review')
+                dashboard('all_open', rows)
             require(sql('select count(*) from outbox') == sql('select count(*) from delivery') == '0',
                     'unexpected dispatch')
         require(sql("select count(*), count(*) filter(where state='CURRENT') from report") == '2|1',
                 'unexpected report revisions')
+        print("reason index scans", sql("select idx_scan from pg_stat_user_indexes where indexrelname='case_reason'"))
         print("verified closure, disappearance and one current revision without dispatch")
 
 

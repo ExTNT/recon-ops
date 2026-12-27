@@ -387,6 +387,18 @@ func (c client) chain(d *pg.DB, now time.Time) {
 		t.Fatal("dashboard totals or zone")
 	}
 	row := list("HANDLER", "cases")[0].(M)
+	filterPath := "cases?scope_id=TEST01&state=OPEN&reason=AMOUNT_MINOR&limit=1"
+	filtered := get("HANDLER", filterPath)
+	if items := filtered["items"].([]any); len(items) != 1 || items[0].(M)["id"] != row["id"] || filtered["next_cursor"] == "" {
+		t.Fatal("sparse reason first page")
+	}
+	later := get("HANDLER", filterPath+"&cursor="+filtered["next_cursor"].(string))
+	if items := later["items"].([]any); len(items) != 1 || items[0].(M)["id"] == row["id"] || later["next_cursor"] != "" {
+		t.Fatal("sparse reason lost the next identity")
+	}
+	if len(list("HANDLER", "cases?scope_id=TEST01&reason=QUANTITY")) != 0 {
+		t.Fatal("reason filter mismatch")
+	}
 	path := fmt.Sprintf("cases/%.0f/events", row["id"])
 	event := func(user, action string, version any, want int) M {
 		return c.call(user, path, M{"version": version, "action": action, "assignee": "HANDLER", "reason": "evidence"}, "", want)
