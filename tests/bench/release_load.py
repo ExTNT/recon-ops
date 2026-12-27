@@ -19,6 +19,7 @@ from live import SCOPE, TOP, Session, approve_calendar
 
 # The bench and installed qualification runners share one measurement path.
 sys.path.insert(0, str(TOP / "ops"))
+import qualification_review
 import qualify
 from release import require
 
@@ -492,6 +493,7 @@ def run_load(stack, worker, keys, days):
         out / "release.json",
         {
             "environment": "rootless-podman-native-loopback",
+            "journal_version": 2,
             "version": (stack.release / "version").read_text().strip(),
             "images": json.loads((stack.release / "images.lock.json").read_text()),
             "limits": {k: v["resources"]["limits"] for k, v in stack.spec.items()},
@@ -522,6 +524,8 @@ def run_load(stack, worker, keys, days):
     qualify.save_result(
         out / "verified.json", {"portal_candidates": len(days), "pgbackrest": "full+diff", "outbox": 0}
     )
+    qualify.enforce_budget(qualification_review.review(out, stack.release))
+    log("Read-back verified for the five measurement journals, package and portal results")
 
 
 def verify_portal(stack, keys, days, out):

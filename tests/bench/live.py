@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 TOP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOP/'ops'))
 from qualify import (PLAN, SwapMonitor, check_measurements, disk_counters, enforce_budget, peak_summary, perf_catalog, reset_statements,
-                     slowest_statement, validate_storage, verify_controls, verify_overload, vm_counters)
+                     slowest_statement, sort_peak, validate_storage, verify_controls, verify_overload, vm_counters)
 from point import verify_refs
 from release import require
 
@@ -169,6 +169,7 @@ def one(root, worker, browser, day, n, mode, errors):
                   end_to_end_seconds=elapsed,scan_and_validate_seconds=float(queued)-start/1e9,
                   queue_seconds=float(started)-float(queued),rows_per_second=2*n/seconds,
                   rss_bytes=peak,worker_hwm_bytes=hwm,work_bytes_peak=scratch,wal_bytes=int(wal),
+                  sort_peak_bytes=sort_peak(sql,attempt),
                   database_bytes=int(db_bytes),polls=samples,portal_ms_max=max(portal_ms),
                   portal_ms_p95=sorted(portal_ms)[int(len(portal_ms)*0.95)],
                   read_bytes_per_second=(read-read0)/elapsed, write_bytes_per_second=(write-write0)/elapsed,

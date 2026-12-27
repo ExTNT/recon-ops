@@ -74,3 +74,31 @@ func TestNoPartial(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
+func TestSortPeak(t *testing.T) {
+	for _, chunk := range []int64{1, reconcile.DefaultChunkBytes} {
+		root, work := t.TempDir(), t.TempDir()
+		out := filepath.Join(root, "sealed")
+		t.Cleanup(func() { _ = os.Chmod(out, 0700) })
+		var last int64
+		opts := reconcile.Options{WorkDir: work, ChunkBytes: chunk, FanIn: 2}
+		opts.Peak = func(peak int64) {
+			var size int64
+			err := filepath.Walk(work, func(_ string, f os.FileInfo, err error) error {
+				if err == nil && f.Mode().IsRegular() {
+					size += f.Size()
+				}
+				return err
+			})
+			if err != nil || size != peak || peak <= last {
+				t.Fatalf("peak %d vs %d on disk after %d, %v", peak, size, last, err)
+			}
+			last = peak
+		}
+		res, err := Create(t.Context(), out, metadata(t), opts, nil)
+		if err != nil || last <= 0 || res.SortPeakBytes != last {
+			t.Fatal("missing per-attempt high water", res.SortPeakBytes, last, err)
+		}
+		t.Logf("chunk=%d sort peak=%d bytes, verified from work files", chunk, last)
+	}
+}

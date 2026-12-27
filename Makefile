@@ -47,6 +47,12 @@ source-package: build
 qualify:
 	bash ops/qualify.sh
 
+.PHONY: review-qualification
+review-qualification: export QUALIFY_DIR := $(QUALIFY_DIR)
+review-qualification: export RELEASE_DIR = $(if $(wildcard ./CHECKSUMS),.,dist/recon-ops-$(VERSION)-linux-$(ARCH))
+review-qualification:
+	@python3 -B ops/qualification_review.py "$$QUALIFY_DIR" "$$RELEASE_DIR"
+
 .PHONY: test-sql
 test-sql:
 	bash ops/test-db.sh sql

@@ -40,6 +40,7 @@
 |test-history|普通用户、PostgreSQL 16、工程 .local 至少 8 GiB 可用|在独立 Unix 套接字准备第 012 版约 150 万条已发布差异及未发布、失租和关闭记录，实测迁移、计数回填和重跑|
 |test-lab-media、test-lab、test-lab-reboot|工程包、独立命名空间、可信 PHC、标准云镜像与 QEMU|[制盘、空机实装及重启复测](../tests/lab/README.md)，所有写入限一次性虚拟机及私有临时目录|
 |qualify|专用隔离机 root、TEST 范围、五个空业务日、已批准压测变更|按[容量手册](../runbooks/alerts.md)向隔离 inbox 写入多档负载，输出 /var/lib/recon/qualify 下的逐日计时、资源及 peaks.json|
+|review-qualification|只读权限、QUALIFY_DIR 证据目录和 RELEASE_DIR 可信解压目录|离线复核五批时钟、实测采样、控制表与最慢轮。拒绝缺失或超限，详见[容量手册](../runbooks/alerts.md)|
 |drill-restore、drill-cutover|专用隔离机、有效变更，默认只预检。写入须设置 RECON_DRILL_APPLY、RECON_DRILL_CHANGE 和 RECON_ISOLATED_INSTANCE|按[恢复手册](../runbooks/recovery.md)指定源、备份点和密钥，或按[变更手册](../runbooks/change.md)进行 TEST 停发再启用|
 |shadow-check、shadow-verify|获准影子目录、来源与复核人签名，专用范围|只读核实首日或五日基准、封存制品与禁投递|
 |handover-local、handover-check|工程文件，后者另需独立签署的交接记录|核对清单和人员证据，禁止自动签收|

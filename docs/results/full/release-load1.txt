@@ -1,0 +1,23 @@
+Sun Dec 27 13:51:48 UTC 2026
+release inventory, SBOM and image configuration digests verified
+Loaded image: localhost/recon/engine:1.0.0-lab.12
+2026-12-27T13:51:50+00:00 localhost/recon/engine:1.0.0-lab.12 ead25d3982a025128bb561c4dfa13364965643cc95e5098be4a9196d13993f32
+Loaded image: localhost/recon/db:1.0.0-lab.12
+2026-12-27T13:51:51+00:00 localhost/recon/db:1.0.0-lab.12 73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d
+Loaded image: localhost/recon/portal:1.0.0-lab.12
+2026-12-27T13:51:52+00:00 localhost/recon/portal:1.0.0-lab.12 575bfd8fb7f7d0e6af20131532d874b6b7781419031e84c62de7b39cd779bb3d
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+2026-12-27T13:51:54+00:00 started db
+2026-12-27T13:52:07+00:00 isolated TEST database 16.16 (Debian 16.16-1.pgdg12+1) migrated, bootstrapped and activated
+2026-12-27T13:52:08+00:00 started worker
+2026-12-27T13:52:09+00:00 started api
+2026-12-27T13:52:09+00:00 started dispatch
+2026-12-27T13:52:10+00:00 started portal
+2026-12-27T13:52:13+00:00 cgroup v2 limits and process identities verified
+2026-12-27T13:52:30+00:00 HTTPS, accounts, approved calendar, scan, backup and worker sampling passed
+2026-12-27T13:52:30+00:00 evidence evidence/release-load-20261227T135230Z
+BLOCKED sustained swapping
+make: *** [Makefile:93: test-release-load] Error 1
+Sun Dec 27 13:54:17 UTC 2026

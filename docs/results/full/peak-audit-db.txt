@@ -1,0 +1,118 @@
+waiting for server to start.... done
+server started
+PostgreSQL 16 service · Unix socket and separate clients · db
+=== RUN   TestActivationGuard
+    activation_test.go:118: disabled production scope could not be enabled while open, reviewed approval won the race, stale activation left gate frozen, rechecked activation succeeded
+--- PASS: TestActivationGuard (9.87s)
+=== RUN   TestCalendarRevision
+    calendar_revision_test.go:127: arrived A retained across closure, B only consumed after reopening, one candidate at revised overnight deadline, prior snapshot unchanged
+--- PASS: TestCalendarRevision (14.64s)
+=== RUN   TestAccountEnrollment
+--- PASS: TestAccountEnrollment (31.45s)
+=== RUN   TestFilePoint
+    file_point_test.go:40: quarantine classifications ,,BAD_DIGEST,INVALID_MANIFEST
+    file_point_test.go:122: rsync included committed portal bytes, excluded interrupted and post-marker uploads
+    file_point_test.go:162: 7 WAL-aligned references: 2 accepted, 2 quarantined, 1 candidate, 1 pending upload and 1 conflict. Missing or altered bytes blocked.
+--- PASS: TestFilePoint (20.04s)
+=== RUN   TestLegacyCaseHistory
+    history_test.go:50: schema 012, 257 published identities, load 43.4018ms
+    history_test.go:54: migration to 014 in 9.8428ms
+    history_test.go:74: history preserved, first appearances 2,256,1,1 closed 1, unapproved invisible, repeat migration OK
+--- PASS: TestLegacyCaseHistory (0.12s)
+=== RUN   TestInputVersions
+    input_versions_test.go:130: stale correction rule rejected, late duplicate preserved the newer validated delivery
+    input_versions_test.go:131: both newer malformed versions blocked; approvals and replays rejected, automatic pairing resumed only on corrected inputs
+--- PASS: TestInputVersions (15.33s)
+=== RUN   TestShadowChain
+    shadow_test.go:128: approved shadow calendar and publication isolation verified TEST01
+    shadow_test.go:170: withdrawal and newly quarantined source invalidated two earlier shadow days
+--- PASS: TestShadowChain (25.68s)
+=== RUN   TestUpgrade
+    upgrade_test.go:17: requires independent recovery instance
+=== RUN   TestWorkflow
+    workflow_test.go:206: 20 real PostgreSQL claimants
+    workflow_test.go:253: worker PID 500695, takeover PID 500712
+    workflow_test.go:269: lease tokens 1 -> 2, stale progress and candidate rows 0
+    workflow_test.go:272: EVIDENCE A08
+    workflow_test.go:511: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:512: EVIDENCE A13
+    workflow_test.go:513: EVIDENCE A15
+    workflow_test.go:550: EVIDENCE A05
+    workflow_test.go:553: EVIDENCE A01
+    workflow_test.go:558: EVIDENCE A16
+    workflow_test.go:574: EVIDENCE A07
+    workflow_test.go:599: EVIDENCE A12
+    workflow_test.go:602: scratch quota 1 byte → 67108864 bytes; old current report and 3 source manifests retained
+    workflow_test.go:604: EVIDENCE A21
+    workflow_test.go:643: EVIDENCE A02
+    workflow_test.go:653: EVIDENCE A04
+    workflow_test.go:671: EVIDENCE A14
+    workflow_test.go:672: UNKNOWN prevented withdrawal without losing the delivery or pending request
+    workflow_test.go:672: unavailable report: bounded retry, UNKNOWN, premature restart rejected, recovery reused original outbox without a new receipt
+    workflow_test.go:685: recovery references verified and missing SENT outcome rejected
+    workflow_test.go:710: EVIDENCE A06
+    recovery_test.go:170: aborted publication preserved previous report, approvals and outbox
+    recovery_test.go:216: two approval responses and late receipt response [409 200 409]
+--- PASS: TestWorkflow (35.07s)
+PASS
+ok  	recon/tests/integration	153.218s
+=== RUN   TestCompiledInvariantExit
+    cli_test.go:112: compiled check returned 4 on corrupted sorted bytes, then 0 on the same original inputs
+--- PASS: TestCompiledInvariantExit (2.51s)
+=== RUN   TestCrashHelper
+    engine_test.go:33: invoked by TestInterrupt only
+=== RUN   TestInterrupt
+=== RUN   TestInterrupt/sort
+=== RUN   TestInterrupt/stage
+--- PASS: TestInterrupt (0.04s)
+=== RUN   TestDiskQuota
+--- PASS: TestDiskQuota (0.01s)
+PASS
+ok  	recon/tests/fault	3.562s
+=== RUN   TestSessionEntropy
+--- PASS: TestSessionEntropy (0.00s)
+=== RUN   TestRequestsRejectUnknownFields
+--- PASS: TestRequestsRejectUnknownFields (0.00s)
+PASS
+ok  	recon/tests/security	1.012s
+waiting for server to shut down.... done
+server stopped
+PostgreSQL 16 standalone · serial transactions only
+=== RUN   TestActivationGuard
+    activation_test.go:24: make test-db requires multiple PostgreSQL clients
+=== RUN   TestCalendarRevision
+    calendar_revision_test.go:94: make test-calendar-revision
+=== RUN   TestAccountEnrollment
+    enrollment_test.go:21: requires private PostgreSQL service
+=== RUN   TestFilePoint
+    file_point_test.go:20: make test-calendar-revision
+=== RUN   TestLegacyCaseHistory
+    history_test.go:21: needs an isolated PostgreSQL server
+=== RUN   TestInputVersions
+    input_versions_test.go:45: make test-calendar-revision
+=== RUN   TestShadowChain
+    shadow_test.go:30: requires private PostgreSQL service
+=== RUN   TestUpgrade
+    upgrade_test.go:17: requires independent recovery instance
+=== RUN   TestWorkflow
+    workflow_test.go:511: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:512: EVIDENCE A13
+    workflow_test.go:513: EVIDENCE A15
+    workflow_test.go:550: EVIDENCE A05
+    workflow_test.go:553: EVIDENCE A01
+    workflow_test.go:558: EVIDENCE A16
+    workflow_test.go:599: EVIDENCE A12
+    workflow_test.go:602: scratch quota 1 byte → 67108864 bytes; old current report and 3 source manifests retained
+    workflow_test.go:604: EVIDENCE A21
+    workflow_test.go:643: EVIDENCE A02
+    workflow_test.go:653: EVIDENCE A04
+    workflow_test.go:671: EVIDENCE A14
+    workflow_test.go:672: UNKNOWN prevented withdrawal without losing the delivery or pending request
+    workflow_test.go:672: unavailable report: bounded retry, UNKNOWN, premature restart rejected, recovery reused original outbox without a new receipt
+    workflow_test.go:685: recovery references verified and missing SENT outcome rejected
+    workflow_test.go:710: EVIDENCE A06
+    recovery_test.go:170: aborted publication preserved previous report, approvals and outbox
+    recovery_test.go:216: two approval responses and late receipt response [200 409 409]
+--- PASS: TestWorkflow (3.57s)
+PASS
+ok  	recon/tests/integration	3.578s

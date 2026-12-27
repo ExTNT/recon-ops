@@ -1,0 +1,44 @@
+Sun Dec 27 14:19:55 UTC 2026
+2026-12-27T14:19:55+00:00 Fedora 44 Generic x86_64 28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f
+release inventory, SBOM and image configuration digests verified
+2026-12-27T14:19:57Z chronyd version 4.9 starting (+CMDMON +REFCLOCK +RTC +PRIVDROP +SCFILTER +SIGND +NTS +SECHASH +IPV6 +DEBUG)
+2026-12-27T14:19:57Z Disabled control of system clock
+2026-12-27T14:19:57+00:00 Fedora 44 Generic x86_64 28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f
+release inventory, SBOM and image configuration digests verified
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+2026-12-27T14:19:58+00:00 Only loopback, no external route
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+2026-12-27T14:20:02+00:00 Starting disposable QEMU guest, 4 vCPU, 8448 MiB, no KVM
+2026-12-27T14:20:08Z Selected source LAB
+2026-12-27T14:21:15+00:00 Guest SSH host key matched, clock synchronized
+Sun Dec 27 02:21:17 PM UTC 2026
+Verified absent /etc/rancher/k3s
+Verified absent /var/lib/rancher/k3s
+Verified absent /usr/local/bin/k3s
+Verified absent /etc/recon/instance
+Verified absent /srv/recon
+portal.crt: OK
+sr0   rom    366K cidata
+sr1   rom  921.7M RECON
+zram0 disk     8G zram0
+vda   disk    64G
+vda1  part     2M
+vda2  part   100M EFI
+vda3  part  63.9G fedora
+vdb   disk     5G RECON_INBOX
+vdc   disk     5G RECON_UPLOADS
+vdd   disk    17G RECON_ARCHIVE
+vde   disk    17G RECON_REPORTS
+vdf   disk    17G RECON_WORK
+vdg   disk    32G RECON_PGDATA
+vdh   disk    62G RECON_BACKUP
+package postgresql16-server is not installed
+package nginx-core is not installed
+package pgbackrest is not installed
+package k3s-selinux is not installed
+profile=compact root=/srv/recon config=/etc/recon backup=/mnt/recon-backup portal=https://127.0.0.1:8443/ops/
+release inventory, SBOM and image configuration digests verified
+/etc/recon/portal.crt: OK
+Certificate will expire

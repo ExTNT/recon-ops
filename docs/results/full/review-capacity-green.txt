@@ -1,0 +1,18 @@
+test_qualification_journal (__main__.Operations.test_qualification_journal) ... ok
+test_qualification_killed (__main__.Operations.test_qualification_killed) ... ok
+test_qualification_review_errors (__main__.Operations.test_qualification_review_errors) ... ok
+test_qualification_sampling (__main__.Operations.test_qualification_sampling) ... ok
+test_qualification_staging (__main__.Operations.test_qualification_staging) ... ok
+test_qualification_swap_samples (__main__.Operations.test_qualification_swap_samples) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.069s
+
+OK
+test_capacity (__main__.Operations.test_capacity) ... ok
+test_capacity_all_rounds (__main__.Operations.test_capacity_all_rounds) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.037s
+
+OK

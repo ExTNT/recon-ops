@@ -1,0 +1,6 @@
+test_counter_replay (__main__.Operations.test_counter_replay) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.020s
+
+OK

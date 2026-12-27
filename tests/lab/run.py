@@ -95,7 +95,7 @@ def prepare(instance, base, pkg, layout):
         "-graft-points", pkg.name + "=" + str(pkg))
     Path("tls").mkdir()
     run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=lab-ca",
-        "-days", "2", "-addext", "basicConstraints=critical,CA:true", "-addext",
+        "-days", "4", "-addext", "basicConstraints=critical,CA:true", "-addext",
         "keyUsage=critical,keyCertSign,cRLSign", "-keyout", "ca.key", "-out", "tls/ca.crt",
         stderr=sp.DEVNULL)
     run("openssl", "req", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=localhost",
@@ -103,7 +103,11 @@ def prepare(instance, base, pkg, layout):
     Path("extensions").write_text("basicConstraints=critical,CA:false\n"
                                   "subjectAltName=IP:127.0.0.1\nextendedKeyUsage=serverAuth\n")
     run("openssl", "x509", "-req", "-in", "request", "-CA", "tls/ca.crt", "-CAkey", "ca.key",
-        "-CAcreateserial", "-days", "1", "-out", "tls/portal.crt", "-extfile", "extensions")
+        "-CAcreateserial", "-days", "3", "-out", "tls/portal.crt", "-extfile", "extensions")
+    # Leave a full day remaining when the installer checks the certificate,
+    # even after provisioning and booting the isolated guest.
+    run("openssl", "x509", "-noout", "-checkend", "90000", "-in", "tls/portal.crt")
+    run("openssl", "verify", "-CAfile", "tls/ca.crt", "-verify_ip", "127.0.0.1", "tls/portal.crt")
     run("age-keygen", "-o", "recovery.key", stderr=sp.DEVNULL)
     Path("tls/recovery.age").write_text(output("age-keygen", "-y", "recovery.key") + "\n")
     disks = []

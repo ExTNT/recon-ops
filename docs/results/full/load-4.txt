@@ -1,0 +1,23 @@
+waiting for server to start.... done
+server started
+stale activation rejected, rechecked scope state activated
+PostgreSQL 16.15 evidence service-20261227T140501Z.ndjson
+generating 2026-12-22 1000000 skew
+files complete 2026-12-27T14:05:02.798529+00:00
+2026-12-22 skew files to candidate 63.019509282 worker 3.245924949645996
+generating 2026-12-23 1500000 all
+files complete 2026-12-27T14:06:07.183903+00:00
+2026-12-23 all files to candidate 178.094699861 worker 61.4458110332489
+generating 2026-12-24 1500000 all
+files complete 2026-12-27T14:09:08.069597+00:00
+2026-12-24 all files to candidate 119.233663879 worker 63.84105110168457
+generating 2026-12-25 1500000 all
+files complete 2026-12-27T14:11:10.457526+00:00
+2026-12-25 all files to candidate 114.893803397 worker 61.98463010787964
+generating 2026-12-26 2000000 mixed
+files complete 2026-12-27T14:13:10.161234+00:00
+2026-12-26 mixed files to candidate 62.792911517 worker 9.646654844284058
+peak summary {"peak_runs": 3, "slowest_candidate_day": "2026-12-23", "slowest_candidate_seconds": 178.094699861, "slowest_worker_day": "2026-12-24", "slowest_worker_seconds": 63.84105110168457, "minimum_rate": 46991.7075021473, "failed_days": []}
+isolated log privacy checks passed for 10 files, 1526 lines
+waiting for server to shut down.... done
+server stopped

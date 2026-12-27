@@ -100,3 +100,10 @@ K3s 服务停止时已有容器可能继续执行。此试验用于核对独立�
 在无宿主端口、无外部网络的独立容器内执行 `make test-monitoring VERSION=1.0.0-lab.10`。两项监控服务按 standard 清单原有参数、只读根和 UID 10001 启动，实际解析监控配置和 6 条规则。容器共享回环，本次名称解析通过私有 hosts 完成。先留空 API 端口，再启动连接迁移后数据库的实际 Go 程序。
 
 [时间记录](results/full/monitoring-images-green.txt)中 11:25:53 UTC 测得 up=0，11:27:16 已收到一条 ApiDown。随后启动 API，11:27:25 测得 up=1，此时告警仍在。至 11:27:47 Alertmanager 已解除该事件，队列深度实际为零。整个测试没有配置外部接收人。此项覆盖应用进程与告警，不涵盖 standard 资源容量和集群 DNS。
+
+## A20、P23 和 P26 压力下的对账与备份
+
+2026-12-27 UTC，cold3 由 lab.8 在 compact 配置升级到 lab.9。只有 TEST01，7 个测试账号，无接收人。K3s 启用定时扫描，宿主备份定时器正常运行。全程使用 QEMU TCG。
+
+- [核算实测](results/full/cold3-qualify.txt)包含 1 倍倾斜、1.5 倍全差异三轮和 2 倍混合。五批的金额与证券数量[独立复算](results/full/cold3-controls.txt)全部通过。10 个应到、[5 个候选](results/full/cold3-measured.txt)，无正式输出。三轮峰值最慢耗时和最小吞吐见[原始汇总](results/full/cold3-peaks.json)。性能 FAIL，分段写入的耗时与多查询编号复核见[性能报告](../tests/bench/README.md)。未改变 600 秒、900 秒、5000 行每秒的阈值。
+- [共同点清单](results/full/cold3-backups.txt)记录首批齐件前最近点与其后 27 个发布点，包括末尾一次手动备份。最差空窗 431 秒。最后一个点 recon_20261227T134847Z 锚定全备 20261227-112022F，含 10 个输入清单与 5 个候选的引用。实测校验时点龄 142 秒。数据库 [归档统计](results/full/cold3-backup-final.txt)为 790 成功、0 失败。此处验证共同点及其文件、备份链与集群快照，未在另一块物理设备上重建这组 453 万条差异。

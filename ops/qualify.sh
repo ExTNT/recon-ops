@@ -30,3 +30,4 @@ install -d -m 0700 /var/lib/recon/qualify
 mkdir "$out"
 "$RELEASE_ROOT/ops/preflight.sh" >"$out/host" || :
 python3 "$RELEASE_ROOT/ops/qualify.py" "$scope" "$RECON_QUALIFY_DAYS" "$out" /srv/recon/current/recon-load
+python3 -B "$RELEASE_ROOT/ops/qualification_review.py" "$out" "$RELEASE_ROOT"

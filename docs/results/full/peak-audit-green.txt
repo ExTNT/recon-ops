@@ -1,0 +1,6 @@
+=== RUN   TestSortPeak
+    report_test.go:102: chunk=1 sort peak=472 bytes, verified from work files
+    report_test.go:102: chunk=33554432 sort peak=223 bytes, verified from work files
+--- PASS: TestSortPeak (0.00s)
+PASS
+ok  	recon/internal/report	0.006s

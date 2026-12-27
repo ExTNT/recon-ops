@@ -1,0 +1,27 @@
+Sun Dec 27 13:54:34 UTC 2026
+release inventory, SBOM and image configuration digests verified
+Loaded image: localhost/recon/engine:1.0.0-lab.12
+2026-12-27T13:54:36+00:00 localhost/recon/engine:1.0.0-lab.12 ead25d3982a025128bb561c4dfa13364965643cc95e5098be4a9196d13993f32
+Loaded image: localhost/recon/db:1.0.0-lab.12
+2026-12-27T13:54:37+00:00 localhost/recon/db:1.0.0-lab.12 73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d
+Loaded image: localhost/recon/portal:1.0.0-lab.12
+2026-12-27T13:54:38+00:00 localhost/recon/portal:1.0.0-lab.12 575bfd8fb7f7d0e6af20131532d874b6b7781419031e84c62de7b39cd779bb3d
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+2026-12-27T13:54:39+00:00 started db
+2026-12-27T13:54:53+00:00 isolated TEST database 16.16 (Debian 16.16-1.pgdg12+1) migrated, bootstrapped and activated
+2026-12-27T13:54:54+00:00 started worker
+2026-12-27T13:54:54+00:00 started api
+2026-12-27T13:54:55+00:00 started dispatch
+2026-12-27T13:54:56+00:00 started portal
+2026-12-27T13:54:59+00:00 cgroup v2 limits and process identities verified
+2026-12-27T13:55:20+00:00 HTTPS, accounts, approved calendar, scan, backup and worker sampling passed
+2026-12-27T13:55:20+00:00 evidence evidence/release-load-20261227T135520Z
+2026-12-22 skew files to candidate 40.016095465 worker 3.6445229053497314
+2026-12-23 all files to candidate 182.457130223 worker 71.1472749710083
+2026-12-24 all files to candidate 106.016330077 worker 68.61949300765991
+2026-12-25 all files to candidate 109.616865696 worker 69.41633820533752
+2026-12-26 mixed files to candidate 49.151774386 worker 11.32471513748169
+peak candidate seconds 182.457130223 evidence evidence/release-load-20261227T135520Z
+Sun Dec 27 14:04:40 UTC 2026

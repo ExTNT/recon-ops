@@ -273,6 +273,8 @@ func TestWorkflow(t *testing.T) {
 	}
 	count(t, d, "candidate", 1)
 	count(t, d, "stage_diff", 2)
+	count(t, d, `audit_event e join candidate c on e.detail->>'attempt_id'=c.attempt_id::text
+		where e.action='SEALED' and e.detail->>'digest'=c.digest and (e.detail->>'sort_peak_bytes')::bigint>0`, 1)
 	count(t, d, "case_work", 0)
 	api.chain(d, now)
 	api.extended(d, now)

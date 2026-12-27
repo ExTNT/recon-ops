@@ -1,0 +1,14 @@
+test_qualification_review_errors (__main__.Operations.test_qualification_review_errors) ... ERROR
+
+======================================================================
+ERROR: test_qualification_review_errors (__main__.Operations.test_qualification_review_errors)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 457, in test_qualification_review_errors
+    import qualification_review as review
+ModuleNotFoundError: No module named 'qualification_review'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)

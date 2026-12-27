@@ -1,0 +1,5 @@
+# recon/internal/report [recon/internal/report.test]
+internal/report/report_test.go:99:37: res.SortPeakBytes undefined (type Result has no field or method SortPeakBytes)
+internal/report/report_test.go:100:50: res.SortPeakBytes undefined (type Result has no field or method SortPeakBytes)
+FAIL	recon/internal/report [build failed]
+FAIL

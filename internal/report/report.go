@@ -35,6 +35,9 @@ type Meta struct {
 	Revision     int    `json:"revision"`
 }
 type Result struct {
+	// Logical sort files, including the inputs still open during a merge.
+	// Execution telemetry stays outside the business digest.
+	SortPeakBytes int64               `json:"-"`
 	Digest        string              `json:"digest"`
 	ContentDigest string              `json:"content_digest"`
 	Summary       reconcile.Summary   `json:"summary"`
@@ -226,6 +229,13 @@ func Create(ctx context.Context, dir string, m Meta, o reconcile.Options, stage 
 		return nil
 	}
 	req := reconcile.Request{ScopeID: m.ScopeID, BusinessDate: m.BusinessDate, DirA: m.DirA, DirB: m.DirB, DigestA: m.DigestA, DigestB: m.DigestB}
+	notify := o.Peak
+	o.Peak = func(bytes int64) {
+		res.SortPeakBytes = bytes
+		if notify != nil {
+			notify(bytes)
+		}
+	}
 	res.Summary, e = reconcile.Run(ctx, req, o, reconcile.Sink{
 		Difference: func(d reconcile.Difference) error {
 			row := []string{d.Key, d.Kind, strings.Join(d.Reasons, "|"), d.DeltaMinor}

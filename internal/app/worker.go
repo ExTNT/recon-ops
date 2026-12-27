@@ -130,7 +130,9 @@ func Seal(ctx context.Context, d *pg.DB, l schedule.Lease, path string, res repo
 		if e = pg.One(ctx, t, `update batch set state='REVIEW_PENDING',version=version+1 where id=$1`, l.Batch); e != nil {
 			return e
 		}
-		return pg.Audit(ctx, t, l.Scope, "worker", pg.Token(), "SEALED", pg.Object{"attempt_id": l.Attempt, "digest": res.Digest, "result": s.Result})
+		return pg.Audit(ctx, t, l.Scope, "worker", pg.Token(), "SEALED", pg.Object{
+			"attempt_id": l.Attempt, "digest": res.Digest, "result": s.Result, "sort_peak_bytes": res.SortPeakBytes,
+		})
 	})
 }
 func Work(ctx context.Context, d *pg.DB) error {

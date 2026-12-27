@@ -14,7 +14,7 @@ import tempfile
 import time
 
 from point import verify_refs
-from release import require
+from release import checksum, require
 
 K3S='/usr/local/bin/k3s'
 K=[K3S,'kubectl','--kubeconfig=/etc/rancher/k3s/k3s.yaml','-n','recon','--request-timeout=30s']
@@ -155,11 +155,17 @@ def publish_input(stage,dest):
     return start,monotonic
 
 
+def measured(condition, message):
+    """A measured failure is different from an unavailable prerequisite."""
+    if not condition:
+        raise SystemExit('FAIL '+message)
+
+
 def verify_overload(engine,scope,day,data,work):
     """Use the same generated files for the rejected and recovered run."""
     out=subprocess.run([engine,'check','--scope',scope,'--business-date',day,'--input',data,
                         '--work-dir',work,'--disk-bytes','1'],capture_output=True,timeout=600)
-    require(out.returncode==3 and not out.stdout and out.stderr.strip()==b'RESOURCE_LIMIT',
+    measured(out.returncode==3 and not out.stdout and out.stderr.strip()==b'RESOURCE_LIMIT',
             'scratch limit must reject this input without partial results')
     return out.returncode
 
@@ -179,8 +185,8 @@ def verify_controls(path,n,mode):
     expected=input_totals(n,mode)
     with path.open(encoding='utf-8',newline='') as file:
         rows=csv.reader(file,strict=True)
-        require(next(rows,None)==['kind','key','unit','a','b','diff_a','diff_b','delta'],'control columns')
-        require(next(rows,None)==['AMOUNT','CNY','MINOR',*map(str,expected)],'incorrect monetary control')
+        measured(next(rows,None)==['kind','key','unit','a','b','diff_a','diff_b','delta'],'control columns')
+        measured(next(rows,None)==['AMOUNT','CNY','MINOR',*map(str,expected)],'incorrect monetary control')
         count=0
         for security in range(10000):
             if mode=='skew' and security!=1 and security%1000:
@@ -192,32 +198,45 @@ def verify_controls(path,n,mode):
                 trades=n-n//1000
                 changed=n//100-n//1000
             quantity,diff=str(trades*100),str(changed*100)
-            require(next(rows,None)==['QUANTITY',f'{security:06d}','UNIT',quantity,quantity,diff,diff,'0'],
+            measured(next(rows,None)==['QUANTITY',f'{security:06d}','UNIT',quantity,quantity,diff,diff,'0'],
                     'wrong or missing security control')
-        require(next(rows,None) is None,'unexpected extra controls')
+        measured(next(rows,None) is None,'unexpected extra controls')
     return count
 
 
+def sort_peak(sql, attempt, *, allow_legacy=False):
+    """Fetch the worker's sealed logical high-water mark, independent of sampling."""
+    require(re.fullmatch('[1-9][0-9]*', attempt),'invalid attempt')
+    value=sql(f"""select coalesce(e.detail->>'sort_peak_bytes','LEGACY') from candidate c
+               join audit_event e on e.action='SEALED' and e.actor='worker'
+                 and e.detail->>'attempt_id'=c.attempt_id::text and e.detail->>'digest'=c.digest
+               where c.attempt_id={attempt}""")
+    if allow_legacy and value=='LEGACY':
+        return None
+    measured(re.fullmatch('[1-9][0-9]*',value),'missing or ambiguous sealed sort high water')
+    return int(value)
+
+
 def validate_storage(sql,where,attempt,stats,n,mode):
-    require(attempt.isdigit(), 'attempt id')
+    measured(attempt.isdigit(), 'attempt id')
     expected=n if mode=='all' else n//100
     total_a,total_b,_,_,delta=input_totals(n,mode)
-    require(stats['total_a_minor']==str(total_a) and stats['total_b_minor']==str(total_b) and
+    measured(stats['total_a_minor']==str(total_a) and stats['total_b_minor']==str(total_b) and
             sql(f"select unit,amount_a,amount_b,delta from control_total where attempt_id={attempt}")==
             f"CNY|{total_a}|{total_b}|{delta}",'incorrect persisted monetary control')
-    require(stats['count_a']==stats['count_b']==n and stats['result']=='DIFF' and
+    measured(stats['count_a']==stats['count_b']==n and stats['result']=='DIFF' and
             stats['only_a']==stats['only_b']==0 and
             int(stats['total_b_minor'])-int(stats['total_a_minor'])==expected, 'control totals')
     actual=sql(f"""SELECT count(*),count(*) filter (where kind='D'
         AND reasons=array['AMOUNT_MINOR']::text[]
         AND (b->>'amount_minor')::numeric-(a->>'amount_minor')::numeric=1)
         FROM stage_diff where attempt_id={attempt}""")
-    require(actual==f"{expected}|{expected}", "stored differences")
-    require(sql(f"""SELECT count(*) FROM snapshot_file f join batch b on f.snapshot_id=b.snapshot_id
+    measured(actual==f"{expected}|{expected}", "stored differences")
+    measured(sql(f"""SELECT count(*) FROM snapshot_file f join batch b on f.snapshot_id=b.snapshot_id
                  WHERE {where}""")=='12', "snapshot files")
     plan=json.loads(sql(f"""EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) SELECT key,kind,reasons,a,b
           FROM stage_diff WHERE attempt_id={attempt} AND key>'' ORDER BY key LIMIT 51"""))[0]
-    require(plan['Plan']['Actual Rows']==min(expected,51),'candidate page')
+    measured(plan['Plan']['Actual Rows']==min(expected,51),'candidate page')
     return plan
 
 
@@ -281,17 +300,17 @@ def sample(root=ROOT, certificate="/etc/recon/ca.crt", worker=None):
 def check_measurements(result):
     n=result['rows_per_source']
     seconds=result['worker_seconds']
-    require((n,result['mode']) in PLAN and 0<seconds<=result['end_to_end_seconds']
+    measured((n,result['mode']) in PLAN and 0<seconds<=result['end_to_end_seconds']
             and math.isfinite(result['end_to_end_seconds'])
             and math.isclose(result['rows_per_second'],2*n/seconds), 'invalid sample timing or rate')
     expected=n if result['mode']=='all' else n//100
-    require(result['different']==expected and result['matched']==n-expected and result['conserved'] and result['rss_bytes']>0, 'unexpected results or missing resource sample')
-    require(result['work_bytes_peak']>0 and result['wal_bytes']>0 and result['system_vm_deltas']['oom_kill']==0,
+    measured(result['different']==expected and result['matched']==n-expected and result['conserved'] and result['rss_bytes']>0, 'unexpected results or missing resource sample')
+    measured(result['work_bytes_peak']>0 and result['wal_bytes']>0 and result['system_vm_deltas']['oom_kill']==0,
             'missing measurements or OOM')
-    require(0<=result['max_swap_streak_seconds']<30, 'sustained swapping')
-    require(result['slowest_app_statement']['calls']>0 and result['slowest_app_statement']['max_ms']>0, 'missing statistics')
+    measured(0<=result['max_swap_streak_seconds']<30, 'sustained swapping')
+    measured(result['slowest_app_statement']['calls']>0 and result['slowest_app_statement']['max_ms']>0, 'missing statistics')
     if n==2000000:
-        require(result.get('rejected_disk_budget_exit')==3,'missing overload protection')
+        measured(result.get('rejected_disk_budget_exit')==3,'missing overload protection')
 
 
 def peak_ok(result):
@@ -311,7 +330,7 @@ def enforce_budget(summary):
 
 
 def peak_summary(records):
-    require([(row['rows_per_source'],row['mode']) for row in records]==PLAN
+    measured([(row['rows_per_source'],row['mode']) for row in records]==PLAN
             and len({row['day'] for row in records})==len(PLAN),'missing, repeated or reordered round')
     for row in records:
         check_measurements(row)
@@ -379,7 +398,7 @@ def measure_day(scope, day, rows, mode, output, generator, observe, root, query,
         # Host-side timestamp immediately before the atomic final manifest publication.
         start,mono=publish_input(stage,dest)
         observe('published',ready_at_epoch_ns=start,start_monotonic_ns=mono,
-                wal_start_lsn=lsn,vm_start=initial,read_start=read0,write_start=write0)
+                wal_start_lsn=lsn,vm_start=initial,vm_time=swapping.start,read_start=read0,write_start=write0)
     mem=temp=longest=0
     readiness=[]
     pages=[]
@@ -400,25 +419,30 @@ def measure_day(scope, day, rows, mode, output, generator, observe, root, query,
         progress=''
         if row:
             state,queued,started,finished,key,digest,attempt,progress,summary=row.split('|',8)
-            require(state in ('REVIEW_PENDING','RUNNING','QUEUED'),'unexpected batch state '+state)
+            measured(state in ('REVIEW_PENDING','RUNNING','QUEUED'),'unexpected batch state '+state)
         observe('sample',elapsed_ns=elapsed,state=state,staged=int(progress or '0'),
-                rss_bytes=rss,work_bytes=scratch,vm=vm,portal_ready_seconds=ready,portal_page_seconds=page)
+                rss_bytes=rss,work_bytes=scratch,vm=vm,vm_time=swapping.last,portal_ready_seconds=ready,portal_page_seconds=page)
         longest=max(longest,float(query("select coalesce(max(extract(epoch from clock_timestamp()-query_start)),0) from pg_stat_activity where state='active' and pid<>pg_backend_pid()")))
         if state=='REVIEW_PENDING':
-            observe('candidate',observed_epoch_ns=observed,elapsed_ns=elapsed,attempt=int(attempt))
+            observe('candidate',observed_epoch_ns=observed,elapsed_ns=elapsed,attempt=int(attempt),
+                    queued=float(queued),started=float(started),finished=float(finished))
             break
         time.sleep(2)
-    else: raise SystemExit('candidate timeout')
+    else: raise SystemExit('FAIL candidate timeout')
     final=vm_counters()
     swapping.observe(time.monotonic(),final)
     counters={key:value-initial[key] for key,value in final.items()}
     read,write=disk_counters()
     longest_completed=slowest_statement(query)
-    wal=int(query(f"select pg_wal_lsn_diff(pg_current_wal_lsn(),'{lsn}')::bigint"))
+    last_lsn,difference=query(f"""with marker as materialized(select pg_current_wal_lsn() as final)
+                                   select final,pg_wal_lsn_diff(final,'{lsn}')::bigint from marker""").split('|')
+    wal=int(difference)
     verify_refs(root,['reports|'+key+'|'+digest])
     instruments=verify_controls(root/"reports"/key/"control-totals.csv",rows,mode)
     stats=json.loads(summary)
     plan=validate_storage(lambda sql: query(sql,verify=True),where,attempt,stats,rows,mode)
+    # Engineering runners may compare an older image without this audit field.
+    logical_peak=sort_peak(query,attempt,allow_legacy=root!=ROOT)
     worker=float(finished)-float(started)
     # Use the attempt's recorded finish for worker time. The time of the
     # first successful read includes the candidate commit and polling.
@@ -427,7 +451,8 @@ def measure_day(scope, day, rows, mode, output, generator, observe, root, query,
     record=dict(day=day,mode=mode,rows_per_source=rows,ready_at_epoch_ns=start,worker_seconds=worker,
                 end_to_end_seconds=candidate,candidate_observed_epoch_ns=observed,scan_and_validate_seconds=float(queued)-start/1e9,
                 queue_seconds=float(started)-float(queued),rows_per_second=2*rows/worker,
-                rss_bytes=mem,work_bytes_peak=temp,portal_ready_seconds_max=max(readiness),wal_bytes=wal,
+                rss_bytes=mem,work_bytes_peak=temp,sort_peak_bytes=logical_peak,
+                portal_ready_seconds_max=max(readiness),wal_bytes=wal,
                 portal_ready_ms_p95=1000*percentile95(readiness),portal_page_ms_p95=1000*percentile95(pages),
                 portal_samples=len(pages),portal_page_seconds_max=max(pages),
                 read_bytes_per_second=(read-read0)/candidate,write_bytes_per_second=(write-write0)/candidate,
@@ -438,7 +463,8 @@ def measure_day(scope, day, rows, mode, output, generator, observe, root, query,
     # peak is recorded as a failure after all five measurements are saved.
     check_measurements(record)
     save_result(output/(day+'.json'),record)
-    observe('verified',peak_budget_met=peak_ok(record) if rows==1500000 else None)
+    observe('verified',vm_end=final,vm_time=swapping.last,read_end=read,write_end=write,wal_end_lsn=last_lsn,
+            sort_peak_bytes=logical_peak,peak_budget_met=peak_ok(record) if rows==1500000 else None)
     print(day, mode, 'files to candidate', candidate, 'worker', worker, flush=True)
     return record
 
@@ -451,9 +477,9 @@ def main(scope, dates, out, generator, *, root=ROOT, sql=query, resources=sample
     records=[run(scope,day,rows,mode,out,generator,root=root,sql=sql,resources=resources)
              for day,(rows,mode) in zip(days,PLAN,strict=True)]
     days_sql=','.join("'"+d+"'" for d in days)
-    require(sql(f"""select count(*),count(distinct business_date),count(*) filter(where state='REVIEW_PENDING')
+    measured(sql(f"""select count(*),count(distinct business_date),count(*) filter(where state='REVIEW_PENDING')
         from batch where scope_id='{scope}' and business_date in ({days_sql})""")=='5|5|5','missing or duplicate batch')
-    require(sql(f"""select count(*) from report r join batch b on r.batch_id=b.id
+    measured(sql(f"""select count(*) from report r join batch b on r.batch_id=b.id
         where b.scope_id='{scope}' and b.business_date in ({days_sql})""")=='0','unintended output')
     slow=max(records[1:4],key=lambda r:r['end_to_end_seconds'])
     save_result(out/'slowest.json',slow)
@@ -464,4 +490,10 @@ def main(scope, dates, out, generator, *, root=ROOT, sql=query, resources=sample
 
 
 if __name__=='__main__':
-    main(sys.argv[1],sys.argv[2],Path(sys.argv[3]),sys.argv[4])
+    package=Path(__file__).resolve().parents[1]
+    output=Path(sys.argv[3])
+    save_result(output/'release.json',dict(environment='isolated-k3s',journal_version=2,
+        version=(package/'version').read_text().strip(),profile=Path('/etc/recon/profile').read_text().strip(),
+        images=json.loads((package/'images.lock.json').read_bytes()),
+        release_checksums_sha256=checksum(package/'CHECKSUMS'),pg_version=query('show server_version')))
+    main(sys.argv[1],sys.argv[2],output,sys.argv[4])

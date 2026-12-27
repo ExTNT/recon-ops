@@ -444,6 +444,7 @@ class Operations(unittest.TestCase):
                 work_bytes_peak=1,wal_bytes=1,system_vm_deltas={'oom_kill':0},max_swap_streak_seconds=0,
                 slowest_app_statement={'calls':1,'max_ms':1})
         qualify.check_result(ok)
+        with self.assertRaisesRegex(SystemExit,"^FAIL sustained swapping"): qualify.check_result(ok|dict(max_swap_streak_seconds=30))
         for wrong in (dict(rows_per_second=4999),dict(worker_seconds=601),dict(conserved=False),dict(end_to_end_seconds=901),
                       dict(wal_bytes=0),dict(work_bytes_peak=0),dict(system_vm_deltas={'oom_kill':1}),
                       dict(max_swap_streak_seconds=30),dict(max_swap_streak_seconds=-1)):
@@ -452,6 +453,48 @@ class Operations(unittest.TestCase):
         overload=ok|dict(rows_per_source=2000000,different=20000,matched=1980000,mode='mixed',rows_per_second=4000000/600)
         with self.assertRaises(SystemExit):qualify.check_result(overload)
         qualify.check_result(overload|dict(rejected_disk_budget_exit=3))
+
+    def test_counter_replay(self):
+        import qualification_review as review
+        # A crossing between WAL segments plus a swap streak and a quiet interval.
+        initial={'oom_kill':0,'pswpin':100,'pswpout':100}
+        current=dict(initial,pswpin=103)
+        final=dict(current,pswpout=101)
+        start=dict(vm_start=initial,vm_time=20,read_start=10,write_start=9,
+                   wal_start_lsn='0/FFFFFFFE',ready_at_epoch_ns=100000000000)
+        samples=[dict(vm=current,vm_time=23),dict(vm=current,vm_time=26)]
+        end=dict(queued=101,started=102,finished=114)
+        done=dict(vm_end=final,vm_time=27,read_end=60,write_end=109,wal_end_lsn='1/8')
+        record=dict(system_vm_deltas=dict(oom_kill=0,pswpin=3,pswpout=1),max_swap_streak_seconds=3,
+                    wal_bytes=10,queue_seconds=1,scan_and_validate_seconds=1,worker_seconds=12,end_to_end_seconds=25,
+                    read_bytes_per_second=2,write_bytes_per_second=4)
+        review.counters(record,start,samples,end,done)
+        for key in record:
+            with self.subTest(counter=key), self.assertRaises(ValueError):
+                review.counters(record|{key:0},start,samples,end,done)
+        for pos in ('-1/8','1/100000000','1/','Z/1','1/8\n'):
+            with self.assertRaises(ValueError):
+                review.lsn(pos)
+
+    def test_qualification_review_errors(self):
+        import qualification_review as review
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            path=root/'check.json'
+            for text in ['{"a":1,"a":2}', 'NaN', '{"size":Infinity}', '{"v":1e999}', '{}{}']:
+                path.write_text(text)
+                with self.assertRaises(ValueError): review.read_json(path)
+            path.write_text('{"day":"2026-12-18"}')
+            self.assertEqual(review.read_json(path)['day'],'2026-12-18')
+            link=root/'link'
+            link.symlink_to(path)
+            with self.assertRaises(ValueError): review.read_json(link)
+            with self.assertRaises(ValueError): review.read_journal(root,'2026-12-18')
+            with self.assertRaises(TimeoutError):
+                with qualify.measurements(root,'2026-12-18',1000000,'skew'):
+                    raise TimeoutError()
+            with self.assertRaisesRegex(ValueError,'incomplete'): review.read_journal(root,'2026-12-18')
+            with self.assertRaises(ValueError): review.review(root,root)
 
     def test_qualification_journal(self):
         day='2026-12-18'

@@ -1,0 +1,20 @@
+test_capacity (__main__.Operations.test_capacity) ... FAIL
+test_capacity_all_rounds (__main__.Operations.test_capacity_all_rounds) ... ok
+
+======================================================================
+FAIL: test_capacity (__main__.Operations.test_capacity)
+----------------------------------------------------------------------
+SystemExit: BLOCKED sustained swapping
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 447, in test_capacity
+    with self.assertRaisesRegex(SystemExit,"^FAIL sustained swapping"): qualify.check_result(ok|dict(max_swap_streak_seconds=30))
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "^FAIL sustained swapping" does not match "BLOCKED sustained swapping"
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.057s
+
+FAILED (failures=1)

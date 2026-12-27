@@ -1,0 +1,16 @@
+source summary {'peak_runs': 3, 'slowest_candidate_day': '2026-12-23', 'slowest_candidate_seconds': 182.457130223, 'slowest_worker_day': '2026-12-23', 'slowest_worker_seconds': 71.1472749710083, 'minimum_rate': 42166.056271620604, 'failed_days': []}
+rejected missing verified event
+rejected interruption
+rejected missing one portal measurement
+rejected rss_bytes
+rejected end_to_end_seconds
+rejected total_b_minor
+rejected security_controls_verified
+rejected work_bytes_peak
+rejected portal_page_ms_p95
+rejected matched
+rejected release
+rejected verified
+rejected slowest
+rejected peaks
+PASS pristine evidence revalidated

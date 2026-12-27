@@ -10,7 +10,7 @@
 
 ## 验收结果
 
-**17 个 PASS，9 个 BLOCKED，0 个 FAIL，0 个 NOT_RUN。** 统计取 [A01–A26 最新运行](acceptance-results.md)。每个场景的命令及断言见[验收索引](../tests/acceptance/index.yaml)。开发故障和修复前的结果另外保留。表中的 BLOCKED 指正式验收条件未满足，下列隔离演练和多连接实测可供复核。
+**矩阵最新运行有 17 个 PASS，9 个 BLOCKED，0 个 FAIL，0 个 NOT_RUN。** 统计取 [A01–A26 最新运行](acceptance-results.md)。每个场景的命令及断言见[验收索引](../tests/acceptance/index.yaml)。开发故障和修复前的结果另外保留。表中的 BLOCKED 指正式验收条件未满足，下列隔离演练和多连接实测可供复核。
 
 |场景|状态|实际结果与剩余条件|
 |---|---|---|
@@ -21,7 +21,7 @@
 |A17|BLOCKED|[门户及日志采样](results/full/cold2-privacy.txt)通过，安全复核人尚未核对目标环境的接口、日志和下载路径。|
 |A18|BLOCKED|[空机断网安装及浏览器流转](lab-validation.md)通过，目标主机的信任链、发行摘要与独立复核记录待补。|
 |A19|BLOCKED|隔离环境 lab.5 与 lab.6 双向切换保留业务账与待审批记录。未提供上一个正式包或其数据副本。见[V01、V02](changes.md)。|
-|A20|BLOCKED|[原生 HTTPS 五批测量](../tests/bench/README.md)已有完整记录。专用主机的压测、容量核准待办。|
+|A20|BLOCKED|[原生 HTTPS 五批测量](../tests/bench/README.md)达标。[K3s 纯软件仿真](results/full/cold3-peaks.json)三轮峰值均 FAIL。专用主机实测与容量批准仍待完成。|
 |A21|PASS|临盘配额为 1 字节触发 RESOURCE_LIMIT 和告警。恢复到 64 MiB 后同批新尝试成功，保留原件和当前报告。|
 |A22|BLOCKED|[原盘客机重启](results/full/cold2-reboot.txt)从发起到恢复读写并完成补跑核验 352 秒，待目标主机复核。|
 |A23|BLOCKED|[空机恢复](lab-validation.md)两次验证相同 WAL 点、14 个文件引用和账目。底层仍为同一物理设备。未晋升为写入者，无正式 RPO 或 RTO 结论。|
@@ -58,3 +58,5 @@ make acceptance-report
 在开发机执行三轮峰值[纯核算](../tests/perf/six-parts.ndjson)，每轮 A、B 合计 300 万行共 12 片、150 万处差异。最慢 9.322 秒。直接触发扫描的[单用户数据库全差异链](../tests/bench/full-stage.ndjson)最慢 78.227 秒。两者均不含实际定时等待。
 
 第三组[独立服务压测](../tests/bench/service-20261227T105720Z.ndjson)使用定时扫描与 HTTPS 入口。五批合计 1500 万行，落库 453 万条差异。三轮峰值均通过，最慢一轮齐件至候选 174.860 秒，含扫描校验 114.299 秒、排队 0.212 秒、Worker 60.299 秒和轮询余量。该轮 Worker 内存高水位 70.8 MiB、临盘采样 306.8 MiB、WAL 3.34 GiB，门户 P95 为 25.83 毫秒。二倍档低配额拒绝后同一输入正常处理。无 OOM，全机连续换页采样最长 1.438 秒。每轮的资源、WAL、查询计划和保护结果见[测量记录](../tests/bench/README.md)。不同环境的计时分别保留。后续按[变更演练](changes.md)和[交接手册](../runbooks/handover.md)关闭剩余项目。
+
+[断网 K3s 实测](lab-validation.md)五批全部生成候选并通过控制表核验，但三轮峰值预算均失败。最慢齐件至可查 2361.785 秒，最慢 Worker 2246.789 秒。该环境使用无硬件加速的 QEMU。工程试验中的时限失败按实际结果保留。矩阵 A20 要求在获批目标机执行，仍为 BLOCKED。
