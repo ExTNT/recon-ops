@@ -15,17 +15,18 @@ import re
 import subprocess
 
 if __package__:
+    from .point import verify_bindings
     from .rebuild_files import AREAS, NAME, ID, POINT, HEX, read_transfer, export_files, restore_files, inventory
     from .release import checksum, require
 else:
+    from point import verify_bindings
     from rebuild_files import AREAS, NAME, ID, POINT, HEX, read_transfer, export_files, restore_files, inventory
     from release import checksum, require
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGE = 'recon_rebuild'
-# Compare the complete binary representation of identity and delivery
-# evidence across the two machines, including password hashes but never
-# expose these records to console logs.
+# Canonical binary COPY for every table. Values including private business
+# and identity data stay out of terminal logs and the work inventory.
 ORDERED = {
     'principal': 'username', 'role_grant': 'username,scope_id,role',
     'session': 'token_hash', 'approval': 'id', 'receipt': 'id',
@@ -37,6 +38,14 @@ ORDERED = {
     'download_attempt': 'start_event_id', 'control_total': 'attempt_id,unit',
     'alert':'id', 'alert_event':'id', 'batch_forecast':'batch_id',
     'pending_input':'id',
+    'schema_migration':'version','scope':'id','source':'scope_id,source',
+    'rule_version':'id','calendar_day':'rule_id,business_date','expected_delivery':'id',
+    'upload':'id','ingest_cursor':'scope_id,business_date,source,source_version,channel',
+    'input_manifest':'id','input_file':'manifest_id,part_no','input_snapshot':'id',
+    'snapshot_file':'snapshot_id,source,part_no','scan_cursor':'scope_id','batch':'id',
+    'attempt':'id','replay_preview':'id','replay_request':'id',
+    'stage_diff':'attempt_id,key','candidate':'id',
+    'api_idempotency':'actor,scope_id,operation,key','recovery_point':'point_key',
 }
 KUBE = ('/usr/local/bin/k3s','kubectl','--kubeconfig=/etc/rancher/k3s/k3s.yaml',
         '--request-timeout=4h','-n','recon','exec','-i','db-0','--')
@@ -85,8 +94,7 @@ class Database:
             name,kind,_ = row.split('|')
             require(re.fullmatch(NAME,name) and kind in ('r','S'), 'unsupported relation')
             (tables if kind == 'r' else seq).append(name)
-        require({'scope','system_gate','audit_event','report','session'}.issubset(tables),
-                'missing relations')
+        require(set(tables)==set(ORDERED), 'missing or unordered relations')
         return tables, seq, sha(types.encode())
 
     def counts(self, tables, db=None):
@@ -114,10 +122,18 @@ class Database:
                 self.query(statement('relationships'),db) == 't', 'invalid publication or delivery state')
 
     def binary(self, name, db=None):
-        relation = f'public."{name}"'
-        if name in ORDERED:
-            relation = f'(SELECT * FROM {relation} ORDER BY {ORDERED[name]})'
+        relation = f'(SELECT * FROM public."{name}" ORDER BY {ORDERED[name]})'
         return self.sql(f'COPY {relation} TO STDOUT (FORMAT binary)', db)
+
+    def verify_reports(self, root, db=None):
+        sql=(ROOT/'db/report-bindings.sql').read_text()
+        args=self.sql('SELECT binding FROM ('+sql+') AS expected',db)
+        with subprocess.Popen([*self.prefix,*args],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL) as proc:
+            checked=verify_bindings(root,proc.stdout)
+            require(proc.wait()==0, 'report binding query failed')
+        require(self.query('SELECT count(*) FROM candidate',db)==str(checked),
+                'report binding count')
 
     def check_identity(self, meta, db, rebound=False):
         for name in ORDERED:
@@ -134,6 +150,7 @@ class Database:
                 and re.fullmatch(POINT,point), 'invalid handoff')
         require(self.query('select instance_id from system_gate') == old, 'source identity')
         self.validate()
+        self.verify_reports(files)
         dest.mkdir(mode=0o700)
         (dest/'data').mkdir(mode=0o700)
         refs = self.run(self.sql(statement('references')))
@@ -202,6 +219,7 @@ class Database:
             require(self.query("select count(*) from scope where mode<>'TEST'",STAGE) == '0',
                     'test change with non-test records')
         self.validate(STAGE)
+        self.verify_reports(transfer,STAGE)
         self.check_identity(meta,STAGE)
         require(self.book(STAGE) == meta['book'] and
                 self.run(self.sql(statement('references'), STAGE)) == (transfer/'references').read_bytes(),

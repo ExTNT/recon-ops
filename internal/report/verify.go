@@ -6,11 +6,47 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"recon/internal/reconcile"
+	"regexp"
 )
+
+// Binding comes from the immutable database references, never the client.
+// The archive directory names are deliberately omitted from the manifest.
+type Binding struct {
+	Meta
+	Artifact      string            `json:"artifact"`
+	Digest        string            `json:"digest"`
+	ContentDigest string            `json:"content_digest"`
+	Summary       reconcile.Summary `json:"summary"`
+	ControlsValid bool              `json:"controls_valid"`
+}
+
+var ErrBinding = errors.New("report identity does not match the sealed candidate")
+
+var reportKey = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{2,63}/[0-9]{4}-[0-9]{2}-[0-9]{2}/[1-9][0-9]{0,9}/[1-9][0-9]{0,18}$`)
+
+// Open refuses a valid bundle from any other attempt, including one
+// with identical counts or the same business content digest.
+func (b Binding) Open(ctx context.Context, root string) (map[string]*os.File, error) {
+	key := fmt.Sprintf("%s/%s/%d/%s", b.ScopeID, b.BusinessDate, b.Revision, b.AttemptID)
+	if key != b.Artifact || !reportKey.MatchString(key) || !b.ControlsValid {
+		return nil, ErrBinding
+	}
+	return openBundle(ctx, filepath.Join(root, key), b.Digest, &b)
+}
+
+func (b Binding) Verify(ctx context.Context, root string) error {
+	files, err := b.Open(ctx, root)
+	for _, f := range files {
+		err = errors.Join(err, f.Close())
+	}
+	return err
+}
 
 func Verify(ctx context.Context, dir, digest string) error {
 	f, e := OpenVerified(ctx, dir, digest, index)
@@ -40,6 +76,10 @@ func OpenVerified(ctx context.Context, dir, digest, name string) (*os.File, erro
 // OpenBundle reads each member once. On success the caller owns all four
 // descriptors, pinned at byte zero even if their paths are subsequently replaced.
 func OpenBundle(ctx context.Context, dir, digest string) (map[string]*os.File, error) {
+	return openBundle(ctx, dir, digest, nil)
+}
+
+func openBundle(ctx context.Context, dir, digest string, expected *Binding) (map[string]*os.File, error) {
 	if e := ctx.Err(); e != nil {
 		return nil, e
 	}
@@ -62,6 +102,9 @@ func OpenBundle(ctx context.Context, dir, digest string) (map[string]*os.File, e
 	var m manifest
 	if len(b) >= 1<<20 || hex.EncodeToString(sum[:]) != digest || json.Unmarshal(b, &m) != nil || !m.Summary.Conserved || len(m.Files) != 3 {
 		return nil, invalid()
+	}
+	if expected != nil && (expected.Meta != m.Meta || expected.ContentDigest != m.ContentDigest || expected.Summary != m.Summary) {
+		return nil, ErrBinding
 	}
 	if m.Files[0].Rows != m.Summary.Different+m.Summary.OnlyA+m.Summary.OnlyB || m.Files[1].Rows < 1 || m.Files[2].Rows != 1 {
 		return nil, invalid()

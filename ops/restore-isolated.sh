@@ -74,6 +74,8 @@ diff -u <(sha256sum "$RELEASE_ROOT"/db/migrations/*.sql | awk '{print $1}') <(qu
 query "$(cat "$RELEASE_ROOT/deploy/backup/references.sql")" >"$dest/restored.refs"
 head -n-1 "$src/refs" | cmp -s - "$dest/restored.refs" || block 'recovered database and WAL marker reference sets differ'
 python3 "$RELEASE_ROOT/ops/point.py" refs "$dest" <"$dest/restored.refs"
+query "SELECT binding FROM ($(cat "$RELEASE_ROOT/db/report-bindings.sql")) AS expected" |
+    python3 -B "$RELEASE_ROOT/ops/point.py" bindings "$dest"
 echo "Verified exact WAL-aligned reference list, $(wc -l <"$dest/restored.refs") objects"
 echo "Verified read-only database identity, migrations, references, approvals, differences and deliveries"
 inventory=$(query "$(cat "$RELEASE_ROOT/deploy/backup/book.sql")" | sha256sum | cut -d' ' -f1)

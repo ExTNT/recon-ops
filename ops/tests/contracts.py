@@ -174,6 +174,7 @@ class Operations(unittest.TestCase):
     def test_rebuild_sources(self):
         a=release.source_manifest(ROOT)
         self.assertIn('  db/activation.sql\n',a)
+        self.assertIn('  db/report-bindings.sql\n',a)
         self.assertIn('  db/shadow.sql\n',a)
         self.assertIn('  portal/src/main/webapp/assets/portal.js\n',a)
         self.assertIn('  vendor/modules.txt\n',a)
@@ -186,6 +187,18 @@ class Operations(unittest.TestCase):
             release.check_sources(ROOT,manifest)
             manifest.write_text(a[:-9])
             with self.assertRaises(SystemExit):release.check_sources(ROOT,manifest)
+
+    def test_restart_and_recovery_checks_use_complete_binding_query(self):
+        sql=(ROOT/'db/report-bindings.sql').read_text()
+        for column in ('scope_id','business_date','revision','attempt_id','snapshot_id','build',
+                       'rule_version','digest_a','digest_b','artifact','digest','content_digest',
+                       'summary','controls_valid'):
+            self.assertIn("'"+column+"'",sql)
+        for script in ('recover-boot.sh','restore-isolated.sh'):
+            src=(ROOT/'ops'/script).read_text()
+            self.assertIn('set -euo pipefail',src)
+            self.assertIn('db/report-bindings.sql',src)
+            self.assertIn('point.py" bindings',src)
 
     def test_portal_staging(self):
         with TemporaryDirectory() as home:

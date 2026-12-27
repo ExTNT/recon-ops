@@ -156,6 +156,46 @@ def verify_refs(root, refs):
                     f.stat().st_size==i['bytes'] and checksum(f)==i['sha256'],'file digest')
 
 
+def verify_bindings(root, rows):
+    """Compare the frozen, per-attempt DB metadata with the checked report.
+
+    Consume one JSON record at a time. A matching byte inventory alone
+    cannot establish which revision, snapshot or build produced the files.
+    """
+    def canonical(value):
+        return json.dumps(value, sort_keys=True, allow_nan=False, separators=(',', ':'))
+
+    def read(file):
+        require(file.resolve(strict=True)==file and file.is_file() and
+                file.stat().st_size <= 1048576, 'report binding path')
+        return file.read_bytes()
+
+    checked=0
+    try:
+        for line in rows:
+            expected=json.loads(line)
+            key=expected.pop('artifact')
+            digest=expected.pop('digest')
+            require(expected.pop('controls_valid') is True and re.fullmatch(HEX,digest)
+                    and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{2,63}/[0-9]{4}-[0-9]{2}-[0-9]{2}/[1-9][0-9]{0,9}/[1-9][0-9]{0,18}',key)
+                    and key=='{scope_id}/{business_date}/{revision}/{attempt_id}'.format(**expected),
+                    'report binding identity')
+            require(set(expected)=={'scope_id','business_date','revision','attempt_id','snapshot_id',
+                    'rule_version','build','digest_a','digest_b','content_digest','summary'},
+                    'report binding columns')
+            folder=root/'reports'/key
+            index=read(folder/'manifest.json')
+            require(hashlib.sha256(index).hexdigest()==digest,'report binding digest')
+            manifest=json.loads(index)
+            require(canonical({k:manifest[k] for k in expected})==canonical(expected)
+                    and canonical(json.loads(read(folder/'summary.json')))==canonical(expected['summary']),
+                    'report binding metadata or summary')
+            checked+=1
+    except (KeyError, TypeError, AttributeError, OSError, RuntimeError, ValueError):
+        raise SystemExit('BLOCKED report binding unreadable') from None
+    return checked
+
+
 def latest(info, label=None):
     require(len(info)==1 and info[0]['name']=='recon' and info[0]['status']['code']==0,'repository unhealthy')
     backups=[b for b in info[0]['backup'] if not b['error']]
@@ -230,6 +270,8 @@ if __name__=='__main__':
                 print(path)
     elif sys.argv[1]=='refs':
         verify_refs(Path(sys.argv[2]),sys.stdin.read().splitlines())
+    elif sys.argv[1]=='bindings':
+        print('Verified report bindings',verify_bindings(Path(sys.argv[2]),sys.stdin))
     elif sys.argv[1]=='verify':
         print(verify(Path(sys.argv[2]),sys.argv[3])['base'])
     else:

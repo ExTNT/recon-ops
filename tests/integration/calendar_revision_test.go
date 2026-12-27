@@ -20,6 +20,7 @@ import (
 func calendarFixture(t *testing.T, database string) (*pg.DB, client, time.Time, *config.Rule, func(string)) {
 	t.Helper()
 	switch database {
+	case "recon_binding_approve_test", "recon_binding_dispatch_test", "recon_binding_download_test":
 	case "recon_calendar_test", "recon_versions_test", "recon_points_test", "recon_alert_test", "recon_forecast_test", "recon_progress_test", "recon_trace_test", "recon_controls_test", "recon_control_legacy_test":
 	default:
 		t.Fatal("private test DB required")
@@ -59,6 +60,9 @@ func calendarFixture(t *testing.T, database string) (*pg.DB, client, time.Time, 
 	roles := []string{"ADMIN", "REVIEWER", "OPS"}
 	if database == "recon_controls_test" {
 		roles = append(roles, "AUDITOR", "RECIPIENT", "HANDLER")
+	}
+	if strings.HasPrefix(database, "recon_binding_") {
+		roles = append(roles, "RECIPIENT")
 	}
 	if database == "recon_points_test" || database == "recon_progress_test" {
 		roles = append(roles, "SOURCE_B")

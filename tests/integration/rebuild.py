@@ -1,5 +1,6 @@
 """Transfer actual published reports between two isolated PostgreSQL clusters."""
 import contextlib
+import json
 import os
 from pathlib import Path
 import secrets
@@ -51,9 +52,46 @@ def fresh(target):
         subprocess.run(['pg_ctl','-D',data,'-m','fast','-w','stop'],env=env,check=True)
 
 
+def boot_check(source, files):
+    sql=(TOP/'db/report-bindings.sql').read_text()
+    rows=source.query('SELECT binding FROM ('+sql+') AS expected').splitlines()
+    assert len(rows)==2
+    def verify(payload):
+        return subprocess.run([sys.executable,'-B',TOP/'ops/point.py','bindings',files],
+                              text=True,input=payload,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    ok=verify('\n'.join(rows))
+    assert ok.returncode==0 and ok.stdout.strip()=='Verified report bindings 2' and not ok.stderr
+    original=json.loads(rows[0])
+    for key,value in [('artifact','other/../'+original['artifact']),('scope_id','OTHER'),
+                      ('build','different'),('attempt_id','999'),('snapshot_id','900'),
+                      ('digest_a',original['digest_b']),('rule_version','903'),('controls_valid',False),
+                      ('summary',dict(original['summary'],matched=999999))]:
+        bad=verify(rows[1]+'\n'+json.dumps(dict(original,**{key:value})))
+        assert bad.returncode and bad.stderr.startswith('BLOCKED report binding') and not bad.stdout
+    bad=verify('not a JSON record')
+    assert bad.returncode and bad.stderr.strip()=='BLOCKED report binding unreadable'
+    print('Boot and isolated recovery accepted both actual reports and refused mismatched bindings and malformed data')
+
+
 def exercise(source, files, target, transfer, volumes):
+    boot_check(source, files)
     request = "select record_evidence_hold('{}','TEST01','{}',{},'operatorA','reviewerB',repeat('{}',64))"
     assert source.query(request.format(OLD,'DR_HOLD','null','a')) == 'HELD'
+    # Keep all bytes and the complete index digest intact, changing just
+    # one business digest in a disposable copy of the source database.
+    original_digest = source.query("SELECT content_digest FROM candidate WHERE id=1")
+    def change_digest(db, value, name):
+        db.query("BEGIN; SET LOCAL session_replication_role=replica; "
+                 "UPDATE candidate SET content_digest="+rebuild.literal(value)+" WHERE id=1; COMMIT",name)
+    damaged = transfer.parent/'damaged'
+    try:
+        change_digest(source, '0'*64, 'postgres')
+        with blocked('report binding'):
+            source.export(damaged, files, OLD, NEW, POINT, '1.0.0-test', 'PREP_TEST')
+        assert not damaged.exists(), 'inconsistent candidate exported before identity check'
+    finally:
+        change_digest(source, original_digest, 'postgres')
+    print("Source export checked manifest against candidate content digest, not just file digests")
     source.export(transfer, files, OLD, NEW, POINT, '1.0.0-test', 'PREP_TEST')
     seal = checksum(transfer/'manifest.json')
     with blocked('digest'):
@@ -99,6 +137,22 @@ def exercise(source, files, target, transfer, volumes):
     assert target.query('select count(*) from report') == '0'
     assert target.query('select count(*) from receipt','recon_rebuild') == '2'
     target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
+    change_digest(target, '0'*64, 'recon_rebuild')
+    with blocked('identity'):
+        target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
+    change_digest(target, original_digest, 'recon_rebuild')
+    target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
+    assert target.query("SELECT count(*) FROM stage_diff WHERE a IS NOT NULL AND NOT a?'altered'",
+                        'recon_rebuild')!='0'
+    def change_rows(expression):
+        target.query("BEGIN; SET LOCAL session_replication_role=replica; "
+                     "UPDATE stage_diff SET a="+expression+" WHERE a IS NOT NULL; COMMIT",'recon_rebuild')
+    change_rows("a||jsonb_build_object('altered',true)")
+    with blocked('identity'):
+        target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
+    change_rows("a-'altered'")
+    target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
+    print('Full binary comparison of',len(meta['counts']),'tables blocked altered candidate digest and difference payloads')
     # Binary COPY precedes trigger installation. Validate damage to a staged
     # history independently, never altering any committed business records.
     relationships = rebuild.statement('relationships')

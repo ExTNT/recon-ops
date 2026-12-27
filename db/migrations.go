@@ -10,3 +10,9 @@ var SQL embed.FS
 //
 //go:embed activation.sql
 var ActivationSQL string
+
+// ReportBindingsSQL has no caller-supplied filters. Consumers constrain
+// candidate_id and scope_id inside their authorization queries.
+//
+//go:embed report-bindings.sql
+var ReportBindingsSQL string

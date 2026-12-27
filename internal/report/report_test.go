@@ -57,6 +57,48 @@ func TestReport(t *testing.T) {
 		t.Fatal("tamper not detected")
 	}
 }
+func TestBoundBundle(t *testing.T) {
+	ctx := t.Context()
+	root := t.TempDir()
+	m := metadata(t)
+	m.SnapshotID, m.AttemptID, m.RuleVersion = "15", "42", "8"
+	const key = "TEST01/2026-12-18/1/42"
+	p := filepath.Join(root, key)
+	t.Cleanup(func() { _ = os.Chmod(p, 0700) })
+	actual, err := Create(ctx, p, m, reconcile.Options{WorkDir: root}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.DirA, m.DirB = "", ""
+	expected := Binding{Meta: m, Artifact: key, Digest: actual.Digest, Summary: actual.Summary, ContentDigest: actual.ContentDigest, ControlsValid: true}
+	if err := expected.Verify(ctx, root); err != nil {
+		t.Fatal(err)
+	}
+	for name, mutate := range map[string]func(*Binding){
+		"path":           func(b *Binding) { b.Artifact = "other/../" + b.Artifact },
+		"scope":          func(b *Binding) { b.ScopeID = "OTHER" },
+		"date":           func(b *Binding) { b.BusinessDate = "2026-12-19" },
+		"revision":       func(b *Binding) { b.Revision++ },
+		"attempt":        func(b *Binding) { b.AttemptID = "43" },
+		"snapshot":       func(b *Binding) { b.SnapshotID = "16" },
+		"build":          func(b *Binding) { b.Build += "-other" },
+		"rule":           func(b *Binding) { b.RuleVersion = "7" },
+		"first source":   func(b *Binding) { b.DigestA = b.DigestB },
+		"second source":  func(b *Binding) { b.DigestB = b.DigestA },
+		"content digest": func(b *Binding) { b.ContentDigest = b.Digest },
+		"summary":        func(b *Binding) { b.Summary.Different-- },
+		"controls":       func(b *Binding) { b.ControlsValid = false },
+	} {
+		t.Run(name, func(t *testing.T) {
+			want := expected
+			mutate(&want)
+			files, err := want.Open(ctx, root)
+			if !errors.Is(err, ErrBinding) || files != nil {
+				t.Fatalf("mismatched %s: %v", name, err)
+			}
+		})
+	}
+}
 func TestNoPartial(t *testing.T) {
 	m := metadata(t)
 	root := t.TempDir()

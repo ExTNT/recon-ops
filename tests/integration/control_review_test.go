@@ -38,9 +38,8 @@ func controlFixture(t *testing.T, database string) (*pg.DB, client) {
 	count(t, d, "control_total", 2)
 	return d, c
 }
-func TestControlReviewLegacy(t *testing.T) {
-	ctx := t.Context()
-	d, c := controlFixture(t, "recon_control_legacy_test")
+func controlApproval(t *testing.T, c client) (M, M) {
+	t.Helper()
 	candidate := c.call("REVIEWER", "candidates/1", nil, "", 200)
 	if candidate["summary"].(M)["total_a_minor"] != nil {
 		t.Fatal("forbidden currency aggregation")
@@ -49,6 +48,63 @@ func TestControlReviewLegacy(t *testing.T) {
 	for _, key := range []string{"snapshot_id", "digest", "version", "expected_current_report_id"} {
 		binding[key] = candidate[key]
 	}
+	return candidate, binding
+}
+
+func TestControlReviewBindings(t *testing.T) {
+	for _, stage := range []string{"approve", "dispatch", "download"} {
+		t.Run(stage, func(t *testing.T) {
+			ctx := t.Context()
+			d, c := controlFixture(t, "recon_binding_"+stage+"_test")
+			_, binding := controlApproval(t, c)
+			if stage != "approve" {
+				c.call("REVIEWER", "candidates/1/approve", binding, "", 200)
+			}
+			if stage == "download" {
+				must(t, delivery.Dispatch(ctx, d))
+			}
+			// The real directory, file bytes and digest are intact. The
+			// isolated database no longer agrees with the signed-off result.
+			cfg := d.C
+			cfg.DSN = strings.Replace(cfg.DSN, "user=recon_app", "user=recon_owner", 1)
+			owner, err := pg.Open(ctx, cfg)
+			must(t, err)
+			defer owner.Close()
+			_, err = owner.Exec(ctx, `alter table candidate disable trigger user;
+			update candidate set content_digest=repeat('0',64) where id=1;
+			alter table candidate enable trigger user`)
+			must(t, err)
+			switch stage {
+			case "approve":
+				resp := c.call("REVIEWER", "candidates/1/approve", binding, "", 409)
+				if resp["code"] != "ARTIFACT_INVALID" {
+					t.Fatal(resp)
+				}
+				count(t, d, "report", 0)
+				count(t, d, "outbox", 0)
+			case "dispatch":
+				must(t, delivery.Dispatch(ctx, d))
+				count(t, d, "delivery", 0)
+				count(t, d, "outbox where state='SENT'", 0)
+			case "download":
+				resp := c.call("RECIPIENT", "reports/1/download", nil, "", 409)
+				if resp["code"] != "ARTIFACT_INVALID" {
+					t.Fatal(resp)
+				}
+				count(t, d, "delivery_event where action='DOWNLOAD'", 0)
+				count(t, d, "pending_download", 0)
+			}
+			count(t, d, "day_control where frozen and reason='ARTIFACT_INVALID'", 1)
+			count(t, d, "alert where code='ARTIFACT_INVALID' and closed_at is null", 1)
+			count(t, d, "receipt", 0)
+		})
+	}
+}
+
+func TestControlReviewLegacy(t *testing.T) {
+	ctx := t.Context()
+	d, c := controlFixture(t, "recon_control_legacy_test")
+	_, binding := controlApproval(t, c)
 	t.Run("pre-migration inconsistency stops a new approval", func(t *testing.T) {
 		// Simulate an inconsistent, previously sealed row in this disposable
 		// database. The normal application role cannot perform this operation.
@@ -118,14 +174,7 @@ func TestControlReview(t *testing.T) {
 	if pg.JSON(empty["items"]) != "[]" || empty["next_cursor"] != "" {
 		t.Fatal("bad empty page", empty)
 	}
-	candidate := c.call("REVIEWER", "candidates/1", nil, "", 200)
-	if candidate["summary"].(M)["total_a_minor"] != nil {
-		t.Fatal("forbidden currency aggregation")
-	}
-	binding := M{"reason": "Review currency controls separately"}
-	for _, key := range []string{"snapshot_id", "digest", "version", "expected_current_report_id"} {
-		binding[key] = candidate[key]
-	}
+	candidate, binding := controlApproval(t, c)
 	c.call("REVIEWER", "candidates/1/approve", binding, "", 200)
 	for _, u := range []string{"ADMIN", "OPS", "HANDLER"} {
 		c.call(u, published, nil, "", 403)

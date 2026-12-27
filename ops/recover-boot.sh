@@ -23,6 +23,8 @@ installed=$(cat /etc/recon/installed)
 diff -u <(sha256sum "$RELEASE_ROOT"/db/migrations/*.sql | awk '{print $1}') <(sql_read 'select checksum from schema_migration order by version')
 sql_admin "$(cat "$RELEASE_ROOT/deploy/backup/references.sql")" |
     python3 "$RELEASE_ROOT/ops/point.py" refs /srv/recon
+sql_admin "SELECT binding FROM ($(cat "$RELEASE_ROOT/db/report-bindings.sql")) AS expected" |
+    python3 -B "$RELEASE_ROOT/ops/point.py" bindings /srv/recon
 echo "kernel_started=$(TZ=UTC uptime -s) UTC checked=$(date -u +%FT%TZ) current_boot=$(cat /proc/sys/kernel/random/boot_id)"
 sql_read "select boot_id,frozen,version from system_gate; select state,count(*) from outbox group by state; select count(*) from attempt where state='RUNNING' and lease_until<clock_timestamp()"
 if [[ ${1:-} == --resume ]]; then

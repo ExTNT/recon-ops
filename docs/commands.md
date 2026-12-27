@@ -47,7 +47,7 @@
 |build-release VERSION=1.0.0-rc.1 ARCH=amd64|专用构建端 Docker、JDK 17、Maven 缓存、kubectl、受信 OFFLINE_DIR|新建五个镜像，生成 dist/recon-ops-*。不复用或覆盖同名发行包|
 |verify-offline PROFILE=compact、test-entry|专用隔离机 root、RECON_ISOLATED_INSTANCE，首项还需 OFFLINE_PACKAGE|只读核对已安装实例、镜像、证书与入口，现场证据另存|
 |test-e2e|Playwright、Chromium、受信 CA、E2E_CONFIG 和 E2E_INSTANCE|在合成 TEST01 实例写入业务、下载与签收。禁止生产运行|
-|test-rebuild|普通用户、PostgreSQL 16、Go、Python|两个私有 Unix 套接字和全新数据库集群，验证双修订账目、文件、旧会话吊销、授权、拒绝占用库及篡改传输。纳入 verify|
+|test-rebuild|普通用户、PostgreSQL 16、Go、Python|两个私有 Unix 套接字和全新数据库集群，验证双修订账目、文件与报告归属、全部表的二进制比对、旧会话吊销和授权，拒绝占用库及篡改传输。纳入 verify|
 |test-history|普通用户、PostgreSQL 16、工程 .local 至少 8 GiB 可用|在独立 Unix 套接字准备第 012 版约 150 万条已发布差异及未发布、失租和关闭记录，实测迁移、计数回填和重跑|
 |test-lab-media、test-lab、test-lab-reboot、test-lab-rebuild、test-lab-upgrade、test-lab-migrate|工程包、独立命名空间、可信 PHC、标准云镜像与 QEMU|[制盘、空机实装、重启、三机替代重建及双版本回退复测](../tests/lab/README.md)，可加 `PROFILE=standard` 验证监控故障及恢复，所有写入限一次性虚拟机及私有临时目录|
 |qualify|专用隔离机 root、TEST 范围、五个空业务日、已批准压测变更|按[容量手册](../runbooks/alerts.md)向隔离 inbox 写入多档负载，输出 /var/lib/recon/qualify 下的逐日计时、资源及 peaks.json|

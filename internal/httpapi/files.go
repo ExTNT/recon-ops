@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"recon/db"
 	"recon/internal/delivery"
 	"recon/internal/ingest"
 	"recon/internal/reconcile"
@@ -160,27 +161,24 @@ func (f uploaded) register(ctx context.Context, t pgx.Tx, u string) (pg.Object, 
 }
 func (s *Server) checkArtifact(ctx context.Context, auth func(pgx.Tx) error, scope string, id int64, digest string) error {
 	d := s.DB
-	var path, date, expected string
-	var consistent bool
+	var expected report.Binding
 	if e := d.Tx(ctx, func(t pgx.Tx) error {
 		if e := auth(t); e != nil {
 			return e
 		}
-		return t.QueryRow(ctx, `select c.artifact,b.business_date::text,c.digest,
-			candidate_totals_valid(c.batch_id,c.attempt_id,c.summary)
-			from candidate c join batch b on c.batch_id=b.id where b.scope_id=$1 and c.id=$2`,
-			scope, id).Scan(&path, &date, &expected, &consistent)
+		return t.QueryRow(ctx, `select binding from (`+db.ReportBindingsSQL+`) c
+			where c.scope_id=$1 and c.candidate_id=$2`, scope, id).Scan(&expected)
 	}); e != nil {
 		return e
 	}
-	if digest != expected {
+	if digest != expected.Digest {
 		return pg.Conflict
 	}
 	// This includes candidates produced by older workers before the
 	// database seal guard existed. Persist the freeze independently.
-	if !consistent {
+	if !expected.ControlsValid {
 		if e := d.Tx(ctx, func(t pgx.Tx) error {
-			return pg.Alert(ctx, t, scope, date, "INVARIANT_FAILED", "candidate/"+strconv.FormatInt(id, 10), true)
+			return pg.Alert(ctx, t, scope, expected.BusinessDate, "INVARIANT_FAILED", "candidate/"+strconv.FormatInt(id, 10), true)
 		}); e != nil {
 			return e
 		}
@@ -190,26 +188,40 @@ func (s *Server) checkArtifact(ctx context.Context, auth func(pgx.Tx) error, sco
 	if e := storage.Check(root, d.C.Instance); e != nil {
 		return e
 	}
-	if e := report.Verify(ctx, root+"/"+path, digest); e != nil {
-		if ctx.Err() == nil {
-			if er := d.Tx(ctx, func(t pgx.Tx) error {
-				return pg.Alert(ctx, t, scope, date, "ARTIFACT_INVALID", strconv.FormatInt(id, 10), true)
-			}); er != nil {
-				return er
-			}
-		}
-		return e
+	if e := expected.Verify(ctx, root); e != nil {
+		return s.artifactError(ctx, expected, "candidate", id, e)
 	}
 	return nil
 }
+
+func (s *Server) artifactError(ctx context.Context, b report.Binding, kind string, id int64, cause error) error {
+	if errors.Is(cause, context.Canceled) || errors.Is(cause, context.DeadlineExceeded) {
+		return cause
+	}
+	check, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if e := s.DB.Tx(check, func(t pgx.Tx) error {
+		return pg.Alert(check, t, b.ScopeID, b.BusinessDate, "ARTIFACT_INVALID", kind+"/"+strconv.FormatInt(id, 10), true)
+	}); e != nil {
+		return e
+	}
+	if errors.Is(cause, report.ErrBinding) || reconcile.Code(cause) == "INVARIANT_FAILED" {
+		return pg.Problem{Status: http.StatusConflict, Code: "ARTIFACT_INVALID"}
+	}
+	return cause
+}
+
 func (s *Server) download(ctx context.Context, w http.ResponseWriter, req, scope string, id int64, authorize func(pgx.Tx) error, u *string, fail func(error)) {
 	d := s.DB
-	var path, digest, date string
+	var expected report.Binding
 	if e := d.Tx(ctx, func(t pgx.Tx) error {
 		if e := authorize(t); e != nil {
 			return e
 		}
-		return t.QueryRow(ctx, `select c.artifact,c.digest,r.business_date::text from report r join candidate c on r.candidate_id=c.id join delivery d on d.report_id=r.id where r.id=$1 and r.scope_id=$2 and d.recipient=$3 and d.state<>'FROZEN' and r.state='CURRENT'`, id, scope, *u).Scan(&path, &digest, &date)
+		return t.QueryRow(ctx, `select b.binding from report r join (`+db.ReportBindingsSQL+`) b
+			on b.candidate_id=r.candidate_id and b.scope_id=r.scope_id
+			join delivery d on d.report_id=r.id where r.id=$1 and r.scope_id=$2
+			and d.recipient=$3 and d.state<>'FROZEN' and r.state='CURRENT'`, id, scope, *u).Scan(&expected)
 	}); e != nil {
 		fail(e)
 		return
@@ -220,17 +232,9 @@ func (s *Server) download(ctx context.Context, w http.ResponseWriter, req, scope
 		return
 	}
 	names := []string{"summary.json", "control-totals.csv", "differences.csv", "manifest.json"}
-	files, e := report.OpenBundle(ctx, base+"/"+path, digest)
+	files, e := expected.Open(ctx, base)
 	if e != nil {
-		if ctx.Err() == nil {
-			if er := d.Tx(ctx, func(t pgx.Tx) error {
-				return pg.Alert(ctx, t, scope, date, "ARTIFACT_INVALID", strconv.FormatInt(id, 10), true)
-			}); er != nil {
-				fail(er)
-				return
-			}
-		}
-		fail(e)
+		fail(s.artifactError(ctx, expected, "report", id, e))
 		return
 	}
 	var transfer delivery.Transfer

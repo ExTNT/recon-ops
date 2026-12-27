@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/jackc/pgx/v5"
+	"recon/db"
 	"recon/internal/report"
 	"recon/internal/storage"
 	"recon/internal/store/pg"
@@ -12,15 +13,21 @@ import (
 
 func Dispatch(ctx context.Context, d *pg.DB) error {
 	var id, rid int64
-	var scope, date, path, digest, user string
-	e := d.QueryRow(ctx, `select o.id,r.id,r.scope_id,r.business_date::text,c.artifact,c.digest,o.recipient from outbox o join report r on r.id=o.report_id join candidate c on c.id=r.candidate_id join day_control x on x.current_report_id=r.id join scope s on s.id=r.scope_id where s.enabled and not x.frozen and o.state='PENDING' and o.next_at<=now() order by o.next_at,o.id limit 1`).Scan(&id, &rid, &scope, &date, &path, &digest, &user)
+	var user string
+	var expected report.Binding
+	e := d.QueryRow(ctx, `select o.id,r.id,c.binding,o.recipient from outbox o join report r on r.id=o.report_id
+		join (`+db.ReportBindingsSQL+`) c on c.candidate_id=r.candidate_id and c.scope_id=r.scope_id
+		join day_control x on x.current_report_id=r.id join scope s on s.id=r.scope_id
+		where s.enabled and not x.frozen and o.state='PENDING' and o.next_at<=now()
+		order by o.next_at,o.id limit 1`).Scan(&id, &rid, &expected, &user)
 	if e != nil {
 		return e
 	}
+	scope, date := expected.ScopeID, expected.BusinessDate
 	base := d.C.Root + "/reports"
 	check := storage.Check(base, d.C.Instance)
 	if check == nil {
-		check = report.Verify(ctx, base+"/"+path, digest)
+		check = expected.Verify(ctx, base)
 	}
 	return d.Tx(ctx, func(t pgx.Tx) error {
 		if e := d.Active(ctx, t, scope); e != nil {
@@ -36,6 +43,11 @@ func Dispatch(ctx context.Context, d *pg.DB) error {
 		var tries int
 		if e = t.QueryRow(ctx, "select tries from outbox where id=$1 and state='PENDING' and next_at<=now() for update skip locked", id).Scan(&tries); e != nil {
 			return e
+		}
+		if errors.Is(check, report.ErrBinding) {
+			// No delivery was attempted. Re-reading an unrelated artifact
+			// cannot help, so preserve the pending task and stop this day.
+			return pg.Alert(ctx, t, scope, date, "ARTIFACT_INVALID", "report/"+strconv.FormatInt(rid, 10), true)
 		}
 		if check != nil {
 			if _, e = t.Exec(ctx, `update outbox set tries=tries+1,state=case when tries>=3 then 'UNKNOWN' else state end,next_at=now()+make_interval(secs=> (array[30,120,600,600])[least(tries+1,4)]) where id=$1`, id); e != nil {

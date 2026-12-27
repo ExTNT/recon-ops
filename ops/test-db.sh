@@ -64,6 +64,9 @@ psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_progress_test TEMPLATE temp
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_trace_test TEMPLATE template0"
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_controls_test TEMPLATE template0"
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_control_legacy_test TEMPLATE template0"
+for stage in approve dispatch download; do
+ psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_binding_${stage}_test TEMPLATE template0"
+done
 if [[ $1 == control-review ]]; then
  go test -count=1 -v -run '^TestControlReview' ./tests/integration
  exit

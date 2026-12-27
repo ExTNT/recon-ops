@@ -358,6 +358,9 @@ func (c client) call(user, path string, b any, key string, want int) M {
 	r.Header.Set("X-Request-ID", key)
 	c.h.ServeHTTP(w, r)
 	if w.Code != want {
+		if w.Header().Get("Content-Type") == "application/zip" {
+			c.t.Fatalf("request %s %s returned a report archive with status %d, expected %d", user, path, w.Code, want)
+		}
 		c.t.Fatalf("request %s %s %d != %d body %.260s", user, path, w.Code, want, w.Body.String())
 	}
 	validation.Exchange(c.t, r, payload, w)
