@@ -2,6 +2,10 @@
 
 工程候选 1.0.0-rc.1，2026-12-28。VERIFIED 仅表示该任务的本地验证通过。IMPLEMENTED 表示实现已入库，仍有测试或现场证据待补。BLOCKED 表示关键交付或现场任务依赖外部条件。正式准入见[验收报告](acceptance.md)，重入先复测失败项。证据路径相对 docs/。
 
+**继续工作**　先读[恢复开发](#恢复开发)和[候选版复测与移交](#候选版复测与移交)，再按[风险清单](known-limitations.md)定位尚未具备条件的现场项。下表按任务编号排列，各次运行按时间追加。早期记录中的版本和测试计数只适用于当次执行。
+
+[首轮实现](#执行日志) · [实库与空机](#多连接和空机验证) · [核算与压力](#核算与压力) · [监控与重建](#监控与重建) · [安装与回退](#安装与回退) · [交付核验](#交付核验) · [候选版复测](#候选版复测与移交)
+
 |编号|任务|状态|主要文件|命令|结果与证据|阻塞与下一步|
 |---|---|---|---|---|---|---|
 |P01|单机基础|VERIFIED|`Makefile`、`go.mod`、`ops/preflight.sh`、`docs/host-inventory.md`|`make doctor`|开发可用，现场待验，见 results/full/pre-rc-sqlite-verified.txt|实机重新盘点|
@@ -51,10 +55,13 @@
 
 ## 恢复开发
 
-1. 先核对当前 Git 历史、[原始要求](../单机证券日终对账平台_Codex生产级详细开发计划.md)、[验收记录](acceptance-results.md)和[未闭项](known-limitations.md)。交接包可先在 dist 目录执行 `sha256sum -c SHA256SUMS`，再到新目录执行 `git clone /绝对路径/dist/recon-ops.bundle recon-ops`。验收证据另行解到仓库根目录，运行 `make acceptance-report` 核对。
-2. 独立 PostgreSQL 服务的 A07、A08 及 HTTPS 真实浏览器流程已通过。按[复测命令](commands.md)重跑 `make test-db test-lease test-stack`。先核对下方最近的虚拟机安装和容量测量记录。
-3. 依[安装手册](../runbooks/install.md)核对目标工具链与受信离线输入。优先对已交付版本执行 `make verify`、`make reproduce`，改动源码须另取新版本构建。再对无缓存专机运行 verify-offline、test-entry、test-e2e、qualify 和恢复演练。跟踪 [V01–V07](changes.md)，缺证据的项目保持未通过。
-4. 正式范围启用前完成获批基准、连续五日业务复核、授权变更和独立交接。仅限工程复测时运行 `make verify-local test-fault handover-local`。
+1. 核对当前 Git 历史、[原始要求](../单机证券日终对账平台_Codex生产级详细开发计划.md)、[验收记录](acceptance-results.md)和[未闭项](known-limitations.md)。新接收的交付物按[离线接收核对单](../runbooks/receive.md)执行。从可信渠道取得外层清单摘要，进入 `dist/recon-delivery-版本-linux-amd64/` 核验清单和全部文件，在新的工作目录克隆该目录内的 `recon-ops.bundle`，再运行 `make verify-delivery`。
+2. [接收方核对验收索引](../runbooks/handover.md#导出和复核验收索引)用 `make verify-evidence`。索引不含受控原始记录。仅在保有原始 `evidence/` 的执行机用 `make acceptance-report` 从原始记录重算。接收方如要复测，应先保留收到的汇总，在新工作副本保管本次证据。空目录重算会将既有汇总替换为未执行状态。
+3. 从工程源码根目录运行 `make check-plan`，对照 Git 提交和 `delivery.json` 中的构建清单摘要。先核实最近一次失败和适用范围，再从依赖具备的首个未闭项继续。按[复测命令](commands.md)运行 `make verify-local test-fault handover-local`。独立 PostgreSQL 和浏览器复测用 `make test-db test-lease test-stack`。升级或迁移须同时保留变更前的发布介质和核对记录。
+4. 依[安装手册](../runbooks/install.md)核对工具链和受信离线输入。在构建机执行 `make verify`、`make reproduce`，改动源码须另取新版本构建。按[隔离环境说明](../tests/lab/README.md)复测无缓存安装、回退、重启和重建。专用 TEST 实例按[压测说明](../tests/bench/README.md)执行 `make qualify`。跟踪 [V01–V07](changes.md)，缺证据时保持未通过。
+5. 审核生产与影子范围隔离、获批基准、连续五个有效日的独立核对、切换与回撤窗口。正式切换只在独立授权后执行，切换后观察两个完整业务批次并由另一位值班人员办理交接。
+
+## 多连接和空机验证
 
 - 2026-12-27 恢复项目内 Git 历史，复测独立 PostgreSQL 16.15 服务。make test-db、make acceptance CASE=A07、CASE=A08 均通过。并发审批与迟到签收得到 200、409、409。验收汇总 17 PASS、9 BLOCKED。开始准备断网包、JDK 17、浏览器及虚拟机，专用 Docker 禁用网桥和防火墙管理。
 
@@ -99,6 +106,9 @@
 - 2026-12-27 P05、P19、P21、P23、P29 隔离 V06 用时 133 秒，冻结、排空、逐份核对与恢复后 28 行摘要一致。V01 用时 316 秒完成 lab.5 至 lab.6 冻结替换，核对 12 份迁移摘要、账号、卷和身份，恢复后门户读候选并提交未批准的更正申请。见 lab-validation.md。旧定时备份等待期间换版退出，已在新版补做并保留证据。选定包含申请的 recon_20261227T103122Z 验证完整恢复。
 - 2026-12-27 P21、P23 针对升级窗口内定时任务已经选用旧脚本的问题，先复现等待锁时未保护 current 的情况。改用锁定后解析版本，切换结束请求新备份。启用前还要核对审批与共同点的版本，逐项验证清单内的文件数量、基础 WAL 和时间。make test-ops 28 项通过，make test-backup 含四种带完整摘要的矛盾元数据拒绝。见 results/full/backup-lock-{red,green,ops}.txt、backup-point-identity.txt。
 - 2026-12-27 P21、P30 提交 838d485 构建 lab.8。make test-images、make reproduce、make source-package RELEASE_DIR=…、make verify-components 全部通过。将组件包、部署包及 238 件 Maven 缓存同时解到新目录，以普通账号在仅回环网络、空用户目录下再次执行 make reproduce，三个制品字节均相同。见 results/full/lab8-{images,reproduce,source-package,verify-components,airgap}.txt。此版为隔离验证用途。
+
+## 核算与压力
+
 - 2026-12-27 P26 新增五批测量的完整性校验，按尝试完成时间测量 Worker，分别汇总最慢候选日与最慢处理日。一次超时保留其他峰值测量，整体验收仍失败。守恒和资源异常立即停止。make test-ops 29 项通过。见 results/full/peak-rounds-{red,green,ops}.txt。原生服务和隔离客机的实测另记。
 - 2026-12-27 P05、P19、P21、P29 隔离 V02 从 lab.6 回到 lab.5，用时 309 秒完成冻结替换。恢复调度后旧门户可读新版未批准申请，28 行账目和申请行摘要前后一致。见 lab-validation.md、results/full/cold2-rollback5.txt、cold2-oldinventory5.txt。两份只读盘点通过，源虚拟机已安全关机。
 - 2026-12-27 P13、P15、P18、P24 复现发件连续四次失败后可撤回并丢失 UNKNOWN 复核入口的问题。改为当日报告锁内拒绝撤回或替代，返回 DELIVERY_REVIEW_REQUIRED，保持申请与当前指针。核实后重新审批，原签收保留，每个接收对象追加相应事件，未签收旧记录冻结并关闭逾期提醒。make test-standalone test-portal-js test-delivery 通过，见 results/full/unknown-withdrawal-{red,green}.txt。
@@ -135,6 +145,9 @@
 - 2026-12-27 P12、P22、P26 [lab.12 第二次发行镜像原生测量](../tests/bench/README.md)五批通过。最慢峰值 182.457 秒，最低 42166 行/秒。5 个候选可由 HTTPS 回读，发件 0，全备和差异备份通过。新增 make review-qualification。保留[缺失模块首测](results/full/review-capacity-red.txt)、[中断及错误复核](results/full/review-capacity-green.txt)、[新增计数器首测](results/full/counter-red.txt)、[跨 WAL 段重算](results/full/counter-green.txt)及[14 个篡改副本拦截](results/full/review-release2.txt)。[38 项运维回归](results/full/ops-qualification.txt)通过。源码进程实测已开始，随后执行 lab.12 真实重启与水位演练。
 - 2026-12-27 P12、P13、P26 [make test-load 第四次完整服务测试](results/full/load-4.txt)通过。峰值最慢端到端 178.095 秒，最低吞吐 46991.71 行每秒。逐笔确认 453 万处金额差，10 个文件共 1526 行日志脱敏通过。数据库实测[逻辑峰值](../tests/bench/service-20261227T140501Z.ndjson)在倾斜批次为 172.6 MiB，而定时采样 118.1 MiB。P19、P21、P24 的[新空机演练](results/full/lab12-expiry.txt)在安装前拦截临近到期的测试证书。lab.12 制盘脚本初始只签发 24 小时，启动后已不足安装要求。已调整测试证书为三天，在制盘端验证信任链、IP 和剩余有效期。保留生产安装的原检查。
 - 2026-12-27 P09、P12、P13、P16、P17、P25、P26 [make test-db test-standalone](results/full/peak-audit-db.txt)通过。独立 PostgreSQL 的 Go 集成测试用时 153.218 秒，单用户全流程 3.578 秒。核对封存审计关联的尝试号、候选摘要和排序峰值，包含失租保护、并发审批、发布事务中断、旧报告读取、发件及回执核验。空机证书修复已通过制盘端验证，等待完整启动链。
+
+## 监控与重建
+
 - 2026-12-27 P19、P22、P23、P24 新增 PROFILE=standard 客机入口和故障恢复断言。保留[初测缺少标准资源](results/full/standard-guest-red.txt)。[标准制盘](results/full/standard-media.txt)、[七项客机保护和 38 项运维回归](results/full/standard-ops.txt)均通过。[lab.12 原生容器监控](results/full/lab12-monitoring.txt)实测 14:48:19 UTC 收到 ApiDown，14:48:46 告警解除。另核实全备及具名点 recon_20261227T144851Z。标准 K3s 空机安装和客机内告警仍待验证。
 - 2026-12-27 P19、P21、P23、P24 断网客机 lab.12 通过 SELinux 强制模式下安装及六个控制器的配置核验。[账号初始化](results/full/lab12-bootstrap-locked.txt)与首轮备份争锁，首测于 14:55 UTC 退出，未放行写入。测试入口改为等待维护锁，仅对取得锁前明确返回的锁忙重试。七项客机测试和 ShellCheck 已通过，已用新盘启动下一次实测。
 - 2026-12-27 P19、P21、P23–P26、P28 将只读恢复延伸到新节点。见[更换节点及中断处理](../runbooks/recovery.md)。仅接受有独立签名和交付复核摘要的指定恢复点，核对新实例、原写入者隔离、相同发行清单和不同数据库标识。仅从新库获取结构，按数据库引用选择文件，二进制流装载到新库，检查约束和关键内容、吊销旧登录、冻结换绑、全备。原空库禁连保留。启用仍须独立批准。保留[首次缺少导入](results/full/rebuild-red.txt)、[PG16 已有空模式](results/full/rebuild-2.txt)、[COPY_IN 多命令冲突](results/full/rebuild-3.txt)和[缺少审批绑定](results/full/rebuild-approval-red.txt)。[make test-ops test-rebuild](results/full/rebuild-suite.txt) 40 项及两套独立数据库双报告双签收通过，覆盖签名、附件、篡改账号、文件摘要、占用库、会话、权限、41 张表及 22 个序列。[make test-images VERSION=1.0.0-lab.12](results/full/rebuild-images1.txt)以源码新脚本对两套发行镜像验证 WAL 暂停、逻辑导出、替代凭据、冻结切换和重做全备。完整新版本的三台隔离客机接管、独立物理介质和现场 V05 仍待核验。
@@ -177,6 +190,9 @@
 - 2026-12-28（北京时间）P25 扩展故障入口后，下载崩溃和常规流程会在两个库中分别执行。新日志单列 DOWNLOAD_FAULT，避免同一次验收生成两份 OBSERVED。已[复测 A04、A12、A21 唯一采集及拒绝重复](results/full/download-observed.txt)。实际验收仍以整条命令输出为准。
 - 2026-12-28（北京时间）P18、P20 [完整回归](results/full/download-stack-red.txt)在浏览器最后的首页审计失败。数据库、故障组与重建均通过。定位到[首次登录后空地址与首页导航不一致](results/full/home-route-red.txt)，页面改为进入时直接规范地址，保留已有筛选链接。测试在同一渲染结果检查 R2 当前、R1 已替代。[双尺寸 12 次检查](results/full/home-route.txt)和[增加提交耗时后复测](results/full/home-submission.txt)均通过。后者本机 12 次登录最慢 556 毫秒，其中按下按钮至收到 200 最慢 271 毫秒。浏览器等待网关响应的时限改为 30 秒，覆盖网关既有的 25 秒截止时间。页面控件检查仍为 20 秒。
 - 2026-12-28（北京时间）P04、P10、P22、P25 补齐[内核 ENOSPC](results/full/space-first.txt)验证，区分临时卷块耗尽和 inode 耗尽。测试运行账号在各自私有 8 MiB、512 个 inode 的卷上复测，PG16 运行在另一卷。每轮 CLI 退出 3 且无残缺结果，旧报告可下载，原件和签收保留。释放后两次复算一致，原批次仅一个成功候选。[容量时序](results/full/space-series.txt)和 [make acceptance CASE=A21](results/full/space-evidence.txt)通过。A21 使用 postgres-3 记录，保留此前应用配额的独立指标。最新汇总 17 PASS、9 BLOCKED。
+
+## 安装与回退
+
 - 2026-12-28（北京时间）P19、P20、P22 [lab.19 standard](results/full/lab19-interrupted.txt)已导入镜像，等待数据库就绪时外层命令退出 143。未取得完整客机测量，无合格结论。将新包在一次性独立进程里从新空机复测。
 - 2026-12-28（北京时间）P05、P15、P21、P23 将 e5234b1 打为 [lab.20](results/full/media-lab20.txt)，校验和 0902abdef36e0dd8db7fa4150e3ff4dd3a314a5c280b4d7ec65d65effffed5c7。验证[旧版核包与前缀兼容](results/full/lab20-prior.txt)，[镜像、全备、WAL 与 PITR](results/full/images-1.0.0-lab.20.txt)通过。以 012 旧库 [1,500,001 个已发布差异标识](results/full/schema17-history.txt)实测，构造旧库 36.58 秒，迁移到 017 用时 3.31 秒，重跑无重复，5 笔投递中 3 笔历史未结。原签收、审计、已结计数和失租隔离检查通过。
 - 2026-12-28（北京时间）P01–P26 本地组合回归 [make verify test-fault test-stack](results/full/lab20-verify.txt)通过。含 PG16 多连接与并发检测、17 个客机程序测试、数据库恢复关系、45 项运维测试、37 项验收程序测试、真实内存卷耗尽与进程终止、Java WAR 及 TLS 入口。浏览器完整流转 12 次登录，最慢 683 毫秒，POST 提交流程最慢 278 毫秒。standard 空机验证正在独立执行。
@@ -219,6 +235,9 @@
 - P23、P24、P25，900348c [重绑后重新检查](results/full/rebind-before.txt)原来漏掉五种改动。初版[漏查原数据库编号导致正常重建受阻](results/full/rebind1.txt)，写入与校验改为共用完整审计字段，随后[五项变更全部被拒](results/full/rebind2.txt)。另留[重复字段曾被接受](results/full/rebind-format-before.txt)及[双库、46 项运维和 19 项空机工具复测](results/full/rebind-final.txt)。移交清单格式升级到 2，验证和解析同一份已批准字节。重绑后只允许新建一条与新旧实例、数据库、恢复点、门禁和变更单一致的审计。原有审计原样保留，门禁版本仅递增一次，会话仅改变吊销标志。原版介质仍需按原版流程处理自身移交包。未改动 SQL 迁移。
 - 2026-12-28（北京时间）P19、P21、P23、P25、P30，20e4f5d 的 [make test-rebuild verify-local](results/full/rebind-merge.txt) 与 [lab.23 构建](results/full/media-lab23.txt)通过。归档 937283938 字节，SHA-256 为 `b62feae22e8bbb2c59d63c4aa778c2e0178f6456937e2971b95f5271fdd23e65`。[镜像复测](results/full/images-1.0.0-lab.23.txt)在隔离回环验证重复迁移、门户、全备、WAL、PITR recon_20261227T201412Z 和格式 2 替代库重绑。[证据索引](results/full/lab23-evidence.txt)覆盖 95 次历史运行，仍有 9 项等待现场条件或独立复核。
 - [工程包验包](results/full/lab23-repro.txt)核验 1316 个文件和 A10，首次继续执行断网重编时原临时网络已退出。[新建无路由的网络命名空间重试](results/full/lab23-repro2.txt)，仅有关闭的回环接口，空主目录、空 Go 缓存、238 个锁定 Maven 依赖。29 页离线手册的 738 条相对链接通过检查。两个 Go 文件和 WAR 逐字节相同。该证据覆盖构建，K3s 安装按对应客机记录另计。
+
+## 交付核验
+
 - P21、P30，367cb95 新增 `make delivery-package` 与 `make verify-delivery`，并纠正首页的脱敏索引重读步骤。[交接检查](../runbooks/receive.md)核对当前与回退包、工程源码、物料清单、Maven 锁定依赖、当前分支可达 Git 历史、验收索引和独立可读汇总。工程包中未提交的额外文件、文件内容或可执行位不符均阻断交接。[原索引改名未被拒绝](results/full/delivery-name-before.txt)，修复后[7 项交接与 45 项验收程序全部通过](results/full/delivery-check.txt)。[实包拆检](results/full/delivery-prior.txt)使用 lab.23、lab.22，22 份迁移逐个匹配，当前包与工程制品相同，238 个 Maven 文件均符合锁定清单。待用包含装配工具的后续发行包验证交接全流程。
 - P21、P23、P30，0109b2b 的 [lab.24 离线发行包](results/full/media-lab24.txt)为 937305052 字节，SHA-256 `75679b2579952beb8c4f88dabb3833cd20adcaba7485762c637b4bcdfcb73706`。[镜像启动与 PITR recon_20261227T202315Z](results/full/images-1.0.0-lab.24.txt)、[1328 个工程文件及 Maven 清单](results/full/lab24-components.txt)、[95 次运行索引](results/full/lab24-evidence.txt)通过。首次[整套接收](results/full/lab24-delivery.txt)将 lab.23 作为迁移一致的旧介质，受限目录打包后在新网络命名空间验证全部校验和，使用空主目录从本地 Git 包重新克隆，再执行 `make verify-delivery`。30 页手册 753 条相对链接、22 份迁移、238 个 Maven 文件均通过，仓库无改动。两份介质的一致性检查不代替 V01、V02。
 - 2026-12-28（北京时间）P05、P23–P25，eaeacc0 增加 `deploy/backup/sequences.sql`。首次[重绑后仅检查行内容](results/full/sequence-before.txt)漏过回退报告序列、复用回执号、回退审计序列、倒序及改写重绑事件编号。[双库第一轮](results/full/sequence-first.txt)修复上述五项。[扩展回归](results/full/sequence-deep.txt)拒绝覆盖保留空号、序列耗尽、错列缺省值、解绑和未知序列。检查不消耗编号。空库与 22 份迁移、46 张表、24 个序列、两份历史签收及 46 项运维测试通过。原盘启动、隔离回放、导出、暂存切换及重入均查验。镜像取 lab.24，[新校验程序验证 PITR recon_20261227T202949Z](results/full/sequence-pitr.txt)通过。lab.24 发行包本身不含此项修复。
@@ -266,6 +285,10 @@
 - P01、P30，增加 `make check-plan` 和[十处路径映射](decisions/001-single-host.md#开发计划的路径映射)。逐项核对 30 个工单、60 条依赖、91 个计划路径、A01–A26 原文及 V01–V07 编号，仅读取入口定义。另用 Make 的 dry-run 解析 30 个验证目标。首轮[10 种破坏](results/full/plan-check-qa.txt)、加入人工与自动环境、防误调用后[13 种破坏](results/full/plan-check-strict.txt)均被拒绝。恢复后[正式源码回归](results/full/pre-rc-plan.txt)通过。图表和词条核对不能代替各模块实测。
 - P01、P10–P12、P18、P21、P30，dff42b7 的[工程组件预检](results/full/src-rc-offline-plan.txt)以 1.0.0-review.1 在独立目录运行，不作为安装包发放。暂存 1472 项受控源码，1479 项包内清单，CLI 与 A10 一致，离线重建 Go 程序字节相同。在无 Git、无 IPv4/IPv6 路由的新目录核查工单、31 份文档的 935 条相对链接和 7 张原图。起始源码清单摘要 `37eb9bff94d63352a7eb9aeb78667713b191e9ef7dd64f372856d10a55beb34f`。另在此源码的独立副本按验收入口执行自动项，A09–A11 均已通过。交付时需重核各项摘要。
 - P18、P20、P24，在全新 4 核 8448 MiB 无外网来宾尝试由 lab.9 迁入 lab.28。[首次失败](results/full/lab28-migrate-red.txt)发生在旧版激活后打开首页，20 秒浏览器超时，网关记录 GET 499、19.704 秒。API、门户、数据库均无重启，登录、配置、报告和签收计数均为零。没有执行升级，不能据此评价迁移。旧包没有首页启动检查。[复测介质核对](results/full/lab28-forward-media.txt)确认已有该检查的 lab.20 与 lab.28 存储布局、前后核对 SQL 一致，前 17 个迁移相同。按原超时和业务断言改用这两版实测 018–023，不将结果外推至 lab.9。
+
+## 候选版复测与移交
+
 - P04、P10–P12、P22、P25，在 dff42b7 执行 [make acceptance CASE=A09、A10、A11、A21](results/full/src-rc-a21.txt)。四份记录已在 20ca328 的主目录再次校验附件和构建源码清单。A21 共 904802 毫秒，两个隔离文件系统分别从 8282112 字节和 452 个空闲 inode 降至零，各产生一次容量告警、一次失败尝试，释放后资源均恢复原值，重试各有一次成功，三份源清单留存。A09–A11 按本机核算入口验证行序、总额相同仍识别两笔差异、两侧独有与四组守恒。
 - P10–P12、P30，新增 `tests/standalone/keys.py` 和 [make test-reference](engine.md#用独立查询复核五元组和金额)，并入 `make test-core`。内存 SQLite 独立按五列关联，核对 CLI 实际分片、行号、原因、金额和数量。两侧各 82 笔，9 笔匹配、64 笔同键差异、A 和 B 各 9 笔独有。三组归并参数、两种显示模式都与独立结果相符。[在 lab.28 上试跑](results/full/lab28-key-order.txt)及[首轮自动回归](results/full/src-keys-reference.txt)完整输出摘要相同。[附加测试首次失败](results/full/src-keys-strict.txt)因测试按最后一行寻找 38 位值，实际小写 x 排在 Z 之后，最后一行为 B 独有。改为按证券号定位后[复验](results/full/src-keys-checks.txt)拒绝 9 种错值或错序及两种单单位不平，31 页、939 条离线相对链接通过。此测试不签发 A24。对自动验收改用加入该检查后的完整构建源码摘要。
 - P10–P12、P30，4abd5ee 新构建源码清单摘要 `93debb78dae8f9a672d6d5894f214fb08f698486f2c13791758ddcc2d3076c07`。[A09–A11 的正式自动入口](results/full/src2-rc-core.txt)逐项通过，分别用时 5759、4996、3493 毫秒。A10 独立差额为 −1000 和 +1000，A11 双方各三笔、四组守恒通过。记录与旧版分别保留，交付前须与实际介质再核对。
+- P01、P30，原续做说明沿用早期交付目录，且未区别验收索引与受控原件。修改为从交付目录核实外层清单，在新目录复验交付与脱敏索引。将原始验收重算限定在持有受控记录的执行机。[复核](results/full/src2-rc-resume.txt)原有 216 条执行记录、30 个工单行内容及先后顺序未变，31 页的 950 条相对链接和 72 个章节跳转通过。
