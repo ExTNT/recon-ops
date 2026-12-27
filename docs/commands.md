@@ -18,6 +18,7 @@
 |test-portal-js、test-portal-local|Node.js 20+、Python，后者还需开发编译器和本地 JAR|页面逻辑及工程 WAR，环境变量见 docs/portal.md|
 |test-portal|JDK 17、Maven 3.9、锁定依赖、Node.js、Python|mvn verify 生成 portal/target/ops.war|
 |test-published、test-published-small|test-load 的环境和容量要求|通过隔离 HTTPS 服务处理双侧分别 150 万或 10 万行及同规模更正，验证审批、差异分页、关闭、消失复核。输出 tests/bench/published-时间.ndjson，不配置接收人|
+|test-release-check、test-release-load|普通账号、可信发行目录、rootless Podman、runc、cgroup v2、30 GiB 空闲|[发行镜像隔离验证](../tests/bench/README.md)。前者执行迁移、HTTPS 审批、扫描和全备。后者追加五轮实测、门户对账和差异备份|
 |test-load|test-stack 所需 Linux 工具、pg_stat_statements，工作区 30 GiB 空闲|新建私有服务并执行 5 轮 HTTP、数据库和磁盘负载，结果写入 tests/bench/service-时间.ndjson，清理测试数据|
 |test-stack|非 root、PG16、Nginx、JDK17、Maven、Tomcat 10.1、Playwright、Chromium、certutil、Node、Go|一次性 PostgreSQL、真实后端与 HTTPS 门户，核对两次签收、库内状态和普通日志。见 docs/portal.md|
 |test-monitoring VERSION=1.0.0-rc.1|test-images 依赖、PyYAML 和同版本监控镜像|离线启动 PostgreSQL、Prometheus、Alertmanager，核对实际 ApiDown、API 恢复、告警解除和指标，再执行镜像恢复测试|

@@ -208,24 +208,25 @@ def percentile95(samples):
     return sorted(samples)[math.ceil(len(samples)*0.95)-1]
 
 
-def portal_time(path):
+def portal_time(path, certificate="/etc/recon/ca.crt"):
     status,seconds=command('curl','--noproxy','*','-fsS','--max-time','10',
-                           '--cacert','/etc/recon/ca.crt','-o','/dev/null',
+                           '--cacert',certificate,'-o','/dev/null',
                            '-w','%{http_code} %{time_total}','https://127.0.0.1:8443/ops/'+path).split()
     require(status=='200','unexpected portal response')
     return float(seconds)
 
 
-def sample():
+def sample(root=ROOT, certificate="/etc/recon/ca.crt", worker=None):
     memory=0
-    for proc in Path('/proc').glob('[0-9]*/cmdline'):
+    paths=Path('/proc').glob('[0-9]*/cmdline') if worker is None else [worker/'cmdline']
+    for proc in paths:
         try:
             if proc.read_bytes().split(b'\0')[:2]==[b'/recon',b'worker']:
                 status=(proc.parent/'status').read_text()
                 memory=max(memory,int(re.search(r'VmHWM:\s*(\d+)',status)[1])*1024)
         except (PermissionError,FileNotFoundError,ProcessLookupError):
             pass
-    return memory,work_bytes(ROOT/'work'),portal_time('readyz'),portal_time('')
+    return memory,work_bytes(root/'work'),portal_time('readyz',certificate),portal_time('',certificate)
 
 
 
@@ -270,14 +271,14 @@ def peak_summary(records):
                 failed_days=[row['day'] for row in peaks if not peak_ok(row)])
 
 
-def run(scope, day, rows, mode, output, generator):
+def run(scope, day, rows, mode, output, generator, *, root=ROOT, sql=query, resources=sample):
     with measurements(output,day,rows,mode) as record:
-        return measure_day(scope,day,rows,mode,output,generator,record)
+        return measure_day(scope,day,rows,mode,output,generator,record,root,sql,resources)
 
 
-def measure_day(scope, day, rows, mode, output, generator, observe):
+def measure_day(scope, day, rows, mode, output, generator, observe, root, query, sample):
     where=f"scope_id='{scope}' and business_date='{day}'"
-    dest=ROOT/'inbox'/scope/day
+    dest=root/'inbox'/scope/day
     require(not dest.exists() and not dest.is_symlink() and dest.parent.resolve()==dest.parent,'fresh inbox required')
     require(query('select count(*) from input_manifest where '+where)=='0','existing data')
     require(query('select count(*) from expected_delivery where '+where)=='2','missing expected day')
@@ -287,13 +288,13 @@ def measure_day(scope, day, rows, mode, output, generator, observe):
     parent=dest.parent.lstat()
     require(dest.parent.is_dir() and parent.st_uid==0 and not parent.st_mode&0o022,
             'insecure qualification root')
-    with tempfile.TemporaryDirectory(dir=ROOT/'inbox') as tmp:
+    with tempfile.TemporaryDirectory(dir=root/'inbox') as tmp:
         data=Path(tmp)/'files'
         subprocess.run([generator,'-input',data,'-scope',scope,'-business-date',day,'-rows',str(rows),
                         '-parts','6','-mode',mode],check=True,timeout=600)
         rejected=None
         if rows==2000000:
-            rejected=verify_overload(ROOT/'current/recon',scope,day,data,ROOT/'work')
+            rejected=verify_overload(root/'current/recon',scope,day,data,root/'work')
             require(query("select count(*) from batch where "+where)=='0','rejection produced batch')
         stage=Path(tmp)/'prepared'
         stage.mkdir()
@@ -314,7 +315,7 @@ def measure_day(scope, day, rows, mode, output, generator, observe):
         if subprocess.run(['selinuxenabled']).returncode==0:
             for directory in (dest.parent,stage):
                 command('chcon',*(['-R'] if directory==stage else []),
-                        '--reference='+str(ROOT/'inbox'),directory)
+                        '--reference='+str(root/'inbox'),directory)
         sync_directory(stage)
         reset_statements(query)
         initial=vm_counters()
@@ -361,7 +362,7 @@ def measure_day(scope, day, rows, mode, output, generator, observe):
     read,write=disk_counters()
     longest_completed=slowest_statement(query)
     wal=int(query(f"select pg_wal_lsn_diff(pg_current_wal_lsn(),'{lsn}')::bigint"))
-    verify_refs(ROOT,['reports|'+key+'|'+digest])
+    verify_refs(root,['reports|'+key+'|'+digest])
     stats=json.loads(summary)
     plan=validate_storage(lambda sql: query(sql,verify=True),where,attempt,stats,rows,mode)
     worker=float(finished)-float(started)
@@ -388,16 +389,17 @@ def measure_day(scope, day, rows, mode, output, generator, observe):
     return record
 
 
-def main(scope, dates, out, generator):
+def main(scope, dates, out, generator, *, root=ROOT, sql=query, resources=sample):
     require(re.fullmatch('[A-Za-z0-9_-]{3,64}',scope),'invalid scope')
     days=dates.split(',')
     require(len(set(days))==len(days)==5 and all(dt.date.fromisoformat(d).isoformat()==d for d in days),'five fresh dates required')
-    perf_catalog(query)
-    records=[run(scope,day,rows,mode,out,generator) for day,(rows,mode) in zip(days,PLAN,strict=True)]
+    perf_catalog(sql)
+    records=[run(scope,day,rows,mode,out,generator,root=root,sql=sql,resources=resources)
+             for day,(rows,mode) in zip(days,PLAN,strict=True)]
     days_sql=','.join("'"+d+"'" for d in days)
-    require(query(f"""select count(*),count(distinct business_date),count(*) filter(where state='REVIEW_PENDING')
+    require(sql(f"""select count(*),count(distinct business_date),count(*) filter(where state='REVIEW_PENDING')
         from batch where scope_id='{scope}' and business_date in ({days_sql})""")=='5|5|5','missing or duplicate batch')
-    require(query(f"""select count(*) from report r join batch b on r.batch_id=b.id
+    require(sql(f"""select count(*) from report r join batch b on r.batch_id=b.id
         where b.scope_id='{scope}' and b.business_date in ({days_sql})""")=='0','unintended output')
     slow=max(records[1:4],key=lambda r:r['end_to_end_seconds'])
     save_result(out/'slowest.json',slow)

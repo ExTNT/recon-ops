@@ -1,0 +1,18 @@
+release inventory, SBOM and image configuration digests verified
+Loaded image: localhost/recon/engine:1.0.0-lab.11
+2026-12-27T13:10:47+00:00 localhost/recon/engine:1.0.0-lab.11 457ac506e3230b3d80a5c5ce7468a1f6ac8ee0bd0f92604e40a06d0c8d9c6e86
+Loaded image: localhost/recon/db:1.0.0-lab.11
+2026-12-27T13:10:48+00:00 localhost/recon/db:1.0.0-lab.11 73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d
+Loaded image: localhost/recon/portal:1.0.0-lab.11
+2026-12-27T13:10:50+00:00 localhost/recon/portal:1.0.0-lab.11 575bfd8fb7f7d0e6af20131532d874b6b7781419031e84c62de7b39cd779bb3d
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+2026-12-27T13:10:51+00:00 started db
+2026-12-27T13:11:06+00:00 isolated TEST database 16.16 (Debian 16.16-1.pgdg12+1) migrated, bootstrapped and activated
+2026-12-27T13:11:06+00:00 started worker
+2026-12-27T13:11:07+00:00 started api
+2026-12-27T13:11:08+00:00 started dispatch
+2026-12-27T13:11:08+00:00 started portal
+2026-12-27T13:11:13+00:00 cgroup v2 limits and process identities verified
+2026-12-27T13:11:32+00:00 HTTPS, accounts, approved calendar, scan, backup and worker sampling passed

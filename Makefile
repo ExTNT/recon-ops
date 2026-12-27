@@ -87,3 +87,7 @@ test-lab test-lab-media test-lab-reboot:
 .PHONY: test-history
 test-history:
 	@bash ops/test-db.sh history
+
+.PHONY: test-release-check test-release-load
+test-release-check test-release-load:
+	@python3 -uB tests/bench/release_load.py launch $@ "$(RELEASE_DIR)"

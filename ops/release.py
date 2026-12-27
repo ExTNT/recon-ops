@@ -25,7 +25,7 @@ SOURCE_INPUTS = ('go.mod','go.sum','Makefile','engine.mk','ops.mk','portal.mk','
                  'internal','db','contracts','configs','deploy','vendor','ops',
                  'portal/pom.xml','portal/src','tests/perf','tests/e2e','tests/integration',
                  'tests/standalone','tests/golden','tests/fixtures','tests/acceptance',
-                 'tests/lab','tests/security','tests/contract','tests/fault','tests/bench/live.py','tests/bench/published.py')
+                 'tests/lab','tests/security','tests/contract','tests/fault','tests/bench/live.py','tests/bench/published.py','tests/bench/release_load.py')
 
 
 def source_manifest(source):

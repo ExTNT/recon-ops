@@ -196,11 +196,17 @@ def setup(pid, day_count):
             sql("select count(*) from role_grant where role='RECIPIENT'")=='0', 'isolated database only')
     worker = Path('/proc')/pid
     require((worker/'cmdline').read_bytes().split(b'\0')[:2]==[b'bin/recon',b'worker'], 'test worker')
+    perf_catalog(sql)
+    days,reviewer=approve_calendar(keys,identity,day_count)
+    scan()
+    return root,worker,keys,days,reviewer
+
+
+def approve_calendar(keys,identity,day_count):
     today = datetime.now(ZoneInfo('Asia/Shanghai')).date()
     days = [(today-timedelta(days=i)).isoformat() for i in range(day_count,0,-1)]
     calendar = {day:'OPEN' for day in days}
     calendar.update({(today+timedelta(days=i)).isoformat():'CLOSED' for i in range(10)})
-    perf_catalog(sql)
     admin = Session(keys, 'ADMIN')
     require(admin.get('dashboard?scope_id='+SCOPE)['instance_id']==identity, 'portal instance')
     draft = admin.get('config-versions',dict(scope_id=SCOPE,reason='isolated performance workload',
@@ -210,8 +216,7 @@ def setup(pid, day_count):
     response = reviewer.get(f'config-versions/{draft["id"]}/approve',
                             dict(scope_id=SCOPE,version=draft['version'],reason='isolated test only'))
     require(response['state']=='APPROVED', 'configuration was not approved')
-    scan()
-    return root,worker,keys,days,reviewer
+    return days,reviewer
 
 
 def main(pid):
