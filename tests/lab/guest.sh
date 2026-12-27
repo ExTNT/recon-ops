@@ -70,10 +70,28 @@ if [[ $stage == resume ]]; then
 fi
 # shellcheck source=/dev/null
 source /srv/recon/current/ops/common.sh
+# A persistent five-minute timer may take a shared lock between the
+# caller's preflight and the operation. Retry only the documented refusal
+# from lock_instance(), before a change can have any side effect.
+change_when_free() (
+    local output result attempt
+    output=$(mktemp /run/recon-lab-lock.XXXXXXXX)
+    trap 'unlink "$output"' EXIT
+    for attempt in 1 2 3; do
+        flock -w 420 /run/recon-ops.lock true
+        if "$@" >"$output" 2>&1; then cat "$output"; return 0; else result=$?; fi
+        cat "$output" >&2
+        if [[ $result != 3 || $(tail -n1 "$output") != 'BLOCKED another operation in progress' ]]; then
+            return "$result"
+        fi
+        echo "Waiting for active maintenance after contention $attempt"
+    done
+    return 3
+)
 if [[ $stage == activate ]]; then
     [[ $(sql_admin 'select count(*) from principal') == 0 && $(sql_read 'select frozen from system_gate') == t ]]
     trap 'rm -f /root/lab-input/seed/bootstrap.json' EXIT
-    "$RELEASE_ROOT/ops/bootstrap.sh" --apply "$id" /root/lab-input/seed/bootstrap.json
+    change_when_free "$RELEASE_ROOT/ops/bootstrap.sh" --apply "$id" /root/lab-input/seed/bootstrap.json
 fi
 [[ $(sql_admin 'select id,mode from scope') == 'TEST01|TEST' ]]
 [[ $(sql_admin 'select count(*) from principal') == 8 ]]
@@ -170,7 +188,7 @@ case "$stage" in
         ;;
     recovered)
         gate=$(sql_read "select boot_id,frozen,version from system_gate")
-        "$RELEASE_ROOT/ops/recover-boot.sh" --resume "$id" QA_RESUME
+        change_when_free "$RELEASE_ROOT/ops/recover-boot.sh" --resume "$id" QA_RESUME
         [[ $gate == "$(sql_read "select boot_id,frozen,version from system_gate")" ]]
         sql_admin "select b.business_date,a.state,a.fence_token,a.progress,
             (select count(*) from candidate c where c.attempt_id=a.id)
@@ -217,9 +235,9 @@ with Path("/etc/recon/changes", change + ".json").open("x") as f:
     json.dump(fixture, f)
 PY
         if [[ $stage == activate ]]; then
-            "$RELEASE_ROOT/ops/cutover.sh" --activate "$id" QA_ACTIVATE
+            change_when_free "$RELEASE_ROOT/ops/cutover.sh" --activate "$id" QA_ACTIVATE
         else
-            "$RELEASE_ROOT/ops/recover-boot.sh" --resume "$id" QA_RESUME
+            change_when_free "$RELEASE_ROOT/ops/recover-boot.sh" --resume "$id" QA_RESUME
         fi
         ;;
     verify)
@@ -311,7 +329,7 @@ PY
         }
         date -u
         snapshot >/root/lab-input/first
-        "$release/ops/install.sh" --init "$id" "$profile"
+        change_when_free "$release/ops/install.sh" --init "$id" "$profile"
         snapshot >/root/lab-input/second
         cmp /root/lab-input/{first,second}
         echo "Database identity, gate, users, credentials, watermark, tasks, reports, receipts, PVC, Secret and CronJob unchanged"

@@ -1,0 +1,353 @@
+Sun Dec 27 14:43:18 UTC 2026
+2026-12-27T14:43:19+00:00 Fedora 44 Generic x86_64 28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f
+release inventory, SBOM and image configuration digests verified
+2026-12-27T14:43:19Z chronyd version 4.9 starting (+CMDMON +REFCLOCK +RTC +PRIVDROP +SCFILTER +SIGND +NTS +SECHASH +IPV6 +DEBUG)
+2026-12-27T14:43:19Z Disabled control of system clock
+2026-12-27T14:43:20+00:00 Fedora 44 Generic x86_64 28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f
+release inventory, SBOM and image configuration digests verified
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+2026-12-27T14:43:20+00:00 Only loopback, no external route
+Certificate request self-signature ok
+subject=CN=localhost
+Certificate will not expire
+tls/portal.crt: OK
+Created isolated bootstrap.json and e2e.json in a private directory
+2026-12-27T14:43:22+00:00 Starting disposable QEMU guest, 4 vCPU, 8448 MiB, no KVM
+2026-12-27T14:43:30Z Selected source LAB
+2026-12-27T14:44:39+00:00 Guest SSH host key matched, clock synchronized
+Sun Dec 27 02:44:41 PM UTC 2026
+Verified absent /etc/rancher/k3s
+Verified absent /var/lib/rancher/k3s
+Verified absent /usr/local/bin/k3s
+Verified absent /etc/recon/instance
+Verified absent /srv/recon
+portal.crt: OK
+sr0   rom    366K cidata
+sr1   rom  921.7M RECON
+zram0 disk     8G zram0
+vda   disk    64G
+vda1  part     2M
+vda2  part   100M EFI
+vda3  part  63.9G fedora
+vdb   disk     5G RECON_INBOX
+vdc   disk     5G RECON_UPLOADS
+vdd   disk    17G RECON_ARCHIVE
+vde   disk    17G RECON_REPORTS
+vdf   disk    17G RECON_WORK
+vdg   disk    32G RECON_PGDATA
+vdh   disk    62G RECON_BACKUP
+package postgresql16-server is not installed
+package nginx-core is not installed
+package pgbackrest is not installed
+package k3s-selinux is not installed
+profile=compact root=/srv/recon config=/etc/recon backup=/mnt/recon-backup portal=https://127.0.0.1:8443/ops/
+release inventory, SBOM and image configuration digests verified
+/etc/recon/portal.crt: OK
+Certificate will not expire
+195 RPM signatures, package identities and architectures verified
+Updating and loading repositories:
+ recon-media                            100% | 963.0 KiB/s |  73.2 KiB |  00m00s
+Repositories loaded.
+Package "rsync-3.4.1-6.fc44.x86_64" is already installed.
+Package "python3-pyyaml-6.0.3-3.fc44.x86_64" is already installed.
+Package "container-selinux-4:2.247.0-1.fc44.noarch" is already installed.
+Package "checkpolicy-3.10-1.fc44.x86_64" is already installed.
+Package "iproute-6.17.0-2.fc44.x86_64" is already installed.
+Package "chrony-4.8-5.fc44.x86_64" is already installed.
+Package "tar-2:1.35-8.fc44.x86_64" is already installed.
+Package "gzip-1.14-2.fc44.x86_64" is already installed.
+Package "zstd-1.5.7-5.fc44.x86_64" is already installed.
+Package "openssl-1:3.5.5-1.fc44.x86_64" is already installed.
+Package "e2fsprogs-1.47.3-4.fc44.x86_64" is already installed.
+Package "audit-4.1.4-1.fc44.x86_64" is already installed.
+Package "kmod-34.2-4.fc44.x86_64" is already installed.
+
+Package                              Arch   Version            Repository                            Size
+Upgrading:
+ libselinux                          x86_64 0:3.11-2.fc44      recon-media                      205.2 KiB
+   replacing libselinux              x86_64 0:3.10-1.fc44      4e4a4f70cfdd4047b39087e8606c2591 201.0 KiB
+ libselinux-utils                    x86_64 0:3.11-2.fc44      recon-media                      305.8 KiB
+   replacing libselinux-utils        x86_64 0:3.10-1.fc44      4e4a4f70cfdd4047b39087e8606c2591 305.7 KiB
+ libsemanage                         x86_64 0:3.11-1.fc44      recon-media                      316.4 KiB
+   replacing libsemanage             x86_64 0:3.10-1.fc44      4e4a4f70cfdd4047b39087e8606c2591 312.3 KiB
+ libsepol                            x86_64 0:3.11-1.fc44      recon-media                      862.1 KiB
+   replacing libsepol                x86_64 0:3.10-1.fc44      4e4a4f70cfdd4047b39087e8606c2591 870.0 KiB
+ policycoreutils                     x86_64 0:3.11-2.fc44      recon-media                      884.8 KiB
+   replacing policycoreutils         x86_64 0:3.10-1.fc44      4e4a4f70cfdd4047b39087e8606c2591 884.1 KiB
+ python3-libselinux                  x86_64 0:3.11-2.fc44      recon-media                      629.3 KiB
+   replacing python3-libselinux      x86_64 0:3.10-1.fc44      4e4a4f70cfdd4047b39087e8606c2591 632.9 KiB
+ python3-libsemanage                 x86_64 0:3.11-1.fc44      recon-media                      398.9 KiB
+   replacing python3-libsemanage     x86_64 0:3.10-1.fc44      4e4a4f70cfdd4047b39087e8606c2591 398.9 KiB
+ python3-policycoreutils             noarch 0:3.11-2.fc44      recon-media                        5.8 MiB
+   replacing python3-policycoreutils noarch 0:3.10-1.fc44      4e4a4f70cfdd4047b39087e8606c2591   5.8 MiB
+ sqlite-libs                         x86_64 0:3.51.2-3.fc44    recon-media                        1.6 MiB
+   replacing sqlite-libs             x86_64 0:3.51.2-1.fc44    4e4a4f70cfdd4047b39087e8606c2591   1.6 MiB
+Installing:
+ age                                 x86_64 0:1.3.2-1.fc44     recon-media                        9.5 MiB
+ conntrack-tools                     x86_64 0:1.4.9-2.fc44     recon-media                      648.9 KiB
+ iptables-nft                        x86_64 0:1.8.11-13.fc44   recon-media                      461.7 KiB
+ jq                                  x86_64 0:1.8.1-3.fc44     recon-media                      465.4 KiB
+ k3s-selinux                         noarch 0:1.6-1.el9        @commandline                      96.0 KiB
+ logrotate                           x86_64 0:3.22.0-5.fc44    recon-media                      152.8 KiB
+ make                                x86_64 1:4.4.1-12.fc44    recon-media                        1.8 MiB
+ nginx-core                          x86_64 2:1.30.9-2.fc44    recon-media                        2.0 MiB
+ pgbackrest                          x86_64 0:2.60.2-1PGDG.f44 @commandline                       1.3 MiB
+ policycoreutils-python-utils        noarch 0:3.11-2.fc44      recon-media                       94.5 KiB
+ postgresql16                        x86_64 0:16.15-1.fc44     recon-media                        7.9 MiB
+ postgresql16-server                 x86_64 0:16.15-1.fc44     recon-media                       29.7 MiB
+ socat                               x86_64 0:1.8.1.3-1.fc44   recon-media                        1.4 MiB
+ sqlite                              x86_64 0:3.51.2-3.fc44    recon-media                        1.9 MiB
+Installing dependencies:
+ gperftools-libs                     x86_64 0:2.18.1-1.fc44    recon-media                        1.3 MiB
+ libicu                              x86_64 0:77.1-4.fc44      recon-media                       36.6 MiB
+ libnetfilter_cthelper               x86_64 0:1.0.0-32.fc44    recon-media                       38.7 KiB
+ libnetfilter_cttimeout              x86_64 0:1.0.0-29.fc44    recon-media                       42.7 KiB
+ libnetfilter_queue                  x86_64 0:1.0.5-13.fc44    recon-media                       52.8 KiB
+ libpq                               x86_64 0:18.0-4.fc44      recon-media                        1.0 MiB
+ libssh2                             x86_64 0:1.11.1-9.fc44    recon-media                      338.6 KiB
+ libunwind                           x86_64 0:1.8.3-4.fc44     recon-media                      194.0 KiB
+ nginx-filesystem                    noarch 2:1.30.9-2.fc44    recon-media                      141.0   B
+ nginx-mimetypes                     noarch 0:2.1.54-10.fc44   recon-media                       46.6 KiB
+ oniguruma                           x86_64 0:6.9.10-4.fc44    recon-media                      770.9 KiB
+ postgresql16-private-libs           x86_64 0:16.15-1.fc44     recon-media                      343.5 KiB
+
+Transaction Summary:
+ Installing:        26 packages
+ Upgrading:          9 packages
+ Replacing:          9 packages
+
+Total size of inbound packages is 32 MiB. Need to download 31 MiB.
+After this operation, 98 MiB extra will be used (install 109 MiB, remove 11 MiB).
+[ 1/33] nginx-core-2:1.30.9-2.fc44.x86_ 100% |  12.7 MiB/s | 741.8 KiB |  00m00s
+[ 2/33] make-1:4.4.1-12.fc44.x86_64     100% |   7.3 MiB/s | 588.7 KiB |  00m00s
+[ 3/33] sqlite-0:3.51.2-3.fc44.x86_64   100% |   8.4 MiB/s | 962.4 KiB |  00m00s
+[ 4/33] age-0:1.3.2-1.fc44.x86_64       100% |  15.1 MiB/s |   2.3 MiB |  00m00s
+[ 5/33] logrotate-0:3.22.0-5.fc44.x86_6 100% | 538.9 KiB/s |  77.1 KiB |  00m00s
+[ 6/33] postgresql16-server-0:16.15-1.f 100% |  23.5 MiB/s |   7.2 MiB |  00m00s
+[ 7/33] postgresql16-0:16.15-1.fc44.x86 100% |  23.9 MiB/s |   1.9 MiB |  00m00s
+[ 8/33] policycoreutils-python-utils-0: 100% | 646.4 KiB/s |  50.4 KiB |  00m00s
+[ 9/33] iptables-nft-0:1.8.11-13.fc44.x 100% |   1.9 MiB/s | 186.7 KiB |  00m00s
+[10/33] conntrack-tools-0:1.4.9-2.fc44. 100% |   7.1 MiB/s | 231.1 KiB |  00m00s
+[11/33] jq-0:1.8.1-3.fc44.x86_64        100% |   4.0 MiB/s | 215.5 KiB |  00m00s
+[12/33] socat-0:1.8.1.3-1.fc44.x86_64   100% |   5.0 MiB/s | 394.8 KiB |  00m00s
+[13/33] gperftools-libs-0:2.18.1-1.fc44 100% |   9.1 MiB/s | 316.6 KiB |  00m00s
+[14/33] nginx-filesystem-2:1.30.9-2.fc4 100% | 310.3 KiB/s |  15.2 KiB |  00m00s
+[15/33] nginx-mimetypes-0:2.1.54-10.fc4 100% | 323.9 KiB/s |  21.4 KiB |  00m00s
+[16/33] libicu-0:77.1-4.fc44.x86_64     100% |  31.2 MiB/s |  10.8 MiB |  00m00s
+[17/33] postgresql16-private-libs-0:16. 100% | 554.4 KiB/s | 146.9 KiB |  00m00s
+[18/33] libnetfilter_cthelper-0:1.0.0-3 100% |  79.7 KiB/s |  22.8 KiB |  00m00s
+[19/33] libnetfilter_cttimeout-0:1.0.0- 100% | 947.7 KiB/s |  22.7 KiB |  00m00s
+[20/33] libnetfilter_queue-0:1.0.5-13.f 100% | 709.2 KiB/s |  28.4 KiB |  00m00s
+[21/33] oniguruma-0:6.9.10-4.fc44.x86_6 100% |   3.6 MiB/s | 220.0 KiB |  00m00s
+[22/33] libpq-0:18.0-4.fc44.x86_64      100% |   9.7 MiB/s | 276.8 KiB |  00m00s
+[23/33] libssh2-0:1.11.1-9.fc44.x86_64  100% |   3.2 MiB/s | 149.1 KiB |  00m00s
+[24/33] libunwind-0:1.8.3-4.fc44.x86_64 100% |   1.3 MiB/s |  79.6 KiB |  00m00s
+[25/33] sqlite-libs-0:3.51.2-3.fc44.x86 100% |  12.0 MiB/s | 797.8 KiB |  00m00s
+[26/33] python3-policycoreutils-0:3.11- 100% |  17.2 MiB/s |   2.2 MiB |  00m00s
+[27/33] policycoreutils-0:3.11-2.fc44.x 100% |   2.0 MiB/s | 259.0 KiB |  00m00s
+[28/33] python3-libsemanage-0:3.11-1.fc 100% |   3.3 MiB/s |  84.4 KiB |  00m00s
+[29/33] libselinux-utils-0:3.11-2.fc44. 100% |   2.9 MiB/s | 119.7 KiB |  00m00s
+[30/33] libsepol-0:3.11-1.fc44.x86_64   100% |   5.7 MiB/s | 365.3 KiB |  00m00s
+[31/33] libsemanage-0:3.11-1.fc44.x86_6 100% |   5.4 MiB/s | 127.3 KiB |  00m00s
+[32/33] libselinux-0:3.11-2.fc44.x86_64 100% |   2.5 MiB/s | 104.3 KiB |  00m00s
+[33/33] python3-libselinux-0:3.11-2.fc4 100% |   3.6 MiB/s | 212.0 KiB |  00m00s
+--------------------------------------------------------------------------------
+[33/33] Total                           100% |  19.4 MiB/s |  31.1 MiB |  00m02s
+Running transaction
+Importing OpenPGP key 0x6D9F90A6:
+ UserID     : "Fedora (44) <fedora-44-primary@fedoraproject.org>"
+ Fingerprint: 36F612DCF27F7D1A48A835E4DBFCF71C6D9F90A6
+ From       : file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-44-x86_64
+The key was successfully imported.
+[ 1/46] Verify package files            100% |  25.0   B/s |  35.0   B |  00m01s
+[ 2/46] Prepare transaction             100% |  42.0   B/s |  44.0   B |  00m01s
+[ 3/46] Upgrading libsepol-0:3.11-1.fc4 100% |   6.2 MiB/s | 863.0 KiB |  00m00s
+[ 4/46] Upgrading libselinux-0:3.11-2.f 100% |   2.8 MiB/s | 206.5 KiB |  00m00s
+[ 5/46] Upgrading libselinux-utils-0:3. 100% | 612.2 KiB/s | 320.2 KiB |  00m01s
+[ 6/46] Upgrading libsemanage-0:3.11-1. 100% |   3.3 MiB/s | 318.2 KiB |  00m00s
+[ 7/46] Upgrading policycoreutils-0:3.1 100% | 871.1 KiB/s | 913.0 KiB |  00m01s
+[ 8/46] Upgrading python3-libselinux-0: 100% |   4.3 MiB/s | 632.8 KiB |  00m00s
+[ 9/46] Installing postgresql16-private 100% | 708.2 KiB/s | 344.2 KiB |  00m00s
+>>> Running sysusers scriptlet: nginx-filesystem-2:1.30.9-2.fc44.noarch
+>>> Finished sysusers scriptlet: nginx-filesystem-2:1.30.9-2.fc44.noarch
+>>> Scriptlet output:
+>>> Creating group 'nginx' with GID 991.
+>>> Creating user 'nginx' (Nginx web server) with UID 991 and GID 991.
+>>>
+[10/46] Installing nginx-filesystem-2:1 100% |  28.6 KiB/s |   1.5 KiB |  00m00s
+[11/46] Installing nginx-mimetypes-0:2. 100% | 988.0 KiB/s |  47.4 KiB |  00m00s
+[12/46] Installing postgresql16-0:16.15 100% |   8.5 MiB/s |   7.9 MiB |  00m01s
+[13/46] Upgrading python3-libsemanage-0 100% |   5.0 MiB/s | 400.3 KiB |  00m00s
+[14/46] Upgrading python3-policycoreuti 100% |   6.2 MiB/s |   5.9 MiB |  00m01s
+[15/46] Upgrading sqlite-libs-0:3.51.2- 100% |  12.1 MiB/s |   1.6 MiB |  00m00s
+[16/46] Installing libunwind-0:1.8.3-4. 100% |   2.4 MiB/s | 197.3 KiB |  00m00s
+[17/46] Installing gperftools-libs-0:2. 100% |  11.8 MiB/s |   1.3 MiB |  00m00s
+[18/46] Installing libssh2-0:1.11.1-9.f 100% |   5.4 MiB/s | 340.2 KiB |  00m00s
+[19/46] Installing libpq-0:18.0-4.fc44. 100% |   9.0 MiB/s |   1.0 MiB |  00m00s
+[20/46] Installing oniguruma-0:6.9.10-4 100% |   9.9 MiB/s | 773.1 KiB |  00m00s
+[21/46] Installing libnetfilter_queue-0 100% |   1.4 MiB/s |  54.0 KiB |  00m00s
+[22/46] Installing libnetfilter_cttimeo 100% |   1.0 MiB/s |  44.0 KiB |  00m00s
+[23/46] Installing libnetfilter_cthelpe 100% | 889.6 KiB/s |  40.0 KiB |  00m00s
+[24/46] Installing libicu-0:77.1-4.fc44 100% |  23.7 MiB/s |  36.6 MiB |  00m02s
+>>> Running sysusers scriptlet: postgresql16-server-0:16.15-1.fc44.x86_64
+>>> Finished sysusers scriptlet: postgresql16-server-0:16.15-1.fc44.x86_64
+>>> Scriptlet output:
+>>> Creating group 'postgres' with GID 26.
+>>> Creating user 'postgres' (PostgreSQL Server) with UID 26 and GID 26.
+>>>
+[25/46] Installing postgresql16-server- 100% |  16.5 MiB/s |  29.8 MiB |  00m02s
+[26/46] Installing conntrack-tools-0:1. 100% |   1.0 MiB/s | 660.9 KiB |  00m01s
+[27/46] Installing jq-0:1.8.1-3.fc44.x8 100% | 756.9 KiB/s | 467.8 KiB |  00m01s
+[28/46] Installing pgbackrest-0:2.60.2- 100% |  32.7 KiB/s |   1.3 MiB |  00m42s
+[29/46] Installing nginx-core-2:1.30.9- 100% |   4.7 MiB/s |   2.0 MiB |  00m00s
+[30/46] Installing sqlite-0:3.51.2-3.fc 100% |   5.5 MiB/s |   1.9 MiB |  00m00s
+[31/46] Installing policycoreutils-pyth 100% | 260.4 KiB/s |  98.2 KiB |  00m00s
+[32/46] Installing k3s-selinux-0:1.6-1. 100% |   2.4 KiB/s |  96.5 KiB |  00m40s
+[33/46] Installing logrotate-0:3.22.0-5 100% | 286.8 KiB/s | 155.4 KiB |  00m01s
+>>> Running %post scriptlet: logrotate-0:3.22.0-5.fc44.x86_64
+>>> Finished %post scriptlet: logrotate-0:3.22.0-5.fc44.x86_64
+>>> Scriptlet output:
+>>> Created symlink '/etc/systemd/system/timers.target.wants/logrotate.timer' -> '/usr/lib/systemd/system/logrotate.timer'.
+>>>
+[34/46] Installing socat-0:1.8.1.3-1.fc 100% |   3.5 MiB/s |   1.4 MiB |  00m00s
+[35/46] Installing iptables-nft-0:1.8.1 100% | 785.7 KiB/s | 473.8 KiB |  00m01s
+[36/46] Installing age-0:1.3.2-1.fc44.x 100% |  14.5 MiB/s |   9.5 MiB |  00m01s
+[37/46] Installing make-1:4.4.1-12.fc44 100% |   4.3 MiB/s |   1.8 MiB |  00m00s
+[38/46] Removing python3-policycoreutil 100% |   1.1 KiB/s | 306.0   B |  00m00s
+[39/46] Removing policycoreutils-0:3.10 100% | 694.0   B/s | 182.0   B |  00m00s
+[40/46] Removing python3-libsemanage-0: 100% | 205.0   B/s |   8.0   B |  00m00s
+[41/46] Removing python3-libselinux-0:3 100% | 434.0   B/s |  20.0   B |  00m00s
+[42/46] Removing libsemanage-0:3.10-1.f 100% |  62.0   B/s |  12.0   B |  00m00s
+[43/46] Removing libselinux-utils-0:3.1 100% | 429.0   B/s |  97.0   B |  00m00s
+[44/46] Removing libselinux-0:3.10-1.fc 100% | 173.0   B/s |   8.0   B |  00m00s
+[45/46] Removing libsepol-0:3.10-1.fc44 100% | 162.0   B/s |   6.0   B |  00m00s
+[46/46] Removing sqlite-libs-0:3.51.2-1 100% |   0.0   B/s |   9.0   B |  00m37s
+Warning: skipped OpenPGP checks for 2 packages from repository: @commandline
+Complete!
+/srv/recon/releases/1.0.0-lab.12/ops/volume-guard.sh verified.
+/var/lib/recon/nginx verified.
+[INFO]  Skipping k3s download and verify
+[INFO]  Skipping installation of SELinux RPM
+[INFO]  Creating /usr/local/bin/kubectl symlink to k3s
+[INFO]  Creating /usr/local/bin/crictl symlink to k3s
+[INFO]  Creating /usr/local/bin/ctr symlink to k3s
+[INFO]  Creating killall script /usr/local/bin/k3s-killall.sh
+[INFO]  Creating uninstall script /usr/local/bin/k3s-uninstall.sh
+[INFO]  env: Creating environment file /etc/systemd/system/k3s.service.env
+[INFO]  systemd: Creating service file /etc/systemd/system/k3s.service
+[INFO]  systemd: Enabling k3s unit
+Created symlink '/etc/systemd/system/multi-user.target.wants/k3s.service' -> '/etc/systemd/system/k3s.service'.
+[INFO]  systemd: Starting k3s
+node/recon-check condition met
+localhost/recon/engine:1.0.0 lab.12     	saved
+application/vnd.oci.image.manifest.v1+json sha256:324c19d83ad6f1a34320f638dca53214821557b19eebc128d9ac4b8b6cc952bc
+Importing	elapsed: 5.3 s	total:   0.0 B	(0.0 B/s)
+localhost/recon/db:1.0.0 lab.12         	saved
+application/vnd.oci.image.manifest.v1+json sha256:7b9b48d778e987c24ee6b0d87079f7f6ce7330f441c59698b0a56fe27f5863c9
+Importing	elapsed: 73.8s	total:   0.0 B	(0.0 B/s)
+localhost/recon/portal:1.0.0 lab.12     	saved
+application/vnd.oci.image.manifest.v1+json sha256:9fcc6f78ab170dec961c593a4ec4a8ddb24377b163aa0a4e456bcdb1240b45fd
+Importing	elapsed: 51.8s	total:   0.0 B	(0.0 B/s)
+localhost/recon/prometheus:1.0.0 lab.12 	saved
+application/vnd.docker.distribution.manifest.v2+json sha256:8672a850efe2f9874702406c8318704edb363587f8c2ca88586b4c8fdb5cea24
+Importing	elapsed: 29.0s	total:   0.0 B	(0.0 B/s)
+localhost/recon/alertmanager:1.0.0 lab.1	saved
+application/vnd.docker.distribution.manifest.v2+json sha256:220da6995a919b9ee6e0d3da7ca5f09802f3088007af56be22160314d2485b54
+Importing	elapsed: 7.9 s	total:   0.0 B	(0.0 B/s)
+namespace/recon created
+storageclass.storage.k8s.io/recon-local created
+serviceaccount/recon created
+configmap/runtime created
+service/api created
+service/db created
+service/db-internal created
+service/portal created
+persistentvolume/recon-archive created
+persistentvolume/recon-backup created
+persistentvolume/recon-inbox created
+persistentvolume/recon-pgdata created
+persistentvolume/recon-reports created
+persistentvolume/recon-uploads created
+persistentvolume/recon-work created
+persistentvolumeclaim/archive created
+persistentvolumeclaim/backup created
+persistentvolumeclaim/inbox created
+persistentvolumeclaim/pgdata created
+persistentvolumeclaim/reports created
+persistentvolumeclaim/uploads created
+persistentvolumeclaim/work created
+networkpolicy.networking.k8s.io/allow-alertmanager created
+networkpolicy.networking.k8s.io/allow-api created
+networkpolicy.networking.k8s.io/allow-db created
+networkpolicy.networking.k8s.io/default-deny created
+networkpolicy.networking.k8s.io/dns created
+networkpolicy.networking.k8s.io/to-alertmanager created
+networkpolicy.networking.k8s.io/to-api created
+networkpolicy.networking.k8s.io/to-db created
+secret/database created
+secret/migration created
+secret/application created
+statefulset.apps/db created
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+job.batch/migrate-1-0-0-lab-12 created
+job/migrate-1-0-0-lab-12 completed UID 7f8b46ef-2b9b-44f0-82bf-67239db9b13b
+job.batch/maintenance-freeze-nv2gh
+job.batch/maintenance-freeze-nv2gh condition met
+{"time":"2026-12-27T14:53:50.680031033Z","level":"WARN","msg":"database_connect_pending","attempt":1,"version":"1.0.0-lab.12"}
+{"boot_id":"29b00060-326d-4fcb-95ea-5a0deb01b087","frozen":true,"instance_id":"lab_check_af25b2518092","reason":"freeze","singleton":true,"version":2}
+deployment.apps/api created
+deployment.apps/dispatch created
+deployment.apps/portal created
+deployment.apps/worker created
+cronjob.batch/scan created
+Created symlink '/etc/systemd/system/multi-user.target.wants/recon-nginx.service' -> '/etc/systemd/system/recon-nginx.service'.
+Created symlink '/etc/systemd/system/timers.target.wants/recon-watchdog.timer' -> '/etc/systemd/system/recon-watchdog.timer'.
+Created symlink '/etc/systemd/system/timers.target.wants/recon-backup.timer' -> '/etc/systemd/system/recon-backup.timer'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/recon-recover.service' -> '/etc/systemd/system/recon-recover.service'.
+Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+deployment "api" successfully rolled out
+Waiting for deployment "portal" rollout to finish: 0 of 1 updated replicas are available...
+deployment "portal" successfully rolled out
+Certificate will not expire
+/etc/recon/portal.crt: OK
+nginx: the configuration file /etc/recon/.nginx.EPrFNlMG syntax is ok
+nginx: configuration file /etc/recon/.nginx.EPrFNlMG test is successful
+curl: (7) Failed to connect to 127.0.0.1 port 8443 after 10 ms: Could not connect to server
+portal healthz OK
+portal readyz OK
+runtime 1.0.0-lab.12 frozen verified 6 controllers, image IDs, volumes, policies, settings and local routing
+Installed frozen. Bootstrap identities and complete change approval before activation.
+Sun Dec 27 02:54:51 PM UTC 2026
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+BLOCKED another operation in progress
+qemu-system-x86_64: terminating on signal 15 from pid 500472 (.local/py/bin/python3)
+Traceback (most recent call last):
+  File "tests/lab/run.py", line 286, in <module>
+    for key in ("PLAYWRIGHT_BROWSERS_PATH", "E2E_CHROMIUM"):
+    ^^^^^^^^^^^^^^^^^^^
+  File "tests/lab/run.py", line 276, in main
+    pkg, parent = Path(release).resolve(), Path(scratch).resolve()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests/lab/run.py", line 229, in exercise
+    args = shlex.join(["sudo", "bash", "-se", "--", instance, version, stage, profile])
+    ^^^^^^^^^^^^^^^^^
+  File "tests/lab/run.py", line 214, in guest
+    command = (f'test "$(cat /var/lib/recon-lab-id)" = {instance} && '
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests/lab/run.py", line 38, in run
+    return sp.run(args, check=True, **options)
+           ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '('ssh', '-F', '/dev/null', '-p', '22440', '-i', 'client', '-o', 'UserKnownHostsFile=known', '-o', 'GlobalKnownHostsFile=/dev/null', '-o', 'StrictHostKeyChecking=yes', '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes', '-o', 'HostKeyAlgorithms=ssh-ed25519', '-o', 'ConnectTimeout=8', '-o', 'ServerAliveInterval=45', '-o', 'ExitOnForwardFailure=yes', 'labuser@127.0.0.1', 'sudo bash -se -- lab_check_af25b2518092 1.0.0-lab.12 activate')' returned non-zero exit status 3.
+2026-12-27T14:55:05Z chronyd exiting
+make: *** [Makefile:91: test-lab-reboot] Error 1
+Sun Dec 27 14:55:05 UTC 2026
