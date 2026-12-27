@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# shellcheck source=ops/lifecycle.sh
+source "$(dirname "$0")/lifecycle.sh"
+action=${1:-preflight}
+if [[ $action == preflight ]]; then
+    [[ -n ${RECON_ISOLATED_INSTANCE:-} ]] || block 'A25 requires isolated deployment; set RECON_ISOLATED_INSTANCE'
+    assert_instance "$RECON_ISOLATED_INSTANCE"
+    [[ $(cat /etc/recon/environment) == isolated ]] || block 'isolation required'
+    kn get jobs,pods,cronjobs
+    sql_read "select frozen,version from system_gate;select state,count(*) from outbox group by state;select count(*) from receipt"
+    "$RELEASE_ROOT/ops/check-backup.sh" "$RECON_ISOLATED_INSTANCE"
+    block 'read-only preflight done; obtain approval and invoke --drill INSTANCE CHANGE'
+fi
+[[ $# == 3 && $action =~ ^--(freeze|activate|drill)$ ]] || block 'expected --freeze|--activate|--drill INSTANCE CHANGE'
+instance=$2 change=$3
+assert_instance "$instance"
+lock_instance
+require_change "$change" "$instance" "${action#--}" "$(cat /etc/recon/installed)"
+journal_open "$change"
+case $action in
+    --freeze) drain "$instance";;
+    --activate)
+        "$RELEASE_ROOT/ops/check-backup.sh" "$instance"
+        formal=$(sql_admin "select id from scope where mode='PRODUCTION' order by id")
+        if [[ -n $formal ]]; then
+            while read -r scope; do
+                RECON_SHADOW_INSTANCE="$instance" RECON_SHADOW_TARGET="$scope" "$RELEASE_ROOT/ops/compare-shadow.sh"
+            done <<<"$formal"
+        fi
+        resume_writer "$instance";;
+    --drill)
+        [[ $(cat /etc/recon/environment) == isolated && $(sql_admin "select count(*) from scope where mode<>'TEST'") == 0 ]] || block 'test-only deployment required'
+        "$RELEASE_ROOT/ops/check-backup.sh" "$instance"
+        drain "$instance"
+        resume_writer "$instance"
+        echo 'isolated drain and resume complete. V06 requires review of per-delivery inventory.';;
+esac

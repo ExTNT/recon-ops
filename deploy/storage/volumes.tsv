@@ -1,0 +1,7 @@
+inbox /srv/recon/inbox RECON_INBOX 0 2Gi
+uploads /srv/recon/uploads RECON_UPLOADS 10001 2Gi
+archive /srv/recon/archive RECON_ARCHIVE 10001 10Gi
+reports /srv/recon/reports RECON_REPORTS 10001 10Gi
+work /srv/recon/work RECON_WORK 10001 10Gi
+pgdata /srv/recon/pgdata RECON_PGDATA 999 20Gi
+backup /mnt/recon-backup RECON_BACKUP 0 40Gi

@@ -1,0 +1,32 @@
+# 单机安装与首次启用
+
+仅对新建、专用的 Fedora 44 x86_64 Linux 主机或虚拟机执行安装。普通开发机执行 `make doctor`、`make test-ops`。所有脚本在仓库或完整发行包根目录运行。已有 K3s、历史数据库、目录冲突、同名版本、启动检查失败均停下核对，不能通过移除标识或清目录继续。主机管理权可以绕过应用控制，应限制系统账号和备份解密权限。
+
+## 构建与交付
+
+1. 使用专用构建机。安装 Go 1.26.12、Maven 3.9、JDK 17、Python 3.11+ 和 PyYAML、Docker、kubectl 1.34。先在构建机完成 `go mod vendor`、`mvn -B -f portal/pom.xml clean verify` 并保留依赖缓存。运行源码验证。发布构建强制 vendor 与 Maven 离线缓存。网络依赖和制品来源要由发布人员核实。
+2. 在仓库外建立 `OFFLINE_DIR`。放入预先核验的 K3s `v1.34.13+k3s1` 可执行文件 `k3s`、`k3s-airgap-images-amd64.tar.zst`、同版 `install.sh`。锁定的 `images.json` 使用 db、portal、prometheus、alertmanager 四个键，值为预装在构建机 Docker 中的完整 `仓库@sha256:64位摘要`。数据库底座选 Debian 版 PostgreSQL 16，postgres UID 999。门户选 Tomcat 10.1 JDK 17。构建机须已验证这些镜像签名、来源、漏洞和架构。
+3. `deb/` 存放目标数据库镜像适用的 pgBackRest 和全部增量依赖。采用 `dpkg -i` 离线安装。`rpms/` 存放目标主机缺少的软件及完整依赖，至少核对 Nginx、openssl、curl、rsync、sqlite、age、pgBackRest、PostgreSQL 16 服务端与客户端、python3-pyyaml、k3s-selinux、container-selinux、iproute、util-linux、logrotate、审计和时钟同步工具。离线引导前 Fedora 基础环境要有 bash、Python 3.11+、dnf、coreutils、findutils、grep、awk、ss、findmnt、openssl、systemd 以及有效的签名密钥。补齐离线站点的时钟源。
+4. 对核过签名的完整输入目录制作 `SHA256SUMS`，通过独立渠道保管清单摘要。在上级目录执行 `(cd "$OFFLINE_DIR" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > inputs.sha256` 后校对并将清单放入输入目录。目录中不应夹带其他文件、符号链接或密钥。
+5. `export OFFLINE_DIR` 后执行 `make build-release VERSION=1.0.0-rc.1 ARCH=amd64`，使用全新版本号。产出 `dist/recon-ops-<版本>-linux-amd64/` 及 tar.gz。检查 `CHECKSUMS`、`images.lock.json`、`sbom.json`、`go-modules.txt`、`version`、镜像清单和恢复材料。预存容器设置 Never，安装后比对实际镜像 ID。给接收方独立交付签名及包摘要。只持有源码或缺失镜像的包不能离线安装。
+
+## 准备存储与网络
+
+1. 先核实系统盘和全部数据盘物理关系。按 `deploy/storage/volumes.tsv` 给出独立持久挂载、卷标、UID 及最低容量。生产按批准的日增量与保留天数扩大。compact 4 核 8 GiB，standard 8 核 16 GiB，临盘预算分别 8 GiB、32 GiB。每个卷使用固定 UUID、加密卷、文件系统配额。备份不得与业务卷或系统盘共用物理设备。虚机设备隔离须在宿主机核实。系统、K3s 状态、数据库、交付制品与日志也需静态加密。
+2. 在每个卷根创建 `.recon-instance`，内容为同一实例 ID 和换行，root 所有、0444。实例 ID 用 3–64 个字母数字、减号或下划线。inbox 和 backup 根目录由 root 管理并设 0755，敏感子目录 0700。其他卷 0700，UID 见表。业务进程用 UID 10001，PostgreSQL 用 UID 999。根目录禁止符号链接或组写。实例 ID、卷标、UUID、磁盘映射和只读属性在重启时复核。硬件 RAID 或虚拟磁盘隐藏实际设备时另存物理证据。
+3. inbox 采用 `/srv/recon/inbox/范围/日期/A或B/来源版本/`。宿主人员在每个批准日准备所属来源目录，A、B 由不同 Linux 用户管理，父目录不可由任一来源重命名。只给 UID 10001 目录遍历、只读权限。约束同一文件只允许正常文件，并为新增文件继承扫描器可读 ACL。先写 .part、同步、同盘改名，最后交 manifest.json。PRODUCTION 和 SHADOW 的范围、日期两级目录由 root 管理，禁止组或其他人写。A、B 目录 UID 必须不同且都不能为 root 或 10001。例如 A 由 20001:10001 所有，B 由 20002:10001 所有，目录权限 2750。版本目录为 2750，普通文件 0640，所有者与来源 UID 一致。不得给其他人任何权限。门户上传区由 API 管理。
+4. 保持 SELinux 强制模式。先核实本机容器数据目录、K3s 和 Nginx 的标签，核查 `ls -Z`、`ausearch -m AVC -ts recent` 及本地代理到 Service 的访问权限。只配置已审查的最小权限规则。安装器不重配防火墙、SELinux 或现有集群。主机侧预先隔离 K3s 管理、应用内网、指标端口，禁止从外部路由到 Pod 与 Service。仅从本机进入 HTTPS 8443。虚机仅允许受控的主机回环转发。
+5. 准备 root 管理的 `/etc/recon/`，受信任 CA `ca.crt`，含 IP SAN 127.0.0.1 的完整证书链 `portal.crt`，私钥 `portal.key`，仅有公钥接收人的 `recovery.age`。私钥和 age 解密身份严禁入包。隔离验收机另写 `/etc/recon/environment` 为 `isolated`。非隔离机不得伪造此标记。
+
+## 离线部署顺序
+
+1. 在断网、无缓存的隔离机用独立签名校验包，再以 root 解包到只读临时位置。运行 `ops/preflight.sh` 和 `ops/install.sh` 查看缺项。后者无参数退出 3。运行 `ops/check-volumes.sh "$ID" prepare`。首装时缺 K3s 为预期，其余引导需求见上节。
+2. 经批准运行 `ops/install.sh --init "$ID" compact` 或 standard。脚本拒绝覆盖、重建经历初始化的数据库。依次核对制品和空盘，登记卷、安装离线 RPM、配置 K3s 守卫、启用 Secrets 加密、导入镜像、创建静态 PV/PVC、数据库和迁移 Job，然后启用冻结的应用和代理。Worker 与发件器的副本数均为零，CronJob 已挂起。重新运行只复核已成功安装的同版实例。半途失败时保全日志、数据库标志和阶段文件，由管理员核对实际状态，禁止强制清空重装。
+3. 运行 `ops/verify.sh`。仅 `/ops/healthz` 和 `/ops/readyz` 都返回 200 才能继续。K3s 查询使用 `/usr/local/bin/k3s kubectl --kubeconfig=/etc/rancher/k3s/k3s.yaml -n recon`，检查 Pod、PVC、NetworkPolicy、Service、Job。数据库重建演练只在获准的专用虚机进行，重建后核对实例号、报告、回执和迁移摘要。验门户拒绝直连数据库和外部网络。
+4. 准备仅 root 可读的 0600 初始账号文件，顶层字段 `scope_id`、`mode`、`users`。每个用户含 `username`、`person`、`password`、`roles`。账号及人员编号为 3–64 位字母数字、下划线或减号。每人单独随机口令，14–72 字节，分渠道交付。可以用同一结构的受控名册，把每人的 password 字段替换为已核实的 age_recipient 公钥。执行 `python3 ops/issue-accounts.py --create "$ID" --roster "$ROSTER" --output "$PRIVATE_DIR"`，输出路径须位于加密的 root 私有目录下且不存在。工具创建 bootstrap.json 和单独的加密信封，不向外发送。核准个人公钥归属后分渠道移交对应信封。至少两位不同的 ADMIN 和 REVIEWER。TEST、SHADOW、PRODUCTION 各用独立范围和用户，SHADOW 禁止 RECIPIENT。运行 `ops/bootstrap.sh --apply "$ID" "$FILE"`，核对审计后收回临时文件。维护 Job 使用受限的短期 Secret。脚本遇到断电时需人工清点残留 Secret 与实际审计。已有账号轮换用 `ops/rotate.sh --apply "$ID" "$USER_ID" "$PASSWORD_FILE" "$CHANGE"`。核验旧会话失效。
+5. 首次备份并核验恢复链。按 [变更手册](change.md) 确认唯一输出者、建立独立变更凭据后激活。首次先只启用 TEST 或 SHADOW，确认映射、日历、留存与时限。生产需独立批准并提供五天影子证据。日常操作见 [门户说明](../docs/portal.md)。
+6. 隔离验收机设 `RECON_ISOLATED_INSTANCE` 和 `OFFLINE_PACKAGE` 后执行 `make verify-offline PROFILE=compact`、`make test-entry`，再按门户说明完成 `make test-e2e`。分别保存断网证明、初次安装、浏览器流程、重启和重复安装结果。一个健康探针成功不足以签发 A18。
+
+## 实施时核对的上游文档
+
+K3s 离线组件及版本参照 [离线安装](https://docs.k3s.io/installation/airgap) 和 [锁定版本发布页](https://github.com/k3s-io/k3s/releases/tag/v1.34.13%2Bk3s1)。调度和卷定义参照 [CronJob](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/) 及 [本地卷](https://kubernetes.io/docs/concepts/storage/volumes/#local)。核对 [网络策略](https://kubernetes.io/docs/concepts/services-networking/network-policies/) 与 [Nginx 代理路径](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)。上述操作本身不依赖在线访问。

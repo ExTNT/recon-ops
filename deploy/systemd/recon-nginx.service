@@ -1,0 +1,18 @@
+[Unit]
+Description=Local reconciliation HTTPS entry
+After=network.target
+[Service]
+User=nginx
+Group=nginx
+ExecStartPre=/usr/sbin/nginx -t -p /var/lib/recon/nginx -c /etc/recon/nginx.conf -e stderr
+ExecStart=/usr/sbin/nginx -g 'daemon off;' -p /var/lib/recon/nginx -c /etc/recon/nginx.conf -e stderr
+ExecReload=/bin/kill -HUP $MAINPID
+KillSignal=SIGQUIT
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/recon/nginx
+ProtectHome=yes
+[Install]
+WantedBy=multi-user.target

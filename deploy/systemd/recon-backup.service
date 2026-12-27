@@ -1,0 +1,10 @@
+[Unit]
+Description=Make common DB and file recovery point
+After=k3s.service
+RequiresMountsFor=/mnt/recon-backup /srv/recon/pgdata /srv/recon/archive /srv/recon/reports
+[Service]
+Type=oneshot
+ExecStart=/srv/recon/current/ops/backup.sh --scheduled
+UMask=0077
+Nice=10
+TimeoutStartSec=4h

@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+if ops/backup.sh; then exit 1; fi
+if ops/check-volumes.sh missing 2>/dev/null; then exit 1; fi
+PYTHONPATH=ops python3 -B - <<'PY'
+from point import seal,verify
+from release import checksum
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
+with TemporaryDirectory() as tmp:
+    root=Path(tmp)/'recon_20261218T010203Z'
+    d=root/'reports/01'
+    d.mkdir(parents=True)
+    parts=[]
+    for name in ['summary.json','differences.csv','control-totals.csv']:
+        (d/name).write_text(name)
+        parts.append(dict(name=name,bytes=len(name),sha256=checksum(d/name)))
+    m=d/'manifest.json'
+    m.write_text(json.dumps({'files':parts}))
+    (root/'refs').write_text('reports|01|'+checksum(m)+'\npoint|100|C\n')
+    (root/'config').mkdir()
+    (root/'config/instance').write_text('TEST')
+    (root/'config/installed').write_text('1.0.0')
+    b={'name':'recon','status':{'code':0},'backup':[dict(error=False,label='L1',timestamp={'stop':50},archive={'start':'A','stop':'B'})]}
+    (root/'pg-info.json').write_text(json.dumps([b]))
+    seal(root)
+    assert verify(root,'TEST')['base']=='L1'
+    (d/'summary.json').write_text('bad')
+    try: verify(root,'TEST')
+    except SystemExit as e: assert 'expected' in str(e)
+    else: raise AssertionError('corruption accepted')
+print('mount refusal, file inventory, recovery point and damage checks OK')
+PY
+if [[ $EUID == 0 || $(postgres --version) != *' 16.'* ]] || ! command -v initdb >/dev/null; then
+    echo 'BLOCKED require non-root and PostgreSQL 16 for WAL marker test'
+    exit 3
+fi
+python3 -B - <<'PY'
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import re,subprocess
+with TemporaryDirectory(prefix='recon-wal-') as db:
+    subprocess.run(['initdb','--no-locale','-E','UTF8','-D',db,'-A','trust','-U','postgres'],
+                   check=True,capture_output=True)
+    sql='create role recon_app; create role recon_backup; create role recon_read; create table schema_migration(version int,checksum text);\n'
+    sql+='\n'.join(f.read_text() for f in sorted(Path('db/migrations').glob('*.sql')))
+    name='recon_20261218T000000Z'
+    sql+='\n'+Path('deploy/backup/point.sql').read_text().replace(":'point'", f"'{name}'")
+    sql+='\nselect pg_switch_wal();\n\n'
+    result=subprocess.run(['postgres','--single','-j','-D',db,'-c','logging_collector=off','postgres'],
+                          input=sql,capture_output=True,text=True,check=True)
+    assert not re.search(r'ERROR:|FATAL:',result.stderr),result.stderr[:900]
+    assert re.search(r'pg_walfile_name = "[A-F0-9]{24}"',result.stdout)
+    assert 'pg_switch_wal = "' in result.stdout
+print('PostgreSQL 16 standalone restore point and WAL switch OK. No repository restore performed.')
+PY

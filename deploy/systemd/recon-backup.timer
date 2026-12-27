@@ -1,0 +1,8 @@
+[Unit]
+Description=Schedule repository backup and WAL checkpoints
+[Timer]
+OnCalendar=*-*-* *:00/5:00
+Persistent=true
+AccuracySec=30s
+[Install]
+WantedBy=timers.target

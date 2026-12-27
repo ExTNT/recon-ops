@@ -1,0 +1,13 @@
+{
+  "os": "fedora",
+  "os_version": "44",
+  "architecture": "amd64",
+  "jdk": "17",
+  "go": "1.26.12",
+  "k3s": "v1.34.13+k3s1",
+  "postgres": "16",
+  "tomcat": "10.1",
+  "source_lock": "OFFLINE_DIR/SHA256SUMS",
+  "image_lock": "OFFLINE_DIR/images.json",
+  "built_lock": "images.lock.json"
+}

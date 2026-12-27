@@ -1,13 +1,23 @@
 package integration
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"github.com/jackc/pgx/v5"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"recon/internal/app"
+	"recon/internal/auth"
 	"recon/internal/config"
+	"recon/internal/delivery"
+	"recon/internal/httpapi"
+	"recon/internal/reconcile"
 	"recon/internal/report"
 	"recon/internal/schedule"
 	"recon/internal/store/pg"
@@ -99,13 +109,33 @@ func count(t *testing.T, d *pg.DB, q string, want int) {
 func TestWorkflow(t *testing.T) {
 	d, ctx := fixture(t)
 	now := time.Date(2026, 12, 19, 0, 0, 0, 0, time.UTC)
-	cfg := config.Rule{Timezone: "Asia/Shanghai", Start: day, Arrival: "18:00", Deadline: "23:30", Owner: "operator", Mapping: "trade-csv/v1", Calendar: map[string]string{day: "OPEN", "2026-12-19": "CLOSED"}}
-	_, e := d.Exec(ctx, `insert into scope(id,mode,enabled) values ('TEST01','TEST',true); insert into source values ('TEST01','A'),('TEST01','B');update system_gate set frozen=false`)
+	cfg := config.Rule{Timezone: "Asia/Shanghai", Start: day, Arrival: "18:00", Deadline: "01:30", Owner: "operator", Mapping: "trade-csv/v1", Calendar: map[string]string{day: "OPEN", "2026-12-19": "CLOSED"}}
+	api := client{t, httpapi.New(d), map[string]string{}}
+	seed := auth.Seed{Scope: scope, Mode: "TEST"}
+	for _, role := range []string{"ADMIN", "REVIEWER", "HANDLER", "RECIPIENT", "AUDITOR", "SOURCE_B", "OPS"} {
+		roles := []string{role}
+		if role == "ADMIN" {
+			roles = append(roles, "REVIEWER")
+		}
+		seed.Users = append(seed.Users, auth.User{Username: role, Person: role, Password: pg.Token(), Roles: roles})
+	}
+	must(t, auth.Bootstrap(ctx, d, []byte(pg.JSON(seed))))
+	_, e := d.Exec(ctx, "update system_gate set frozen=false")
 	must(t, e)
-	_, e = d.Exec(ctx, `insert into config_version(scope_id,config,actor,version,reason,state) values('TEST01',$1::jsonb,'operator',1,'integration','APPROVED')`, pg.JSON(cfg))
-	must(t, e)
-	_, e = d.Exec(ctx, `insert into rule_version(id,scope_id,config) select id,scope_id,config from config_version;update scope set rule_id=1`)
-	must(t, e)
+	if os.Getenv("RECON_TEST_DATA") != "" {
+		_, e = d.Exec(ctx, "SET ROLE recon_app")
+		must(t, e)
+	}
+	for _, u := range seed.Users {
+		m := api.call("", "sessions", M{"username": u.Username, "password": u.Password}, "", 200)
+		api.tokens[u.Username] = m["token"].(string)
+	}
+	api.call("ADMIN", "config-versions", M{"config": cfg, "reason": "intake"}, "cfg", 200)
+	api.call("ADMIN", "config-versions/1/approve", M{"version": 1, "reason": "self"}, "self", 403)
+	api.call("REVIEWER", "config-versions/1/approve", M{"version": 1, "reason": "configured"}, "approve", 200)
+	api.call("AUDITOR", "replay-previews", M{"business_date": day, "mode": "RETRY"}, "no", 403)
+	api.call("AUDITOR", "cases?scope_id=OTHER", nil, "", 403)
+	api.call("OPS", "dashboard", nil, "", 200)
 	place(t, d, "A")
 	must(t, schedule.Scan(ctx, d, scope, now))
 	count(t, d, "expected_delivery", 2)
@@ -119,6 +149,7 @@ func TestWorkflow(t *testing.T) {
 	count(t, d, "input_manifest", 2)
 	var first schedule.Lease
 	if os.Getenv("RECON_TEST_SOCKET") != "" {
+		t.Log("20 real PostgreSQL claimants")
 		var wg sync.WaitGroup
 		ch := make(chan schedule.Lease, 20)
 		for i := 0; i < 20; i++ {
@@ -161,8 +192,331 @@ func TestWorkflow(t *testing.T) {
 	if !errors.Is(app.Seal(ctx, d, first, "obsolete", report.Result{}), schedule.Lost) {
 		t.Fatal("stale worker submitted")
 	}
+	if os.Getenv("RECON_TEST_SOCKET") != "" {
+		t.Log("EVIDENCE A08")
+	}
 	must(t, app.Execute(ctx, d, next))
 	count(t, d, "candidate", 1)
 	count(t, d, "stage_diff", 2)
 	count(t, d, "case_work", 0)
+	api.chain(d, now)
+	api.extended(d, now)
+}
+
+type M = pg.Object
+type client struct {
+	t      *testing.T
+	h      http.Handler
+	tokens map[string]string
+}
+
+func (c client) call(user, path string, b any, key string, want int) M {
+	c.t.Helper()
+	method := "GET"
+	payload := ""
+	if b != nil {
+		method = "POST"
+		if obj, ok := b.(M); ok {
+			if path != "sessions" {
+				obj["scope_id"] = scope
+			}
+			payload = pg.JSON(obj)
+		} else {
+			payload = string(b.([]byte))
+		}
+	} else if !strings.Contains(path, "?") {
+		path += "?scope_id=" + scope
+	}
+	r := httptest.NewRequest(method, "/v1/"+path, strings.NewReader(payload))
+	w := httptest.NewRecorder()
+	if key == "" {
+		key = pg.Token()
+	}
+	r.Header.Set("Authorization", "Bearer "+c.tokens[user])
+	r.Header.Set("Idempotency-Key", key)
+	r.Header.Set("X-Request-ID", key)
+	c.h.ServeHTTP(w, r)
+	if w.Code != want {
+		c.t.Fatalf("request %s %s %d != %d body %.260s", user, path, w.Code, want, w.Body.String())
+	}
+	if w.Header().Get("Content-Type") == "application/zip" {
+		z, e := zip.NewReader(bytes.NewReader(w.Body.Bytes()), int64(w.Body.Len()))
+		must(c.t, e)
+		if len(z.File) != 4 {
+			c.t.Fatal("invalid artifact")
+		}
+		return nil
+	}
+	var o M
+	must(c.t, json.Unmarshal(w.Body.Bytes(), &o))
+	return o
+}
+func (c client) chain(d *pg.DB, now time.Time) {
+	t := c.t
+	ctx := t.Context()
+	get := func(user, path string) M { return c.call(user, path, nil, "", 200) }
+	list := func(user, path string) []any { return get(user, path)["items"].([]any) }
+	for _, p := range []string{"batches", "batches/1", "batches/1/attempts", "files", "files/1", "deliveries", "alerts", "audit", "replay-requests", "reports", "withdrawals", "config-versions"} {
+		get("AUDITOR", p)
+	}
+	approve := func(n int) M {
+		m := get("REVIEWER", fmt.Sprintf("candidates/%d", n))
+		a := M{"reason": "verified"}
+		for _, k := range []string{"snapshot_id", "digest", "version", "expected_current_report_id"} {
+			a[k] = m[k]
+		}
+		return a
+	}
+	first := approve(1)
+	if len(list("REVIEWER", "candidates/1/differences")) != 2 {
+		t.Fatal("not visible to reviewer")
+	}
+	c.call("RECIPIENT", "candidates/1", nil, "", 403)
+	c.call("REVIEWER", "candidates/1/approve", first, "publish1", 200)
+	c.call("REVIEWER", "candidates/1/approve", first, "publish1", 200)
+	c.call("REVIEWER", "candidates/1/approve", first, "second", 409)
+	first["reason"] = "changed"
+	c.call("REVIEWER", "candidates/1/approve", first, "publish1", 409)
+	first["reason"] = "verified"
+	get("REVIEWER", "requests/publish1")
+	count(t, d, "outbox", 1)
+	count(t, d, "case_work", 2)
+	row := list("HANDLER", "cases")[0].(M)
+	path := fmt.Sprintf("cases/%.0f/events", row["id"])
+	event := func(user, action string, version any, want int) M {
+		return c.call(user, path, M{"version": version, "action": action, "assignee": "HANDLER", "reason": "evidence"}, "", want)
+	}
+	m := event("HANDLER", "ASSIGN", row["version"], 200)
+	event("HANDLER", "SUBMIT", row["version"], 409)
+	m = event("HANDLER", "SUBMIT", m["version"], 200)
+	event("REVIEWER", "CLOSE", m["version"], 200)
+	if len(list("HANDLER", path)) != 3 {
+		t.Fatal("case history")
+	}
+	deliver := func(n int) {
+		must(t, delivery.Dispatch(ctx, d))
+		if e := delivery.Dispatch(ctx, d); !errors.Is(e, pgx.ErrNoRows) {
+			t.Fatal(e)
+		}
+		b := M{"report_id": n, "delivery_id": n}
+		c.call("RECIPIENT", "receipts", b, "", 409)
+		get("RECIPIENT", "assignments")
+		get("RECIPIENT", fmt.Sprintf("reports/%d/download", n))
+		count(t, d, "receipt", n-1)
+		k := fmt.Sprintf("receipt%d", n)
+		a := c.call("RECIPIENT", "receipts", b, k, 200)
+		if c.call("RECIPIENT", "receipts", b, k, 200)["id"] != a["id"] {
+			t.Fatal("different receipt")
+		}
+		if len(list("RECIPIENT", "receipts")) != n {
+			t.Fatal("history")
+		}
+	}
+	deliver(1)
+	p := "uploads?scope_id=TEST01&business_date=2026-12-18&source=B&source_version=2&name="
+	csv, e := os.ReadFile("../fixtures/offset/A/trades-001.csv")
+	must(t, e)
+	raw, e := os.ReadFile("../fixtures/offset/A/manifest.json")
+	must(t, e)
+	var manifest M
+	must(t, json.Unmarshal(raw, &manifest))
+	manifest["source"] = "B"
+	manifest["source_version"] = 2
+	manifest["corrects_version"] = 1
+	c.call("SOURCE_B", p+"trades-001.csv", csv, "csv", 200)
+	c.call("SOURCE_B", p+"trades-001.csv", csv, "csv", 200)
+	must(t, schedule.Scan(ctx, d, scope, now))
+	count(t, d, "batch", 1)
+	c.call("SOURCE_B", p+"manifest.json", []byte(pg.JSON(manifest)), "manifest", 200)
+	must(t, schedule.Scan(ctx, d, scope, now))
+	count(t, d, "batch", 2)
+	count(t, d, "input_manifest", 3)
+	must(t, app.Work(ctx, d))
+	count(t, d, "candidate where summary->>'result'='MATCHED'", 1)
+	count(t, d, "day_control where current_report_id=1", 1)
+	c.call("REVIEWER", "candidates/2/approve", approve(2), "publish2", 200)
+	c.call("REVIEWER", "candidates/1/approve", first, "publish1", 200)
+	count(t, d, "day_control where current_report_id=2", 1)
+	count(t, d, "case_work where state='DISAPPEARED'", 2)
+	count(t, d, "case_event", 3)
+	count(t, d, "report where state='SUPERSEDED'", 1)
+	c.call("RECIPIENT", "reports/1/download", nil, "", 404)
+	deliver(2)
+	count(t, d, "audit_event where action='DENIED'", 4)
+	t.Log("revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs")
+	t.Log("EVIDENCE A13")
+	t.Log("EVIDENCE A15")
+}
+
+func (c client) extended(d *pg.DB, now time.Time) {
+	t := c.t
+	ctx := t.Context()
+	// An archived v1 approval must be retrievable without re-reading old media.
+	var v1 string
+	must(t, d.QueryRow(ctx, "select artifact from candidate where id=1").Scan(&v1))
+	v1 = d.C.Root + "/reports/" + v1
+	must(t, os.Rename(v1, v1+".offline"))
+	old := c.call("REVIEWER", "candidates/1", nil, "", 200)
+	b := M{"reason": "verified"}
+	for _, k := range []string{"digest", "version", "snapshot_id", "expected_current_report_id"} {
+		b[k] = old[k]
+	}
+	c.call("REVIEWER", "candidates/1/approve", b, "publish1", 200)
+	count(t, d, "day_control where not frozen and current_report_id=2", 1)
+	must(t, os.Rename(v1+".offline", v1))
+	rows, e := d.Query(ctx, "select archive_key,digest from input_manifest where source='B' order by source_version")
+	must(t, e)
+	total := 0
+	for rows.Next() {
+		var key, h string
+		must(t, rows.Scan(&key, &h))
+		raw, e := os.ReadFile(d.C.Root + "/archive/" + key + "/manifest.json")
+		must(t, e)
+		if pg.Hash(string(raw)) != h {
+			t.Fatal("archive hash")
+		}
+		total++
+	}
+	must(t, rows.Err())
+	rows.Close()
+	if total != 2 {
+		t.Fatal("source revisions")
+	}
+	t.Log("EVIDENCE A05")
+	count(t, d, "expected_delivery where business_date='2026-12-18' and (deadline at time zone 'Asia/Shanghai')::date='2026-12-19'", 2)
+	count(t, d, "expected_delivery where business_date='2026-12-19'", 0)
+	t.Log("EVIDENCE A01")
+	c.call("AUDITOR", "reports/2/download", nil, "", 403)
+	c.call("AUDITOR", "config-versions", M{"reason": "bad", "grant": M{"username": "AUDITOR", "role": "ADMIN", "enabled": true}}, "", 403)
+	c.call("AUDITOR", "candidates/2/approve", b, "", 403)
+	count(t, d, "audit_event where actor='AUDITOR' and action='DENIED'", 5)
+	t.Log("EVIDENCE A16")
+	// Simulate a crash during correction after a committed stage chunk.
+	preview := c.call("OPS", "replay-previews", M{"mode": "CORRECTION", "business_date": day}, "", 200)
+	q := M{"reason": "reprocess", "business_date": day, "mode": "CORRECTION", "preview_id": preview["id"], "snapshot_id": preview["snapshot_id"], "expected_current_report_id": 2}
+	request := c.call("OPS", "replay-requests", q, "", 202)
+	c.call("REVIEWER", "replay-requests/1/approve", M{"reason": "approved", "version": request["version"]}, "", 200)
+	l, e := schedule.Claim(ctx, d)
+	must(t, e)
+	must(t, app.Stage(ctx, d, l, []reconcile.Difference{{Key: "abandoned", Kind: "L", Reasons: []string{"ONLY_A"}, A: &reconcile.Trade{TradeID: "abandoned"}}}))
+	must(t, l.Fail(ctx, d, "STORAGE_ERROR", nil))
+	count(t, d, "batch where state='QUEUED' and available_at>now()", 1)
+	count(t, d, "day_control where current_report_id=2", 1)
+	count(t, d, "case_work where key='abandoned'", 0)
+	c.call("RECIPIENT", "reports/2/download", nil, "", 200)
+	_, e = d.Exec(ctx, "update batch set available_at=now() where state='QUEUED'")
+	must(t, e)
+	orig := d.C.Disk
+	d.C.Disk = 1
+	if app.Work(ctx, d) == nil {
+		t.Fatal("insufficient scratch ignored")
+	}
+	d.C.Disk = orig
+	count(t, d, "alert where code='RESOURCE_LIMIT'", 1)
+	count(t, d, "day_control where current_report_id=2", 1)
+	_, e = d.Exec(ctx, "update batch set available_at=now() where state='QUEUED'")
+	must(t, e)
+	must(t, app.Work(ctx, d))
+	count(t, d, "candidate where batch_id=3 and summary->>'result'='MATCHED'", 1)
+	count(t, d, "stage_diff f join candidate k on k.attempt_id=f.attempt_id where key='abandoned'", 0)
+	t.Log("EVIDENCE A12")
+	count(t, d, "attempt where error_code='RESOURCE_LIMIT' and state='FAILED'", 1)
+	count(t, d, "attempt where batch_id=3 and state='SUCCEEDED'", 1)
+	t.Logf("scratch quota 1 byte → %d bytes; old current report and 3 source manifests retained", orig)
+	count(t, d, "input_manifest", 3)
+	t.Log("EVIDENCE A21")
+	// Rejection and cancellation may never change the report pointer.
+	cand := c.call("REVIEWER", "candidates/3", nil, "", 200)
+	reject := M{"reason": "discard"}
+	for _, k := range []string{"version", "digest", "snapshot_id", "expected_current_report_id"} {
+		reject[k] = cand[k]
+	}
+	c.call("REVIEWER", "candidates/3/reject", reject, "", 200)
+	count(t, d, "day_control where current_report_id=2", 1)
+	// A genuinely empty side must still yield two L differences.
+	input, e := os.ReadFile("../fixtures/offset/B/trades-001.csv")
+	must(t, e)
+	manifest, e := os.ReadFile("../fixtures/offset/B/manifest.json")
+	must(t, e)
+	var m reconcile.Manifest
+	must(t, json.Unmarshal(manifest, &m))
+	submit := func(v int, contents string, zero bool) {
+		m.SourceVersion = v
+		m.CorrectsVersion = v - 1
+		m.ZeroDeclared = zero
+		if zero {
+			m.Totals[0].AmountMinor = "0"
+			m.Totals[0].Records = 0
+			m.Parts[0].Records = 0
+		} else {
+			m.Totals[0].AmountMinor = "30000"
+			m.Totals[0].Records = 2
+			m.Parts[0].Records = 2
+		}
+		m.Parts[0].Bytes = int64(len(contents))
+		m.Parts[0].SHA256 = pg.Hash(contents)
+		endpoint := fmt.Sprintf("uploads?scope_id=TEST01&business_date=%s&source=B&source_version=%d&name=", day, v)
+		c.call("SOURCE_B", endpoint+"trades-001.csv", []byte(contents), "", 200)
+		c.call("SOURCE_B", endpoint+"manifest.json", []byte(pg.JSON(m)), "", 200)
+		must(t, schedule.Scan(ctx, d, scope, now))
+	}
+	submit(3, reconcile.Header+"\n", true)
+	must(t, app.Work(ctx, d))
+	count(t, d, "candidate where summary->>'only_a'='2' and summary->>'count_b'='0'", 1)
+	t.Log("EVIDENCE A02")
+	submit(4, strings.ReplaceAll(string(input), "T002", "T001"), false)
+	if app.Work(ctx, d) == nil {
+		t.Fatal("duplicate allowed")
+	}
+	count(t, d, "input_manifest where state='QUARANTINED' and error_code='DUPLICATE_KEY' and part_no=1 and line>1", 1)
+	submit(5, strings.ReplaceAll(string(input), "11000", "-11000"), false)
+	submit(6, strings.ReplaceAll(string(input), "11000", strings.Repeat("9", 39)), false)
+	count(t, d, "input_manifest where state='QUARANTINED' and error_code='INVALID_RECORD'", 2)
+	count(t, d, "day_control where current_report_id=2", 1)
+	t.Log("EVIDENCE A04")
+	submit(7, string(input), false)
+	must(t, app.Work(ctx, d))
+	list := c.call("OPS", "batches", nil, "", 200)["items"].([]any)
+	row := list[0].(M)
+	candidate := fmt.Sprintf("candidates/%.0f", row["candidate_id"])
+	current := c.call("REVIEWER", candidate, nil, "", 200)
+	for _, k := range []string{"version", "digest", "snapshot_id", "expected_current_report_id"} {
+		b[k] = current[k]
+	}
+	c.call("REVIEWER", candidate+"/approve", b, "", 200)
+	count(t, d, "case_work where state='REOPENED'", 2)
+	count(t, d, "case_event", 3)
+	t.Log("EVIDENCE A14")
+	must(t, delivery.Dispatch(ctx, d))
+	must(t, delivery.Overdue(ctx, d))
+	c.call("OPS", "reports/3/withdrawals", M{"reason": "withdraw", "version": 1}, "", 200)
+	c.call("REVIEWER", "withdrawals/1/approve", M{"reason": "confirmed", "version": 1}, "", 200)
+	count(t, d, "delivery where state='FROZEN'", 1)
+	count(t, d, "receipt", 2)
+	c.call("RECIPIENT", "reports/3/download", nil, "", 404)
+	c.call("ADMIN", "config-versions", M{"grant": M{"username": "AUDITOR", "role": "AUDITOR", "enabled": false}, "reason": "revoke"}, "", 200)
+	c.call("REVIEWER", "config-versions/2/approve", M{"reason": "confirmed", "version": 2}, "", 200)
+	c.call("AUDITOR", "me", nil, "", 401)
+	count(t, d, "api_idempotency where response ? 'token' or response ? 'password'", 0)
+	c.call("ADMIN", "config-versions", M{"grant": M{"username": "ADMIN", "role": "ADMIN", "enabled": false}, "reason": "remove admin"}, "", 200)
+	c.call("REVIEWER", "config-versions/3/approve", M{"reason": "check last admin", "version": 3}, "", 409)
+	count(t, d, "role_grant where role='ADMIN'", 1)
+	// Simulate an outage longer than the future window and restore missing calendar coverage.
+	cfg := config.Rule{Timezone: "Asia/Shanghai", Start: day, Arrival: "18:00", Deadline: "01:30", Owner: "operator", Mapping: "trade-csv/v1", Calendar: map[string]string{day: "OPEN"}}
+	for i := 0; i < 115; i++ {
+		cfg.Calendar[now.AddDate(0, 0, i).Format(time.DateOnly)] = "CLOSED"
+	}
+	for _, i := range []int{10, 59, 93} {
+		cfg.Calendar[now.AddDate(0, 0, i).Format(time.DateOnly)] = "OPEN"
+	}
+	c.call("ADMIN", "config-versions", M{"config": cfg, "reason": "approved dates"}, "", 200)
+	c.call("REVIEWER", "config-versions/4/approve", M{"reason": "verified", "version": 3}, "", 200)
+	for range 2 {
+		must(t, schedule.Scan(ctx, d, scope, now.AddDate(0, 0, 100)))
+	}
+	count(t, d, "expected_delivery", 8)
+	count(t, d, "alert where code='MISSING' and closed_at is null", 6)
+	count(t, d, "alert where code='MISSING_CALENDAR' and closed_at is null", 0)
+	count(t, d, "scan_cursor where watermark='"+now.AddDate(0, 0, 107).Format(time.DateOnly)+"'", 1)
+	t.Log("EVIDENCE A06")
 }

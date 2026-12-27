@@ -126,7 +126,9 @@ func Work(ctx context.Context, d *pg.DB) error {
 		if errors.Is(e, storage.ErrLimit) {
 			code = "RESOURCE_LIMIT"
 		}
-		if fail := l.Fail(ctx, d, code); fail != nil {
+		var detail *reconcile.Error
+		errors.As(e, &detail)
+		if fail := l.Fail(ctx, d, code, detail); fail != nil {
 			return errors.Join(e, fail)
 		}
 	}

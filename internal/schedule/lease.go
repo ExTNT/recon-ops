@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/jackc/pgx/v5"
+	"recon/internal/reconcile"
 	"recon/internal/store/pg"
 	"time"
 )
@@ -36,6 +37,9 @@ func Claim(ctx context.Context, d *pg.DB) (Lease, error) {
 		if e != nil {
 			return e
 		}
+		if e = d.Active(ctx, t, l.Scope); e != nil {
+			return e
+		}
 		if e = t.QueryRow(ctx, `update batch set fence_token=fence_token+1,state='RUNNING',version=version+1 where id=$1 returning fence_token`, l.Batch).Scan(&l.Token); e != nil {
 			return e
 		}
@@ -51,7 +55,7 @@ func Claim(ctx context.Context, d *pg.DB) (Lease, error) {
 	return l, e
 }
 func (l Lease) Guard(ctx context.Context, d *pg.DB, t pgx.Tx) (pg.Day, error) {
-	if e := d.Gate(ctx, t); e != nil {
+	if e := d.Active(ctx, t, l.Scope); e != nil {
 		return pg.Day{}, e
 	}
 	x, e := pg.Lock(ctx, t, l.Scope, l.Date)
@@ -79,7 +83,7 @@ func (l Lease) Renew(ctx context.Context, d *pg.DB) error {
 		return pg.One(ctx, t, `update attempt set heartbeat_at=clock_timestamp(),lease_until=clock_timestamp()+interval '90 seconds' where id=$1 and lease_until>clock_timestamp()`, l.Attempt)
 	})
 }
-func (l Lease) Fail(ctx context.Context, d *pg.DB, code string) error {
+func (l Lease) Fail(ctx context.Context, d *pg.DB, code string, detail *reconcile.Error) error {
 	return d.Tx(ctx, func(t pgx.Tx) error {
 		if _, e := l.Guard(ctx, d, t); e != nil {
 			return e
@@ -95,6 +99,14 @@ func (l Lease) Fail(ctx context.Context, d *pg.DB, code string) error {
 		}
 		if e := pg.One(ctx, t, `update batch set state=$2,error_code=$3,version=version+1,available_at=now()+make_interval(secs=>$4) where id=$1`, l.Batch, state, code, float64(delay)); e != nil {
 			return e
+		}
+		if code == "DUPLICATE_KEY" && detail != nil {
+			if e := pg.One(ctx, t, `update input_manifest m set state='QUARANTINED',error_code=$2,part_no=$3,line=$4 from input_snapshot s where s.id=$1 and m.id=case when $5='A' then s.a else s.b end`, l.Snapshot, code, detail.PartNo, detail.Line, detail.Source); e != nil {
+				return e
+			}
+			if _, e := t.Exec(ctx, `update expected_delivery set state='QUARANTINED' where scope_id=$1 and business_date=$2::text::date and source=$3`, l.Scope, l.Date, detail.Source); e != nil {
+				return e
+			}
 		}
 		if e := pg.Alert(ctx, t, l.Scope, l.Date, code, "worker", code == "INVARIANT_FAILED" || code == "BAD_DIGEST"); e != nil {
 			return e

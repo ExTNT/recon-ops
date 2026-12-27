@@ -10,9 +10,16 @@ cleanup() {
 }
 trap cleanup EXIT
 initdb --no-locale -E UTF8 -D "$dir/data" -A trust -U recon_owner >/dev/null
-if [[ ${1:-} == standalone ]]; then
+if [[ ${1:-} == upgrade ]]; then
+ RECON_UPGRADE_DATA=$dir/data go test -count=1 -v -run TestUpgrade ./tests/integration
+ exit
+fi
+if [[ ${1:-} != db && ${1:-} != sql && ${1:-} != lease ]]; then
  export RECON_TEST_DATA=$dir/data
- go test -race -count=1 -v ./tests/integration
+ echo 'PostgreSQL 16 standalone · serial transactions only'
+ flags=()
+ if [[ ${RECON_RACE:-} == 1 ]]; then flags=(-race); fi
+ go test "${flags[@]}" -count=1 -v ./tests/integration
  exit
 fi
 if [[ ${1:-} == sql ]]; then

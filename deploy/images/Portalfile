@@ -1,0 +1,9 @@
+ARG BASE
+FROM ${BASE}
+RUN sed -i 's/unpackWARs="true"/unpackWARs="false"/;s/autoDeploy="true"/autoDeploy="false"/;/<Valve className="org.apache.catalina.valves.AccessLogValve"/, /\/>/d' conf/server.xml && \
+    grep -q 'unpackWARs="false"' conf/server.xml && java -version 2>&1 | grep -q '"17\.' && \
+    bin/version.sh | grep -q 'Tomcat/10\.1\.'
+COPY --chmod=0444 ops.war webapps/ops.war
+ENV CATALINA_TMPDIR=/tmp CATALINA_OPTS="-XX:MaxRAMPercentage=60 -Djava.awt.headless=true -Djava.util.logging.config.file=/usr/local/tomcat/conf/recon-logging.properties"
+COPY --chmod=0444 portal-logging.properties conf/recon-logging.properties
+USER 10001:10001

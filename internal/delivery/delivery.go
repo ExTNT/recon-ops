@@ -13,7 +13,7 @@ import (
 func Dispatch(ctx context.Context, d *pg.DB) error {
 	var id, rid int64
 	var scope, date, path, digest, user string
-	e := d.QueryRow(ctx, `select o.id,r.id,r.scope_id,r.business_date::text,c.artifact,c.digest,o.recipient from outbox o join report r on r.id=o.report_id join candidate c on c.id=r.candidate_id join day_control x on x.current_report_id=r.id where not x.frozen and o.state='PENDING' and o.next_at<=now() order by o.next_at,o.id limit 1`).Scan(&id, &rid, &scope, &date, &path, &digest, &user)
+	e := d.QueryRow(ctx, `select o.id,r.id,r.scope_id,r.business_date::text,c.artifact,c.digest,o.recipient from outbox o join report r on r.id=o.report_id join candidate c on c.id=r.candidate_id join day_control x on x.current_report_id=r.id join scope s on s.id=r.scope_id where s.enabled and not x.frozen and o.state='PENDING' and o.next_at<=now() order by o.next_at,o.id limit 1`).Scan(&id, &rid, &scope, &date, &path, &digest, &user)
 	if e != nil {
 		return e
 	}
@@ -23,7 +23,7 @@ func Dispatch(ctx context.Context, d *pg.DB) error {
 		check = report.Verify(ctx, base+"/"+path, digest)
 	}
 	return d.Tx(ctx, func(t pgx.Tx) error {
-		if e := d.Gate(ctx, t); e != nil {
+		if e := d.Active(ctx, t, scope); e != nil {
 			return e
 		}
 		x, e := pg.Lock(ctx, t, scope, date)
@@ -47,7 +47,7 @@ func Dispatch(ctx context.Context, d *pg.DB) error {
 		if e = t.QueryRow(ctx, `insert into delivery(report_id,recipient,deadline)
  select $1,$2,b.deadline from report r join batch b on r.batch_id=b.id join scope s on s.id=r.scope_id where r.id=$1 and s.mode<>'SHADOW' and exists(select 1 from role_grant where username=$2 and scope_id=s.id and role='RECIPIENT')
  on conflict(report_id,recipient) do nothing returning id`, rid, user).Scan(&did); errors.Is(e, pgx.ErrNoRows) {
-			return pg.One(ctx, t, "update outbox set state='FROZEN' where id=$1", id)
+			return pg.One(ctx, t, "update outbox o set state=case when exists(select 1 from delivery d where d.report_id=o.report_id and d.recipient=o.recipient) then 'SENT' else 'FROZEN' end where id=$1", id)
 		} else if e != nil {
 			return e
 		}

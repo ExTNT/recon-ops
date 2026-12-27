@@ -50,17 +50,16 @@ func Bootstrap(ctx context.Context, d *pg.DB, b []byte) error {
 				return e
 			}
 			for _, r := range u.Roles {
+				if seed.Mode == "SHADOW" && r == "RECIPIENT" {
+					return pg.Invalid
+				}
 				if _, e := t.Exec(ctx, "insert into role_grant values($1,$2,$3)", u.Username, seed.Scope, r); e != nil {
 					return e
 				}
 			}
 		}
-		var ready bool
-		if e := t.QueryRow(ctx, `select exists(select 1 from role_grant a join principal p on p.username=a.username join role_grant b on a.scope_id=b.scope_id join principal q on b.username=q.username where a.scope_id=$1 and a.role='ADMIN' and b.role='REVIEWER' and p.person<>q.person)`, seed.Scope).Scan(&ready); e != nil {
+		if e := Governance(ctx, t, seed.Scope); e != nil {
 			return e
-		}
-		if !ready {
-			return pg.Invalid
 		}
 		return pg.Audit(ctx, t, seed.Scope, "system", pg.Token(), "BOOTSTRAP", pg.Object{"mode": seed.Mode})
 	})
@@ -153,4 +152,15 @@ func Rotate(ctx context.Context, d *pg.DB, u, password string) error {
 		}
 		return pg.Audit(ctx, t, "", "system", pg.Token(), "ROTATE", pg.Object{"username": u})
 	})
+}
+
+func Governance(ctx context.Context, t pgx.Tx, scope string) error {
+	var ready bool
+	if e := t.QueryRow(ctx, `select exists(select 1 from role_grant a join principal p on p.username=a.username join role_grant b on a.scope_id=b.scope_id join principal q on b.username=q.username where a.scope_id=$1 and a.role='ADMIN' and b.role='REVIEWER' and p.person<>q.person and p.enabled and q.enabled) and not exists(select 1 from role_grant g join principal p using(username) where g.scope_id=$1 and g.role in ('SOURCE_A','SOURCE_B') group by p.person having count(distinct g.role)>1)`, scope).Scan(&ready); e != nil {
+		return e
+	}
+	if !ready {
+		return pg.Problem{Status: 409, Code: "GOVERNANCE_REQUIRED"}
+	}
+	return nil
 }

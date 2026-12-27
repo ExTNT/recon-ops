@@ -1,0 +1,273 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: recon-local
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: recon-inbox
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: recon-local
+  capacity:
+    storage: 2Gi
+  local:
+    path: /srv/recon/inbox
+  persistentVolumeReclaimPolicy: Retain
+  claimRef:
+    namespace: recon
+    name: inbox
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values:
+          - node-var
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: inbox
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: recon-local
+  volumeName: recon-inbox
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: recon-uploads
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: recon-local
+  capacity:
+    storage: 2Gi
+  local:
+    path: /srv/recon/uploads
+  persistentVolumeReclaimPolicy: Retain
+  claimRef:
+    namespace: recon
+    name: uploads
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values:
+          - node-var
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uploads
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: recon-local
+  volumeName: recon-uploads
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: recon-archive
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: recon-local
+  capacity:
+    storage: 10Gi
+  local:
+    path: /srv/recon/archive
+  persistentVolumeReclaimPolicy: Retain
+  claimRef:
+    namespace: recon
+    name: archive
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values:
+          - node-var
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: archive
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: recon-local
+  volumeName: recon-archive
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: recon-reports
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: recon-local
+  capacity:
+    storage: 10Gi
+  local:
+    path: /srv/recon/reports
+  persistentVolumeReclaimPolicy: Retain
+  claimRef:
+    namespace: recon
+    name: reports
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values:
+          - node-var
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: reports
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: recon-local
+  volumeName: recon-reports
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: recon-work
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: recon-local
+  capacity:
+    storage: 10Gi
+  local:
+    path: /srv/recon/work
+  persistentVolumeReclaimPolicy: Retain
+  claimRef:
+    namespace: recon
+    name: work
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values:
+          - node-var
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: work
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: recon-local
+  volumeName: recon-work
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: recon-pgdata
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: recon-local
+  capacity:
+    storage: 20Gi
+  local:
+    path: /srv/recon/pgdata
+  persistentVolumeReclaimPolicy: Retain
+  claimRef:
+    namespace: recon
+    name: pgdata
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values:
+          - node-var
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pgdata
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: recon-local
+  volumeName: recon-pgdata
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: recon-backup
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: recon-local
+  capacity:
+    storage: 40Gi
+  local:
+    path: /mnt/recon-backup
+  persistentVolumeReclaimPolicy: Retain
+  claimRef:
+    namespace: recon
+    name: backup
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values:
+          - node-var
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backup
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: recon-local
+  volumeName: recon-backup
+  resources:
+    requests:
+      storage: 40Gi

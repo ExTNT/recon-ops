@@ -65,6 +65,9 @@ func Event(ctx context.Context, t pgx.Tx, s, u string, id, version int64, action
 			}
 		}
 	case "REOPEN":
+		if e := auth.Require(ctx, t, u, s, "REVIEWER"); e != nil {
+			return nil, e
+		}
 		if state != "CLOSED" {
 			return nil, pg.Conflict
 		}

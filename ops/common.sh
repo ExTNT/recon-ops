@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# shellcheck shell=bash
+set -euo pipefail
+umask 077
+export LC_ALL=C PYTHONDONTWRITEBYTECODE=1
+RELEASE_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+export RELEASE_ROOT
+block() { echo "BLOCKED $*" >&2; exit 3; }
+instance_id() { [[ $1 =~ ^[A-Za-z0-9_-]{3,64}$ ]] || block 'invalid instance'; }
+release_id() { [[ $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || block 'invalid release id'; }
+require_root() { [[ $EUID == 0 ]] || block 'root on dedicated host required'; }
+require_change() {
+    [[ $1 =~ ^[A-Za-z0-9_-]{3,64}$ && -s /etc/recon/changes/$1.json ]] || block 'approved change required'
+    python3 "$RELEASE_ROOT/ops/change.py" /etc/recon/changes/"$1".json "$2" "$3" "${4:-}"
+}
+lock_instance() {
+    exec 9>/run/recon-ops.lock
+    flock -n 9 || block 'another operation in progress'
+}
+kc() { /usr/local/bin/k3s kubectl --kubeconfig=/etc/rancher/k3s/k3s.yaml --request-timeout=90s "$@"; }
+kn() { kc -n recon "$@"; }
+assert_instance() {
+    local id=$1
+    require_root
+    instance_id "$id"
+    [[ ! -L /etc/recon && -s /etc/recon/instance && $(cat /etc/recon/instance) == "$id" ]] || block 'instance mismatch'
+    "$RELEASE_ROOT/ops/check-volumes.sh" "$id"
+    [[ $(kc get ns recon -o jsonpath='{.metadata.uid}') == "$(cat /etc/recon/namespace-uid)" ]] || block 'cluster mismatch'
+    [[ $(sql_read "select instance_id from system_gate") == "$id" ]] || block "database mismatch"
+    [[ $(kn get configmap runtime -o jsonpath='{.data.RECON_INSTANCE}') == "$id" ]] || block 'runtime mismatch'
+}
+sql_read() { kn exec db-0 -- psql -XAtq -U recon_read -d recon -v ON_ERROR_STOP=1 -c "$1"; }
+sql_admin() { kn exec db-0 -- psql -XAtq -U postgres -d recon -v ON_ERROR_STOP=1 -c "$1"; }
+maintenance() {
+    local job
+    job=$(python3 "$RELEASE_ROOT/ops/render.py" compact recon-node "$1" "$(cat "$RELEASE_ROOT/version")" --stage migration |
+          python3 "$RELEASE_ROOT/ops/maintenance.py" "$2" "${3:-}" | kn create -f - -o name)
+    echo "$job"
+    if ! kn wait --for=condition=complete --timeout=80s "$job"; then
+        echo "inspect $job manually before retry" >&2
+        return 1
+    fi
+    kn logs "$job"
+}
+import_images() {
+    local dir=$1 tag expected actual f
+    for f in "$dir"/{engine,db,portal,prometheus,alertmanager}.tar; do
+        /usr/local/bin/k3s ctr images import "$f"
+    done
+    local pins
+    pins=$(python3 -c 'import json,sys; [print(k,v) for k,v in json.load(open(sys.argv[1])).items()]' "$dir/images.lock.json")
+    [[ -n $pins ]] || block "image pins missing"
+    while read -r tag expected; do
+        actual=$(/usr/local/bin/k3s crictl inspecti "$tag" | python3 -c 'import json,sys;print(json.load(sys.stdin)["status"]["id"])')
+        [[ $actual == "$expected" ]] || block "image $tag expected $expected"
+    done <<<"$pins"
+}
+stage() {
+    local stage_name=$1
+    : "${profile:?}" "${node:?}" "${instance:?}" "${version:?}"
+    shift
+    python3 "$RELEASE_ROOT/ops/render.py" "$profile" "$node" "$instance" "$version" --stage "$stage_name" "$@" | kn apply --validate=strict -f -
+}
+wait_ready() {
+    kn rollout status deployment/api --timeout=80s
+    kn rollout status deployment/portal --timeout=80s
+    kn get svc api -o jsonpath='{.spec.clusterIP}' >/etc/recon-metrics-ip
+    chmod 0644 /etc/recon-metrics-ip
+    "$RELEASE_ROOT/ops/render-nginx.sh" --apply "$1"
+    "$RELEASE_ROOT/ops/verify.sh"
+}
+install_units() {
+    install -m 0644 "$RELEASE_ROOT"/deploy/systemd/recon-* /etc/systemd/system/
+    install -m 0644 "$RELEASE_ROOT/deploy/nginx/logrotate" /etc/logrotate.d/recon-nginx
+    systemctl daemon-reload
+    systemctl enable recon-nginx.service recon-watchdog.timer recon-backup.timer recon-recover.service
+}

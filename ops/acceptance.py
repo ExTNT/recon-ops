@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Run one local/isolated check, or issue a manual checklist. Never deploy."""
+from collections import Counter
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+EVIDENCE = ROOT / "evidence"
+INDEX = ROOT / "tests/acceptance/index.yaml"  # JSON subset of YAML 1.2
+STATUS = ("NOT_RUN", "PASS", "FAIL", "BLOCKED")
+SAFE = {
+    "local": {"test-core"},
+    "postgres": {"test-scan", "test-ingest", "test-fault", "test-publish", "test-lease",
+                 "test-cases", "test-delivery", "test-auth"},
+}
+MANUAL = {
+    "A17": "需授权人员复核门户、下载、脱敏和日志",
+    "A18": "需断网、空缓存的专用虚拟机和完整发行包",
+    "A19": "需兼容旧版、变更单与隔离回退演练",
+    "A20": "需在目标主机测量齐件至候选的完整链路",
+    "A22": "需在专用主机执行原盘重启",
+    "A23": "需独立介质、连续 WAL 和异盘恢复证据",
+    "A24": "需五个连续有效业务日的独立人工复核",
+    "A25": "需授权变更窗口和单一输出者核对",
+    "A26": "需另一位值班人员按手册独立演练并签收",
+}
+
+def dump(value):
+    return json.dumps(value, ensure_ascii=False, indent=2) + "\n"
+
+def digest(path):
+    h = sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1048576), b""):
+            h.update(block)
+    return h.hexdigest()
+
+def cases():
+    rows = json.loads(INDEX.read_text())
+    ids = [row["id"] for row in rows]
+    if ids != [f"A{i:02d}" for i in range(1,27)]:
+        raise ValueError("A01–A26 编号不完整")
+    return dict(zip(ids, rows))
+
+def runner(row):
+    cmd = row["runner"].split()
+    if len(cmd) != 2 or cmd[0] != "make" or cmd[1] not in SAFE.get(row["environment"], set()):
+        raise ValueError("仅允许执行本地或隔离库测试")
+    return cmd
+
+def commit():
+    value = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], capture_output=True, text=True, cwd=ROOT)
+    return value.stdout.strip() if value.returncode == 0 else None
+
+def source_digest(local):
+    paths = ["internal/reconcile", "internal/domain", "internal/report", "tests/fixtures/offset",
+             "tests/golden", "tests/perf", "cmd/recon/check.go", "engine.mk"] if local else [
+        "cmd", "internal", "db", "tests/integration", "tests/security", "tests/fault", "ops/test-db.sh"]
+    h = sha256()
+    for name in paths + ["go.mod", "go.sum", "tests/acceptance/index.yaml"]:
+        p = ROOT / name
+        for file in ([p] if p.is_file() else sorted(p.rglob("*"))):
+            if file.is_file() and not file.is_symlink() and file.suffix in (".go",".mod",".sum",".mk",".json",".csv",".sql",".py",".sh",".yaml"):
+                if ".bench." not in str(file):
+                    h.update(f"{file.relative_to(ROOT)} {digest(file)}\n".encode())
+    return h.hexdigest()
+
+def acquire(row, directory, result):
+    case = row["id"]
+    if row["environment"] == "operator" or case in MANUAL:
+        result["status"] = "BLOCKED"
+        result["blocker"] = MANUAL.get(case, "需人工复核")
+        checklist = f"""# {case} {row['scenario']}
+
+- [ ] 核对授权范围、隔离实例、版本、日期和操作者
+- [ ] {row['assertions']}
+- [ ] 归档证据并记录摘要，至少包含{row['evidence']}
+- [ ] 记录未决项、实际结果和独立复核人
+
+本次仅生成核对清单。相关入口为 `{row['runner']}`。
+"""
+        (directory/"checklist.md").write_text(checklist)
+        return
+    cmd = runner(row)
+    result["command"] = " ".join(cmd)
+    result["source_digest"] = source_digest(row["environment"] == "local")
+    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                          errors="replace", cwd=ROOT, timeout=900)
+    result["exit_code"] = proc.returncode
+    if row["environment"] == "postgres" and "PostgreSQL 16 standalone" in proc.stdout:
+        result["environment"] = "postgres-standalone"
+        if case in ("A07", "A08"):
+            result.update(status="BLOCKED", blocker="并发验证要求独立数据库连接")
+            return
+    # Store test identities and outcomes only. Business payloads and log
+    # messages from other test cases do not belong to this evidence bundle.
+    trace = [line.strip() for line in proc.stdout.splitlines() if re.match(
+        r"^\s*(?:--- (PASS|FAIL|SKIP): Test[\w/]+ ?\(|(?:ok|FAIL)\s+recon/)", line)]
+    (directory/"tests.log").write_text("\n".join(trace) + "\n")
+    if proc.returncode:
+        result["status"] = "BLOCKED" if "BLOCKED" in proc.stdout else "FAIL"
+        result["blocker"] = "缺少测试前提，单独执行对应命令查看详情" if result["status"] == "BLOCKED" else None
+        result["observed"] = {"test_exit": proc.returncode}
+        return
+    if row["environment"] == "local":
+        observation = re.search(rf"OBSERVED {case} (\{{.*\}})$", proc.stdout, re.M)
+        if not observation:
+            raise ValueError("缺少逐项结果")
+        result["observed"] = json.loads(observation[1])
+        base = ROOT/"tests/fixtures/offset"
+        (directory/"inputs.json").write_text(dump({
+            str(p.relative_to(base)): digest(p) for p in sorted(base.glob("*/*")) if p.is_file()
+        }))
+        if case == "A10":
+            verify_cli(directory, result)
+    else:
+        # Each integration test emits the marker only after its business
+        # assertions. A passing unrelated package or skipped test is insufficient.
+        marked = re.search(rf"^\s*\S+\.go:\d+: EVIDENCE {case}\s*$", proc.stdout, re.M)
+        if not marked:
+            result["status"] = "BLOCKED"
+            result["blocker"] = "测试集结束但缺少该场景完整断言的执行记录"
+            return
+        result["observed"] = {"marker": marked[0].strip(), "assertions": row["assertions"]}
+    (directory/"observed.json").write_text(dump(result["observed"]))
+    result["status"] = "PASS"
+
+def verify_cli(directory, result):
+    args = ["check","--scope","TEST01","--business-date","2026-12-18","--input","tests/fixtures/offset"]
+    with tempfile.TemporaryDirectory() as root:
+        binary = Path(root)/"recon"
+        build = ["go","build","-buildvcs=false","-trimpath","-o",str(binary),"./cmd/recon"]
+        subprocess.run(build, cwd=ROOT, timeout=300, check=True, capture_output=True)
+        result["build_digest"] = digest(binary)
+        checks = {}
+        for name, extra, expected in [("offset",[],0), ("bad-scope",["--scope","INVALID"],2),
+                                      ("scratch-limit",["--disk-bytes","1"],3)]:
+            proc = subprocess.run([binary]+args+extra, cwd=ROOT, timeout=30, capture_output=True)
+            checks[name] = proc.returncode
+            if proc.returncode != expected:
+                raise ValueError("退出码错误")
+            if name == "offset" and json.loads(proc.stdout) != result["observed"]:
+                raise ValueError("命令行输出与引擎结果不符")
+        (directory/"cli.json").write_text(dump({"args":args, "exit_codes":checks}))
+
+def execute(row):
+    start = datetime.now(timezone.utc)
+    tick = time.monotonic()
+    rid = start.strftime("%Y%m%dT%H%M%S.%fZ") + "-" + secrets.token_hex(4)
+    case = row["id"]
+    d = EVIDENCE/rid/case
+    d.mkdir(parents=True, mode=0o700)
+    res = dict(case_id=case, task_ids=row["task_ids"], status="NOT_RUN", environment=row["environment"],
+               commit=commit(), build_digest=None, command=None, observed=None, expected=row["assertions"],
+               exit_code=None, started_at=start.isoformat(), elapsed_ms=None, evidence=[], reviewer=None, blocker=None)
+    try:
+        acquire(row,d,res)
+    except (OSError, subprocess.SubprocessError, ValueError) as err:
+        res.update(status="FAIL", observed={"error_type":type(err).__name__})
+        if isinstance(err, subprocess.CalledProcessError):
+            res.update(exit_code=err.returncode)
+    res["elapsed_ms"] = int((time.monotonic()-tick)*1000)
+    res["evidence"] = [{"file":p.name, "sha256":digest(p)} for p in sorted(d.iterdir())]
+    with (d/"result.json").open("x") as f:
+        f.write(dump(res))
+    print(f"{case} {res['status']}  {d.relative_to(ROOT)}/result.json")
+    if res["blocker"]:
+        print(res["blocker"])
+    return {"PASS":0,"BLOCKED":3}.get(res["status"],1)
+
+def checked(row,path):
+    r = json.loads(path.read_text())
+    if r["status"] not in STATUS or r["case_id"] != path.parent.name or r["case_id"] != row["id"] or r["task_ids"] != row["task_ids"]:
+        raise ValueError("验收记录身份或状态不匹配")
+    if r["status"] == "PASS":
+        manual = row["environment"] == "operator"
+        if row["id"] in ("A07","A08") and r.get("environment") != "postgres":
+            raise ValueError("并发项必须在多连接环境执行")
+        if not (r.get("observed") and r.get("evidence") and r.get("started_at")):
+            raise ValueError("通过记录缺少实际结果、时间或证据")
+        if manual:
+            if not r.get("reviewer"):
+                raise ValueError("人工项缺少复核人")
+        elif r.get("command") != " ".join(runner(row)) or r.get("exit_code") != 0:
+            raise ValueError("自动项缺少有效命令或成功退出码")
+        files = set()
+        for item in r["evidence"]:
+            name = item["file"]
+            p = path.parent/name
+            if Path(name).name != name or not p.is_file() or p.is_symlink() or digest(p) != item["sha256"]:
+                raise ValueError("证据缺失或摘要不匹配")
+            files.add(name)
+        if not manual:
+            if not {"tests.log","observed.json"}.issubset(files) or "--- PASS: Test" not in (path.parent/"tests.log").read_text():
+                raise ValueError("自动验收缺少测试记录")
+            if json.loads((path.parent/"observed.json").read_text()) != r["observed"]:
+                raise ValueError("结果和证据不一致")
+    return r
+
+def report(index):
+    latest = {}
+    history = Counter()
+    for path in sorted(EVIDENCE.glob("*/*/result.json")):
+        case = path.parent.name
+        if case not in index:
+            continue
+        if path.is_symlink() or path.parent.is_symlink() or path.parent.parent.is_symlink() or not re.fullmatch(r"[a-zA-Z0-9._-]+",path.parent.parent.name):
+            raise ValueError("运行编号无效")
+        result = checked(index[case],path)
+        latest[case] = (result,path.parent.parent.name)
+        history[result["status"]] += 1
+    records = []
+    for case,row in index.items():
+        item,run = latest.get(case,({"status":"NOT_RUN"},None))
+        records.append({"id":case,"status":item["status"],"run":run,"environment":item.get("environment",row["environment"]),
+                        "scenario":row["scenario"],"runner":row["runner"]})
+    counts = Counter(rec["status"] for rec in records)
+    totals = " · ".join(f"{name} {counts[name]}" for name in STATUS)
+    lines = ["# A01–A26 最新验收记录","",totals,"",
+             "postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 多连接项须独立启动服务。","",
+             f"共保留 {sum(history.values())} 次执行记录，含 {history['FAIL']} 次失败。下表逐项取最新运行，独立于生产签收。",
+             "", "受控证据位于 `evidence/<运行号>/<编号>/result.json`。执行 `make acceptance CASE=A10` 可单项复测。",
+             "", "|编号|环境|场景|状态|运行号|","|---|---|---|---|---|"]
+    lines.extend(f"|{r['id']}|{r['environment']}|{r['scenario']}|{r['status']}|{r['run'] or '—'}|" for r in records)
+    (ROOT/"docs/acceptance-results.md").write_text("\n".join(lines)+"\n")
+    (ROOT/"docs/acceptance-results.md").chmod(0o644)
+    (EVIDENCE/"report.json").write_text(dump({"counts":{s:counts[s] for s in STATUS},"cases":records}))
+    print(totals)
+    return 0
+
+def main():
+    os.umask(0o077)
+    EVIDENCE.mkdir(mode=0o700,exist_ok=True)
+    if EVIDENCE.is_symlink():
+        raise ValueError("不接受证据软链接")
+    idx=cases()
+    if sys.argv[1:] == ["report"]:
+        return report(idx)
+    if len(sys.argv)!=2 or sys.argv[1] not in idx:
+        raise ValueError("请指定 A01–A26")
+    return execute(idx[sys.argv[1]])
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError,KeyError,ValueError) as err:
+        sys.exit(f"验收中止，{err}")

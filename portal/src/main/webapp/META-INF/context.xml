@@ -1,0 +1,4 @@
+<Context useHttpOnly="true">
+  <CookieProcessor sameSiteCookies="strict" />
+  <Manager pathname="" />
+</Context>

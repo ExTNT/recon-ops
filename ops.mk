@@ -1,0 +1,38 @@
+PROFILE ?= compact
+VERSION ?= 1.0.0-rc.1
+ARCH ?= amd64
+.PHONY: doctor test-deploy test-entry test-alerts test-backup test-ops build-release verify-offline drill-restore shadow-check shadow-verify drill-cutover handover-check
+doctor:
+	@ops/preflight.sh
+test-deploy:
+	@ops/tests/deploy.sh
+test-entry: test-entry-local
+	@ops/entry-check.sh
+.PHONY: test-entry-local
+test-entry-local:
+	@ops/tests/entry.sh
+test-alerts:
+	@ops/tests/watchdog.sh
+test-backup:
+	@ops/tests/backup.sh
+test-ops: test-deploy test-entry-local test-alerts test-backup
+	@python3 -B ops/tests/contracts.py
+	@for f in ops/*.sh ops/tests/*.sh deploy/images/*.sh; do bash -n "$$f" || exit; done
+	@shellcheck -x -P ops ops/*.sh ops/tests/*.sh deploy/images/*.sh
+build-release:
+	@ops/build-release.sh "$(VERSION)" "$(ARCH)"
+verify-offline:
+	@ops/verify-offline.sh "$(PROFILE)"
+drill-restore:
+	@ops/restore-isolated.sh
+shadow-check:
+	@ops/shadow.sh
+shadow-verify:
+	@ops/compare-shadow.sh
+drill-cutover:
+	@ops/cutover.sh
+handover-check:
+	@ops/handover.sh
+.PHONY: handover-local
+handover-local:
+	@ops/handover.sh --local

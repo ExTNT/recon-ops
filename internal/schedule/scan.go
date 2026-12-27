@@ -18,7 +18,7 @@ func prebuild(ctx context.Context, d *pg.DB, s string, now time.Time) error {
 	for more {
 		if e := d.Tx(ctx, func(t pgx.Tx) error {
 			more = false
-			if e := d.Gate(ctx, t); e != nil {
+			if e := d.Active(ctx, t, s); e != nil {
 				return e
 			}
 			var rule config.Rule
@@ -56,7 +56,17 @@ func prebuild(ctx context.Context, d *pg.DB, s string, now time.Time) error {
 					if _, e = t.Exec(ctx, `insert into day_control(scope_id,business_date) values($1,$2::text::date) on conflict do nothing`, s, date); e != nil {
 						return e
 					}
-					if _, e = t.Exec(ctx, `insert into expected_delivery(scope_id,business_date,source,rule_id,arrival,deadline) select scope_id,$2::text::date,source,$3,$4,$5 from source where scope_id=$1 on conflict do nothing`, s, date, ver, day.Arrival, day.Deadline); e != nil {
+					if _, e = t.Exec(ctx, `insert into expected_delivery(scope_id,business_date,source,rule_id,arrival,deadline) select scope_id,$2::text::date,source,$3,$4,$5 from source where scope_id=$1 on conflict(scope_id,business_date,source,file_type) do update
+ set retired=false,rule_id=excluded.rule_id,arrival=excluded.arrival,deadline=excluded.deadline
+ where expected_delivery.rule_id<>excluded.rule_id and expected_delivery.state='EXPECTED' and not exists
+ (select 1 from day_control d where d.scope_id=$1 and d.business_date=$2::text::date and d.target_revision>0)`, s, date, ver, day.Arrival, day.Deadline); e != nil {
+						return e
+					}
+				} else {
+					if _, e = t.Exec(ctx, `update expected_delivery e set retired=true where e.scope_id=$1 and e.business_date=$2::text::date and not retired and not exists(select 1 from day_control d where d.scope_id=e.scope_id and d.business_date=e.business_date and d.target_revision>0)`, s, date); e != nil {
+						return e
+					}
+					if _, e = t.Exec(ctx, `update alert set state='CLOSED',closed_at=now() where scope_id=$1 and business_date=$2::text::date and code='MISSING' and closed_at is null`, s, date); e != nil {
 						return e
 					}
 				}
@@ -119,7 +129,7 @@ func Queue(ctx context.Context, t pgx.Tx, x pg.Day, snap int64, actor, reason st
 	}
 	var id int64
 	e := t.QueryRow(ctx, `insert into batch(scope_id,business_date,revision,snapshot_id,actor,reason,deadline)
- select scope_id,business_date,$3,$4,$5,$6,deadline from expected_delivery where scope_id=$1 and business_date=$2::text::date and source='A' returning id`, x.Scope, x.Date, x.Revision+1, snap, actor, reason).Scan(&id)
+ select scope_id,business_date,$3,$4,$5,$6,deadline from expected_delivery where scope_id=$1 and business_date=$2::text::date and source='A' and not retired returning id`, x.Scope, x.Date, x.Revision+1, snap, actor, reason).Scan(&id)
 	if e == nil {
 		e = pg.Audit(ctx, t, x.Scope, actor, pg.Token(), "QUEUED", pg.Object{"batch_id": id, "revision": x.Revision + 1, "snapshot_id": snap})
 	}
@@ -152,7 +162,7 @@ func scanScope(ctx context.Context, d *pg.DB, s string, now time.Time) error {
 	if e := ingest.Scan(ctx, d, s); e != nil {
 		return e
 	}
-	rows, e := d.Query(ctx, `select d.business_date::text from day_control d where scope_id=$1 and not frozen and
+	rows, e := d.Query(ctx, `select d.business_date::text from day_control d where scope_id=$1 and not frozen and exists(select from expected_delivery e where e.scope_id=d.scope_id and e.business_date=d.business_date and not e.retired) and
  (target_revision=0 or exists(select 1 from input_manifest m join batch b on b.scope_id=m.scope_id and b.business_date=m.business_date and b.revision=d.target_revision join input_snapshot i on b.snapshot_id=i.id where m.scope_id=d.scope_id and m.business_date=d.business_date and m.state='VALIDATED' and m.id>case when m.source='A' then i.a else i.b end)) order by business_date`, s)
 	if e != nil {
 		return e
@@ -163,7 +173,7 @@ func scanScope(ctx context.Context, d *pg.DB, s string, now time.Time) error {
 	}
 	for _, date := range dates {
 		if e = d.Tx(ctx, func(t pgx.Tx) error {
-			if e := d.Gate(ctx, t); e != nil {
+			if e := d.Active(ctx, t, s); e != nil {
 				return e
 			}
 			x, e := pg.Lock(ctx, t, s, date)
@@ -184,15 +194,18 @@ func scanScope(ctx context.Context, d *pg.DB, s string, now time.Time) error {
 		}
 	}
 	return d.Tx(ctx, func(t pgx.Tx) error {
-		if e := d.Gate(ctx, t); e != nil {
+		if e := d.Active(ctx, t, s); e != nil {
 			return e
 		}
 		if _, e := t.Exec(ctx, `insert into alert(scope_id,business_date,code,object_key)
- select scope_id,business_date,'MISSING',source from expected_delivery where scope_id=$1 and state<>'VALIDATED' and arrival<$2 on conflict(scope_id,business_date,code,object_key) where closed_at is null do update set last_seen=clock_timestamp()`, s, now); e != nil {
+ select scope_id,business_date,'MISSING',source from expected_delivery where scope_id=$1 and not retired and state<>'VALIDATED' and arrival<$2 on conflict(scope_id,business_date,code,object_key) where closed_at is null do update set last_seen=clock_timestamp()`, s, now); e != nil {
 			return e
 		}
 		if _, e := t.Exec(ctx, `insert into alert(scope_id,business_date,code,object_key)
  select scope_id,business_date,'BATCH_OVERDUE',id::text from batch where scope_id=$1 and state in ('RUNNING','QUEUED','REVIEW_PENDING') and deadline<$2 on conflict do nothing`, s, now); e != nil {
+			return e
+		}
+		if _, e := t.Exec(ctx, `update alert a set state='CLOSED',closed_at=clock_timestamp() where scope_id=$1 and code='BATCH_OVERDUE' and closed_at is null and exists(select from batch b where b.id::text=a.object_key and b.state not in ('RUNNING','QUEUED','REVIEW_PENDING'))`, s); e != nil {
 			return e
 		}
 		_, e := t.Exec(ctx, `update scan_cursor set scan_at=clock_timestamp() where scope_id=$1`, s)

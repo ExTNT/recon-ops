@@ -15,14 +15,25 @@ build:
 	CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-X main.version=$(VERSION)" -o bin/recon ./cmd/recon
 test-config test-storage test-calendar:
 	go test -count=1 ./internal/$(@:test-%=%)
-test-db test-ingest test-scan test-lease test-publish test-cases test-delivery test-api test-auth test-fault:
+test-fault: test-sql
+	@bash ops/test-db.sh upgrade
+	go test -count=1 -v ./tests/fault
+	@bash ops/test-db.sh fault
+test-ingest: test-storage
+	@bash ops/test-db.sh ingest
+	go test -count=1 -v ./internal/ingest
+test-scan: test-calendar
+test-api: test-auth
+	go test -count=1 ./tests/contract
+test-db test-scan test-lease test-publish test-cases test-delivery test-auth:
 	@bash ops/test-db.sh $(@:test-%=%)
-verify: test-config test-storage test-calendar test-contract test-core test-db test-ops
+verify: verify-local test-db test-portal
+.PHONY: verify-local
+verify-local: test-config test-storage test-calendar test-contract test-core test-sql test-standalone test-ops test-portal-js
 	go test -race ./...
 	go vet ./...
-	@for f in ops/*.sh; do bash -n "$$f" && shellcheck -x "$$f" || exit 1; done
+	@for f in ops/*.sh; do bash -n "$$f" && shellcheck -x -P ops "$$f" || exit 1; done
 	@if git rev-parse --git-dir >/dev/null 2>&1; then git diff --check; else echo 'Git 工作树不可用，跳过差异检查'; fi
-	$(MAKE) test-portal
 acceptance:
 	@python3 ops/acceptance.py "$(CASE)"
 acceptance-report:

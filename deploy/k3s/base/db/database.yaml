@@ -1,0 +1,198 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-internal
+spec:
+  selector:
+    app: db
+  ports:
+  - port: 5432
+  clusterIP: None
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+spec:
+  selector:
+    app: db
+  ports:
+  - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      serviceAccountName: recon
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: db
+        image: localhost/recon/db:release-var
+        imagePullPolicy: Never
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: pgdata
+          mountPath: /srv/recon/pgdata
+          readOnly: false
+        - name: backup
+          mountPath: /mnt/recon-backup
+          readOnly: false
+        - name: run
+          mountPath: /var/run/postgresql
+        resources:
+          limits:
+            cpu: '2'
+            memory: 1536Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        envFrom:
+        - secretRef:
+            name: database
+        - configMapRef:
+            name: runtime
+        args:
+        - postgres
+        - -c
+        - archive_mode=on
+        - -c
+        - archive_command=pgbackrest --stanza=recon archive-push %p
+        - -c
+        - archive_timeout=300s
+        - -c
+        - unix_socket_directories=/var/run/postgresql
+        - -c
+        - logging_collector=off
+        livenessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -U
+            - postgres
+            - -d
+            - recon
+            - -h
+            - 127.0.0.1
+          failureThreshold: 6
+          timeoutSeconds: 5
+        readinessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -U
+            - postgres
+            - -d
+            - recon
+            - -h
+            - 127.0.0.1
+          failureThreshold: 6
+          timeoutSeconds: 5
+        startupProbe:
+          exec:
+            command:
+            - pg_isready
+            - -U
+            - postgres
+            - -d
+            - recon
+            - -h
+            - 127.0.0.1
+          failureThreshold: 120
+          timeoutSeconds: 5
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 512Mi
+      - name: pgdata
+        persistentVolumeClaim:
+          claimName: pgdata
+      - name: backup
+        persistentVolumeClaim:
+          claimName: backup
+      - name: run
+        emptyDir:
+          sizeLimit: 16Mi
+      terminationGracePeriodSeconds: 90
+  selector:
+    matchLabels:
+      app: db
+  replicas: 1
+  serviceName: db-internal
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+spec:
+  template:
+    metadata:
+      labels:
+        app: migrate
+    spec:
+      serviceAccountName: recon
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: migrate
+        image: localhost/recon/engine:release-var
+        imagePullPolicy: Never
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        resources:
+          limits:
+            cpu: '2'
+            memory: 256Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        args:
+        - migrate
+        - --init
+        envFrom:
+        - configMapRef:
+            name: runtime
+        env:
+        - name: RECON_DSN
+          valueFrom:
+            secretKeyRef:
+              name: migration
+              key: RECON_DSN
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 512Mi
+      terminationGracePeriodSeconds: 90
+      restartPolicy: Never
+  backoffLimit: 1
+  activeDeadlineSeconds: 1800

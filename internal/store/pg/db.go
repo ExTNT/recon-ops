@@ -142,10 +142,25 @@ func (d *DB) Migrate(ctx context.Context, init bool) error {
 		return nil
 	})
 }
+func schemaHashes() string {
+	files, _ := db.SQL.ReadDir("migrations")
+	result := ""
+	for _, file := range files {
+		b, e := db.SQL.ReadFile("migrations/" + file.Name())
+		if e != nil {
+			panic(e)
+		}
+		result += Hash(string(b))
+	}
+	return result
+}
+
+var checksums = schemaHashes()
+
 func (d *DB) Ready(ctx context.Context) error {
 	files, _ := db.SQL.ReadDir("migrations")
 	var ok bool
-	e := d.QueryRow(ctx, `select instance_id=$1 and (select max(version) from schema_migration)=$2 and (select count(*) from schema_migration)=$2 from system_gate`, d.C.Instance, len(files)).Scan(&ok)
+	e := d.QueryRow(ctx, `select instance_id=$1 and (select max(version) from schema_migration)=$2 and (select count(*) from schema_migration)=$2 and (select string_agg(checksum,'' order by version) from schema_migration)=$3 from system_gate`, d.C.Instance, len(files), checksums).Scan(&ok)
 	if e != nil {
 		return e
 	}
@@ -202,4 +217,20 @@ func Get(ctx context.Context, t pgx.Tx, q string, args ...any) (Object, error) {
 	var obj Object
 	e := t.QueryRow(ctx, "select to_jsonb(x) from ("+q+") x", args...).Scan(&obj)
 	return obj, e
+}
+
+// Active serializes eligibility with a configuration change. Keep read-only
+// history, identity administration and alert handling available during freezes.
+func (d *DB) Active(ctx context.Context, t pgx.Tx, s string) error {
+	if e := d.Gate(ctx, t); e != nil {
+		return e
+	}
+	var enabled bool
+	if e := t.QueryRow(ctx, "select enabled from scope where id=$1 for share", s).Scan(&enabled); e != nil {
+		return e
+	}
+	if !enabled {
+		return Frozen
+	}
+	return nil
 }

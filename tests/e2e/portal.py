@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""Isolated HTTPS browser acceptance. No direct API, PostgreSQL or cluster access."""
+import datetime as dt
+import hashlib
+import json
+import os
+from pathlib import Path
+import ssl
+import stat
+import sys
+import time
+from urllib.request import HTTPSHandler, ProxyHandler, build_opener
+import zipfile
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parents[2]
+INPUT = ROOT / "tests/fixtures/offset"
+BASE = "https://127.0.0.1:8443/ops/"
+DAY = dt.date.fromisoformat("2026-12-18")
+ROLES = ("ADMIN", "OPS", "HANDLER", "REVIEWER", "SOURCE_A", "SOURCE_B", "RECIPIENT")
+
+
+def block(reason):
+    sys.exit("BLOCKED: " + reason)
+
+
+def check(condition, reason):
+    if not condition:
+        raise AssertionError(reason)
+
+
+def setup():
+    raw = os.getenv("E2E_CONFIG")
+    if not raw:
+        block("需指定隔离实例的 E2E_CONFIG，见 docs/portal.md")
+    path = Path(raw)
+    if not path.exists():
+        block("缺少指定的 E2E_CONFIG 文件")
+    mode = path.lstat()
+    if not stat.S_ISREG(mode.st_mode) or mode.st_mode & 0o077 or mode.st_uid != os.getuid():
+        block("配置须是本人拥有的普通文件且权限不高于 0600")
+    config = json.loads(path.read_text())
+    if config.get("environment") != "isolated" or config.get("scope_id") != "TEST01" or config.get("mode") != "TEST":
+        block("仅允许独立 TEST01 测试实例")
+    if config.get("confirm") != "RUN-ISOLATED-E2E" or os.getenv("E2E_INSTANCE") != config.get("instance") or not config.get("instance"):
+        block("隔离测试实例代号与显式确认不一致")
+    users = {}
+    for role in ROLES:
+        accounts = [u for u in config["users"] if u["roles"] == [role]]
+        if len(accounts) != 1:
+            block("每个角色需独立账号 " + role)
+        users[role] = accounts[0]
+    if len(set(u["person"] for u in users.values())) != len(ROLES):
+        block("测试身份必须相互独立")
+    if dt.datetime.now(ZoneInfo("Asia/Shanghai")).date() < DAY:
+        block("测试机日期早于夹具业务日")
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        block("需安装 Playwright 和 Chromium 测试运行时")
+    # The local CA must also be trusted by the isolated browser. Never bypass TLS validation.
+    context = ssl.create_default_context(cafile=config["ca_file"])
+    opener = build_opener(ProxyHandler({}), HTTPSHandler(context=context))
+    with opener.open(BASE + "readyz", timeout=10) as probe:
+        check(probe.status == 200, "门户尚未就绪")
+    return sync_playwright, users
+
+
+def fixture(side, revision):
+    original = INPUT / side
+    csv_path = INPUT / ("A" if revision == 2 else side) / "trades-001.csv"
+    data = csv_path.read_bytes()
+    manifest = json.loads((original / "manifest.json").read_bytes())
+    if revision == 2:
+        manifest.update(source_version=2, corrects_version=1)
+        manifest["parts"][0].update(sha256=hashlib.sha256(data).hexdigest(), bytes=len(data))
+    return [{"name": "manifest.json", "mimeType": "application/json", "buffer": json.dumps(manifest).encode()},
+            {"name": csv_path.name, "mimeType": "text/csv", "buffer": data}]
+
+
+def test_flow(browser, users):
+    security = []
+
+    def login(role):
+        context = browser.new_context(accept_downloads=True, locale="zh-CN")
+        page = context.new_page()
+        page.set_default_timeout(20000)
+
+        def guard(response):
+            if response.url.endswith("/gateway/sessions") and response.ok:
+                if set(response.json()) - {"username", "request_id", "grants"}:
+                    security.append("登录响应存在多余字段")
+
+        page.on("response", guard)
+        page.goto(BASE)
+        page.locator("input[name=username]").fill(users[role]["username"])
+        page.locator("input[name=password]").fill(users[role]["password"])
+        page.locator("#login button").click()
+        page.locator("#workspace").wait_for()
+        page.get_by_text(users[role]["username"], exact=True).first.wait_for()
+        cookies = [c for c in context.cookies() if c["name"] == "RECONSESSION"]
+        check(len(cookies) == 1 and cookies[0]["secure"] and cookies[0]["httpOnly"]
+              and cookies[0]["sameSite"] == "Strict", "门户会话 Cookie 属性不完整")
+        check(not security, "登录响应泄漏凭据或非必要信息")
+        check(not page.evaluate("() => localStorage.length || sessionStorage.length"), "浏览器不应持久化业务数据")
+        return page
+
+    def logout(page):
+        page.locator("#logout").click()
+        page.locator("#access").wait_for()
+        page.context.close()
+
+    def click(page, op):
+        page.locator(f'button[data-op="{op}"]').first.click()
+
+    def submit(page, reason=None):
+        if reason:
+            page.locator("#operation textarea[name=reason]").fill(reason)
+        page.locator("#operation [type=submit]").click()
+        page.locator("dialog").wait_for(state="hidden")
+        page.locator("#notice:not(.bad)").wait_for()
+
+    def nav(page, name):
+        page.locator(f'nav a[data-tab="{name}"]').click()
+
+    def query(page, name, state=None):
+        result = page.evaluate("""async ({name,state}) => {
+          const query = new URLSearchParams({scope_id:"TEST01"});
+          if(state) query.set("state",state);
+          const res=await fetch("gateway/"+name+"?"+query);
+          if(!res.ok) throw new Error("portal HTTP "+res.status);
+          return await res.json();
+        }""", {"name": name, "state": state})
+        return result.get("items", [])
+
+    def wait_for(page, name, predicate):
+        deadline = time.monotonic() + 480
+        while time.monotonic() < deadline:
+            for row in query(page, name):
+                if predicate(row):
+                    return row
+            time.sleep(3)
+        raise RuntimeError("等待超时 " + name)
+
+    def upload(side, revision):
+        page = login("SOURCE_" + side)
+        nav(page, "files")
+        click(page, "upload")
+        form = page.locator("#operation")
+        form.locator("[name=business_date]").fill(DAY.isoformat())
+        form.locator("[name=source]").select_option(side)
+        form.locator("[name=source_version]").fill(str(revision))
+        form.locator("#parts").set_input_files(fixture(side, revision))
+        submit(page)
+        logout(page)
+
+    def approve_candidate(page, revision, result):
+        batch = wait_for(page, "batches", lambda b: b["revision"] == revision and b["state"] == "REVIEW_PENDING")
+        check(batch["result"] == result, "候选结果错误")
+        nav(page, "batches")
+        page.locator("#refresh").click()
+        page.locator(f'tr[data-id="{batch["id"]}"] button[data-op=candidate]').click()
+        page.locator("select[name=decision]").select_option("approve")
+        if result == "DIFF":
+            check(page.locator("#review-lines details").count() == 2, "候选明细未显示两笔差异")
+            page.locator("#review-lines summary").first.click()
+            page.locator("#review-lines .changed").first.wait_for()
+            page.locator("input[name=known]").check()
+        with page.expect_response(lambda r: r.url.endswith("/approve") and r.request.method == "POST") as reply:
+            submit(page, "独立复核通过，已核对差异和控制总额")
+        check(reply.value.ok, "发布审批失败")
+        req = reply.value.request
+        return {"data": req.post_data_json, "url": req.url, "id": req.header_value("Idempotency-Key")}
+
+    def collect(revision, result):
+        page = login("RECIPIENT")
+        nav(page, "reports")
+        page.get_by_role("link", name="我的领取").click()
+        assignment = wait_for(page, "assignments", lambda d: d["revision"] == revision and d["state"] in ("AVAILABLE", "OVERDUE"))
+        page.locator("#refresh").click()
+        with page.expect_download() as event:
+            page.get_by_text("下载报告", exact=True).first.click()
+        with zipfile.ZipFile(event.value.path()) as archive:
+            check(archive.testzip() is None, "报告 ZIP 读取失败")
+            manifest = json.loads(archive.read("manifest.json"))
+            check(manifest["revision"] == revision, "报告修订不符")
+            for part in manifest["files"]:
+                content = archive.read(part["name"])
+                check(hashlib.sha256(content).hexdigest() == part["sha256"] and len(content) == part["bytes"],
+                      "报告字节或摘要错误")
+            summary = json.loads(archive.read("summary.json"))
+            check(summary["conserved"] and summary["result"] == result, "报告控制结果错误")
+            check(summary["different"] == (2 if revision == 1 else 0), "明细差异笔数不符")
+        check(not any(r["report_id"] == assignment["report_id"] for r in query(page, "receipts")), "下载产生了回执")
+        click(page, "receipt")
+        page.locator("#operation input[type=checkbox]").check()
+        submit(page)
+        page.reload()
+        page.locator("#workspace").wait_for()
+        receipts = query(page, "receipts")
+        check(len(receipts) == revision, "刷新后签收历史不完整")
+        logout(page)
+        return assignment["report_id"]
+
+    admin = login("ADMIN")
+    target = admin.evaluate("""async () => {
+      const res=await fetch("gateway/dashboard?scope_id=TEST01");
+      return res.ok ? await res.json() : {};
+    }""")
+    if target.get("mode") != "TEST" or target.get("instance_id") != os.getenv("E2E_INSTANCE"):
+        block("实际连接的数据库实例或范围模式与隔离目标不一致")
+    nav(admin, "admin")
+    check(not query(admin, "config-versions"), "只允许空测试范围，禁止复用现有业务实例")
+    click(admin, "config")
+    today = dt.datetime.now(ZoneInfo("Asia/Shanghai")).date()
+    calendar = {(DAY + dt.timedelta(days=i)).isoformat(): ("OPEN" if i == 0 else "CLOSED")
+                for i in range((today - DAY).days + 10)}
+    for field, value in {"start": DAY.isoformat(), "arrival": "18:00", "deadline": "22:00",
+                         "retention_days": "30", "owner": users["OPS"]["username"],
+                         "calendar": json.dumps(calendar)}.items():
+        admin.locator(f"#operation [name={field}]").fill(value)
+    submit(admin, "隔离实例合成测试日历")
+    logout(admin)
+    reviewer = login("REVIEWER")
+    nav(reviewer, "admin")
+    click(reviewer, "approve")
+    submit(reviewer, "确认仅用于隔离测试")
+    logout(reviewer)
+    ops = login("OPS")
+    ops.get_by_role("heading", name="运行状态", exact=False).wait_for()
+    nav(ops, "batches")
+    ops.locator("button[data-op=replay]").wait_for()
+    check(not query(ops, "batches"), "测试范围已有批次")
+    logout(ops)
+    upload("A", 1)
+    upload("B", 1)
+    reviewer = login("REVIEWER")
+    original = approve_candidate(reviewer, 1, "DIFF")
+    logout(reviewer)
+    first = collect(1, "DIFF")
+    handler = login("HANDLER")
+    nav(handler, "cases")
+    check(len(query(handler, "cases")) == 2, "差异单未生成")
+    click(handler, "case")
+    handler.locator("#operation select[name=action]").select_option("ASSIGN")
+    handler.locator("#operation input[name=assignee]").fill(users["HANDLER"]["username"])
+    submit(handler, "确认第一版的差异处理人")
+    logout(handler)
+    upload("B", 2)
+    reviewer = login("REVIEWER")
+    wait_for(reviewer, "batches", lambda b: b["revision"] == 2 and b["state"] == "REVIEW_PENDING")
+    check([r["id"] for r in query(reviewer, "reports", "CURRENT")] == [first], "新候选提前切换指针")
+    approve_candidate(reviewer, 2, "MATCHED")
+    replay = reviewer.evaluate("""async ({data,url,id}) => {
+      const nonce=await fetch("gateway/csrf");
+      const res=await fetch(url,{method:"POST",body:JSON.stringify(data),headers:{
+        "Content-Type":"application/json","X-CSRF-Token":nonce.headers.get("X-CSRF-Token"),
+        "X-Request-ID":crypto.randomUUID(),"Idempotency-Key":id}});
+      return res.status;
+    }""", original)
+    check(200 <= replay < 300, "旧审批同键重放未返回首次结果")
+    reports = query(reviewer, "reports")
+    check(len(reports) == 2 and [r["revision"] for r in reports if r["state"] == "CURRENT"] == [2],
+          "旧审批重放改变当前指针")
+    cases = query(reviewer, "cases")
+    check(len(cases) == 2 and all(c["state"] == "DISAPPEARED" for c in cases), "旧差异未转待确认")
+    assigned = next(c for c in cases if c["assignee"] == users["HANDLER"]["username"])
+    events = query(reviewer, f"cases/{assigned['id']}/events")
+    check(any(e["action"] == "ASSIGN" for e in events), "更正后原版责任链丢失")
+    logout(reviewer)
+    second = collect(2, "MATCHED")
+    check(second != first, "两次修订错误地复用同一报告")
+    check(not security, "敏感信息检查失败")
+    print(json.dumps({"revisions": 2, "receipts": 2, "first": "DIFF", "second": "MATCHED",
+                      "stale_approval_guarded": True, "browser": browser.version}))
+
+
+if __name__ == "__main__":
+    try:
+        playwright, accounts = setup()
+        with playwright() as engine:
+            if not Path(engine.chromium.executable_path).is_file():
+                block("缺少 Playwright Chromium")
+            browser = engine.chromium.launch()
+            try:
+                test_flow(browser, accounts)
+            finally:
+                browser.close()
+    except AssertionError as exc:
+        sys.exit("FAIL: " + str(exc))
+    except Exception as exc:
+        # Playwright errors may contain the last filled password or sensitive row.
+        import traceback
+        last = next((f.lineno for f in reversed(traceback.extract_tb(exc.__traceback__)) if f.filename == __file__), 0)
+        sys.exit(f"FAIL: {type(exc).__name__} at portal.py:{last}")

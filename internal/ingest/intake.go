@@ -3,18 +3,16 @@ package ingest
 import (
 	"context"
 	"errors"
-	"fmt"
-	"github.com/jackc/pgx/v5"
-	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
+	"time"
+
+	"github.com/jackc/pgx/v5"
 	"recon/internal/config"
 	"recon/internal/reconcile"
 	"recon/internal/storage"
 	"recon/internal/store/pg"
-	"regexp"
-	"strconv"
-	"strings"
-	"time"
 )
 
 type Identity struct {
@@ -22,6 +20,7 @@ type Identity struct {
 	Version           int
 }
 
+var keyRE = regexp.MustCompile("^[0-9a-f]{64}$")
 var Name = regexp.MustCompile("^(manifest[.]json|[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}[.]csv)$")
 
 func (a Identity) Valid() bool {
@@ -35,65 +34,24 @@ func (a Identity) Dir(base string) (string, error) {
 	return storage.Join(base, a.Scope, a.Date, a.Side, strconv.Itoa(a.Version))
 }
 
-// Archive copies each source file through a non-following descriptor exactly once.
-// The directory name also covers corrupted bytes, preserving conflicting evidence.
-func Archive(base, src string, a Identity) (string, error) {
-	dir, e := a.Dir(base)
-	if e != nil {
-		return "", e
-	}
-	if e = os.MkdirAll(dir, 0750); e != nil {
-		return "", e
-	}
-	tmp, e := os.MkdirTemp(dir, ".pending-")
-	if e != nil {
-		return "", e
-	}
-	defer os.RemoveAll(tmp)
-	copyOne := func(name string, max int64) (string, error) {
-		f, e := reconcile.OpenFile(filepath.Join(src, name))
-		if e != nil {
-			return "", e
-		}
-		defer f.Close()
-		return storage.Put(filepath.Join(tmp, name), f, max)
-	}
-	digest, e := copyOne("manifest.json", reconcile.MaxManifest)
-	if e != nil {
-		return "", e
-	}
-	m, err := reconcile.ReadManifest(tmp)
-	if err == nil {
-		for _, p := range m.Parts {
-			h, e := copyOne(p.Name, reconcile.MaxPartBytes)
-			if e != nil {
-				return "", e
-			}
-			digest += h
-		}
-	}
-	target := filepath.Join(dir, pg.Hash(digest))
-	if e = storage.Sync(tmp); e != nil {
-		return "", e
-	}
-	if e = os.Rename(tmp, target); e != nil {
-		if st, check := os.Lstat(target); check != nil || !st.IsDir() {
-			return "", e
-		}
-	}
-	if e = storage.Sync(dir); e != nil {
-		return "", e
-	}
-	return filepath.Rel(base, target)
-}
 func Register(ctx context.Context, d *pg.DB, a Identity, key, actor string) error {
+	if !a.Valid() || !keyRE.MatchString(filepath.Base(key)) || key != filepath.Join(a.Scope, a.Date, a.Side, strconv.Itoa(a.Version), filepath.Base(key)) {
+		return pg.Invalid
+	}
+	path := filepath.Join(d.C.Root, "archive", key)
+	if err := verifyArchive(path); err != nil {
+		return err
+	}
+	return register(ctx, d, a, key, actor, nil)
+}
+func register(ctx context.Context, d *pg.DB, a Identity, key, actor string, mark *cursor) error {
 	path := filepath.Join(d.C.Root, "archive", key)
 	digest, e := reconcile.Digest(path + "/manifest.json")
 	if e != nil {
 		return e
 	}
 	m, invalid := reconcile.Validate(ctx, path, a.Scope, a.Date, a.Side, a.Version)
-	if errors.Is(invalid, context.Canceled) || reconcile.Code(invalid) == "STORAGE_ERROR" {
+	if errors.Is(invalid, context.Canceled) || errors.Is(invalid, context.DeadlineExceeded) || reconcile.Code(invalid) == "STORAGE_ERROR" {
 		return invalid
 	}
 	return d.Tx(ctx, func(t pgx.Tx) error {
@@ -103,17 +61,34 @@ func Register(ctx context.Context, d *pg.DB, a Identity, key, actor string) erro
 		if _, e := pg.Lock(ctx, t, a.Scope, a.Date); e != nil {
 			return e
 		}
-		var existing bool
-		if e := t.QueryRow(ctx, "select exists(select 1 from input_manifest where archive_key=$1)", key).Scan(&existing); e != nil || existing {
+		save := func() error {
+			if mark == nil {
+				return nil
+			}
+			_, e := t.Exec(ctx, `insert into ingest_cursor(scope_id,business_date,source,source_version,channel,stamp,names,archive_key)
+ values($1,$2::text::date,$3,$4,$5,$6,$7::jsonb,$8)
+ on conflict(scope_id,business_date,source,source_version,channel) do update
+ set stamp=excluded.stamp,names=excluded.names,archive_key=excluded.archive_key,updated_at=clock_timestamp()`, a.Scope, a.Date, a.Side, a.Version, mark.Channel, mark.Stamp, pg.JSON(mark.Names), key)
 			return e
 		}
+		var existing bool
+		if e := t.QueryRow(ctx, "select exists(select 1 from input_manifest where archive_key=$1)", key).Scan(&existing); e != nil {
+			return e
+		}
+		if existing {
+			return save()
+		}
 		var prev int
-		if e := t.QueryRow(ctx, `select coalesce(max(source_version),0) from input_manifest where scope_id=$1 and business_date=$2::text::date and source=$3 and state='VALIDATED'`, a.Scope, a.Date, a.Side).Scan(&prev); e != nil {
+		if e := t.QueryRow(ctx, `select coalesce(max(source_version) filter(where error_code not in ('VERSION_CONFLICT','INVALID_CORRECTION','STALE_VERSION') or error_code is null),0),coalesce(bool_or(source_version=$4),false) from input_manifest where scope_id=$1 and business_date=$2::text::date and source=$3`, a.Scope, a.Date, a.Side, a.Version).Scan(&prev, &existing); e != nil {
 			return e
 		}
 		code := reconcile.Code(invalid)
-		if prev > 0 && a.Version <= prev {
+		if existing {
 			code = "VERSION_CONFLICT"
+		} else if a.Version < prev {
+			code = "STALE_VERSION"
+		} else if invalid == nil && m.CorrectsVersion > prev {
+			return pg.Alert(ctx, t, a.Scope, a.Date, "MISSING_PREDECESSOR", a.Side+strconv.Itoa(a.Version), false)
 		} else if invalid == nil && m.CorrectsVersion != prev {
 			code = "INVALID_CORRECTION"
 		}
@@ -141,7 +116,7 @@ func Register(ctx context.Context, d *pg.DB, a Identity, key, actor string) erro
 					return e
 				}
 			}
-			if _, e := t.Exec(ctx, `update alert set closed_at=now(),state='CLOSED' where scope_id=$1 and business_date=$2::text::date and code='MISSING' and object_key=$3 and closed_at is null`, a.Scope, a.Date, a.Side); e != nil {
+			if _, e := t.Exec(ctx, `update alert set closed_at=now(),state='CLOSED' where scope_id=$1 and business_date=$2::text::date and code='MISSING' and (object_key=$3 or starts_with(object_key,$3||'/')) and closed_at is null`, a.Scope, a.Date, a.Side); e != nil {
 				return e
 			}
 		} else if e := pg.Alert(ctx, t, a.Scope, a.Date, code, a.Side+strconv.Itoa(a.Version), code == "VERSION_CONFLICT"); e != nil {
@@ -153,116 +128,12 @@ func Register(ctx context.Context, d *pg.DB, a Identity, key, actor string) erro
 		if _, e := t.Exec(ctx, `update expected_delivery set state=$4 where scope_id=$1 and business_date=$2::text::date and source=$3 and state<>'VALIDATED'`, a.Scope, a.Date, a.Side, state); e != nil {
 			return e
 		}
+		if e := save(); e != nil {
+			return e
+		}
+		if _, e := t.Exec(ctx, `update alert set state='CLOSED',closed_at=now() where scope_id=$1 and business_date=$2::text::date and code in ('MISSING_PREDECESSOR','MISSING_PART','SOURCE_CHANGED','STORAGE_ERROR','RESOURCE_LIMIT') and (object_key=$3 or starts_with(object_key,$3||'/')) and closed_at is null`, a.Scope, a.Date, a.Side+strconv.Itoa(a.Version)); e != nil {
+			return e
+		}
 		return pg.Audit(ctx, t, a.Scope, actor, key, state, pg.Object{"file_id": id, "code": code})
 	})
-}
-func Scan(ctx context.Context, d *pg.DB, scope string) error {
-	archive := d.C.Root + "/archive"
-	for _, v := range []string{"archive", "uploads", "inbox"} {
-		if e := storage.Check(d.C.Root+"/"+v, d.C.Instance); e != nil {
-			return e
-		}
-	}
-	for _, v := range []string{"archive", "inbox", "uploads"} {
-		base := d.C.Root + "/" + v
-		dir, e := storage.Join(base, scope)
-		if e != nil {
-			return e
-		}
-		dates, e := os.ReadDir(dir)
-		if os.IsNotExist(e) {
-			continue
-		}
-		if e != nil {
-			return e
-		}
-		for _, date := range dates {
-			if !date.IsDir() {
-				continue
-			}
-			for _, side := range []string{"A", "B"} {
-				p, e := storage.Join(dir, date.Name(), side)
-				if e != nil {
-					return e
-				}
-				versions, e := os.ReadDir(p)
-				if os.IsNotExist(e) {
-					continue
-				}
-				if e != nil {
-					return e
-				}
-				for _, ver := range versions {
-					n, e := strconv.Atoi(ver.Name())
-					a := Identity{scope, date.Name(), side, n}
-					if e != nil || !ver.IsDir() || !a.Valid() || strconv.Itoa(n) != ver.Name() {
-						continue
-					}
-					var expected bool
-					if e = d.QueryRow(ctx, `select exists(select 1 from expected_delivery where scope_id=$1 and business_date=$2::text::date and source=$3)`, scope, a.Date, side).Scan(&expected); e != nil {
-						return e
-					}
-					if !expected {
-						continue
-					}
-					path := filepath.Join(p, ver.Name())
-					if v == "archive" {
-						entries, e := os.ReadDir(path)
-						if e != nil {
-							return e
-						}
-						for _, ent := range entries {
-							if !ent.IsDir() || len(ent.Name()) != 64 || strings.HasPrefix(ent.Name(), ".") {
-								continue
-							}
-							key, _ := filepath.Rel(archive, filepath.Join(path, ent.Name()))
-							var done bool
-							if e = d.QueryRow(ctx, "select exists(select 1 from input_manifest where archive_key=$1)", key).Scan(&done); e != nil {
-								return e
-							}
-							if !done {
-								if e = Register(ctx, d, a, key, "recovery"); e != nil {
-									return e
-								}
-							}
-						}
-						continue
-					}
-					if _, e = os.Lstat(path + "/manifest.json"); os.IsNotExist(e) {
-						continue
-					}
-					actor := "source:" + side
-					if v == "uploads" {
-						if e = d.QueryRow(ctx, `select actor from upload where scope_id=$1 and business_date=$2::text::date and source=$3 and source_version=$4 and name='manifest.json'`, scope, a.Date, side, n).Scan(&actor); errors.Is(e, pgx.ErrNoRows) {
-							continue
-						} else if e != nil {
-							return e
-						}
-					}
-					key, e := Archive(archive, path, a)
-					if os.IsNotExist(e) {
-						continue
-					}
-					if e != nil {
-						if err := d.Tx(ctx, func(t pgx.Tx) error {
-							return pg.Alert(ctx, t, scope, a.Date, reconcile.Code(e), fmt.Sprint(side, n), false)
-						}); err != nil {
-							return err
-						}
-						continue
-					}
-					var done bool
-					if e = d.QueryRow(ctx, "select exists(select 1 from input_manifest where archive_key=$1)", key).Scan(&done); e != nil {
-						return e
-					}
-					if !done {
-						if e = Register(ctx, d, a, key, actor); e != nil {
-							return e
-						}
-					}
-				}
-			}
-		}
-	}
-	return nil
 }

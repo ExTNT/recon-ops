@@ -14,7 +14,7 @@ import (
 	_ "time/tzdata"
 )
 
-var ID = regexp.MustCompile("^[A-Za-z0-9_-]{3,64}$")
+var ID = regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$")
 
 func Decode(b []byte, out any) error {
 	d := json.NewDecoder(bytes.NewReader(b))

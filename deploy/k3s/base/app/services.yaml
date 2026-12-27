@@ -1,0 +1,357 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: portal
+spec:
+  selector:
+    app: portal
+  ports:
+  - port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector:
+    app: api
+  ports:
+  - port: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portal
+spec:
+  template:
+    metadata:
+      labels:
+        app: portal
+    spec:
+      serviceAccountName: recon
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: portal
+        image: localhost/recon/portal:release-var
+        imagePullPolicy: Never
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: work
+          mountPath: /usr/local/tomcat/work
+        - name: logs
+          mountPath: /usr/local/tomcat/logs
+        resources:
+          limits:
+            cpu: '2'
+            memory: 768Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        livenessProbe:
+          httpGet:
+            path: /ops/healthz
+            port: 8080
+        readinessProbe:
+          httpGet:
+            path: /ops/readyz
+            port: 8080
+        startupProbe:
+          httpGet:
+            path: /ops/healthz
+            port: 8080
+          failureThreshold: 60
+          periodSeconds: 2
+        env:
+        - name: RECON_API
+          value: http://api:8080
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 512Mi
+      - name: work
+        emptyDir:
+          sizeLimit: 256Mi
+      - name: logs
+        emptyDir:
+          sizeLimit: 256Mi
+      terminationGracePeriodSeconds: 90
+  selector:
+    matchLabels:
+      app: portal
+  replicas: 1
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      serviceAccountName: recon
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: api
+        image: localhost/recon/engine:release-var
+        imagePullPolicy: Never
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: uploads
+          mountPath: /srv/recon/uploads
+          readOnly: false
+        - name: reports
+          mountPath: /srv/recon/reports
+          readOnly: true
+        resources:
+          limits:
+            cpu: '2'
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        args:
+        - api
+        envFrom:
+        - configMapRef:
+            name: runtime
+        env:
+        - name: RECON_DSN
+          valueFrom:
+            secretKeyRef:
+              name: application
+              key: RECON_DSN
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: 8080
+        startupProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          failureThreshold: 60
+          periodSeconds: 2
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 512Mi
+      - name: uploads
+        persistentVolumeClaim:
+          claimName: uploads
+      - name: reports
+        persistentVolumeClaim:
+          claimName: reports
+      terminationGracePeriodSeconds: 90
+  selector:
+    matchLabels:
+      app: api
+  replicas: 1
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+spec:
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      serviceAccountName: recon
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: worker
+        image: localhost/recon/engine:release-var
+        imagePullPolicy: Never
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: archive
+          mountPath: /srv/recon/archive
+          readOnly: true
+        - name: reports
+          mountPath: /srv/recon/reports
+          readOnly: false
+        - name: work
+          mountPath: /srv/recon/work
+          readOnly: false
+        resources:
+          limits:
+            cpu: '2'
+            memory: 1536Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        args:
+        - worker
+        envFrom:
+        - configMapRef:
+            name: runtime
+        env:
+        - name: RECON_DSN
+          valueFrom:
+            secretKeyRef:
+              name: application
+              key: RECON_DSN
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: 8080
+        startupProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          failureThreshold: 60
+          periodSeconds: 2
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 512Mi
+      - name: archive
+        persistentVolumeClaim:
+          claimName: archive
+      - name: reports
+        persistentVolumeClaim:
+          claimName: reports
+      - name: work
+        persistentVolumeClaim:
+          claimName: work
+      terminationGracePeriodSeconds: 90
+  selector:
+    matchLabels:
+      app: worker
+  replicas: 0
+  strategy:
+    type: Recreate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dispatch
+spec:
+  template:
+    metadata:
+      labels:
+        app: dispatch
+    spec:
+      serviceAccountName: recon
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: dispatch
+        image: localhost/recon/engine:release-var
+        imagePullPolicy: Never
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: reports
+          mountPath: /srv/recon/reports
+          readOnly: true
+        resources:
+          limits:
+            cpu: '2'
+            memory: 256Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        args:
+        - dispatch
+        envFrom:
+        - configMapRef:
+            name: runtime
+        env:
+        - name: RECON_DSN
+          valueFrom:
+            secretKeyRef:
+              name: application
+              key: RECON_DSN
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: 8080
+        startupProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          failureThreshold: 60
+          periodSeconds: 2
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 512Mi
+      - name: reports
+        persistentVolumeClaim:
+          claimName: reports
+      terminationGracePeriodSeconds: 90
+  selector:
+    matchLabels:
+      app: dispatch
+  replicas: 0
+  strategy:
+    type: Recreate

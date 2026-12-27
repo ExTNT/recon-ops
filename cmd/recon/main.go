@@ -9,8 +9,10 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"recon/internal/app"
 	"recon/internal/auth"
 	"recon/internal/config"
+	"recon/internal/schedule"
 	"recon/internal/store/pg"
 	"strings"
 	"syscall"
@@ -68,6 +70,19 @@ func run(ctx context.Context, args []string) error {
 		return e
 	}
 	switch args[0] {
+	case "scan":
+		scope := ""
+		if len(args) == 3 && args[1] == "--scope" && config.ID.MatchString(args[2]) {
+			scope = args[2]
+		} else if len(args) != 1 {
+			return pg.Invalid
+		}
+		return schedule.Scan(ctx, d, scope, time.Now())
+	case "api", "worker", "dispatch":
+		if len(args) != 1 {
+			return pg.Invalid
+		}
+		return app.Serve(ctx, d, args[0])
 	case "bootstrap", "rotate":
 		if len(args) != 3 {
 			return pg.Invalid

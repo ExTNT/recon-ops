@@ -1,0 +1,17 @@
+groups:
+  - name: reconciliation
+    rules:
+      - alert: ApiDown
+        expr: up{job="recon"} == 0
+        for: 1m
+      - alert: MissingScan
+        expr: recon_scan_age_seconds > 240
+      - alert: LeaseExpired
+        expr: recon_expired_leases > 0
+      - alert: QueueStalled
+        expr: recon_queue_depth > 0 and changes(recon_queue_depth[10m]) == 0
+        for: 10m
+      - alert: ReceiptOverdue
+        expr: recon_overdue_receipts > 0
+      - alert: ReconciliationAlert
+        expr: recon_open_alerts > 0

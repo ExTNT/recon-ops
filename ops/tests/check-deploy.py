@@ -1,0 +1,54 @@
+import sys
+import yaml
+
+profile = sys.argv[1]
+docs = list(yaml.safe_load_all(sys.stdin))
+resources = {(d['kind'],d['metadata']['name']):d for d in docs}
+assert len(resources) == len(docs)
+assert resources['ConfigMap','runtime']['data']['RECON_INSTANCE']=='sample-inventory'
+assert resources['ConfigMap','runtime']['data']['RECON_PROFILE']==profile
+assert resources['StorageClass','recon-local']['volumeBindingMode']=='WaitForFirstConsumer'
+secret_names = {'application','migration','database'}
+pods = {}
+for (kind,name),d in resources.items():
+    if kind=='PersistentVolume':
+        s=d['spec']
+        assert s['persistentVolumeReclaimPolicy']=='Retain'
+        assert s['nodeAffinity']['required']['nodeSelectorTerms'][0]['matchExpressions'][0]['values']==['test-host']
+        assert resources['PersistentVolumeClaim', s['claimRef']['name']]['spec']['volumeName']==name
+    if kind=='NetworkPolicy' and name=='allow-db':
+        policy=d['spec']['ingress'][0]['from'][0]
+        assert 'portal' not in policy['podSelector']['matchExpressions'][0]['values']
+    if kind not in ['CronJob','Deployment','Job','StatefulSet']: continue
+    s=d['spec']
+    if kind=='CronJob':
+        assert s['schedule']=='*/2 * * * *' and s['suspend'] and s['concurrencyPolicy']=='Forbid'
+        assert s['timeZone']=='Asia/Shanghai'
+        s=s['jobTemplate']['spec']
+    if name in ('dispatch','worker'): assert s['replicas']==0
+    pod=s['template']['spec']
+    app=s['template']['metadata']['labels']['app']
+    pods[app]=pod
+    assert not pod['automountServiceAccountToken'] and pod['securityContext']['runAsNonRoot']
+    volumes={v['name']:v for v in pod['volumes']}
+    for c in pod['containers']:
+        assert c['securityContext']['readOnlyRootFilesystem']
+        assert c['image'].endswith(':1.0.0-rc.1') and c['imagePullPolicy']=='Never'
+        for m in c['volumeMounts']:
+            v=volumes[m['name']]
+            if 'persistentVolumeClaim' in v: assert ('PersistentVolumeClaim',v['persistentVolumeClaim']['claimName']) in resources
+            if 'configMap' in v: assert ('ConfigMap',v['configMap']['name']) in resources
+            if m['name']=='reports' and app!='worker': assert m['readOnly']
+        for e in c.get('env',[]):
+            if 'valueFrom' in e: assert e['valueFrom']['secretKeyRef']['name'] in secret_names
+        for e in c.get('envFrom',[]):
+            if 'secretRef' in e: assert e['secretRef']['name'] in secret_names
+            else: assert ('ConfigMap',e['configMapRef']['name']) in resources
+assert ('prometheus' in pods)==(profile=='standard')
+assert {'api','worker','scan','dispatch','portal','db','migrate'}<=pods.keys()
+for (kind,name),d in resources.items():
+    if kind=='Service':
+        assert d['spec']['selector']['app'] in pods
+        assert 'type' not in d['spec']
+assert ('NetworkPolicy','default-deny') in resources
+print(profile,len(resources),'resources checked')

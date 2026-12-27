@@ -1,0 +1,149 @@
+export const panels = {
+    home:     {dashboard:"值班概览",alerts:"告警队列"},
+    files:    {deliveries:"应到清单",files:"接收与归档"},
+    batches:  {batches:"批次记录","replay-requests":"补跑申请"},
+    cases:    {cases:"差异单"},
+    reports:  {reports:"正式与历史版",assignments:"我的领取",receipts:"我的回执",withdrawals:"撤回申请"},
+    admin:    {"config-versions":"配置与授权",audit:"审计记录"}
+};
+export const roleNames = {OPS:"运维",ADMIN:"管理员",AUDITOR:"审计员",HANDLER:"业务处理人",
+    REVIEWER:"复核人",RECIPIENT:"领取人",SOURCE_A:"A 侧供方",SOURCE_B:"B 侧供方"};
+const writers = {
+    uploadA:["SOURCE_A"],uploadB:["SOURCE_B"],replay:["OPS"],cancel:["OPS"],ack:["OPS"],
+    approve:["REVIEWER"],assign:["HANDLER","REVIEWER"],submit:["HANDLER"],review:["REVIEWER"],
+    cases:["HANDLER","REVIEWER","AUDITOR"],audit:["ADMIN","AUDITOR"],
+    "config-versions":["ADMIN","AUDITOR","REVIEWER"],receipts:["RECIPIENT"],assignments:["RECIPIENT"],
+    comment:["HANDLER","REVIEWER"],withdraw:["OPS"],download:["RECIPIENT"],config:["ADMIN"]
+};
+export function allowed(roles, action) {
+    return Object.hasOwn(writers,action) && roles.some(role=>writers[action].includes(role));
+}
+export function route(hash) {
+    const [raw, query=""] = hash.slice(1).split("?");
+    const page = Object.hasOwn(panels, raw) ? raw : "home";
+    const q = new URLSearchParams(query);
+    const view = q.get("view");
+    const endpoint = Object.hasOwn(panels[page], view) ? view : Object.keys(panels[page])[0];
+    const filter = {};
+    for(const field of ["business_date","state","cursor","reason"]) {
+        if(q.get(field) && (field!=="reason" || endpoint==="cases")) filter[field] = q.get(field);
+    }
+    return {page,endpoint,filter};
+}
+export function link(page,view,params={}) {
+    return "#" + page + "?" + new URLSearchParams({view,...params});
+}
+export const fields = {
+    id:"编号",scope_id:"核对范围",business_date:"业务日",source:"来源",source_version:"来源版本",
+    file_type:"文件类型",state:"状态",status:"成交状态",due_at:"到件截止",deadline:"交付截止",digest:"制品摘要",
+    corrects_version:"更正版本",parts:"分片",part_count:"分片数",manifest_id:"清单编号",name:"文件名",
+    sha256:"文件摘要",bytes:"字节",records:"笔数",part_no:"分片号",line:"逻辑行",error_code:"错误码",
+    code:"原因码",object_key:"告警对象",severity:"级别",created_at:"创建时间",updated_at:"更新时间",
+    actor:"操作人",action:"动作",detail:"详情",reason:"说明",reasons:"差异原因",assignee:"责任人",key:"成交键",
+    a:"A 侧",b:"B 侧",attempt_id:"尝试编号",attempt_no:"尝试次数",lease_until:"租约截止",heartbeat_at:"最近心跳",
+    fence_token:"防旧令牌",revision:"修订",batch_id:"批次编号",target_revision:"目标修订",candidate_id:"候选编号",
+    snapshot_id:"快照编号",result:"核算结果",version:"控制版本",report_id:"报告编号",delivery_id:"领取编号",
+    report_state:"报告状态",current_report_id:"当前报告",expected_current_report_id:"预期当前报告",summary:"对账摘要",content_digest:"内容摘要",
+    recipient:"接收方",downloaded_at:"下载时间",acked_at:"签收时间",kind:"分类",actor_id:"操作人编号",request_id:"请求号",
+    approved_by:"复核人",submitted_by:"提交人",mode:"补跑模式",config:"配置",grant:"授权变更",username:"账号",
+    timezone:"业务时区",arrival:"到达时限",mapping:"字段映射",start:"启用日期",calendar:"交易日历",confirmed:"口径确认",
+    market:"市场",trade_id:"成交编号",sub_id:"子编号",security_id:"证券代码",side:"方向",quantity:"数量",
+    amount_minor:"金额（最小单位）",currency:"币种",matched:"匹配",different:"同键差异",only_a:"仅 A",only_b:"仅 B",
+    count_a:"A 侧笔数",count_b:"B 侧笔数",total_a_minor:"A 侧金额",total_b_minor:"B 侧金额",conserved:"守恒校验",
+    scheduled_at:"排队时间",started_at:"开始时间",finished_at:"结束时间",next_attempt_at:"下次尝试",
+    alert_id:"告警编号",receipt_id:"回执编号",received_at:"接收时间",validated_at:"校验时间",published_at:"发布时间",
+    scan_at:"最近扫描",disk_free_bytes:"磁盘剩余",backup_at:"最近备份",owner:"值班负责人",retention_days:"留存天数",grant_change:"授权变更",due:"结案截止",
+    submitter:"提交人",rule_id:"规则编号",manifest:"清单",last_seen:"最近出现",
+    available_at:"可领取时间",progress:"已处理笔数",build:"构建版本",frozen:"已冻结"
+};
+const names = {EXPECTED:"应到",RECEIVED:"已接收",VALIDATED:"通过校验",QUARANTINED:"已隔离",
+    QUEUED:"已排队",RUNNING:"计算中",REVIEW_PENDING:"待复核",PUBLISHED:"已发布",FAILED:"失败",LEASE_LOST:"租约失效",
+    CANCELLED:"已取消",REJECTED:"已退回",SUPERSEDED:"已替代",MATCHED:"完全相符",DIFF:"存在差异",CURRENT:"当前版",
+    WITHDRAWN:"已撤回",PENDING:"待处理",AVAILABLE:"可领取",ACKED:"已确认",FROZEN:"已冻结",OPEN:"待处理",
+    ASSIGNED:"已分派",SUBMITTED:"已提交",CLOSED:"已关闭",REOPENED:"已重开",RESOLVED:"已恢复",ACKNOWLEDGED:"已认领",
+    DISAPPEARED:"差异消失待确认",UNKNOWN:"待核查",APPROVED:"已批准",DRAFT:"草稿",RETRY:"原快照重试",CORRECTION:"更正",
+    OVERDUE:"逾期",SUCCEEDED:"已完成",L:"仅 A",R:"仅 B",D:"同键差异",M:"匹配"};
+export const columns = {
+    deliveries:["business_date","source","file_type","state","arrival","deadline","due_at","source_version","manifest_id"],
+    files:["id","business_date","source","source_version","state","part_count","digest","error_code","created_at"],
+    batches:["id","business_date","revision","target_revision","state","result","current_report_id","candidate_id",
+        "attempt_no","lease_until","error_code","created_at"],
+    attempts:["id","attempt_no","state","started_at","created_at","heartbeat_at","lease_until","finished_at","error_code"],
+    "replay-requests":["id","business_date","mode","state","snapshot_id","actor","submitted_by","reason","created_at"],
+    reports:["id","business_date","revision","state","result","digest","created_at"],
+    cases:["id","business_date","key","kind","reasons","state","assignee","due_at","due","version"],
+    events:["id","action","actor","reason","created_at"],
+    assignments:["delivery_id","business_date","report_id","revision","recipient","state","report_state","downloaded_at","due_at","deadline"],
+    receipts:["id","business_date","report_id","revision","recipient","delivery_id","created_at"],
+    withdrawals:["id","report_id","state","actor","submitted_by","reason","created_at"],
+    alerts:["id","business_date","code","object_key","state","created_at"],
+    "config-versions":["id","version","state","actor","submitted_by","reason","created_at"],
+    audit:["id","actor","action","detail","request_id","created_at"]
+};
+export function esc(value) {
+    return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+export function label(key) {
+    return Object.hasOwn(fields,key) ? fields[key] : key;
+}
+export function time(value,zone) {
+    if(!value) return "—";
+    try {
+        return new Intl.DateTimeFormat("sv-SE",{timeZone:zone,dateStyle:"short",timeStyle:"medium",hour12:false}).format(new Date(value));
+    } catch {return value;}
+}
+export function text(value,key="",zone="Asia/Shanghai") {
+    if(value==null || value==="") return "—";
+    if(typeof value==="boolean") return value ? "是" : "否";
+    if(typeof value==="object") return JSON.stringify(value,null,2);
+    if(/(_at|_until)$/.test(key) || (["due","deadline","arrival","last_seen"].includes(key) && String(value).includes("T"))) return time(value,zone);
+    if(["state","kind","mode","result","report_state"].includes(key) && Object.hasOwn(names,value)) return names[value];
+    return String(value);
+}
+export function badge(value,key="state") {
+    const tone = ["MATCHED","PUBLISHED","APPROVED","VALIDATED","CURRENT","CLOSED","ACKED","RESOLVED"].includes(value)
+        ? "ok" : ["FAILED","WITHDRAWN","QUARANTINED","FROZEN","LEASE_LOST"].includes(value)
+        ? "bad" : ["DIFF","REVIEW_PENDING","UNKNOWN","REOPENED","OPEN","PENDING"].includes(value) ? "attention":"";
+    return '<span class="mark '+tone+'">'+esc(text(value,key))+'</span>';
+}
+export function details(data,zone) {
+    return '<dl class="details">'+Object.entries(data||{})
+        .filter(([key])=>!["token","password","secret","api_token","password_hash"].includes(key.toLowerCase()))
+        .map(([key,v])=>'<dt>'+esc(label(key))+'</dt><dd>'+esc(text(v,key,zone))+'</dd>').join("")+'</dl>';
+}
+export function compareTrades(a,b) {
+    const keys = ["market","trade_id","sub_id","security_id","side","quantity","amount_minor","currency","status","part_no","line"];
+    function get(row,key) {
+        if(!row) return "缺边";
+        const pascal = key.split("_").map(t=>t==="id"?"ID":t[0].toUpperCase()+t.slice(1)).join("");
+        return text(row[key]??row[pascal],key);
+    }
+    return '<div class="scroller"><table><thead><tr><th>核对字段</th><th>A 侧</th><th>B 侧</th></tr></thead><tbody>'+
+        keys.map(key=>{
+            const left=get(a,key),right=get(b,key);
+            const changed=left!==right && !["part_no","line"].includes(key);
+            return '<tr'+(changed?' class="changed"':'')+'><td>'+label(key)+'</td><td>'+esc(left)+'</td><td>'+esc(right)+'</td></tr>';
+        }).join("")+'</tbody></table></div>';
+}
+export function candidateBody(c) {
+    if(!c.digest || c.version==null || !c.snapshot_id || !Object.hasOwn(c,"expected_current_report_id")) {
+        throw Error("复核所需版本信息不完整，请重新查询候选。");
+    }
+    return {digest:c.digest,snapshot_id:c.snapshot_id,expected_current_report_id:c.expected_current_report_id??0,version:c.version};
+}
+export function receiptBody(row) {
+    return {delivery_id:row.delivery_id??row.id,report_id:row.report_id};
+}
+export function uploadFiles(files) {
+    const names=new Set();
+    for(const f of files) {
+        if(names.has(f.name) || !/^(manifest\.json|[A-Za-z0-9][A-Za-z0-9._-]{0,119}\.csv)$/.test(f.name)) {
+            throw Error("文件名非法或存在重复分片。只接受 CSV 基名和 manifest.json。");
+        }
+        if(f.size<=0 || f.size>(f.name==="manifest.json"?1:256)*1048576) {
+            throw Error(f.name+" 为空或超过上传限制。");
+        }
+        names.add(f.name);
+    }
+    return [...files].sort((a,b)=>Number(a.name==="manifest.json")-Number(b.name==="manifest.json"));
+}

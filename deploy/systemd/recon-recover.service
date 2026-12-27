@@ -1,0 +1,11 @@
+[Unit]
+Description=Read-only boot reconciliation
+After=k3s.service time-sync.target
+Wants=time-sync.target
+[Service]
+Type=oneshot
+ExecStart=/srv/recon/current/ops/recover-boot.sh --check
+Restart=on-failure
+RestartSec=60s
+[Install]
+WantedBy=multi-user.target

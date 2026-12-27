@@ -1,0 +1,15 @@
+/var/lib/recon/nginx/access.log /var/lib/recon/nginx/error.log {
+    daily
+    rotate 14
+    maxsize 128M
+    missingok
+    notifempty
+    compress
+    delaycompress
+    su nginx nginx
+    create 0600 nginx nginx
+    sharedscripts
+    postrotate
+        /usr/bin/systemctl kill --kill-whom=main --signal=USR1 recon-nginx.service
+    endscript
+}

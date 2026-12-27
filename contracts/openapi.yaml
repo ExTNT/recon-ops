@@ -1,0 +1,2878 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "日终核对内网 API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/sessions": {
+      "post": {
+        "parameters": [],
+        "description": "校验口令及登录限速，签发短期会话",
+        "x-roles": "",
+        "x-fields": "username password",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "username",
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "parameters": [],
+        "description": "按授权范围读取",
+        "x-roles": "",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/sessions/current": {
+      "delete": {
+        "parameters": [],
+        "description": "撤销当前会话并留痕",
+        "x-roles": "",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/deliveries": {
+      "get": {
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "business_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/files": {
+      "get": {
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "business_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/files/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/batches": {
+      "get": {
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "business_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/batches/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/batches/{id}/attempts": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/reports": {
+      "get": {
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "business_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/dashboard": {
+      "get": {
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/alerts": {
+      "get": {
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "business_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/replay-requests": {
+      "get": {
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "business_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      },
+      "post": {
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "预览仍在有效期且版本相符。按主体、范围、操作及键重放首次响应。异体冲突返回 409，写入与审计同事务。",
+        "x-roles": "OPS",
+        "x-fields": "scope_id business_date mode snapshot_id preview_id expected_current_report_id reason",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scope_id": {
+                    "type": "string"
+                  },
+                  "business_date": {
+                    "type": "string"
+                  },
+                  "mode": {
+                    "type": "string"
+                  },
+                  "snapshot_id": {
+                    "type": "integer"
+                  },
+                  "preview_id": {
+                    "type": "integer"
+                  },
+                  "expected_current_report_id": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scope_id",
+                  "business_date",
+                  "mode",
+                  "snapshot_id",
+                  "preview_id",
+                  "expected_current_report_id",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/withdrawals": {
+      "get": {
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "business_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/config-versions": {
+      "get": {
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "business_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "ADMIN,REVIEWER,AUDITOR",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      },
+      "post": {
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "配置或授权二选一。按主体、范围、操作及键重放首次响应。异体冲突返回 409，写入与审计同事务。",
+        "x-roles": "ADMIN",
+        "x-fields": "scope_id config grant reason",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scope_id": {
+                    "type": "string"
+                  },
+                  "config": {
+                    "type": "object"
+                  },
+                  "grant": {
+                    "type": "object"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scope_id",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/audit": {
+      "get": {
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "business_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "ADMIN,AUDITOR",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/cases": {
+      "get": {
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "business_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "HANDLER,REVIEWER,AUDITOR",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/cases/{id}/events": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "HANDLER,REVIEWER,AUDITOR",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      },
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "符合差异单前态，复核须独立。按主体、范围、操作及键重放首次响应。异体冲突返回 409，写入与审计同事务。",
+        "x-roles": "HANDLER,REVIEWER",
+        "x-fields": "scope_id action assignee version reason",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scope_id": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string"
+                  },
+                  "assignee": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scope_id",
+                  "action",
+                  "version",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/candidates/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "REVIEWER",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/assignments": {
+      "get": {
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "business_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "RECIPIENT",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/receipts": {
+      "get": {
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "business_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "RECIPIENT",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      },
+      "post": {
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "本人已下载且投递仍有效。按主体、范围、操作及键重放首次响应。异体冲突返回 409，写入与审计同事务。",
+        "x-roles": "RECIPIENT",
+        "x-fields": "scope_id delivery_id report_id",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scope_id": {
+                    "type": "string"
+                  },
+                  "delivery_id": {
+                    "type": "integer"
+                  },
+                  "report_id": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "scope_id",
+                  "delivery_id",
+                  "report_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/reports/{id}/download": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "RECIPIENT",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/requests/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/candidates/{id}/differences": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "按授权范围读取",
+        "x-roles": "REVIEWER",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/uploads": {
+      "post": {
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "business_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "匹配来源角色，清单最后上传。按主体、范围、操作及键重放首次响应。异体冲突返回 409，写入与审计同事务。",
+        "x-roles": "SOURCE_A,SOURCE_B",
+        "x-fields": "",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/replay-previews": {
+      "post": {
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "存在原快照或合法新输入。按主体、范围、操作及键重放首次响应。异体冲突返回 409，写入与审计同事务。",
+        "x-roles": "OPS",
+        "x-fields": "scope_id business_date mode",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scope_id": {
+                    "type": "string"
+                  },
+                  "business_date": {
+                    "type": "string"
+                  },
+                  "mode": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scope_id",
+                  "business_date",
+                  "mode"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/config-versions/{id}/approve": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "绑定对象版本。审批要求待复核且独立，取消仅限未发布，撤回仅限当前版。按主体、范围、操作及键重放首次响应。异体冲突返回 409，写入与审计同事务。",
+        "x-roles": "REVIEWER",
+        "x-fields": "scope_id version reason",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scope_id": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scope_id",
+                  "version",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/replay-requests/{id}/approve": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "绑定对象版本。审批要求待复核且独立，取消仅限未发布，撤回仅限当前版。按主体、范围、操作及键重放首次响应。异体冲突返回 409，写入与审计同事务。",
+        "x-roles": "REVIEWER",
+        "x-fields": "scope_id version reason",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scope_id": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scope_id",
+                  "version",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/withdrawals/{id}/approve": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "绑定对象版本。审批要求待复核且独立，取消仅限未发布，撤回仅限当前版。按主体、范围、操作及键重放首次响应。异体冲突返回 409，写入与审计同事务。",
+        "x-roles": "REVIEWER",
+        "x-fields": "scope_id version reason",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scope_id": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scope_id",
+                  "version",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/reports/{id}/withdrawals": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "绑定对象版本。审批要求待复核且独立，取消仅限未发布，撤回仅限当前版。按主体、范围、操作及键重放首次响应。异体冲突返回 409，写入与审计同事务。",
+        "x-roles": "OPS",
+        "x-fields": "scope_id version reason",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scope_id": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scope_id",
+                  "version",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/batches/{id}/cancel": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "绑定对象版本。审批要求待复核且独立，取消仅限未发布，撤回仅限当前版。按主体、范围、操作及键重放首次响应。异体冲突返回 409，写入与审计同事务。",
+        "x-roles": "OPS",
+        "x-fields": "scope_id version reason",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scope_id": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scope_id",
+                  "version",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/alerts/{id}/ack": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "绑定对象版本。审批要求待复核且独立，取消仅限未发布，撤回仅限当前版。按主体、范围、操作及键重放首次响应。异体冲突返回 409，写入与审计同事务。",
+        "x-roles": "OPS",
+        "x-fields": "scope_id version reason",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scope_id": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scope_id",
+                  "version",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/candidates/{id}/approve": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "绑定对象版本。审批要求待复核且独立，取消仅限未发布，撤回仅限当前版。按主体、范围、操作及键重放首次响应。异体冲突返回 409，写入与审计同事务。",
+        "x-roles": "REVIEWER",
+        "x-fields": "scope_id version reason snapshot_id digest expected_current_report_id",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scope_id": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "snapshot_id": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "expected_current_report_id": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "scope_id",
+                  "version",
+                  "reason",
+                  "snapshot_id",
+                  "digest",
+                  "expected_current_report_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/v1/candidates/{id}/reject": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "绑定对象版本。审批要求待复核且独立，取消仅限未发布，撤回仅限当前版。按主体、范围、操作及键重放首次响应。异体冲突返回 409，写入与审计同事务。",
+        "x-roles": "REVIEWER",
+        "x-fields": "scope_id version reason snapshot_id digest expected_current_report_id",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scope_id": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "snapshot_id": {
+                    "type": "integer"
+                  },
+                  "digest": {
+                    "type": "string"
+                  },
+                  "expected_current_report_id": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "scope_id",
+                  "version",
+                  "reason",
+                  "snapshot_id",
+                  "digest",
+                  "expected_current_report_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功。对象、分页 items 和 next_cursor 或报告 ZIP"
+          },
+          "400": {
+            "description": "参数。包含 request_id、code、message、retryable"
+          },
+          "401": {
+            "description": "会话。包含 request_id、code、message、retryable"
+          },
+          "403": {
+            "description": "授权。包含 request_id、code、message、retryable"
+          },
+          "404": {
+            "description": "不存在。包含 request_id、code、message、retryable"
+          },
+          "409": {
+            "description": "版本或状态。包含 request_id、code、message、retryable"
+          },
+          "413": {
+            "description": "超限。包含 request_id、code、message、retryable"
+          },
+          "422": {
+            "description": "数据无效。包含 request_id、code、message、retryable"
+          },
+          "503": {
+            "description": "依赖不可用。包含 request_id、code、message、retryable"
+          }
+        }
+      }
+    },
+    "/healthz": {
+      "get": {
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "内部探针"
+          },
+          "503": {
+            "description": "依赖故障"
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "内部探针"
+          },
+          "503": {
+            "description": "依赖故障"
+          }
+        }
+      }
+    },
+    "/version": {
+      "get": {
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "内部探针"
+          },
+          "503": {
+            "description": "依赖故障"
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "内部探针"
+          },
+          "503": {
+            "description": "依赖故障"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ]
+}

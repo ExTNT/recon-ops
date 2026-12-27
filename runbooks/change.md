@@ -1,0 +1,32 @@
+# 变更、升级与切换
+
+未经审批只查看 `make doctor`、`ops/install.sh`、`make drill-cutover`、`make drill-restore`。缺前置条件时返回 BLOCKED。不得使用用户默认集群上下文。所有实际操作只针对明确的专用实例，脚本使用固定的 K3s kubeconfig，复核 namespace UID、数据库和卷标识。登记风险、审核人、旧版、目标版本、回退条件、恢复点、窗口和证据位置，合规签署保留在机构体系内。
+
+## 批准文件
+
+受控地把已批准的 JSON 复制为 `/etc/recon/changes/变更号.json`，root 所有、0600。字段如下。
+
+|键|含义|
+|---|---|
+|change、instance|与文件名相同的变更号和目标实例，限字母数字、减号和下划线，3–64 位|
+|operator、reviewer、reason|真实申请人与独立审核人及完整理由，审核人须不同|
+|starts、expires|含时区的 ISO 8601 时间，例如 2026-12-18T19:00:00+08:00。按业务截止时间扣除旧版恢复、重跑、复核、签收和余量设置最晚放弃时间|
+|from_version、to_version|完整旧版、目标版本。非升级操作填当前版|
+|backup、approved|已核对的恢复点编号与布尔批准值|
+|actions|按实际范围列出获准动作，选自 freeze、activate、upgrade、rollback、drill、resume、restore、rotate、qualify|
+
+由独立审批渠道下发文件。操作系统 root 可更改文件，文件本身不能取代机构的批准记录。技术演练、正式切换、回退应分别授权。关闭窗口后不能继续执行写动作。
+
+## V01 与 V02
+
+1. 清点数据库、当前指针、接收对象、发件积压、已创建 Job 和未到期尝试。核实 `ops/check-backup.sh "$ID"`、包签名、容量、镜像 ID 和迁移兼容性。备用包须保持原始内容。首装无回退包时提前核对历史处理流程。
+2. 用当前版本脚本执行 `ops/upgrade.sh --apply "$ID" "$NEW_PACKAGE" "$CHANGE"`。应用切回本地旧包用 `ops/rollback.sh --apply "$ID" "/srv/recon/releases/$OLD_VERSION" "$ROLLBACK_CHANGE"`。同一时间只允许运行一个变更。数据库只能向兼容的审核版本前进，回退要求旧包包含现存结构的全部同校验迁移。禁止直接降级、擦盘或删除历史。
+3. 脚本按阶段记录 `/var/lib/recon/changes/变更号/` 下的批准副本、任务和发件账。冻结运行开关，挂起定时器并排空 Job、Worker 和发件器，检查未知投递。停止门户和 API，核对导入镜像，依次应用平台、数据库、迁移 Job、应用、门户和代理。成功后保持冻结。核对真实镜像 ID、配置、调度模板和接收对象清单。不得以回退处理已发出的业务内容。
+4. 中断时查看 `stages`、旧版指针、实际 Pod 和迁移记录。核实变更窗口与版本后可按原参数重新执行并核对账目。旧版不兼容、孤立 Job、阶段不明或校验失败则保持冻结，进入 [回退手册](rollback.md)。保留当前和最近两套验证通过的版本及独立备份。
+
+## V06 与 V07
+
+1. `ops/cutover.sh --freeze "$ID" "$CHANGE"` 执行授权冻结与排空。审查变更目录 before、jobs。若仍有未知回执，先逐接收人核实，不重发。用相同封存输入比对候选。停止第二输出者、隔离旧实例或经原流程维护人证明已停写。确认只有本实例获权后由值班管理员在 root 受控的 `/etc/recon/output-owner` 写入实例 ID。该文件是授权登记，跨主机互斥仍须独立物理隔离。
+2. 仅在 `/etc/recon/environment` 为 isolated、全部范围为 TEST 的专用主机执行 `ops/cutover.sh --drill "$ID" "$CHANGE"`。按实际变更窗口执行故障注入、回退，再核对两次正式账目和控制结果。试验通过不能代替正式批准。
+3. 生产启用前完成 [影子核对](../docs/shadow/baseline.md)。为每个生产范围提供独立证据并设置 RECON_SHADOW_DIR。禁用旧系统正式输出后，核对归档链、待发与回执，运行 `ops/cutover.sh --activate "$ID" "$CHANGE"`。脚本只在冻结状态核实放行，检查运行版本、证据、挂载和当前账目，随后启动 Worker、dispatch 和定时扫描。检查调度恢复及无重发，至少观察两批。审批时限不足、发现未解释差异、守恒失败、区域越权、备份损坏或双写风险立即中止。
+4. 记录变更结果、时间、损失区间、值班和审批人员、遗留风险、回退判断及受控证据。A25、V06 与 V07 分别判定。未签署不能宣布上线。

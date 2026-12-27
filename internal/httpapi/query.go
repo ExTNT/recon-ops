@@ -1,0 +1,139 @@
+package httpapi
+
+import (
+	"context"
+	"github.com/jackc/pgx/v5"
+	"net/url"
+	"recon/internal/storage"
+	"recon/internal/store/pg"
+	"strconv"
+)
+
+const batchQuery = `select b.*,x.current_report_id,x.frozen,x.target_revision,a.id attempt_id,a.attempt_no,a.lease_until,c.id candidate_id,c.summary->>'result' as result,r.id report_id from batch b join day_control x using(scope_id,business_date) left join attempt a on a.batch_id=b.id and a.fence_token=b.fence_token left join candidate c on c.attempt_id=a.id left join report r on r.candidate_id=c.id`
+const fileQuery = `select id,scope_id,business_date,source,source_version,state,error_code,part_no,line,actor,created_at,digest,manifest->'part_count' part_count,manifest from input_manifest`
+
+var lists = map[string]string{
+	"deliveries":            `select e.*,m.id manifest_id,m.source_version from expected_delivery e left join lateral(select id,source_version from input_manifest where scope_id=e.scope_id and business_date=e.business_date and source=e.source order by id desc limit 1)m on true where not e.retired`,
+	"files":                 fileQuery,
+	"batches":               batchQuery,
+	"batches/{id}/attempts": `select b.scope_id,b.business_date,a.* from attempt a join batch b on a.batch_id=b.id where b.id=$8`,
+	"reports":               `select r.*,b.revision,c.summary,c.summary->>'result' as result,c.digest,c.content_digest from report r join batch b on b.id=r.batch_id join candidate c on c.id=r.candidate_id`,
+	"cases":                 "select * from case_work",
+	"cases/{id}/events":     `select c.scope_id,c.business_date,e.* from case_event e join recon_case c on e.case_id=c.id where e.case_id=$8`,
+	"alerts":                "select * from alert",
+	"audit":                 "select * from audit_event",
+	"withdrawals":           "select * from withdrawal",
+	"replay-requests":       "select q.*,p.mode,p.snapshot_id,p.expected_current_report_id from replay_request q join replay_preview p on p.id=q.preview_id",
+	"config-versions":       "select * from config_version",
+	"assignments":           `select r.scope_id,r.business_date,b.revision,r.state report_state,d.*,d.id delivery_id,(select max(created_at) from delivery_event e where e.delivery_id=d.id and action='DOWNLOAD') downloaded_at from delivery d join report r on r.id=d.report_id join batch b on b.id=r.batch_id where d.recipient=$7`,
+	"receipts":              `select r.scope_id,r.business_date,b.revision,d.recipient,r.id report_id,y.* from receipt y join delivery d on d.id=y.delivery_id join report r on r.id=d.report_id join batch b on b.id=r.batch_id where d.recipient=$7`,
+}
+
+func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id int64, q url.Values) (pg.Object, error) {
+	switch path {
+	case "dashboard":
+		m, e := pg.Get(ctx, t, `select s.mode,s.enabled,(select max(created_at) from recovery_point) as backup_at,r.config->>'timezone' as timezone,c.scan_at,
+ coalesce(r.config->'calendar'->>to_char(now() at time zone (r.config->>'timezone'),'YYYY-MM-DD'),'MISSING') as calendar,
+ (select count(*) from expected_delivery where scope_id=$1 and not retired and state<>'VALIDATED') expected,
+ (select count(*) from expected_delivery where scope_id=$1 and not retired and state<>'VALIDATED' and arrival<now()) late,
+ (select count(*) from expected_delivery where scope_id=$1 and not retired and state<>'VALIDATED' and arrival between now() and now()+interval '30 minutes') due,
+ (select count(*) from batch where scope_id=$1 and state in ('QUEUED','RUNNING')) processing,
+ (select count(*) from delivery d join report z on z.id=d.report_id where z.scope_id=$1 and d.state in ('AVAILABLE','OVERDUE')) unacked,
+ (select count(*) from case_work where scope_id=$1 and state<>'CLOSED') open_cases
+ from scope s left join rule_version r on r.id=s.rule_id left join scan_cursor c on s.id=c.scope_id where s.id=$1`, s)
+		if e != nil {
+			return nil, e
+		}
+		free, _ := storage.Space(d.C.Root + "/reports")
+		m["disk_free_bytes"] = free
+		m["instance_id"] = d.C.Instance
+		return m, nil
+	case "candidates/{id}":
+		return pg.Get(ctx, t, `select c.id,c.batch_id,c.attempt_id,c.digest,c.content_digest,c.summary,c.version,c.expected_current_report_id,b.revision,b.snapshot_id,b.business_date,b.state,b.actor from candidate c join batch b on b.id=c.batch_id where b.scope_id=$1 and c.id=$2`, s, id)
+	case "batches/{id}":
+		return pg.Get(ctx, t, batchQuery+" where b.scope_id=$1 and b.id=$2", s, id)
+	case "files/{id}":
+		return pg.Get(ctx, t, fileQuery+" where scope_id=$1 and id=$2", s, id)
+	case "requests/{id}":
+		return pg.Get(ctx, t, "select status,operation,response,created_at from api_idempotency where actor=$1 and scope_id=$2 and request_id=$3", u, s, rawID)
+	}
+	sql, ok := lists[path]
+	if !ok && path != "candidates/{id}/differences" {
+		return nil, pg.Missing
+	}
+	limit := 50
+	cursor := int64(0)
+	var e error
+	if x := q.Get("limit"); x != "" {
+		if limit, e = strconv.Atoi(x); e != nil || limit < 1 || limit > 100 {
+			return nil, pg.Invalid
+		}
+	}
+	if x := q.Get("cursor"); x != "" && path != "candidates/{id}/differences" {
+		if cursor, e = strconv.ParseInt(x, 10, 64); e != nil || cursor <= 0 {
+			return nil, pg.Invalid
+		}
+	}
+	// Explicit casts keep all bind positions stable for the nested list queries.
+	if path == "candidates/{id}/differences" {
+		rows, e := t.Query(ctx, `select jsonb_build_object('key',f.key,'kind',f.kind,'a',f.a,'b',f.b,'reasons',f.reasons),f.key from stage_diff f join candidate c on c.attempt_id=f.attempt_id join batch b on c.batch_id=b.id where c.id=$1 and b.scope_id=$2 and f.key>$3 order by f.key limit $4`, id, s, q.Get("cursor"), limit+1)
+		if e != nil {
+			return nil, e
+		}
+		defer rows.Close()
+		items := []pg.Object{}
+		var key, next string
+		for rows.Next() {
+			if len(items) == limit {
+				next = key
+				break
+			}
+			var obj pg.Object
+			if e = rows.Scan(&obj, &key); e != nil {
+				return nil, e
+			}
+			items = append(items, obj)
+		}
+		return pg.Object{"items": items, "next_cursor": next}, rows.Err()
+	}
+	filter := ""
+	if path == "cases" {
+		filter = " and ($5='' or $5=any(x.reasons))"
+	}
+	state := q.Get("state")
+	if extra := map[string]string{
+		"deliveries/EXPECTING": " and x.state<>'VALIDATED'",
+		"deliveries/LATE":      " and x.state<>'VALIDATED' and x.arrival<now()",
+		"deliveries/DUE":       " and x.state<>'VALIDATED' and x.arrival between now() and now()+interval '30 minutes'",
+		"batches/PROCESSING":   " and x.state in ('QUEUED','RUNNING')",
+		"cases/UNCLOSED":       " and x.state<>'CLOSED'",
+		"assignments/UNACKED":  " and x.state in ('AVAILABLE','OVERDUE')",
+	}[path+"/"+state]; extra != "" {
+		state = ""
+		filter += extra
+	}
+	query := `select to_jsonb(x),x.id from (` + sql + `) x where x.scope_id=$1 and ($2::bigint=0 or x.id<$2) and ($3::text='' or to_jsonb(x)->>'state'=$3) and ($4::text='' or to_jsonb(x)->>'business_date'=$4) and $5::text is not null and $7::text is not null and $8::bigint is not null` + filter + " order by x.id desc limit $6"
+	rows, e := t.Query(ctx, query, s, cursor, state, q.Get("business_date"), q.Get("reason"), limit+1, u, id)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	items := []pg.Object{}
+	next := ""
+	var last int64
+	for rows.Next() {
+		if len(items) == limit {
+			next = strconv.FormatInt(last, 10)
+			break
+		}
+		var obj pg.Object
+		if e = rows.Scan(&obj, &last); e != nil {
+			return nil, e
+		}
+		if path == "files" {
+			delete(obj, "manifest")
+		}
+		items = append(items, obj)
+	}
+	return pg.Object{"items": items, "next_cursor": next}, rows.Err()
+}

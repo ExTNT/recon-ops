@@ -1,0 +1,66 @@
+"""Regression tests for fail-closed evidence validation, without field actions."""
+from pathlib import Path
+import tempfile
+import unittest
+
+from ops import acceptance
+
+
+class Evidence(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.row = acceptance.cases()["A10"]
+        self.case("A10")
+
+    def case(self, identifier):
+        self.root = Path(self.tmp.name)/identifier
+        self.root.mkdir()
+        self.file = self.root/"result.json"
+
+    def test_manual_checklist_is_blocked(self):
+        result = {}
+        acceptance.acquire(acceptance.cases()["A25"], self.root, result)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertTrue((self.root/"checklist.md").is_file())
+        self.assertNotIn("command", result)
+
+    def test_disallow_other_commands(self):
+        for command in ["make drill-cutover", "make test-core install", "bash ops/install.sh"]:
+            with self.assertRaises(ValueError):
+                acceptance.runner({**self.row, "runner":command})
+
+    def test_no_pass_without_evidence(self):
+        self.file.write_text(acceptance.dump({
+            "status":"PASS", "case_id":"A10", "task_ids":self.row["task_ids"]
+        }))
+        with self.assertRaisesRegex(ValueError,"实际结果"):
+            acceptance.checked(self.row, self.file)
+
+    def test_digest_and_authorship(self):
+        self.case("A26")
+        signed = acceptance.cases()["A26"]
+        artifact = self.root/"notes"
+        artifact.write_text("test-only")
+        r = dict(status="PASS", case_id="A26", task_ids=signed["task_ids"],
+                 started_at="2026-01-01T00:00:00Z", observed={"result":"test"},
+                 evidence=[{"file":"notes", "sha256":acceptance.digest(artifact)}])
+        self.file.write_text(acceptance.dump(r))
+        with self.assertRaisesRegex(ValueError,"复核人"):
+            acceptance.checked(signed, self.file)
+        r["reviewer"] = "test-reviewer"
+        self.file.write_text(acceptance.dump(r))
+        artifact.write_text("changed")
+        with self.assertRaisesRegex(ValueError,"摘要"):
+            acceptance.checked(signed, self.file)
+
+    def test_concurrency_rejects_single_backend(self):
+        self.case("A08")
+        row = acceptance.cases()["A08"]
+        self.file.write_text(acceptance.dump({
+            "status":"PASS", "case_id":"A08", "task_ids":row["task_ids"],
+            "environment":"postgres-standalone"
+        }))
+        with self.assertRaisesRegex(ValueError, "多连接"):
+            acceptance.checked(row, self.file)

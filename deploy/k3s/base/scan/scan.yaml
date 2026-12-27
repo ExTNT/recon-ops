@@ -1,0 +1,90 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: scan
+spec:
+  schedule: '*/2 * * * *'
+  timeZone: Asia/Shanghai
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 110
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 4
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: scan
+        spec:
+          serviceAccountName: recon
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+          - name: scan
+            image: localhost/recon/engine:release-var
+            imagePullPolicy: Never
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                - ALL
+            volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: inbox
+              mountPath: /srv/recon/inbox
+              readOnly: true
+            - name: uploads
+              mountPath: /srv/recon/uploads
+              readOnly: true
+            - name: archive
+              mountPath: /srv/recon/archive
+              readOnly: false
+            - name: work
+              mountPath: /srv/recon/work
+              readOnly: false
+            resources:
+              limits:
+                cpu: '2'
+                memory: 768Mi
+              requests:
+                cpu: 100m
+                memory: 128Mi
+            args:
+            - scan
+            envFrom:
+            - configMapRef:
+                name: runtime
+            env:
+            - name: RECON_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: application
+                  key: RECON_DSN
+          volumes:
+          - name: tmp
+            emptyDir:
+              sizeLimit: 512Mi
+          - name: inbox
+            persistentVolumeClaim:
+              claimName: inbox
+          - name: uploads
+            persistentVolumeClaim:
+              claimName: uploads
+          - name: archive
+            persistentVolumeClaim:
+              claimName: archive
+          - name: work
+            persistentVolumeClaim:
+              claimName: work
+          terminationGracePeriodSeconds: 90
+          restartPolicy: Never
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800

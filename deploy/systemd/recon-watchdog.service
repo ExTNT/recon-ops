@@ -1,0 +1,12 @@
+[Unit]
+Description=Independent host and business health check
+[Service]
+Type=oneshot
+ExecStart=/srv/recon/current/ops/watchdog.sh --scheduled
+DynamicUser=yes
+StateDirectory=recon-watchdog
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+TimeoutStartSec=50

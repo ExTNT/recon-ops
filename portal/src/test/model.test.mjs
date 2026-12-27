@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {allowed, panels, compareTrades, details, route, candidateBody, receiptBody, uploadFiles} from "../main/webapp/assets/model.js";
+
+test("值班、处理、复核、领取、审计、管理权限分别控制按钮", () => {
+    assert.equal(allowed(["OPS"],"replay"),true);
+    assert.equal(allowed(["OPS"],"approve"),false);
+    assert.equal(allowed(["HANDLER"],"submit"),true);
+    assert.equal(allowed(["HANDLER"],"approve"),false);
+    assert.equal(allowed(["REVIEWER"],"approve"),true);
+    assert.equal(allowed(["RECIPIENT"],"download"),true);
+    assert.equal(allowed(["ADMIN"],"download"),false);
+    assert.equal(allowed(["AUDITOR"],"submit"),false);
+    assert.equal(allowed(["SOURCE_B"],"uploadA"),false);
+    assert.equal(allowed(["SOURCE_B"],"uploadB"),true);
+    assert.equal(allowed(["ADMIN"],"unknown"),false);
+});
+test("业务日和游标可恢复，非法路由不可进入网关", () => {
+    assert.equal(Object.keys(panels).length,6);
+    const parsed = route("#cases?business_date=2026-12-18&cursor=234&token=x");
+    assert.equal(parsed.filter.cursor,"234");
+    assert.equal(parsed.filter.token,undefined);
+    assert.equal(route("#reports?view=../../metrics").endpoint,"reports");
+    assert.equal(route("#constructor?view=me").page,"home");
+});
+test("差异值保留前导零、空边与大整数，并抵御标记注入", () => {
+    const html = compareTrades({security_id:"000001",amount_minor:"900719925474099399",status:"<svg>"},null);
+    assert.match(html,/000001/);
+    assert.match(html,/900719925474099399/);
+    assert.match(html,/缺边/);
+    assert.match(html,/changed/);
+    assert.doesNotMatch(html,/<svg>/);
+    assert.doesNotMatch(details({token:"secret",note:"<script>",password:"secret"}),/secret|<script>/);
+});
+test("审批绑定快照和当前指针，签收绑定报告与分配", () => {
+    const candidate = {id:22,digest:"abc",expected_current_report_id:15,snapshot_id:7,version:4};
+    assert.deepEqual(candidateBody(candidate),{digest:"abc",snapshot_id:7,version:4,expected_current_report_id:15});
+    assert.throws(()=>candidateBody({id:11,digest:"x"}));
+    assert.deepEqual(receiptBody({delivery_id:9,id:7,report_id:4}),{delivery_id:9,report_id:4});
+});
+test("清单最后上传，拒绝越界路径、超限和重复分片", () => {
+    const f = {name:"trades-001.csv",size:21};
+    const m = {name:"manifest.json",size:1};
+    assert.deepEqual(uploadFiles([m,f]),[f,m]);
+    for(const bad of [{...m,size:1048577},{...f,name:"../trades-1.csv"},{...f,size:0},f]) {
+        assert.throws(()=>uploadFiles([f,bad]));
+    }
+});
