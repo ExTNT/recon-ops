@@ -1,0 +1,4 @@
+Rechecked 104 cases in history, totals {'BLOCKED': 9, 'FAIL': 0, 'NOT_RUN': 0, 'PASS': 17}
+Latest match against lab.25 and lab.23 {'A18': 'OTHER_MEDIA', 'A19': 'UNMEASURED', 'A20': 'OTHER_MEDIA', 'A22': 'UNMEASURED', 'A23': 'OTHER_MEDIA', 'A25': 'UNMEASURED'}
+Latest match against lab.21 and lab.20 {'A18': 'CURRENT', 'A19': 'UNMEASURED', 'A20': 'OTHER_MEDIA', 'A22': 'UNMEASURED', 'A23': 'CURRENT', 'A25': 'UNMEASURED'}
+PASS. No changes to evidence on disk.

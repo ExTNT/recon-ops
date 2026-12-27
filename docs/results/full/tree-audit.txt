@@ -1,0 +1,12 @@
+Git reachable objects for 157b540
+Commits: 148 unique blobs: 2646
+unarmored_pem_private 0
+credential_url 3
+auth_header 0
+jwt 0
+kube_client_data 0
+credential_assignments 0
+Pattern-only screening. No claim of site review.
+Traceback (most recent call last):
+  File "<stdin>", line 31, in <module>
+AssertionError

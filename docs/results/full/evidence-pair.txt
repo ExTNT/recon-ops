@@ -1,0 +1,35 @@
+.................................................
+----------------------------------------------------------------------
+Ran 49 tests in 0.858s
+
+OK
+.............Verified OK
+..Verified OK
+Verified OK
+....
+----------------------------------------------------------------------
+Ran 19 tests in 1.121s
+
+OK
+test_bundle_rejects_untracked_files_mismatch_and_lost_exec (ops.tests.test_delivery.DeliveryTest.test_bundle_rejects_untracked_files_mismatch_and_lost_exec) ... ok
+test_checksum_file_cannot_name_an_external_path (ops.tests.test_delivery.DeliveryTest.test_checksum_file_cannot_name_an_external_path) ... ok
+test_directory_digest_is_canonical (ops.tests.test_delivery.DeliveryTest.test_directory_digest_is_canonical) ... ok
+test_limits_apply_to_total_unpacked_bytes (ops.tests.test_delivery.DeliveryTest.test_limits_apply_to_total_unpacked_bytes) ... ok
+test_only_unique_regular_files_in_one_root (ops.tests.test_delivery.DeliveryTest.test_only_unique_regular_files_in_one_root) ... ok
+test_rollback_requires_identical_sql (ops.tests.test_delivery.DeliveryTest.test_rollback_requires_identical_sql) ... ok
+test_versions_and_allowlist (ops.tests.test_delivery.DeliveryTest.test_versions_and_allowlist) ... ok
+test_builder_uses_the_staged_source (ops.tests.test_source_tree.PackagingSource.test_builder_uses_the_staged_source) ... ok
+test_component_rejects_edited_or_renamed_source (ops.tests.test_source_tree.PackagingSource.test_component_rejects_edited_or_renamed_source) ... ok
+test_exported_component_works_without_git (ops.tests.test_source_tree.PackagingSource.test_exported_component_works_without_git) ... ok
+test_forced_secret_and_ephemeral_names_rejected (ops.tests.test_source_tree.PackagingSource.test_forced_secret_and_ephemeral_names_rejected) ... ok
+test_git_index_excludes_untracked_and_ignored (ops.tests.test_source_tree.PackagingSource.test_git_index_excludes_untracked_and_ignored) ... ok
+test_no_silent_copy_without_inventory (ops.tests.test_source_tree.PackagingSource.test_no_silent_copy_without_inventory) ... ok
+test_tracked_link_and_key_material_rejected (ops.tests.test_source_tree.PackagingSource.test_tracked_link_and_key_material_rejected) ... ok
+test_war_cannot_reintroduce_untracked_local_resources (ops.tests.test_source_tree.PackagingSource.test_war_cannot_reintroduce_untracked_local_resources) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.206s
+
+OK
+Verified source inventory, staged 5 files
+Verified source inventory, staged 5 files

@@ -1,0 +1,41 @@
+....E..FF............F
+======================================================================
+ERROR: test_pair_identity_and_latest_exercise (tests.acceptance.test_evidence_bundle.EvidenceBundle.test_pair_identity_and_latest_exercise)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_evidence_bundle.py", line 55, in test_pair_identity_and_latest_exercise
+    self.assertEqual(entry['tested_prior_sha256'],fallback)
+                     ~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'tested_prior_sha256'
+
+======================================================================
+FAIL: test_report_cannot_carry_unmeasured_or_extra_fields (tests.acceptance.test_evidence_bundle.EvidenceBundle.test_report_cannot_carry_unmeasured_or_extra_fields) (fields=['measurement'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_evidence_bundle.py", line 45, in test_report_cannot_carry_unmeasured_or_extra_fields
+    with self.subTest(fields=list(fields)),self.assertRaises(ValueError):
+                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_report_cannot_carry_unmeasured_or_extra_fields (tests.acceptance.test_evidence_bundle.EvidenceBundle.test_report_cannot_carry_unmeasured_or_extra_fields) (fields=['measurements'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_evidence_bundle.py", line 45, in test_report_cannot_carry_unmeasured_or_extra_fields
+    with self.subTest(fields=list(fields)),self.assertRaises(ValueError):
+                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_upgrade_browser_visits_prior_version_not_cold_target (tests.acceptance.test_lab_record.LabRecord.test_upgrade_browser_visits_prior_version_not_cold_target)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_lab_record.py", line 10, in test_upgrade_browser_visits_prior_version_not_cold_target
+    self.assertNotIn('A18',lab_record.ACTIONS['test-lab-upgrade'])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'A18' unexpectedly found in ('A18', 'A19', 'A25')
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.067s
+
+FAILED (failures=3, errors=1)
