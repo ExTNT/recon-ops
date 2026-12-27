@@ -36,3 +36,7 @@ API、扫描 Job、Worker 与发件器会先后挂载同一业务卷。渲染器
 ## 实施时核对的上游文档
 
 K3s 离线组件及版本参照 [离线安装](https://docs.k3s.io/installation/airgap) 和 [锁定版本发布页](https://github.com/k3s-io/k3s/releases/tag/v1.34.13%2Bk3s1)。调度和卷定义参照 [CronJob](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/) 及 [本地卷](https://kubernetes.io/docs/concepts/storage/volumes/#local)。核对 [网络策略](https://kubernetes.io/docs/concepts/services-networking/network-policies/) 与 [Nginx 代理路径](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)。按 [K3s 私有仓库设置](https://docs.k3s.io/installation/private-registry) 关闭默认端点回退。部署时随包写入 registries.yaml，Docker Hub 和通配项都指向本机关闭的端口 1。冷启动若遇到基础镜像尚未导入，先核对 K3s 镜像导入日志和本地镜像清单。缺失时修复离线包，禁止临时恢复公网回退。上述操作本身不依赖在线访问。
+
+## 数据库字符集
+
+本版空库初始化指定 UTF8 编码和 C 排序、字符分类，与逐字节归并和开发库保持一致。在 db-0 的 recon 库执行 `select datcollate,datctype,pg_encoding_to_char(encoding) from pg_database where datname=current_database()`，新库应为 C、C、UTF8。已存在数据库不执行 initdb。历史介质若使用其他区域设置，先在恢复机核实区域和排序库版本，评估索引与既有数据，禁止为改变排序清空卷。

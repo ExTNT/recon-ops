@@ -33,8 +33,8 @@ cp -a "$inputs"/{SHA256SUMS,images.json,k3s,k3s-airgap-images-amd64.tar.zst,inst
 # Downloads commonly arrive as mode 0644. Store executable permissions in the tarball.
 chmod 0755 "$pkg/k3s"
 printf '%s\n' "$v" >"$pkg/version"
-CGO_ENABLED=0 go build -mod=vendor -trimpath -ldflags "-X main.version=$v" -o "$pkg/recon" ./cmd/recon
-CGO_ENABLED=0 go build -mod=vendor -trimpath -o "$pkg/recon-load" ./tests/perf
+CGO_ENABLED=0 go build -mod=vendor -buildvcs=false -trimpath -ldflags "-X main.version=$v" -o "$pkg/recon" ./cmd/recon
+CGO_ENABLED=0 go build -mod=vendor -buildvcs=false -trimpath -o "$pkg/recon-load" ./tests/perf
 python3 -B ops/release.py maven "${RECON_MAVEN_REPO:-$HOME/.m2/repository}" "$tmp/maven"
 mvn -o -B -Dmaven.repo.local="$(realpath "$tmp/maven")" -f portal/pom.xml clean verify
 cp portal/target/ops.war "$pkg/"
@@ -55,7 +55,7 @@ for app in engine db portal prometheus alertmanager; do
     fi
     docker image save --platform=linux/amd64 "$tag" -o "$pkg/$app.tar"
 done
-go version -m "$pkg/recon" >"$pkg/go-modules.txt"
+(cd "$pkg" && go version -m recon >go-modules.txt)
 cp portal/pom.xml "$pkg/"
 python3 ops/release.py lock "$pkg" "$v"
 (cd "$pkg" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) >"$tmp/checks"

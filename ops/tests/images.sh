@@ -50,6 +50,9 @@ for ((attempt=0;attempt<60;attempt++)); do
     sleep 1
 done
 ((attempt<60)) || { echo 'database startup failed'; exit 1; }
+locale=$(docker exec "$db" psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d recon -c "select datcollate,datctype,pg_encoding_to_char(encoding) from pg_database where datname=current_database()")
+echo "database collation/ctype/encoding=$locale"
+[[ $locale == 'C|C|UTF8' ]] || { echo "BLOCKED database requires deterministic UTF8 byte ordering"; exit 1; }
 docker exec "$db" pgbackrest --stanza=recon stanza-create
 docker exec "$db" pgbackrest --stanza=recon check
 flags+=(--network "container:$db")

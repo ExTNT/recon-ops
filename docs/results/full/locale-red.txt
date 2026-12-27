@@ -1,0 +1,6 @@
+linux/amd64 999:999 sha256:f4298ff1d707f3763d7fc4ddf8dd0e88fbac9c76a22870a4e49b518f8c251685
+linux/amd64 10001:10001 sha256:c2a6d38bb1e5e4f7f99520e82ebb4d81fe396124897cd492f4a69813a62ebccc
+linux/amd64 10001:10001 sha256:7059cf2925705be8a3bccadfaf5e9c061473d966797385a120c0314ada18edd9
+database collation/ctype/encoding=en_US.utf8|en_US.utf8|UTF8
+BLOCKED database requires deterministic UTF8 byte ordering
+make: *** [ops.mk:42: test-images] Error 1

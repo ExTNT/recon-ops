@@ -5,7 +5,7 @@ RUN dpkg -i /tmp/deb/*.deb && rm -rf /tmp/deb && pgbackrest version && postgres 
 COPY --chmod=0444 pgbackrest.conf /etc/pgbackrest/pgbackrest.conf
 COPY --chmod=0555 init-db.sh /docker-entrypoint-initdb.d/00-users.sh
 COPY --chmod=0555 pg-start.sh /usr/local/bin/recon-db
-ENV PGDATA=/srv/recon/pgdata/data PGHOST=/var/run/postgresql POSTGRES_DB=recon POSTGRES_INITDB_ARGS="--data-checksums --auth-host=scram-sha-256"
+ENV PGDATA=/srv/recon/pgdata/data PGHOST=/var/run/postgresql POSTGRES_DB=recon POSTGRES_INITDB_ARGS="--locale=C --encoding=UTF8 --data-checksums --auth-host=scram-sha-256"
 USER 999:999
 RUN test -r /etc/pgbackrest/pgbackrest.conf && pgbackrest --stanza=recon info >/dev/null
 ENTRYPOINT ["/usr/local/bin/recon-db"]
