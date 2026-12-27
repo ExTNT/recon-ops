@@ -47,3 +47,7 @@ maven-cache:
 .PHONY: test-monitoring
 test-monitoring:
 	@RECON_TEST_MONITORING=1 ops/tests/images.sh "$(VERSION)"
+
+.PHONY: test-rebuild
+test-rebuild:
+	@ops/test-db.sh rebuild

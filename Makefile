@@ -28,7 +28,7 @@ test-api: test-auth
 	go test -count=1 ./tests/contract
 test-db test-scan test-lease test-publish test-cases test-delivery test-auth:
 	@bash ops/test-db.sh $(@:test-%=%)
-verify: verify-local test-db test-portal
+verify: verify-local test-db test-rebuild test-portal
 .PHONY: verify-local
 verify-local: check-dictionary test-config test-storage test-calendar test-contract test-core test-sql test-standalone test-ops test-portal-js
 	python3 -m unittest discover -s tests/acceptance -v

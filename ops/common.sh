@@ -22,6 +22,9 @@ require_change() {
 lock_instance() {
     exec 9>/run/recon-ops.lock
     flock -n 9 || block 'another operation in progress'
+    if [[ -e /etc/recon/rebuilding || -L /etc/recon/rebuilding ]]; then
+        [[ ${1:-} == rebuild ]] || block 'unfinished replacement. keep the writer frozen'
+    fi
 }
 kc() { /usr/local/bin/k3s kubectl --kubeconfig=/etc/rancher/k3s/k3s.yaml --request-timeout=90s "$@" 7>&- 8>&- 9>&-; }
 kn() { kc -n recon "$@"; }

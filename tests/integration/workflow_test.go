@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"recon/internal/app"
 	"recon/internal/auth"
@@ -277,6 +278,11 @@ func TestWorkflow(t *testing.T) {
 		where e.action='SEALED' and e.detail->>'digest'=c.digest and (e.detail->>'sort_peak_bytes')::bigint>0`, 1)
 	count(t, d, "case_work", 0)
 	api.chain(d, now)
+	if os.Getenv("RECON_REBUILD_TEST") == "1" && os.Getenv("RECON_TEST_SOCKET") != "" {
+		check := exec.CommandContext(ctx, "python3", "-B", "rebuild.py", d.C.Root)
+		check.Stdout, check.Stderr = os.Stdout, os.Stderr
+		must(t, check.Run())
+	}
 	api.extended(d, now)
 	api.publicationBoundary(d)
 	probes := http.NewServeMux()

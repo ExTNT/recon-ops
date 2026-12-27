@@ -1,0 +1,15 @@
+test_rebuild_change (__main__.Operations.test_rebuild_change) ... FAIL
+
+======================================================================
+FAIL: test_rebuild_change (__main__.Operations.test_rebuild_change)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 361, in test_rebuild_change
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

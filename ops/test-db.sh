@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ $# == 1 && $1 =~ ^(upgrade|file-point|calendar-revision|input-versions|history|history-small|sql|db|dictionary|check-dictionary|shadow|enrollment|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
+[[ $# == 1 && $1 =~ ^(upgrade|rebuild|file-point|calendar-revision|input-versions|history|history-small|sql|db|dictionary|check-dictionary|shadow|enrollment|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
     { echo 'BLOCKED select an explicit test target';exit 3; }
 for tool in initdb pg_ctl postgres psql; do command -v "$tool" >/dev/null || { echo "BLOCKED $tool"; exit 3; }; done
 [[ "$(postgres --version)" == *" 16."* && $EUID != 0 ]] || { echo "BLOCKED PostgreSQL 16 and non-root required"; exit 3; }
-unset RECON_HISTORY_ROWS RECON_TEST_DATA RECON_TEST_SOCKET RECON_UPGRADE_DATA RECON_STANDALONE_NEW
+unset RECON_REBUILD_TEST RECON_HISTORY_ROWS RECON_TEST_DATA RECON_TEST_SOCKET RECON_UPGRADE_DATA RECON_STANDALONE_NEW
 unset PGHOST PGDATABASE PGUSER PGPORT PGOPTIONS PGSERVICE PGSERVICEFILE PGDATA PGPASSWORD PGSSLMODE PGHOSTADDR PGAPPNAME
 dir=$(mktemp -d /tmp/recon-pg.XXXXXXXX)
 data=$dir/data
@@ -64,6 +64,10 @@ if [[ $1 == history || $1 == history-small ]]; then
 fi
 if [[ $1 == input-versions ]]; then
  go test -count=1 -v -run "^TestInputVersions$" ./tests/integration
+ exit
+fi
+if [[ $1 == rebuild ]]; then
+ RECON_REBUILD_TEST=1 go test -timeout=10m -count=1 -v -run "^TestWorkflow$" ./tests/integration
  exit
 fi
 if [[ $1 == file-point ]]; then

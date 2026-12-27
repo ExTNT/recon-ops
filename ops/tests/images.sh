@@ -24,6 +24,8 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
+start_database() {
+local d=$1 instance=$2 attempt locale opt
 python3 - "$d" <<'PY'
 import secrets, sys
 from pathlib import Path
@@ -34,7 +36,6 @@ for role in ['OWNER','APP']:
     (root/role).write_text(f'RECON_DSN=postgresql://recon_{role.lower()}:{passwords[role]}@127.0.0.1:5432/recon?sslmode=disable\n')
 PY
 flags=(--pull never --cap-drop ALL --security-opt no-new-privileges --read-only)
-instance=img_${d##*.}
 db=$(docker run -d "${flags[@]}" --network none --add-host api:127.0.0.1 --add-host alertmanager:127.0.0.1 --env-file "$d/db" -e "RECON_INSTANCE=$instance" \
     --tmpfs /tmp:uid=999,gid=999,mode=0700,size=512m --tmpfs /var/run/postgresql:uid=999,gid=999,mode=0700 \
     --tmpfs /srv/recon/pgdata:uid=999,gid=999,mode=0700,size=512m --tmpfs /mnt/recon-backup:uid=999,gid=999,mode=0700,size=512m \
@@ -59,6 +60,9 @@ flags+=(--network "container:$db")
 for opt in --init ''; do
     docker run --rm "${flags[@]}" -e "RECON_INSTANCE=$instance" --env-file "$d/OWNER" "$api_image" migrate ${opt:+"$opt"}
 done
+}
+instance=img_${d##*.}
+start_database "$d" "$instance"
 docker exec "$db" psql -Xq -U postgres -d recon -v ON_ERROR_STOP=1 -c "CREATE SCHEMA recon_perf AUTHORIZATION postgres; CREATE EXTENSION pg_stat_statements WITH SCHEMA recon_perf"
 docker exec "$db" psql -XAtq -U postgres -d recon -v ON_ERROR_STOP=1 -c "SELECT count(*)>0 FROM recon_perf.pg_stat_statements" | grep -Fx t
 if [[ ${RECON_TEST_MONITORING:-} == 1 ]]; then
@@ -105,5 +109,42 @@ done
 [[ $(recovered -c "select pg_is_in_recovery() and current_setting('transaction_read_only')='on' and current_setting('listen_addresses')=''") == t ]]
 identity=$(docker exec "$db" pgbackrest --stanza=recon --output=json info | python3 -B ops/point.py database-id '')
 [[ $(recovered -c 'select system_identifier from pg_control_system()') == "$identity" ]]
+python3 -B - "$db" "$instance" "$point" "$version" "$d" <<'PYTRANSFER'
+from pathlib import Path
+import sys
+from ops.rebuild import Database, read_transfer
+db,old,point,version,work = sys.argv[1:]
+source=Database(('docker','exec','-i','-e','PGHOST=/tmp/restore',db))
+if source.query("select current_setting('recovery_target_name')") != point:
+    raise SystemExit('unexpected paused target')
+files=Path(work)
+digest=source.export(files/'transfer',files,old,'test-replacement',point,version,'PREP_CONTAINERS')
+manifest=read_transfer(files/'transfer','test-replacement',version,digest)
+if manifest['counts']['system_gate']!=1 or manifest['counts']['report']!=0:
+    raise SystemExit('unexpected application transfer')
+print('Verified standby export of',len(manifest['counts']),'tables and',len(manifest['sequences']),'sequences')
+PYTRANSFER
 docker exec "$db" pg_ctl -D /tmp/restore/data -m fast -w stop
+# A different database system, private namespace, and fresh credentials.
+mkdir -m0700 "$d/new"
+start_database "$d/new" test-replacement
+docker run --rm "${flags[@]}" -e RECON_INSTANCE=test-replacement --env-file "$d/new/OWNER" "$api_image" gate freeze
+python3 -B - "$db" "$d" "$version" <<'PYREBUILD'
+from pathlib import Path
+import sys
+from ops.rebuild import Database, read_transfer, checksum
+db,work,version=sys.argv[1:]
+transfer=Path(work)/'transfer'
+target=Database(('docker','exec','-i',db))
+seal=checksum(transfer/'manifest.json')
+meta=read_transfer(transfer,'test-replacement',version,seal)
+target.prepare(transfer,meta,seal,'QA_IMG_REBUILD',Path('/proc/sys/kernel/random/boot_id').read_text().strip(),True)
+target.switch('test-replacement')
+target.confirm(meta,seal,'QA_IMG_REBUILD','recon')
+print('PASS fresh credentials, replacement identity, trusted schema, switch and frozen ledger')
+PYREBUILD
+docker run --rm "${flags[@]}" -e RECON_INSTANCE=test-replacement --env-file "$d/new/OWNER" "$api_image" migrate
+docker run --rm "${flags[@]}" -e RECON_INSTANCE=test-replacement --env-file "$d/new/APP" "$api_image" gate status
+docker exec "$db" pgbackrest --stanza=recon --type=full backup
+docker exec "$db" pgbackrest --stanza=recon check
 echo "PASS image startup, repeated migrations, JSP, portal readiness, metrics, full backup, WAL retrieval, PITR $point, independent SQL assertions"

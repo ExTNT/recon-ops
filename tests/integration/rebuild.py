@@ -1,0 +1,134 @@
+"""Transfer actual published reports between two isolated PostgreSQL clusters."""
+import contextlib
+import os
+from pathlib import Path
+import secrets
+import subprocess
+import sys
+import tempfile
+
+TOP = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(TOP))
+from ops import rebuild
+from ops.release import checksum
+
+OLD, NEW = 'test-local', 'replacement'
+POINT = 'recon_20261227T010203Z'
+
+
+@contextlib.contextmanager
+def blocked(message):
+    try:
+        yield
+    except SystemExit as e:
+        assert str(e).startswith('BLOCKED ') and message in str(e), str(e)
+    else:
+        raise AssertionError('accepted ' + message)
+
+
+@contextlib.contextmanager
+def fresh(target):
+    data = target/'data'
+    env = dict(os.environ, PGHOST=str(target), PGUSER='postgres')
+    subprocess.run(['initdb','--no-locale','-U','postgres','-E','UTF8','-A','trust','-D',data],
+                   check=True,stdout=subprocess.DEVNULL,env=env)
+    subprocess.run(['pg_ctl','-D',data,'-l',target/'postgres.log','-o',
+                    f"-h '' -k {target}",'-w','start'],env=env,check=True)
+    try:
+        db = rebuild.Database(('env', 'PGHOST='+str(target)))
+        db.query("CREATE DATABASE recon TEMPLATE template0", 'postgres')
+        init_env = dict(env, **{role+'_PASSWORD':secrets.token_hex(24)
+                                for role in ('APP','OWNER','READ','BACKUP')})
+        subprocess.run([TOP/'deploy/images/init-db.sh'],env=init_env,stdout=subprocess.DEVNULL,check=True)
+        sql = ["SET ROLE recon_owner", "CREATE TABLE schema_migration(version int PRIMARY KEY,checksum text NOT NULL,installed_at timestamptz DEFAULT now())"]
+        for i,path in enumerate(sorted((TOP/'db/migrations').glob('*.sql')),1):
+            sql += [path.read_text(),f"INSERT INTO schema_migration(version,checksum) VALUES ({i},'{checksum(path)}')"]
+        sql += [f"INSERT INTO system_gate(instance_id,boot_id,frozen,reason,version) VALUES('{NEW}','test',true,'freeze',2)",
+                "INSERT INTO audit_event(actor,request_id,action,detail) VALUES('system','1','GATE_freeze','{}')"]
+        db.query(';\n'.join(sql))
+        yield db
+    finally:
+        subprocess.run(['pg_ctl','-D',data,'-m','fast','-w','stop'],env=env,check=True)
+
+
+def exercise(source, files, target, transfer, volumes):
+    source.export(transfer, files, OLD, NEW, POINT, '1.0.0-test', 'PREP_TEST')
+    seal = checksum(transfer/'manifest.json')
+    with blocked('digest'):
+        rebuild.read_transfer(transfer, NEW, '1.0.0-test', '0'*64)
+    with blocked('target'):
+        rebuild.read_transfer(transfer, OLD, '1.0.0-test', seal)
+    with blocked('version'):
+        rebuild.read_transfer(transfer, NEW, '1.0.0-other', seal)
+    data = transfer/'data'/'audit_event.bin'
+    raw = data.read_bytes()
+    data.write_bytes(raw[:-1])
+    with blocked('inventory'):
+        rebuild.read_transfer(transfer, NEW, '1.0.0-test', seal)
+    data.write_bytes(raw)
+    meta = rebuild.read_transfer(transfer, NEW, '1.0.0-test', seal)
+    consent = dict(source_instance=OLD,source_point=POINT,change='TEST_REBUILD')
+    rebuild.bind_transfer(meta,consent,None)
+    for update in (dict(source_point='recon_20261226T010203Z'),dict(change='PREP_TEST'),
+                   dict(source_instance=NEW)):
+        with blocked('source'):
+            rebuild.bind_transfer(meta,consent|update,None)
+    with blocked('source'):
+        rebuild.bind_transfer(meta,consent,'unrelated release')
+    assert meta['counts']['receipt'] == 2
+    for area in rebuild.AREAS:
+        d = volumes/area
+        d.mkdir(parents=True)
+        (d/'.recon-instance').write_text(NEW)
+    fake = volumes/'reports'/'unexpected'
+    fake.touch()
+    with blocked('occupied'):
+        rebuild.restore_files(transfer,volumes,meta,os.getuid(),os.getgid())
+    fake.unlink()
+    rebuild.restore_files(transfer,volumes,meta,os.getuid(),os.getgid())
+    rebuild.restore_files(transfer,volumes,meta,os.getuid(),os.getgid())
+    assert not (volumes/'archive'/'.later').exists()
+    target.vacant(NEW)
+    target.query("INSERT INTO scope(id,mode) VALUES('UNEXPECTED','TEST')")
+    with blocked('vacant'):
+        target.vacant(NEW)
+    target.query("DELETE FROM scope WHERE id='UNEXPECTED'")
+    target.prepare(transfer,meta,seal,'TEST_REBUILD','test-boot2',True)
+    assert target.query('select count(*) from report') == '0'
+    assert target.query('select count(*) from receipt','recon_rebuild') == '2'
+    target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
+    target.query("UPDATE principal SET enabled=not enabled",'recon_rebuild')
+    with blocked('identity'):
+        target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
+    target.query("UPDATE principal SET enabled=not enabled",'recon_rebuild')
+    target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
+    target.switch(NEW)
+    target.confirm(meta,seal,'TEST_REBUILD','recon')
+    assert target.query("select datallowconn from pg_database where datname='recon_vacant'") == 'f'
+    assert target.query("select count(*) from session where not revoked") == '0'
+    assert target.query("select count(*) from session") == str(meta['counts']['session'])
+    assert target.query("set role recon_read; select count(*) from receipt") == '2'
+    assert target.query("set role recon_app; select count(*) from report") == '2'
+    assert target.query("select count(*) from pg_constraint where not convalidated") == '0'
+    assert target.query("select count(*) from audit_event where action='REBUILT'") == '1'
+    assert target.query("select bool_and(frozen and instance_id='replacement' and boot_id='test-boot2') from system_gate") == 't'
+    assert target.query("select has_database_privilege('recon_read','recon','CONNECT') and not has_database_privilege('public','recon','CONNECT')") == 't'
+    assert target.query("set role recon_app; select nextval('audit_event_id_seq')>(select max(id) from audit_event)") == 't'
+    with blocked('vacant'):
+        target.vacant(NEW)
+    print('PASS two clusters,', len(meta['counts']), 'tables,',len(meta['sequences']),
+          'sequences, ACL, session revocation, exact refs, two reports, two receipts, FK and audit continuity')
+
+
+if __name__ == '__main__':
+    sock = Path(os.environ['RECON_TEST_SOCKET'])
+    assert sock.parent == Path('/tmp') and sock.name.startswith('recon-pg.') and sock == sock.resolve()
+    assert not os.geteuid() == 0 and (sock/'.s.PGSQL.5432').is_socket()
+    files = Path(sys.argv[1])
+    assert (files/'archive'/'.recon-instance').read_text() == OLD
+    (files/'archive'/'.later').write_bytes(b'not in DB')
+    source = rebuild.Database(('env','PGHOST='+str(sock)),user='recon_owner',name='postgres')
+    with tempfile.TemporaryDirectory(dir=sock) as tmp:
+        root = Path(tmp)
+        with fresh(root) as db:
+            exercise(source, files, db, root/'transfer', root/'volumes')

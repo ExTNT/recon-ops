@@ -13,7 +13,7 @@
 |starts、expires|含时区的 ISO 8601 时间，例如 2026-12-18T19:00:00+08:00。按业务截止时间扣除旧版恢复、重跑、复核、签收和余量设置最晚放弃时间|
 |from_version、to_version|完整旧版、目标版本。非升级操作填当前版|
 |backup、approved|已核对的恢复点编号与布尔批准值|
-|actions|按实际范围列出获准动作，选自 freeze、activate、upgrade、rollback、drill、resume、restore、rotate、enroll、qualify、review-day、review-outbox|
+|actions|按实际范围列出获准动作，选自 freeze、activate、upgrade、rollback、drill、resume、restore、prepare-rebuild、rebuild、rotate、enroll、qualify、review-day、review-outbox|
 
 由独立审批渠道下发文件。操作系统 root 可更改文件，文件本身不能取代机构的批准记录。技术演练、正式切换、回退应分别授权。关闭窗口后不能继续执行写动作。时间必须带时区，动作和字段不允许重复。除紧急冻结、事件复核和隔离还原，脚本还会核对批准备份点属于本机。升级和回退会在冻结、套用清单和切换版本指针前复查批准窗口。只准演练的记录须标记 test_only 为 true，仅限 isolated。
 

@@ -1,0 +1,34 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · rebuild
+CREATE DATABASE
+=== RUN   TestWorkflow
+    workflow_test.go:207: 20 real PostgreSQL claimants
+    workflow_test.go:254: worker PID 505284, takeover PID 505286
+    workflow_test.go:270: lease tokens 1 -> 2, stale progress and candidate rows 0
+    workflow_test.go:273: EVIDENCE A08
+2026/12/27 22:52:55 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=3
+    workflow_test.go:517: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:518: EVIDENCE A13
+    workflow_test.go:519: EVIDENCE A15
+Traceback (most recent call last):
+  File "tests/integration/rebuild.py", line 12, in <module>
+    from ops import rebuild
+ImportError: cannot import name 'rebuild' from 'ops' (unknown location)
+    workflow_test.go:284: exit status 1
+--- FAIL: TestWorkflow (3.26s)
+FAIL
+FAIL	recon/tests/integration	3.266s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [ops.mk:53: test-rebuild] Error 1

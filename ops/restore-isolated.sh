@@ -3,8 +3,8 @@
 set -euo pipefail
 # shellcheck source=ops/common.sh
 source "$(dirname "$0")/common.sh"
-[[ ${1:-} == --restore && $# == 6 ]] || block 'requires isolated host, --restore OLD_ID NEW_ID POINT AGE_IDENTITY CHANGE'
-old=$2 new=$3 point=$4 agekey=$5 change=$6
+[[ ${1:-} =~ ^--(restore|prepare-rebuild)$ && $# == 6 ]] || block 'requires isolated host, --restore|--prepare-rebuild OLD_ID NEW_ID POINT AGE_IDENTITY CHANGE'
+action=${1#--} old=$2 new=$3 point=$4 agekey=$5 change=$6
 require_root
 unset PGHOST PGPORT PGDATA PGDATABASE PGUSER PGPASSWORD PGOPTIONS PGSERVICE PGSERVICEFILE PGPASSFILE
 instance_id "$old"
@@ -13,7 +13,7 @@ instance_id "$new"
 [[ $(cat /etc/recon/environment) == isolated && ! -e /etc/recon/installed && ! -e /etc/rancher/k3s/k3s.yaml ]] || block 'dedicated recovery machine required'
 version=$(cat "$RELEASE_ROOT/version")
 release_id "$version"
-require_change "$change" "$new" restore "$version" "$point"
+require_change "$change" "$new" "$action" "$version" "$point"
 lock_instance
 start=$(date +%s)
 backup=/mnt/recon-backup
@@ -28,7 +28,7 @@ src=$backup/points/$point
 label=$(python3 "$RELEASE_ROOT/ops/point.py" verify "$src" "$old")
 database_id=$(python3 -B "$RELEASE_ROOT/ops/point.py" database-id "$label" <"$src/pg-info.json")
 [[ $(cat "$src/config/installed") == "$version" ]] || block 'point requires matching recovery tools'
-require_change "$change" "$new" restore "$version" "$point"
+require_change "$change" "$new" "$action" "$version" "$point"
 [[ $(postgres --version) == *" 16."* ]] || block 'need PostgreSQL 16'
 account=$(getent passwd 999) || block 'isolated database uid 999 required'
 IFS=: read -r dbuser _ uid gid _ _ shell <<<"$account"
@@ -80,5 +80,12 @@ inventory=$(query "$(cat "$RELEASE_ROOT/deploy/backup/book.sql")" | sha256sum | 
 echo "work inventory sha256: $inventory"
 echo 'principals|reports|case_identities|receipts|approvals|audit_events|batches'
 query 'select (select count(*) from principal),(select count(*) from report),(select count(*) from recon_case),(select count(*) from receipt),(select count(*) from approval),(select count(*) from audit_event),(select count(*) from batch)'
+if [[ $action == prepare-rebuild ]]; then
+    require_change "$change" "$new" "$action" "$version" "$point"
+    python3 -B "$RELEASE_ROOT/ops/rebuild.py" export "$old" "$new" "$point" "$change"
+    cmp "$dest/restored.refs" "$dest/transfer/references"
+    sync -f "$dest"
+    echo "transfer_sha256=$(sha256sum "$dest/transfer/manifest.json" | cut -d' ' -f1)"
+fi
 echo "protected_restore_id=$new original_instance=$old elapsed_seconds=$(($(date +%s)-start))"
 echo 'Review required before any promotion. No writer or scheduler started.'

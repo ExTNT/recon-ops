@@ -1,0 +1,66 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · rebuild
+CREATE DATABASE
+=== RUN   TestWorkflow
+    workflow_test.go:207: 20 real PostgreSQL claimants
+    workflow_test.go:254: worker PID 505564, takeover PID 505577
+    workflow_test.go:270: lease tokens 1 -> 2, stale progress and candidate rows 0
+    workflow_test.go:273: EVIDENCE A08
+2026/12/27 22:54:34 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=3
+    workflow_test.go:517: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:518: EVIDENCE A13
+    workflow_test.go:519: EVIDENCE A15
+waiting for server to start.... done
+server started
+pg_restore: error: could not execute query: ERROR:  schema "public" already exists
+Command was: CREATE SCHEMA public;
+
+
+waiting for server to shut down.... done
+server stopped
+Traceback (most recent call last):
+  File "tests/integration/rebuild.py", line 120, in <module>
+    exercise(source, files, db, root/'transfer', root/'volumes')
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests/integration/rebuild.py", line 87, in exercise
+    target.prepare(transfer,meta,seal,'TEST_REBUILD','test-boot2',True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ops/rebuild.py", line 147, in prepare
+    structure('pre-data')
+    ~~~~~~~~~^^^^^^^^^^^^
+  File "ops/rebuild.py", line 144, in structure
+    self.run(['pg_restore','-U',self.user,'--role=recon_owner','--no-owner',
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+              '--exit-on-error','--single-transaction','--section='+section,'-d',STAGE],data=schema)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ops/rebuild.py", line 45, in run
+    return subprocess.run([*self.prefix,*args],stdin=src if data is None and src else
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                          (subprocess.DEVNULL if data is None else None),
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                          stdout=out if out else subprocess.PIPE,
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                          input=data,check=True).stdout
+                          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['env', 'PGHOST=/tmp/recon-pg.ssm7CYW1/tmpcsjnxhej', 'pg_restore', '-U', 'postgres', '--role=recon_owner', '--no-owner', '--exit-on-error', '--single-transaction', '--section=pre-data', '-d', 'recon_rebuild']' returned non-zero exit status 1.
+    workflow_test.go:284: exit status 1
+--- FAIL: TestWorkflow (4.34s)
+FAIL
+FAIL	recon/tests/integration	4.350s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [ops.mk:53: test-rebuild] Error 1

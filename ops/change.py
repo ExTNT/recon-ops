@@ -1,6 +1,7 @@
 """Validate the local change record and window. Organizational approval is external."""
 import datetime as dt
 import json
+import hashlib
 from pathlib import Path
 import re
 import stat
@@ -8,7 +9,7 @@ import sys
 
 ACTIONS = {
     'activate', 'upgrade', 'rollback', 'drill', 'resume', 'restore', 'rotate', 'enroll',
-    'qualify', 'freeze', 'review-day', 'review-outbox',
+    'qualify', 'prepare-rebuild', 'rebuild', 'freeze', 'review-day', 'review-outbox',
 }
 
 
@@ -47,7 +48,18 @@ def bind(x, action, installed, environment, restore_point=None):
         raise ValueError('test approval outside isolation')
     if not re.fullmatch(r'recon_[0-9]{8}T[0-9]{6}Z', x['backup']):
         raise ValueError('backup identity')
-    if action == 'restore':
+    if action in ('prepare-rebuild', 'rebuild'):
+        if (x.get('actions') != [action] or x.get('old_writer_fenced') is not True
+                or not re.fullmatch(r'[A-Za-z0-9_-]{3,64}', x.get('source_instance', ''))
+                or x['source_instance'] == x['instance']):
+            raise ValueError('isolated source required')
+        if action == 'rebuild' and (
+                x.get('post_point_reconciled') is not True
+                or not re.fullmatch(r'recon_[0-9]{8}T[0-9]{6}Z', x.get('source_point', ''))
+                or not all(re.fullmatch(r'[a-f0-9]{64}', x.get(field, ''))
+                           for field in ('transfer_sha256', 'delivery_review_sha256'))):
+            raise ValueError('review and transfer identity')
+    if action in ('restore', 'prepare-rebuild'):
         if environment != 'isolated' or x['backup'] != restore_point:
             raise ValueError('restore point or environment')
     if action in ('upgrade', 'rollback'):
@@ -63,25 +75,45 @@ def check_point(record, point):
         raise ValueError('wrong backup or release')
 
 
+def reviewed_transfer(path, action, public_key):
+    if __package__:
+        from .signed_record import verified_bytes, checked_file
+    else:
+        from signed_record import verified_bytes, checked_file
+    raw = verified_bytes(path, Path(str(path)+'.sig'), public_key)
+    x = decode(raw)
+    if not isinstance(x, dict):
+        raise ValueError('invalid approval')
+    if action == 'rebuild':
+        review = checked_file(Path(str(path)+'.review'), 4*1024*1024)
+        if hashlib.sha256(review).hexdigest() != x.get('delivery_review_sha256'):
+            raise ValueError('wrong review record')
+    return x
+
+
 def main(path, instance, action, target, restore_point=None):
     s = path.lstat()
     if not stat.S_ISREG(s.st_mode) or s.st_uid != 0 or stat.S_IMODE(s.st_mode) != 0o600 or s.st_size > 65536:
         raise ValueError('approval file permissions or size')
-    x = decode(path.read_bytes())
+    if action in ('prepare-rebuild', 'rebuild'):
+        x = reviewed_transfer(path, action, Path('/etc/recon/incident-review.pub'))
+    else:
+        x = decode(path.read_bytes())
     validate(x, instance, action, target, dt.datetime.now(dt.timezone.utc))
     if x['change'] != path.stem:
         raise ValueError('change identity')
     site = Path('/etc/recon')
     environment = (site/'environment').read_text().strip() if (site/'environment').is_file() else None
-    installed = target if action == 'restore' else (site/'installed').read_text().strip()
+    installed = target if action in ('restore', 'prepare-rebuild') else (site/'installed').read_text().strip()
     bind(x, action, installed, environment, restore_point)
     # A safety freeze must remain possible when the repository is impaired.
     # The full chain and maximum point age are checked by check-backup.sh.
-    if action not in ('restore', 'freeze', 'review-day', 'review-outbox'):
+    if action not in ('restore', 'prepare-rebuild', 'freeze', 'review-day', 'review-outbox'):
         metadata = Path('/mnt/recon-backup/points') / x['backup'] / 'point.json'
         if metadata.resolve(strict=True) != metadata:
             raise ValueError('backup path')
         check_point(x, decode(metadata.read_bytes()))
+    return x
 
 
 if __name__ == '__main__':

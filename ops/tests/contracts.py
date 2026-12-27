@@ -351,6 +351,48 @@ class Operations(unittest.TestCase):
                         fcntl.flock(stream,fcntl.LOCK_UN)
                     self.assertEqual(task.wait(timeout=5),0)
 
+    def test_signed_replacement_review(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            record=root/'REBUILD.json'
+            review=root/'REBUILD.json.review'
+            key,pub=root/'private',root/'public'
+            subprocess.run(['openssl','genpkey','-algorithm','EC','-pkeyopt','ec_paramgen_curve:P-256','-out',key],check=True)
+            subprocess.run(['openssl','pkey','-in',key,'-pubout','-out',pub],check=True)
+            review.write_bytes(b'isolated transfer fixture')
+            metadata=dict(delivery_review_sha256=hashlib.sha256(review.read_bytes()).hexdigest())
+            record.write_text(json.dumps(metadata))
+            subprocess.run(['openssl','dgst','-sha256','-sign',key,'-out',str(record)+'.sig',record],check=True)
+            self.assertEqual(change.reviewed_transfer(record,'rebuild',pub),metadata)
+            review.write_bytes(b'different attachment')
+            with self.assertRaisesRegex(ValueError,'wrong review'):
+                change.reviewed_transfer(record,'rebuild',pub)
+            record.write_text(json.dumps(metadata)+' ')
+            with self.assertRaisesRegex(SystemExit,'signature'):
+                change.reviewed_transfer(record,'prepare-rebuild',pub)
+
+    def test_rebuild_change(self):
+        x=dict(instance='new-node', backup='recon_20261227T101510Z', from_version='1.2.3',
+               to_version='1.2.3', actions=['prepare-rebuild'], source_instance='old-node',
+               old_writer_fenced=True,test_only=True)
+        change.bind(x,'prepare-rebuild','1.2.3','isolated',x['backup'])
+        for update in (dict(old_writer_fenced=1),dict(source_instance=x['instance']),
+                       dict(actions=['prepare-rebuild','activate'])):
+            with self.assertRaises(ValueError):
+                change.bind(x|update,'prepare-rebuild','1.2.3','isolated',x['backup'])
+        with self.assertRaises(ValueError):
+            change.bind(x,'prepare-rebuild','1.2.3','isolated','recon_20261227T101511Z')
+        binding=x|dict(actions=['rebuild'],source_point='recon_20261226T101510Z',
+                       transfer_sha256='f'*64,post_point_reconciled=True,delivery_review_sha256='b'*64)
+        change.bind(binding,'rebuild','1.2.3','isolated')
+        for update in (dict(post_point_reconciled=False),dict(delivery_review_sha256=''),
+                       dict(source_point='latest'),dict(transfer_sha256='../'),
+                       dict(old_writer_fenced=False),dict(actions=['activate','rebuild'])):
+            with self.assertRaises(ValueError):
+                change.bind(binding|update,'rebuild','1.2.3','isolated')
+        with self.assertRaises(ValueError):
+            change.bind(binding,'rebuild','1.2.3','production')
+
     def test_change_backup_release(self):
         change_record=dict(instance='test',backup='recon_20261227T101510Z',from_version='1.2.3')
         point_record=dict(instance='test',name=change_record['backup'],release='1.2.3')
@@ -630,7 +672,7 @@ with qualify.measurements(Path(sys.argv[1]),'2026-12-20',1500000,'all') as write
     def test_no_implicit_action(self):
         env={'PATH':os.environ['PATH']}
         for name in ('cutover','upgrade','bootstrap','enroll','rotate','rollback','verify-offline','restore-isolated','qualify',
-                     'shadow','compare-shadow','entry-check','check-backup','review-outbox'):
+                     'shadow','compare-shadow','entry-check','check-backup','review-outbox','rebuild'):
             with self.subTest(name=name):
                 r=subprocess.run(['ops/'+name+'.sh'],capture_output=True,text=True,env=env)
                 self.assertEqual(r.returncode,3,r.stderr)
