@@ -76,7 +76,8 @@ FIXED=PHASES+[FINAL,LEDGER,MONITOR,CONNECTION,PRESSURE,HOLD,LIFT,ACCOUNT,REVOKED
              'first attempt, candidates, alerts, validated manifests QUEUED|FAILED|RESOURCE_LIMIT|0|1|2',
              'Verified schema, accounts, approvals, deliveries, audit, references, book and session revocation',
              'Replacement verified and frozen. Separate output ownership, review and activation required.']
-PATTERNS=[HOME,ROTATED,GATEWAY,LOGINS,SUBMISSIONS,CHECKPOINT,ENTRY_TRACE,LOGIN_TRACE,COUNTS,FORWARD,PREFIX,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
+HANDOVER=rf'Guest handover checked 27 files ({VERSION}) ({HEX})'
+PATTERNS=[HANDOVER,HOME,ROTATED,GATEWAY,LOGINS,SUBMISSIONS,CHECKPOINT,ENTRY_TRACE,LOGIN_TRACE,COUNTS,FORWARD,PREFIX,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
           rf'ACTIVE {ID}',r'(?:k3s|containerd) [0-9]+ log lines, no external registry requests detected',
           r'[0-9-]{10}[|](?:LEASE_LOST|SUCCEEDED)[|][0-9]+[|][0-9]+[|][01]',
           rf'WITNESS recon_[0-9]{{8}}T[0-9]{{6}}Z {HEX} [0-9]+ [0-9]+ {HEX} {HEX}',
@@ -216,6 +217,11 @@ def measured(lines, action, profile, version, previous):
         check(all(min(x)>0 for x in handshakes),'invalid anonymous session timings')
         out['gateway']=dict(samples=len(handshakes),max_init_ms=max(x[0] for x in handshakes),
                             max_identity_denial_ms=max(x[1] for x in handshakes))
+    if found(lines,HANDOVER):
+        target,checksum=one(lines,HANDOVER)
+        check(target==version,'unexpected handover release')
+        phases(lines,[LEDGER,next(line for line in lines if re.fullmatch(HANDOVER,line)),FINAL])
+        out['handover_inventory']=dict(files=27,release_sha256=checksum)
     rotations=found(lines,ROTATED)
     if rotations:
         check(len(rotations)==1 and 2<=int(rotations[0][0])<=25,'missing or duplicated HTTPS probe')
@@ -342,6 +348,10 @@ def receipt_observations(data, browser_package):
 
 
 def portal_observations(data, package):
+    rules=package/'ops.mk'
+    if rules.is_file() and re.search(rb'^handover-info:',rules.read_bytes(),re.M):
+        check(data['observed'].get('handover_inventory')==dict(files=27,release_sha256=data['release_sha256']),
+              'missing or mismatched handover release')
     if (package/'deploy/backup/register.sql').is_file():
         check(data['observed'].get('backup_markers'),'missing approved backup timestamps')
         check(data['observed'].get('gateway',{}).get('samples',0)>=2,'missing gateway verification')

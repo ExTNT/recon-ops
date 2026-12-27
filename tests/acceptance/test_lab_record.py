@@ -6,6 +6,33 @@ from ops import lab_record
 
 
 class LabRecord(unittest.TestCase):
+    def test_handover_check_matches_exact_release_and_occurs_after_reinstall(self):
+        from tempfile import TemporaryDirectory
+        event="Guest handover checked 27 files 1.0.0-lab.12 "+"a"*64
+        events=(Path(__file__).parents[1]/'fixtures/lab/reboot.txt').read_text().splitlines()
+        self.assertEqual(lab_record.safe_line(event),event)
+        self.assertIsNone(lab_record.safe_line(event+" unreviewed text"))
+        self.assertIsNone(lab_record.safe_line(event.replace("27 files","26 files")))
+        place=events.index(lab_record.FINAL)
+        def parse(extra):
+            return lab_record.measured(events[:place]+extra+events[place:],
+                                       'test-lab-reboot','compact','1.0.0-lab.12',None)
+        data=parse([event])
+        self.assertEqual(data['handover_inventory'],dict(files=27,release_sha256='a'*64))
+        for rows in [[event,event],[event.replace('lab.12','lab.13')]]:
+            with self.assertRaises(ValueError):
+                parse(rows)
+        with self.assertRaises(ValueError):
+            lab_record.measured([event]+events,'test-lab-reboot','compact','1.0.0-lab.12',None)
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/'ops.mk').write_text('handover-info:\n')
+            sample=dict(observed=data,release_sha256='a'*64)
+            lab_record.portal_observations(sample,root)
+            for bad in (dict(observed=parse([])),dict(release_sha256='b'*64)):
+                with self.assertRaises(ValueError):
+                    lab_record.portal_observations(sample|bad,root)
+
     def test_do_not_archive_unbounded_log_bodies(self):
         self.assertIsNone(lab_record.safe_line('login secret: do not store'))
         self.assertIsNone(lab_record.safe_line('Verified absent /etc/recon/instance ?cookie=private'))

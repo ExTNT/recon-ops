@@ -420,6 +420,26 @@ PY
            (select count(*) from audit_event where action='LOGIN_DENIED'),
            (select count(*) from config_version),(select count(*) from report),(select count(*) from receipt)"
         ;;
+    handover)
+        # Older retained packages predate the read-only inventory command.
+        grep -q '^handover-info:' "$RELEASE_ROOT/ops.mk" || exit 0
+        [[ $(cat /etc/recon/installed) == "$version" &&
+           $(sql_admin 'select id,mode from scope') == 'TEST01|TEST' &&
+           $(sql_read 'select count(*) from receipt') == 2 ]]
+        point=$(cat /mnt/recon-backup/latest)
+        [[ $point =~ ^recon_[0-9]{8}T[0-9]{6}Z$ ]]
+        documents=$("$RELEASE_ROOT/ops/handover.sh" --local)
+        [[ $documents =~ ^handover\ files\ present\ 27\ inventory\ ([0-9a-f]{64})$ ]]
+        inventory=${BASH_REMATCH[1]}
+        summary=$(RECON_HANDOVER_POINT="$point" "$RELEASE_ROOT/ops/handover.sh" --info)
+        manifest=$(sha256sum "$RELEASE_ROOT/CHECKSUMS" | cut -d' ' -f1)
+        backup=$(sha256sum "/mnt/recon-backup/points/$point/CHECKSUMS" | cut -d' ' -f1)
+        for expected in "instance=$id release=$version backup_point=$point" \
+                        "release_sha256=$manifest" "inventory_sha256=$inventory" "point_sha256=$backup"; do
+            [[ $(grep -Fxc "$expected" <<<"$summary") == 1 ]]
+        done
+        echo "Guest handover checked 27 files $version $manifest"
+        ;;
     rotation)
         # This destructive log rollover is restricted to the disposable TEST
         # guest above, after its log privacy check and before shutdown.

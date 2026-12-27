@@ -292,6 +292,7 @@ def exercise(instance, version, pkg, disks, action, profile, next_version=None):
             from upgrade import cycle
             guest = cycle(instance,version,next_version,profile)
         guest("rotation")
+        guest("handover")
         if action == "test-lab-rebuild":
             from replacement import checkpoint
             record = checkpoint(instance,version,profile)
