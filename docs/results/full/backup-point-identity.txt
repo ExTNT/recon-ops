@@ -1,0 +1,4 @@
+BLOCKED dry run. --apply INSTANCE or installed systemd schedule required
+mount refusal, file inventory, recovery point and damage checks OK
+online SQLite WAL copy, namespace UID, read-only checks, snapshot immutability and overwrite guard OK
+PostgreSQL 16 standalone restore point, WAL switch and read-role work inventory OK. No repository restore performed.

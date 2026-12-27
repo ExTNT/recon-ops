@@ -3,6 +3,8 @@ import ast
 import hashlib
 import datetime as dt
 import filecmp
+import fcntl
+import shlex
 import io
 import runpy
 import json
@@ -320,6 +322,39 @@ class Operations(unittest.TestCase):
                 if arch=='amd64': self.assertTrue(release.config_digest(image,'approved').startswith('sha256:'))
                 else:
                     with self.assertRaises(SystemExit): release.config_digest(image,'approved')
+
+    def test_backup_release_switch(self):
+        # Use real flock and the ExecStart arguments, substituting only test
+        # filesystem paths. The command must resolve current after unlock.
+        unit=(ROOT/'deploy/systemd/recon-backup.service').read_text().splitlines()
+        start,=(line.partition('=')[2] for line in unit if line.startswith('ExecStart='))
+        with TemporaryDirectory() as home:
+            root=Path(home)
+            for label,cmd in (('before','false'),('after','true')):
+                directory=root/label/'ops'
+                directory.mkdir(parents=True)
+                (directory/'backup.sh').symlink_to('/usr/bin/'+cmd)
+            (root/'current').symlink_to('before')
+            (root/'next').symlink_to('after')
+            lock=root/'ops.lock'
+            args=shlex.split(start.replace('/run/recon-ops.lock',str(lock)).replace('/srv/recon/',home+'/'))
+            self.assertEqual(args[-1],'--scheduled')
+            with lock.open('w') as stream:
+                fcntl.flock(stream,fcntl.LOCK_EX)
+                with subprocess.Popen(args) as task:
+                    try:
+                        with self.assertRaises(subprocess.TimeoutExpired): task.wait(timeout=0.2)
+                        os.replace(root/'next',root/'current')
+                    finally:
+                        fcntl.flock(stream,fcntl.LOCK_UN)
+                    self.assertEqual(task.wait(timeout=5),0)
+
+    def test_change_backup_release(self):
+        change_record=dict(instance='test',backup='recon_20261227T101510Z',from_version='1.2.3')
+        point_record=dict(instance='test',name=change_record['backup'],release='1.2.3')
+        change.check_point(change_record,point_record)
+        for update in (dict(instance='other'),dict(name='other'),dict(release='1.2.4')):
+            with self.assertRaises(ValueError): change.check_point(change_record,point_record|update)
 
     def test_backup_parents(self):
         ref=dict(error=False,label='diff',archive={'start':'A','stop':'B'},reference=['full'])

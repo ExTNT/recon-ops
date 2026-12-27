@@ -109,11 +109,16 @@ def seal(root):
 def verify(root, instance):
     inventory(root,'CHECKSUMS')
     meta=json.loads((root/'point.json').read_text())
-    require(meta['instance']==instance and root.name==meta['name'],'point identity')
+    require(meta['instance']==instance==(root/'config/instance').read_text().strip()
+            and root.name==meta['name'] and meta['release']==(root/'config/installed').read_text().strip(),
+            'point identity or version')
     rows=(root/'refs').read_text().splitlines()
     verify_refs(root,rows[:-1])
     require(rows[-1]==f"point|{meta['epoch']}|{meta['through_wal']}",'point mismatch')
-    latest(json.loads((root/'pg-info.json').read_text()),meta['base'])
+    base=latest(json.loads((root/'pg-info.json').read_text()),meta['base'])
+    require(meta['files']==len(rows)-1 and meta['from_wal']==base['archive']['start']
+            and base['timestamp']['stop']<=meta['epoch']<=meta['created'],
+            'point references, base or time')
     return meta
 
 

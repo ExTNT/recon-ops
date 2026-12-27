@@ -27,6 +27,20 @@ with TemporaryDirectory() as tmp:
     (root/'pg-info.json').write_text(json.dumps([b]))
     seal(root)
     assert verify(root,'TEST')['base']=='L1'
+    # A complete byte inventory may still bind inconsistent point metadata.
+    info=root/'point.json'
+    sums=root/'CHECKSUMS'
+    original=info.read_bytes()
+    inventory=sums.read_text()
+    digest=checksum(info)
+    for modification in (dict(release='wrong'),dict(files=2),dict(from_wal='A2'),dict(created=80)):
+        info.write_text(json.dumps(json.loads(original)|modification))
+        sums.write_text(inventory.replace(digest,checksum(info)))
+        try: verify(root,'TEST')
+        except SystemExit as e: assert 'point' in str(e)
+        else: raise AssertionError('inconsistent metadata accepted')
+    sums.write_text(inventory)
+    info.write_bytes(original)
     (d/'summary.json').write_text('bad')
     try: verify(root,'TEST')
     except SystemExit as e: assert 'expected' in str(e)

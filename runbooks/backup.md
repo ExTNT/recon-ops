@@ -2,7 +2,7 @@
 
 数据库物理备份使用 pgBackRest，仓库为独立加密卷 `/mnt/recon-backup/pg`，stanza 为 recon。每个 UTC ISO 周的首轮做全备，每个其余 UTC 日期首轮做差异备份。基线保留五份全备、十四份差异备份。PostgreSQL 连续执行 archive-push，archive_timeout 配为 300 秒。归档链或媒体异常时数据库盘 WAL 可能长期增长。立即巡检剩余容量，必要时按变更手册冻结输出。禁止删除 WAL 或强制标记归档成功。
 
-1. 先执行 `ops/check-volumes.sh "$ID"`，核对设备、UUID、备份实例和实际物理关系。按变更窗口执行 `ops/backup.sh --apply "$ID"`，系统安装后由 `recon-backup.timer` 每五分钟调度。备份锁防止重叠。定时任务遇到独占变更锁最多等待 180 秒，随后重验实例和安装版本。手动备份遇锁直接退出。变更耗时过长或等待期间换版时核查最新恢复点，必要时以当前版补做。若一次运行超过 RPO，继续记录实际空窗与原因。
+1. 先执行 `ops/check-volumes.sh "$ID"`，核对设备、UUID、备份实例和实际物理关系。按变更窗口执行 `ops/backup.sh --apply "$ID"`，系统安装后由 `recon-backup.timer` 每五分钟调度。备份锁防止重叠。定时单元用共享锁等待独占变更，最多 180 秒。拿到锁后才解析 current、加载脚本并重验实例和安装版本。手动备份遇锁直接退出。变更超过等待时间、升级前已用旧单元开始运行或换版后，核查最新恢复点，必要时以当前版补做。切换后须先取得已安装版本的共同点。若一次运行超过 RPO，继续记录实际空窗与原因。
 2. 脚本在短事务中取有效输入和候选索引与具名恢复点，切换 WAL，运行 pgBackRest check 并读回目标段。通过 rsync 的 link-dest 在备份卷内复用不变文件，复制归档、报告和只读版本。核验源清单、报告摘要及分片，保存版本、卷、配置、K3s SQLite 在线备份和 pgBackRest 当前链。配置快照不含明文私钥。集群 SQLite 源以只读方式在线备份，只有新副本切换为 DELETE 日志模式。封存后采用只读 immutable 连接检查，禁止打开写连接或遗留未合并的 WAL。
 3. K3s 原 server token、[Secrets 加密配置](https://docs.k3s.io/security/secrets-encryption)、数据库凭据和 TLS 私钥另存为 `recovery.tar.age`。只有站点认可的离机解密身份才可还原。备份卷的整体静态加密、物理隔离、离机密钥和定期只读副本需现场验证。私钥不能存入镜像、日志、版本目录或普通备份。核对 `/etc/recon/recovery.age` 公钥指纹，并验证实际解密权限。
 4. 检查 `ops/check-backup.sh "$ID"`，记录 `/mnt/recon-backup/latest` 指向的点、`point.json`、`CHECKSUMS`、`refs` 及实际年龄。15 分钟为上限。命名点的数据库时间决定恢复能力，禁止以复制完成时间刷新该时间。失败时不要手改 latest。检查 `.partial`、`pg_stat_archiver`、K3s 事件和定时器日志。只把完整可读的最近共同点计入 RPO。清单可由主机管理员更改，独立防篡改需要额外能力。

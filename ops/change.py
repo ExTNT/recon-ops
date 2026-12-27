@@ -57,6 +57,12 @@ def bind(x, action, installed, environment, restore_point=None):
         raise ValueError('operation bound to another version')
 
 
+def check_point(record, point):
+    if (not isinstance(point, dict) or point.get('instance') != record['instance']
+            or point.get('name') != record['backup'] or point.get('release') != record['from_version']):
+        raise ValueError('wrong backup or release')
+
+
 def main(path, instance, action, target, restore_point=None):
     s = path.lstat()
     if not stat.S_ISREG(s.st_mode) or s.st_uid != 0 or stat.S_IMODE(s.st_mode) != 0o600 or s.st_size > 65536:
@@ -75,9 +81,7 @@ def main(path, instance, action, target, restore_point=None):
         metadata = Path('/mnt/recon-backup/points') / x['backup'] / 'point.json'
         if metadata.resolve(strict=True) != metadata:
             raise ValueError('backup path')
-        point = decode(metadata.read_bytes())
-        if point['instance'] != instance or point['name'] != x['backup']:
-            raise ValueError('wrong backup')
+        check_point(x, decode(metadata.read_bytes()))
 
 
 if __name__ == '__main__':

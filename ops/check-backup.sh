@@ -8,6 +8,7 @@ name=$(cat /mnt/recon-backup/latest)
 [[ $name =~ ^recon_[0-9]{8}T[0-9]{6}Z$ ]] || block 'missing point'
 dir=/mnt/recon-backup/points/$name
 base=$(python3 "$RELEASE_ROOT/ops/point.py" verify "$dir" "$1")
+[[ $(cat "$dir/config/installed") == "$(cat /etc/recon/installed)" ]] || block 'need a complete recovery point for the installed version'
 kn exec db-0 -- pgbackrest --stanza=recon --output=json info | python3 "$RELEASE_ROOT/ops/point.py" chain "$base"
 python3 "$RELEASE_ROOT/ops/point.py" verify-cluster "$dir/k3s.db"
 then=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["epoch"])' "$dir/point.json")

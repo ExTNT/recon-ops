@@ -1,0 +1,25 @@
+test_backup_release_switch (__main__.Operations.test_backup_release_switch) ... FAIL
+test_change_backup_release (__main__.Operations.test_change_backup_release) ... ERROR
+
+======================================================================
+ERROR: test_change_backup_release (__main__.Operations.test_change_backup_release)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 355, in test_change_backup_release
+    change.check_point(change_record,point_record)
+    ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'change' has no attribute 'check_point'
+
+======================================================================
+FAIL: test_backup_release_switch (__main__.Operations.test_backup_release_switch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 346, in test_backup_release_switch
+    with self.assertRaises(subprocess.TimeoutExpired): task.wait(timeout=0.2)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: TimeoutExpired not raised
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.004s
+
+FAILED (failures=1, errors=1)

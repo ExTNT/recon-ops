@@ -68,4 +68,7 @@ echo "$version" >/etc/recon/installed.next
 mv -f /etc/recon/installed.next /etc/recon/installed
 record_stage APPLIED_FROZEN "$version"
 touch "$journal/complete"
+# Capture a version-matched point before any subsequent activation. The
+# service waits for this command's lock. A failed backup keeps the gate shut.
+systemctl start --no-block recon-backup.service
 echo 'Ready for independent confirmation. Explicitly activate through cutover after review.'
