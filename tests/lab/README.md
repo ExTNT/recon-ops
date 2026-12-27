@@ -71,7 +71,7 @@ make test-lab-upgrade VERSION=1.0.0-rc.1
 |---|---|
 |test-lab|A18|
 |test-lab-reboot|A18、A22。其临盘试验补充 A21 的独立数据库自动化结果|
-|test-lab-upgrade|A18、A19、A25|
+|test-lab-upgrade|A19、A25。首次安装和完整浏览器流程在旧版执行，不能归入新版 A18|
 |test-lab-rebuild|A18、A23|
 
 保留相应发行目录。下面的命令由操作者传入本次生成的文件。若包在默认路径之外，同时设置 `RECON_LAB_RELEASE`，双包演练还要指定 `RECON_LAB_PREVIOUS`。

@@ -25,6 +25,8 @@ RUN = re.compile(r"[0-9]{8}T[0-9]{6}[.][0-9]{6}Z-[a-f0-9]{8}")
 HEX = re.compile("[a-f0-9]{64}")
 PAYLOADS = {"history.json", "report.json", "results.md", "registry.json"}
 FORMAT = "recon-acceptance-index-v1"
+MEDIA_CASES = ("A18","A19","A20","A22","A23","A25")
+PAIR_CASES = ("A19","A25")
 
 
 def require(condition):
@@ -67,7 +69,53 @@ def public_row(case, item, run, digest):
         entry["technical_status"] = proof["status"]
         if proof.get("release_sha256"):
             entry["tested_release_sha256"] = proof["release_sha256"]
+        if proof.get("prior_sha256"):
+            entry["tested_prior_sha256"] = proof["prior_sha256"]
     return entry
+
+
+def release_checks(history, report, current, rollback):
+    """Attribute the latest technical result only to the exact media exercised."""
+    records = {(row['case'],row['run']):row for row in history}
+    checks = {}
+    for item in report["cases"]:
+        case = item['id']
+        if case not in MEDIA_CASES:
+            continue
+        entry = records.get((case,item['run']),{})
+        status = entry.get("technical_status")
+        if status != "PASS":
+            value = "FAILED" if status == "FAIL" else "UNMEASURED"
+        elif (entry.get("tested_release_sha256") != current or
+              case in PAIR_CASES and entry.get("tested_prior_sha256") != rollback):
+            value = "OTHER_MEDIA"
+        else:
+            value = "CURRENT_AND_ROLLBACK" if case in PAIR_CASES else "CURRENT"
+        checks[case] = value
+    return checks
+
+
+def check_observations(item):
+    case = item["id"]
+    public = item["measurement"]
+    if item["technical"] == "PASS":
+        require(case in (*MEDIA_CASES, "A17", "A24", "A26") and isinstance(public,str)
+                and 0 < len(public) <= 256 and public.isprintable() and "|" not in public)
+    else:
+        require(public is None)
+    if "measurements" not in item:
+        return
+    values=item["measurements"]
+    require(item["status"]=="PASS" and isinstance(values,dict))
+    if case in a.acceptance_core.RUNS:
+        expected=a.acceptance_core.expected_observation(case)
+        require(encoded(values)==encoded(a.acceptance_core.measurements(case,expected)))
+    else:
+        if "capacity" in values:
+            require(case=="A21")
+            values=values.copy()
+            a.acceptance_pg.check_capacity(values.pop("capacity"))
+        a.acceptance_pg.check(case,values)
 
 
 def check_summary(history, report, index):
@@ -93,15 +141,21 @@ def check_summary(history, report, index):
                 "commit",
                 "technical_status",
                 "tested_release_sha256",
+                "tested_prior_sha256",
             }
         )
-        for key in ("source_digest", "build_digest", "commit", "tested_release_sha256"):
+        for key in ("source_digest", "build_digest", "commit", "tested_release_sha256", "tested_prior_sha256"):
             if key in entry:
                 require(
                     HEX.fullmatch(entry[key])
                     or (key == "commit" and re.fullmatch("[a-f0-9]{40}", entry[key]))
                 )
         require(entry.get("technical_status") in (*a.STATUS, None))
+        if entry.get("technical_status") == "PASS":
+            require(("tested_release_sha256" in entry) == (case in MEDIA_CASES))
+            require(("tested_prior_sha256" in entry) == (case in PAIR_CASES))
+            if case in PAIR_CASES:
+                require(entry["tested_prior_sha256"]!=entry["tested_release_sha256"])
         order = a.run_order(entry, run)
         require(entry["started_at"] == order[0].isoformat())
         if case not in latest or order > latest[case][0]:
@@ -146,6 +200,7 @@ def check_summary(history, report, index):
                 and item["run"] is None
                 and item["technical"] is None
             )
+        check_observations(item)
         counts[item["status"]] += 1
     require(encoded(report["counts"]) == encoded({s: counts[s] for s in a.STATUS}))
 
@@ -207,7 +262,7 @@ def write(target, files):
         os.close(directory)
 
 
-def verify(target, index, trust, published=None):
+def read_verified(target, index, trust, published=None):
     require(
         target.resolve() == target
         and target.is_file()
@@ -249,6 +304,11 @@ def verify(target, index, trust, published=None):
         prefix = sha(files["manifest.json"])[:16]
         require(target.name == f"recon-evidence-{trust['version']}-{prefix}.tar.gz")
         require(published.read_bytes() == files["results.md"])
+    return history,report
+
+
+def verify(target, index, trust, published=None):
+    history,report = read_verified(target,index,trust,published)
     return len(history), report["counts"]
 
 

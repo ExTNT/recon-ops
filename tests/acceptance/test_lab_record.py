@@ -6,6 +6,12 @@ from ops import lab_record
 
 
 class LabRecord(unittest.TestCase):
+    def test_upgrade_browser_visits_prior_version_not_cold_target(self):
+        self.assertNotIn('A18',lab_record.ACTIONS['test-lab-upgrade'])
+        self.assertEqual(set(lab_record.ACTIONS['test-lab-upgrade']),{'A19','A25'})
+        for action in ('test-lab','test-lab-reboot','test-lab-rebuild'):
+            self.assertIn('A18',lab_record.ACTIONS[action])
+
     def test_handover_check_matches_exact_release_and_occurs_after_reinstall(self):
         from tempfile import TemporaryDirectory
         event="Guest handover checked 27 files 1.0.0-lab.12 "+"a"*64

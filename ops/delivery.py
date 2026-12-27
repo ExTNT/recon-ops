@@ -169,12 +169,14 @@ def inspect(base, area, version, previous, evidence):
                  source_sha256=release.checksum(current / "SOURCE.sha256"))
     for public, source in ((REPORT, "docs/acceptance-results.md"), (START, "runbooks/receive.md")):
         need(release.checksum(base / public) == release.checksum(comp / source), "交接文档与工程包不一致")
-    count, totals = evidence_bundle.verify(base / evidence, acceptance.cases(), trust,
-                                            published=base / REPORT)
-    return evidence_bundle.encoded(dict(format="recon-offline-delivery-1", **trust, git_commit=commit,
-        rollback_version=previous, rollback_sha256=release.checksum(old / "CHECKSUMS"),
+    history, report = evidence_bundle.read_verified(base / evidence, acceptance.cases(), trust,
+                                                    published=base / REPORT)
+    rollback = release.checksum(old / "CHECKSUMS")
+    coverage = evidence_bundle.release_checks(history, report, trust["release_sha256"], rollback)
+    return evidence_bundle.encoded(dict(format="recon-offline-delivery-2", **trust, git_commit=commit,
+        rollback_version=previous, rollback_sha256=rollback, release_checks=coverage,
         migration_count=migrations, maven_file_count=len(dependencies), evidence=evidence,
-        executions=count, latest=totals))
+        executions=len(history), latest=report["counts"]))
 
 
 def validate(base, version, previous, evidence, generating=False):

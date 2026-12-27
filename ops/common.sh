@@ -147,11 +147,15 @@ install_units() {
 }
 # Include only executable test sources and public synthetic inputs. No local browser profiles or credentials.
 stage_e2e() {
-    local root=$1 side
-    mkdir -p "$root"/tests/e2e "$root"/tests/fixtures/offset/{A,B}
+    local root=$1 side sample
+    mkdir -p "$root"/tests/{e2e,golden} "$root"/tests/fixtures/{offset,multicurrency}/{A,B}
     cp "$RELEASE_ROOT"/{Makefile,portal.mk,ops.mk} "$root/"
     cp "$RELEASE_ROOT"/tests/e2e/{prepare,portal,check_logs}.py "$root/tests/e2e/"
-    for side in A B; do
-        cp "$RELEASE_ROOT/tests/fixtures/offset/$side"/{manifest.json,trades-001.csv} "$root/tests/fixtures/offset/$side/"
+    # Recompute the public A09–A11 summary when checking the evidence offline.
+    cp "$RELEASE_ROOT"/tests/golden/offset.json "$root/tests/golden/"
+    for sample in offset multicurrency; do
+        for side in A B; do
+            cp "$RELEASE_ROOT/tests/fixtures/$sample/$side"/{manifest.json,trades-001.csv} "$root/tests/fixtures/$sample/$side/"
+        done
     done
 }

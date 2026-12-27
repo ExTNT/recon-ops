@@ -18,6 +18,20 @@ cat delivery.json
 
 `delivery.json` 列出发行版与回退版的内部清单摘要、构建源码清单、Git 提交、迁移数量、Maven 文件数以及本次移交时的验收计数。外层压缩包摘要在 SHA256SUMS 中。请分别核对这两类摘要。`acceptance-results.md` 可直接离线阅读。
 
+### 核对实测使用的介质
+
+`delivery.json` 的 `release_checks` 只比对各项**最新**技术记录与交接介质。A18、A20、A22、A23 看发行包内 `CHECKSUMS` 的摘要。A19、A25 还要求实测旧包的清单摘要与所附回退包一致。A18 只认可在目标版本上从空机安装、访问完整浏览器流程的记录。
+
+|标记|解释|
+|---|---|
+|CURRENT|该技术检查使用当前发行介质|
+|CURRENT_AND_ROLLBACK|该技术检查使用本次交付的两个版本|
+|OTHER_MEDIA|已有技术实测，但其发行包或回退包与此次交接不符|
+|UNMEASURED|没有相应的已完成技术测量|
+|FAILED|最新技术检查失败|
+
+核对时从 `report.json` 中按场景取运行号，再联查脱敏索引 `history.json` 中同一场景和运行号的 `tested_release_sha256`、`tested_prior_sha256`。介质相符只能确认测试对象。现场状态仍以 `acceptance-results.md` 及独立签收材料为准。若要重做现场演练，先保留旧记录。
+
 ## 第二步　核对各包版本
 
 使用安装有 Git 和 Python 3.11 或更高版本的核验机，目录保持离线。克隆的是本地完整历史。禁止将接收机的客户数据或凭据放入此目录。

@@ -20,7 +20,7 @@ else:
 
 ROOT=Path(__file__).resolve().parents[1]
 ACTIONS={'test-lab':('A18',), 'test-lab-reboot':('A18','A21','A22'),
-         'test-lab-rebuild':('A18','A23'), 'test-lab-upgrade':('A18','A19','A25'),
+         'test-lab-rebuild':('A18','A23'), 'test-lab-upgrade':('A19','A25'),
          'test-lab-migrate':()}
 TWO_PACKAGES={'test-lab-upgrade','test-lab-migrate'}
 HEX=r'[0-9a-f]{64}'

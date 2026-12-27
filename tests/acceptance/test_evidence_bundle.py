@@ -35,6 +35,69 @@ class EvidenceBundle(unittest.TestCase):
             self.assertEqual(a.execute(self.index["A18"]), 3)
         return max(a.EVIDENCE.glob("*/A18/result.json"))
 
+    def test_report_cannot_carry_unmeasured_or_extra_fields(self):
+        self.attempt()
+        files=bundle.snapshot(self.index,self.trust)
+        item=json.loads(files['report.json'])['cases'][17]
+        for fields in (dict(measurement='unmeasured'),dict(measurements={'private':'x'})):
+            report=json.loads(files['report.json'])
+            report['cases'][17]=item|fields
+            with self.subTest(fields=list(fields)),self.assertRaises(ValueError):
+                bundle.check_summary(json.loads(files['history.json']),report,self.index)
+
+    def test_pair_identity_and_latest_exercise(self):
+        current=self.trust['release_sha256']
+        fallback='c'*64
+        run='20261227T203237.000000Z-01234567'
+        data=dict(status='BLOCKED',started_at='2026-12-27T20:32:37+00:00',
+                  technical=dict(status='PASS',release_sha256=current,prior_sha256=fallback))
+        entry=bundle.public_row('A19',data,run,'0'*64)
+        self.assertEqual(entry['tested_prior_sha256'],fallback)
+        fresh=bundle.public_row('A18',data|{'technical':dict(status='PASS',release_sha256=current)},run,'0'*64)
+        report={'cases':[dict(id='A18',run=run),dict(id='A19',run=run),dict(id='A20',run=None)]}
+        other=entry|dict(tested_prior_sha256='d'*64,run='20261225T103237.000000Z-01234567')
+        pair=bundle.release_checks([entry,other,fresh],report,current,fallback)
+        self.assertEqual(pair['A18'],'CURRENT')
+        self.assertEqual(pair['A19'],'CURRENT_AND_ROLLBACK')
+        self.assertEqual(pair['A20'],'UNMEASURED')
+        self.assertEqual(bundle.release_checks([entry,fresh],report,current,'e'*64)['A19'],'OTHER_MEDIA')
+        changed=bundle.release_checks([entry,fresh],report,'f'*64,fallback)
+        self.assertEqual(changed['A18'],'OTHER_MEDIA')
+        self.assertEqual(changed['A19'],'OTHER_MEDIA')
+        report['cases'][1]['run']=other['run']
+        self.assertEqual(bundle.release_checks([entry,other,fresh],report,current,fallback)['A19'],'OTHER_MEDIA')
+        failed=entry|dict(technical_status='FAIL',run=other['run'])
+        self.assertEqual(bundle.release_checks([entry,failed,fresh],report,current,fallback)['A19'],'FAILED')
+
+    def test_recompute_local_summary_and_check_postgres_types(self):
+        local=a.acceptance_core.measurements('A10',a.acceptance_core.expected_observation('A10'))
+        row=dict(status='PASS',technical=None,measurement=None,id='A10',measurements=local)
+        bundle.check_observations(row)
+        for update in (dict(conserved=1),dict(private='x'),dict(deltas_minor=[0,0])):
+            with self.assertRaises(ValueError):
+                bundle.check_observations(row|dict(measurements=local|update))
+        db=dict(a.acceptance_pg.EXPECTED['A01'])
+        row.update(id='A01',measurements=db)
+        bundle.check_observations(row)
+        for update in (dict(closed_day_due=False),dict(private='x'),dict(capacity=[])):
+            with self.assertRaises(ValueError):
+                bundle.check_observations(row|dict(measurements=db|update))
+
+    def test_pair_proof_needs_two_distinct_media(self):
+        self.attempt()
+        files=bundle.snapshot(self.index,self.trust)
+        history=json.loads(files['history.json'])
+        report=json.loads(files['report.json'])
+        run=history[0]["run"]
+        report["cases"][17].update(status="NOT_RUN",run=None)
+        report["cases"][18].update(technical="PASS",status="BLOCKED",run=run,
+                                   measurement="隔离客机 compact · 1.0.0-test · 上一版 1.0.0-prior")
+        entry=history[0]|dict(case='A19',technical_status='PASS',tested_release_sha256='a'*64)
+        for change in ({},dict(tested_prior_sha256='a'*64),dict(tested_prior_sha256='short')):
+            with self.assertRaises(ValueError):
+                bundle.check_summary([entry|change],report,self.index)
+        bundle.check_summary([entry|dict(tested_prior_sha256='c'*64)],report,self.index)
+
     def test_complete_history_is_sanitized_and_reproducible(self):
         first = self.attempt()
         result = json.loads(first.read_bytes())
