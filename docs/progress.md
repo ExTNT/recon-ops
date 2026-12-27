@@ -19,11 +19,11 @@
 |P13|报告版本|IMPLEMENTED|`internal/report/`、`internal/publish/`、`tests/integration/workflow_test.go`|`make test-publish`|指针切换、重放、撤回通过，见 results/download.txt|并发审批已通过，待故障断电|
 |P14|差异处置|VERIFIED|`internal/cases/`、`db/migrations/008_case_visibility.sql`|`make test-cases`|消失、复发、事件和陈旧版本通过，见 results/download.txt|浏览器工作台复测|
 |P15|回执管理|IMPLEMENTED|`internal/delivery/`、`internal/app/service.go`|`make test-delivery`|签收重放与下载中断通过，见 results/download.txt|并发更正与签收已测，见 results/full/pg-service-1.txt|
-|P16|Go API|IMPLEMENTED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|Go 处理器、幂等与契约测试，见 results/local-final.txt|待实际 HTTP 监听与全链|
+|P16|Go API|VERIFIED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|Go 处理器、幂等与契约测试，见 results/local-final.txt|实际 HTTPS 链通过，见 results/full/browser-green1.txt|
 |P17|身份权限|IMPLEMENTED|`internal/auth/`、`internal/store/pg/db.go`、`docs/rbac.md`、`tests/security/`|`make test-auth`|只读拒绝、自审、撤权和审计通过，见 results/download.txt|A17 待独立脱敏审查|
-|P18|运维门户|IMPLEMENTED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发 WAR 及脚本通过，见 results/portal-final.txt|Maven 与 Tomcat 已就绪，A18 浏览器待验证|
+|P18|运维门户|VERIFIED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发 WAR 及脚本通过，见 results/portal-final.txt|Chromium 双修订通过，待 A18 断网机复测|
 |P19|单节点 K3s|IMPLEMENTED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见 results/local-final.txt|待 K3s 真实部署及重建|
-|P20|入口联调|IMPLEMENTED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|语法、证书与代理路径核对，见 results/blocked.txt|HTTPS 就绪探测已通过，A18 待验证|
+|P20|入口联调|IMPLEMENTED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|语法、证书与代理路径核对，见 results/blocked.txt|HTTPS 及浏览器已通过，A18 待验证|
 |P21|离线发布|IN_PROGRESS|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|完整测试发行包已生成，见 results/full/build-lab1.txt|已完成依赖与容器验证，待干净虚拟机|
 |P22|监控|IMPLEMENTED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`runbooks/alerts.md`|`make test-alerts`|主机巡检中断和恢复测试，见 results/local-final.txt|待停集群和真实告警演练|
 |P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`|WAL 切换、清单及损坏检测，见 results/local-final.txt|A23 待异盘与完整制品链，容器内 WAL 恢复已通过|
@@ -65,3 +65,5 @@
 - 2026-12-27 完整 make verify 通过，见 results/full/verify-1.txt。Go 模块摘要与 govulncheck 本次结果见 results/full/dependency-audit.txt。K3s 及离线组件均经发布清单比对。四个基础镜像按仓库摘要固定，目标 linux/amd64。构建输入清单摘要见 results/full/offline-inputs.txt。非 root 实际全链回归入口为 make test-stack。
 
 - 2026-12-27 生成 1.0.0-lab.1 断网安装介质，包含 5 个显式 linux/amd64 镜像、K3s、WAR、二进制和本地 RPM 仓库。入口、容器和版本清单摘要校验成功。见 results/full/build-lab1.txt。Fedora 44 Cloud 基础镜像通过发行版签名清单和 qemu-img check。以独立卷及仅回环网络启动空缓存虚拟机。
+- 2026-12-27 隔离虚机第一次预检拒绝 Btrfs 系统盘的匿名设备号，未创建实例。ops/check-volumes.sh 改为读取系统盘所有 Btrfs 成员设备并核对每个底层盘，普通盘使用未填充空格的设备号。复测七个标识和 195 个包签名通过。证据 cold1-storage-red.txt、cold1-storage-ok.txt 位于 results/full。
+- 2026-12-27 Chromium 159 经 HTTPS 实际上传 A、B，复核 DIFF，首版签收、分派，B 更正至 MATCHED，旧审批重放不改变当前版本，第二次签收成功。初始附加断言错误地从基础表读取消失状态，改为同时检查 case_work 当前视图和原始行、历史分派事件。复跑遇到 TIME_WAIT，使用带监听检查的端口预检。最终检查通过，11 个文件、256 行普通日志通过已知敏感值检查。见 results/full/browser-red1.txt、browser-red2.txt、browser-green1.txt。独立审查与断网机复测另记。

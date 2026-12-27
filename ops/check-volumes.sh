@@ -6,12 +6,35 @@ mode=${2:-all}
 fail() { echo "BLOCKED volume $*" >&2; exit 3; }
 [[ $instance =~ ^[A-Za-z0-9_-]{3,64}$ && $mode =~ ^(all|primary|prepare)$ ]] || fail 'instance or mode'
 backing() {
-    local device
-    device=$(findmnt --mountpoint "$1" -no MAJ:MIN)
-    lsblk -nsro MAJ:MIN,TYPE "/dev/block/$device" | awk '$2=="disk" {print $1}' | sort -u
+    local fstype uuid dev entry members
+    local -a devices=()
+    fstype=$(findmnt --mountpoint "$1" -nro FSTYPE) || return 1
+    if [[ $fstype == btrfs ]]; then
+        # The Btrfs superblock has a synthetic device number. Include every
+        # member disk, including those not named by the mounted subvolume.
+        uuid=$(findmnt --mountpoint "$1" -nro UUID) || return 1
+        [[ $uuid =~ ^[a-fA-F0-9-]{36}$ ]] || return 1
+        for entry in "/sys/fs/btrfs/$uuid"/devices/*/dev; do
+            [[ -r $entry ]] || return 1
+            read -r dev <"$entry" || return 1
+            [[ $dev =~ ^[0-9]+:[0-9]+$ ]] || return 1
+            devices+=("/dev/block/$dev")
+        done
+    else
+        dev=$(findmnt --mountpoint "$1" -nro MAJ:MIN) || return 1
+        [[ $dev =~ ^[0-9]+:[0-9]+$ ]] || return 1
+        devices+=("/dev/block/$dev")
+    fi
+    for dev in "${devices[@]}"; do
+        [[ -b $dev ]] || return 1
+        members=$(lsblk -nsro MAJ:MIN,TYPE "$dev" | awk '$2=="disk" {print $1}' | sort -u) || return 1
+        [[ -n $members ]] || return 1
+        printf '%s\n' "$members"
+    done
 }
 declare -A primary=()
-for disk in $(backing /); do primary[$disk]=1; done
+system_disks=$(backing /) || fail 'unresolved system disk'
+for disk in $system_disks; do primary[$disk]=1; done
 ((${#primary[@]} > 0)) || fail 'unknown OS backing disk'
 while read -r name path label uid size; do
     if [[ $name == backup && $mode == primary ]]; then continue; fi
@@ -33,7 +56,7 @@ while read -r name path label uid size; do
     if [[ $mode != prepare ]]; then
         grep -Fxq "$name $uuid" /etc/recon/volumes || fail "$name UUID mismatch"
     fi
-    disks=$(backing "$path")
+    disks=$(backing "$path") || fail "$name unresolved backing"
     [[ -n $disks ]] || fail "$name unknown backing"
     for disk in $disks; do
         if [[ $name == backup ]]; then [[ ! ${primary[$disk]+x} ]] || fail 'same physical disk'; else primary[$disk]=1; fi

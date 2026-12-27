@@ -1,0 +1,8 @@
+inbox UUID confirmed
+uploads UUID confirmed
+archive UUID confirmed
+reports UUID confirmed
+work UUID confirmed
+pgdata UUID confirmed
+backup UUID confirmed
+195 RPM signatures, package identities and architectures verified

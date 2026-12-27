@@ -17,7 +17,9 @@ import socket
 listeners=[]
 for port in (8443,18080,18081,18082,18083):
     listener=socket.socket()
+    listener.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
     listener.bind(('127.0.0.1',port))
+    listener.listen(1)
     listeners.append(listener)
 PY
 for name in ${!PG@} ${!RECON_@}; do unset "$name"; done
@@ -29,6 +31,7 @@ cleanup() {
     for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || :; done
     for pid in "${pids[@]}"; do wait "$pid" 2>/dev/null || :; done
     if [[ -s $d/data/postmaster.pid && -S $d/.s.PGSQL.5432 ]]; then pg_ctl -D "$d/data" -m fast -w stop; fi
+    if [[ -d $d/volumes ]]; then find "$d/volumes" -type d -exec chmod u+rwx {} +; fi
     rm -rf -- "$d"
 }
 trap cleanup EXIT
@@ -91,7 +94,7 @@ for ((i=0;i<120;i++)); do
 done
 ((i<120)) || block "stack readiness"
 HOME="$d/home" XDG_DATA_HOME="$d/home/.local/share" XDG_CONFIG_HOME="$d/home/.config" python3 tests/e2e/portal.py
-counts=$(psql -XAtq -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM report), (SELECT count(*) FROM receipt), (SELECT count(*) FROM report WHERE state='CURRENT'), (SELECT count(*) FROM delivery_event WHERE action='DOWNLOAD'), (SELECT count(*) FROM recon_case WHERE state='DISAPPEARED')")
-[[ $counts == '2|2|1|2|2' ]] || { echo "unexpected database counts $counts"; exit 1; }
-echo "PostgreSQL reports, receipts, current, downloads, disappeared cases = $counts"
+counts=$(psql -XAtq -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM report), (SELECT count(*) FROM receipt), (SELECT count(*) FROM report WHERE state='CURRENT'), (SELECT count(*) FROM delivery_event WHERE action='DOWNLOAD'), (SELECT count(*) FROM case_work WHERE state='DISAPPEARED'), (SELECT count(*) FROM recon_case WHERE state='ASSIGNED'), (SELECT count(*) FROM case_event WHERE action='ASSIGN')")
+[[ $counts == '2|2|1|2|2|1|1' ]] || { echo "unexpected database counts $counts"; exit 1; }
+echo "PostgreSQL reports, receipts, current, downloads, disappeared cases, original assignments, assignment events = $counts"
 python3 tests/e2e/check_logs.py "$E2E_CONFIG" "$d/log" "$d/state" "$CATALINA_BASE/logs"

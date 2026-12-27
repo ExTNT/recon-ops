@@ -1,0 +1,31 @@
+Sun Dec 27 08:31:10 AM UTC 2026
+sr0   rom    366K cidata
+sr1   rom  921.4M RECON
+zram0 disk     8G zram0
+vda   disk    64G
+vda1  part     2M
+vda2  part   100M EFI
+vda3  part  63.9G fedora
+vdb   disk     5G RECON_INBOX
+vdc   disk     5G RECON_UPLOADS
+vdd   disk    17G RECON_ARCHIVE
+vde   disk    17G RECON_REPORTS
+vdf   disk    17G RECON_WORK
+vdg   disk    32G RECON_PGDATA
+vdh   disk    62G RECON_BACKUP
+Enforcing
+NTPSynchronized=yes
+verified absent: /etc/rancher/k3s
+verified absent: /var/lib/rancher/k3s
+verified absent: /usr/local/bin/k3s
+verified absent: /etc/recon/instance
+du: cannot access '/var/cache/libdnf5': No such file or directory
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda3        64G  680M   63G   2% /
+RPM version 6.0.1
+package postgresql16-server is not installed
+package nginx-core is not installed
+package pgbackrest is not installed
+package k3s-selinux is not installed
+lsblk: /dev/block/  0:33 : not a block device
+BLOCKED volume unknown OS backing disk
