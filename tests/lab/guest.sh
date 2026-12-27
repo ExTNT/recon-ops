@@ -75,19 +75,8 @@ fi
 [[ $(sql_admin 'select id,mode from scope') == 'TEST01|TEST' ]]
 [[ $(sql_admin 'select count(*) from principal') == 8 ]]
 
-interrupt_worker(){
-assert_instance "$id"
-[[ $(sql_admin 'select id,mode from scope') == 'TEST01|TEST' && $(sql_read 'select frozen from system_gate') == f ]]
-[[ $(sql_read 'select count(*) from batch') == 2 && $(sql_read 'select count(*) from receipt') == 2 ]]
-[[ $(sql_admin "select count(*) from config_version where state='APPROVED'") == 2 ]]
-[[ $(sql_admin "select config->'calendar'->>'2026-12-19',config->'calendar'->>'2026-12-20' from rule_version order by id desc limit 1") == "OPEN|OPEN" ]]
-root=/srv/recon/inbox/TEST01
-[[ ! -e $root && ! -L $root ]]
-install -d -m0755 "$root"
-if selinuxenabled; then chcon --reference=/srv/recon/inbox "$root"; fi
-tmp=$(mktemp -d -p /srv/recon/inbox .qa-pending.XXXXXX)
 fixture(){
-    local day=$1 rows=$2 mode=$3
+    local day=$1 rows=$2 mode=$3 tmp=$4
     local dest="$tmp/$day"
     "$RELEASE_ROOT/recon-load" -input "$tmp/source-$day" -scope TEST01 -business-date "$day" -mode "$mode" -rows "$rows" -parts 4
     mkdir -m0755 "$dest"
@@ -103,8 +92,20 @@ fixture(){
     if selinuxenabled; then chcon -R --reference=/srv/recon/inbox "$dest"; fi
     sync -f "$dest"
 }
-fixture 2026-12-19 30000 all
-fixture 2026-12-20 1200 match
+
+interrupt_worker(){
+assert_instance "$id"
+[[ $(sql_admin 'select id,mode from scope') == 'TEST01|TEST' && $(sql_read 'select frozen from system_gate') == f ]]
+[[ $(sql_read 'select count(*) from batch') == 2 && $(sql_read 'select count(*) from receipt') == 2 ]]
+[[ $(sql_admin "select count(*) from config_version where state='APPROVED'") == 2 ]]
+[[ $(sql_admin "select config->'calendar'->>'2026-12-19',config->'calendar'->>'2026-12-20' from rule_version order by id desc limit 1") == "OPEN|OPEN" ]]
+root=/srv/recon/inbox/TEST01
+[[ ! -e $root && ! -L $root ]]
+install -d -m0755 "$root"
+if selinuxenabled; then chcon --reference=/srv/recon/inbox "$root"; fi
+tmp=$(mktemp -d -p /srv/recon/inbox .qa-pending.XXXXXX)
+fixture 2026-12-19 30000 all "$tmp"
+fixture 2026-12-20 1200 match "$tmp"
 echo "prepared $(date -u +%FT%TZ)"
 sql_admin "select count(*),count(distinct report_id) from delivery; select count(*) from receipt; select id,state from report order by 1"
 mv -T "$tmp/2026-12-19" "$root/2026-12-19"
@@ -150,6 +151,15 @@ echo "Old boot $(cat /root/lab-input/prior-boot)"
 
 case "$stage" in
     interrupt) interrupt_worker ;;
+    pressure)
+        assert_instance "$id"
+        [[ $(sql_read 'select count(*) from batch') == 4 && $(sql_read 'select count(*) from receipt') == 2 ]]
+        [[ $(sql_admin "select config->'calendar'->>'2026-12-21' from rule_version order by id desc limit 1") == OPEN ]]
+        tmp=$(mktemp -d -p /srv/recon/inbox .qa-pending.XXXXXX)
+        fixture 2026-12-21 1200 match "$tmp"
+        python3 -IBu /root/lab-input/pressure.py "$id" "$tmp/2026-12-21"
+        rmdir "$tmp"
+        ;;
     reboot)
         [[ $(cat /root/lab-input/prior-boot) == "$(cat /proc/sys/kernel/random/boot_id)" ]]
         echo "QEMU reboot requested $(date -u +%FT%TZ)"

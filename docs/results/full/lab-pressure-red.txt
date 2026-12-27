@@ -1,0 +1,21 @@
+E...E.
+======================================================================
+ERROR: test_local_pressure_is_refused (test_lab.OfflineLabTest.test_local_pressure_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/turing/Code/recon-ops/tests/lab/test_lab.py", line 50, in test_local_pressure_is_refused
+    from pressure import require_guest
+ModuleNotFoundError: No module named 'pressure'
+
+======================================================================
+ERROR: test_reservation_only_on_the_empty_17_gib_work_volume (test_lab.OfflineLabTest.test_reservation_only_on_the_empty_17_gib_work_volume)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/turing/Code/recon-ops/tests/lab/test_lab.py", line 41, in test_reservation_only_on_the_empty_17_gib_work_volume
+    from pressure import reservation
+ModuleNotFoundError: No module named 'pressure'
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+FAILED (errors=2)

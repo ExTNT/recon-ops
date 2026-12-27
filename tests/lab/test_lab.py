@@ -36,3 +36,17 @@ class OfflineLabTest(unittest.TestCase):
                                 ("0.1.0", run.TOP), ("0.1.0", run.TOP.parent)]:
             with self.assertRaises(SystemExit):
                 run.check_files(version, run.Path("/dev/null"), run.TOP, parent)
+
+    def test_reservation_only_on_the_empty_17_gib_work_volume(self):
+        from pressure import reservation
+        unit = 1 << 30
+        self.assertEqual(reservation(17 * unit, 16 * unit, 4096),
+                         (16 * unit - ((17 * unit * 13 // 100) // 4096) * 4096))
+        for total, available in [(16, 15), (18, 17), (1, 1), (17, 19), (17, 14), (0, 0)]:
+            with self.subTest(total=total, available=available), self.assertRaises(SystemExit):
+                reservation(total * unit, available * unit, 4096)
+
+    def test_local_pressure_is_refused(self):
+        from pressure import require_guest
+        with self.assertRaises(SystemExit):
+            require_guest("invalid")

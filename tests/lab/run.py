@@ -196,7 +196,8 @@ def send_inputs(instance):
                'test "$(systemd-detect-virt)" = qemu && test "$(hostname)" = recon-check && '
                'sudo test ! -e /etc/recon/instance && sudo mkdir -m 0700 /root/lab-input && '
                'sudo tar -xf - -C /root/lab-input --no-same-owner')
-    data = sp.check_output(["tar", "-cf", "-", "tls", "seed/bootstrap.json"])
+    shutil.copyfile(LAB/"pressure.py", "pressure.py")
+    data = sp.check_output(["tar", "-cf", "-", "tls", "seed/bootstrap.json", "pressure.py"])
     run(*SSH, TARGET, command, input=data, timeout=90)
 
 
@@ -234,6 +235,8 @@ def exercise(instance, version, pkg, disks, reboot):
         if reboot:
             from reboot import recovery_test
             recovery_test(instance, guest, lambda: wait_boot(vm, instance, True), tunnel, log)
+            log("Checking work disk watermark and automatic retry")
+            guest("pressure")
         guest("shutdown")
         require(vm.wait(150) == 0, "unclean QEMU shutdown")
     log("PASS isolated TEST only. Cold install, browser, privacy, network policy and reinstall.")

@@ -17,7 +17,7 @@ def configure(keys, instance):
     start = dt.date(2026, 12, 18)
     today = dt.datetime.now(ZoneInfo("Asia/Shanghai")).date()
     require(today >= start + dt.timedelta(days=3), "test dates have not elapsed")
-    calendar = {(start + dt.timedelta(days=i)).isoformat(): ("OPEN" if i < 3 else "CLOSED")
+    calendar = {(start + dt.timedelta(days=i)).isoformat(): ("OPEN" if i < 4 else "CLOSED")
                 for i in range((today-start).days+12)}
     config = dict(timezone="Asia/Shanghai", start=start.isoformat(), arrival="18:00", deadline="22:00",
                   mapping="trade-csv/v1", owner="e2e_ops", calendar=calendar, retention_days=30, confirmed=False)
