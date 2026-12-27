@@ -94,6 +94,39 @@ change_when_free() (
     done
     return 3
 )
+# Cross-check the immutable backup referenced by this TEST change. The
+# independent timer can advance latest immediately after the gate opens.
+approved_backup(){
+    [[ -f $RELEASE_ROOT/deploy/backup/register.sql ]] || return 0
+    local change=$1 label=$1 values point epoch registered
+    [[ $change =~ ^QA_(ACTIVATE|RESUME|MIGRATED|OPEN_NEXT|BACK|RETURN|CUTOVER)$ ]]
+    if [[ $change == QA_ACTIVATE && $node == recon-new ]]; then label=QA_REPLACEMENT; fi
+    values=$(python3 - "$change" "$id" "$version" <<'PY'
+from pathlib import Path
+import json
+import re
+import sys
+change,instance,version=sys.argv[1:]
+approval=json.loads((Path("/etc/recon/changes")/(change+".json")).read_bytes())
+name=approval["backup"]
+if (not re.fullmatch(r"recon_[0-9]{8}T[0-9]{6}Z",name) or approval["change"]!=change or
+        approval["instance"]!=instance or approval["test_only"] is not True or approval["to_version"]!=version):
+    raise SystemExit("inconsistent TEST approval")
+point=json.loads((Path("/mnt/recon-backup/points")/name/"point.json").read_bytes())
+if (point["name"]!=name or point["instance"]!=instance or point["release"]!=version or
+        type(point["epoch"]) is not int or not 0<point["epoch"]<=point["created"]):
+    raise SystemExit("inconsistent TEST point")
+print(name,point["epoch"])
+PY
+    )
+    read -r point epoch <<<"$values"
+    [[ $point =~ ^recon_[0-9]{8}T[0-9]{6}Z$ && $epoch =~ ^[1-9][0-9]{9}$ ]]
+    registered=$(sql_read "select floor(extract(epoch from created_at))::bigint from recovery_point
+        where instance_id='$id' and release_version='$version' and point_key='$point'
+          and marker_at=to_timestamp($epoch)")
+    if [[ ! $registered =~ ^[1-9][0-9]{9}$ ]] || ((registered < epoch)); then block 'backup registration mismatch'; fi
+    echo "Guest approved backup $label $version WAL epoch $epoch registered $registered"
+}
 if [[ $stage == hold-evidence || $stage == release-evidence ]]; then
     [[ $(sql_admin 'select id,mode from scope') == 'TEST01|TEST' && $(sql_read 'select count(*) from receipt') == 2 ]]
     tool=$RELEASE_ROOT/ops/evidence-hold.sh
@@ -310,8 +343,10 @@ with Path("/etc/recon/changes", change + ".json").open("x") as f:
 PY
         if [[ $stage == activate ]]; then
             change_when_free "$RELEASE_ROOT/ops/cutover.sh" --activate "$id" QA_ACTIVATE
+            approved_backup QA_ACTIVATE
         else
             change_when_free "$RELEASE_ROOT/ops/recover-boot.sh" --resume "$id" QA_RESUME
+            approved_backup QA_RESUME
         fi
         ;;
     verify)

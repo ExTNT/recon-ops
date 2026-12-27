@@ -106,6 +106,7 @@ else
     change_when_free "$RELEASE_ROOT/ops/cutover.sh" "--$operation" "$id" "$change"
     [[ $(sql_read 'select frozen from system_gate') == f &&
        $(kn get cronjob scan -o jsonpath='{.spec.suspend}') == false ]]
+    approved_backup "$change"
     if [[ $operation == drill ]]; then cmp "$journal/before" "$journal/after";fi
 fi
 cat "$journal/stages"

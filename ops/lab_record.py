@@ -44,6 +44,8 @@ ROTATED=r'Guest entry rotation verified\. Enforcing, httpd_log_t, mode 0600, ([0
 GATEWAY=(r'portal anonymous session and identity denial verified\. '
          r'Init ([0-9]{1,8}\.[0-9]) ms, denial ([0-9]{1,8}\.[0-9]) ms')
 LOGINS=r'Browser logins ([0-9]{1,4}), first ([0-9]{1,8}) ms, slowest ([0-9]{1,8}) ms'
+CHECKPOINT=(r'Guest approved backup (QA_(?:ACTIVATE|RESUME|REPLACEMENT|MIGRATED|OPEN_NEXT|BACK|RETURN|CUTOVER)) '
+            rf'({VERSION}) WAL epoch ([1-9][0-9]{{9}}) registered ([1-9][0-9]{{9}})')
 ENTRY_TRACE=(r'Guest method, entry and upstream status, elapsed and upstream seconds '
              r'(GET|POST|PUT|DELETE) [1-5][0-9]{2} (?:[1-5][0-9]{2}|-) (?:\d{1,5}\.\d{3}|-) (?:\d{1,5}\.\d{3}|-)')
 LOGIN_TRACE=(r'FAIL: Browser login [0-9]{1,4} failed at (?:navigation|form|submit|workspace|identity), '
@@ -73,7 +75,7 @@ FIXED=PHASES+[FINAL,LEDGER,MONITOR,CONNECTION,PRESSURE,HOLD,LIFT,ACCOUNT,REVOKED
              'first attempt, candidates, alerts, validated manifests QUEUED|FAILED|RESOURCE_LIMIT|0|1|2',
              'Verified schema, accounts, approvals, deliveries, audit, references, book and session revocation',
              'Replacement verified and frozen. Separate output ownership, review and activation required.']
-PATTERNS=[HOME,ROTATED,GATEWAY,LOGINS,ENTRY_TRACE,LOGIN_TRACE,COUNTS,FORWARD,PREFIX,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
+PATTERNS=[HOME,ROTATED,GATEWAY,LOGINS,CHECKPOINT,ENTRY_TRACE,LOGIN_TRACE,COUNTS,FORWARD,PREFIX,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
           rf'ACTIVE {ID}',r'(?:k3s|containerd) [0-9]+ log lines, no external registry requests detected',
           r'[0-9-]{10}[|](?:LEASE_LOST|SUCCEEDED)[|][0-9]+[|][0-9]+[|][01]',
           rf'WITNESS recon_[0-9]{{8}}T[0-9]{{6}}Z {HEX} [0-9]+ [0-9]+ {HEX} {HEX}',
@@ -167,6 +169,30 @@ def measured(lines, action, profile, version, previous):
     check(first_activation,'initial writer activation missing')
     phases(lines,[first_activation[0][0],raw[0],CONNECTION,LEDGER,FINAL])
     out=dict(browser=json.loads(raw[0]),controllers=int(n),log_files=files,log_lines=count)
+    points=found(lines,CHECKPOINT)
+    if points:
+        expected=[("QA_ACTIVATE",source)]
+        if action=="test-lab-reboot":
+            expected.append(("QA_RESUME",version))
+        elif action=="test-lab-rebuild":
+            expected.append(("QA_REPLACEMENT",version))
+        elif action=="test-lab-migrate":
+            if points[0][0]=="QA_MIGRATED":
+                expected=[]  # Earlier packages did not bind backup provenance.
+            expected.append(("QA_MIGRATED",version))
+        elif action=="test-lab-upgrade":
+            expected.extend([("QA_OPEN_NEXT",version),("QA_BACK",previous),
+                             ("QA_RETURN",version),("QA_CUTOVER",version)])
+        check([pair[:2] for pair in points]==expected and all(int(p[3])>=int(p[2]) for p in points),
+              "missing or inconsistent approved recovery point")
+        marks=[line for line in lines if re.fullmatch(CHECKPOINT,line)]
+        if points[0][0]=="QA_ACTIVATE":
+            phases(lines,[first_activation[0][0],marks[0],raw[0]])
+            marks=marks[1:]
+        if marks:
+            phases(lines,[LEDGER,*marks])
+        out["backup_markers"]=[dict(change=tag,version=v,wal_epoch=int(t),
+                                    registration_lag_seconds=int(r)-int(t)) for tag,v,t,r in points]
     sessions=found(lines,LOGINS)
     if sessions:
         count,first,slowest=map(int,one(lines,LOGINS))
@@ -297,6 +323,11 @@ def verify_package(package,version,sha):
 
 
 def portal_observations(data, package):
+    if (package/'deploy/backup/register.sql').is_file():
+        check(data['observed'].get('backup_markers'),'missing approved backup timestamps')
+        check(data['observed'].get('gateway',{}).get('samples',0)>=2,'missing gateway verification')
+        if data['command']!='make test-lab-migrate':
+            check(data['observed'].get('authentication'),'missing browser login measurements')
     if (package/'deploy/systemd/recon-logrotate.timer').is_file():
         check('entry_rotation' in data['observed'],'missing guest log rotation check')
     if (package/'ops/portal_check.py').is_file():

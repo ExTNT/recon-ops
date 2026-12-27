@@ -142,3 +142,46 @@ class LabRecord(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'privacy counts'):
                 lab_record.measured(lines,command,'compact','1.0.0-lab.12',None)
         self.assertFalse(lab_record.ACTIONS['test-lab-migrate'])
+
+
+class GuestBackupMarkers(unittest.TestCase):
+    def test_recovery_markers_follow_matching_activations(self):
+        events=(Path(__file__).parents[1]/"fixtures/lab/reboot.txt").read_text().splitlines()
+        source="1.0.0-lab.12"
+        i=next(i for i,x in enumerate(events) if x.startswith('{"revisions":'))
+        j=events.index("Business read/write reactivated 303.46 s")
+        first="Guest approved backup QA_ACTIVATE "+source+" WAL epoch 1798382000 registered 1798382092"
+        resumed="Guest approved backup QA_RESUME "+source+" WAL epoch 1798383010 registered 1798383100"
+        def parse(a,b):
+            return lab_record.measured(events[:i]+[a]+events[i:j]+[b]+events[j:],
+                                       'test-lab-reboot','compact',source,None)
+        self.assertEqual(lab_record.safe_line(first),first)
+        proof=parse(first,resumed)["backup_markers"]
+        self.assertEqual([item["registration_lag_seconds"] for item in proof],[92,90])
+        self.assertIsNone(lab_record.safe_line(first+" confidential"))
+        for wrong in (resumed,first.replace("1798382092","1798381000"),
+                      first.replace(source,"1.0.0-new"),first.replace("QA_ACTIVATE","QA_REPLACEMENT")):
+            with self.assertRaises(ValueError):
+                parse(wrong,resumed)
+
+    def test_require_marker_and_login_for_corresponding_shipments(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            package=Path(folder)
+            sql=package/"deploy/backup/register.sql"
+            sql.parent.mkdir(parents=True)
+            sql.touch()
+            approval=dict(command="make test-lab",observed={"portal_probes":3})
+            with self.assertRaisesRegex(ValueError,"backup"):
+                lab_record.portal_observations(approval,package)
+            approval["observed"]["backup_markers"]=[{"registration_lag_seconds":45}]
+            with self.assertRaisesRegex(ValueError,"gateway"):
+                lab_record.portal_observations(approval,package)
+            approval["observed"]["gateway"]={"samples":2}
+            with self.assertRaisesRegex(ValueError,"login"):
+                lab_record.portal_observations(approval,package)
+            approval["observed"]["authentication"]={"sessions":12}
+            lab_record.portal_observations(approval,package)
+            del approval["observed"]["authentication"]
+            approval["command"]="make test-lab-migrate"
+            lab_record.portal_observations(approval,package)
