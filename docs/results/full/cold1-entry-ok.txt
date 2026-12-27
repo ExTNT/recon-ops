@@ -1,0 +1,31 @@
+1.0.0-lab.4 · Fedora 44 Cloud · isolated continuation from empty public schema on lab.3
+migration Job lab.4, 2026-12-27T08:58:02.504065638Z database_connect_pending attempt=1; 41 public tables after completion
+job.batch/migrate-1-0-0-lab-4 condition met
+job.batch/maintenance-freeze-zpxxt condition met
+deployment "api" successfully rolled out
+deployment "portal" successfully rolled out
+Enforcing
+httpd_can_network_connect --> off
+httpd_can_network_relay --> off
+portal healthz OK
+portal readyz OK
+httpd_can_network_connect --> off
+httpd_can_network_relay --> off
+IPAddressAllow=127.0.0.1/32 10.43.0.0/16 10.42.0.0/16
+IPAddressDeny=0.0.0.0/0 ::/0
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+portal healthz OK
+portal readyz OK
+portal reached API and direct PostgreSQL connection was denied
+job.batch/maintenance-bootstrap-k2ft2 condition met
+secret "bootstrap" deleted from recon namespace
+8
+TEST
+8
+point=recon_20261227T090249Z epoch=1798362173

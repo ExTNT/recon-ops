@@ -1,0 +1,8 @@
+Fedora 44 Enforcing, 1.0.0-lab.4 on the isolated lab.3 trial. No uninterrupted-install verdict.
+Nginx configuration test passed. HTTPS returned 502 after the portal had reached Ready.
+audit denied { name_connect } comm="nginx" dest=8080 scontext=system_u:system_r:httpd_t:s0 tcontext=system_u:object_r:http_cache_port_t:s0 tclass=tcp_socket permissive=0
+After the scoped TCP rule, routing passed. Restricting cgroup IPs to 127.0.0.1 and portal ClusterIP alone returned HTTP 504.
+Allowing loopback IPv4, 10.42.0.0/16 and 10.43.0.0/16 on the dedicated proxy service passed. All other addresses denied.
+Containerd reported lab.3 as an alias for unchanged PostgreSQL and portal images. Runtime validation originally rejected the alias.
+Both Pod specs requested lab.4. Both actual image IDs matched the lab.4 immutable digest. Validate the requested tag and running digest separately.
+Tomcat reported "Unable to create directory for deployment: [/usr/local/tomcat/conf/Catalina/localhost]". Prepare this directory in the image.

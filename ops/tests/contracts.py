@@ -1,5 +1,6 @@
 """Read-only or isolated regression checks for operator entry points."""
 import ast
+import hashlib
 import datetime as dt
 import filecmp
 import io
@@ -22,6 +23,7 @@ import point
 import qualify
 import release
 import rpms
+import runtime
 import shadow
 
 
@@ -66,6 +68,45 @@ class Operations(unittest.TestCase):
                         signature.replace(signer,"1"*40),signature+'\n'+signature]:
                 with self.assertRaises(SystemExit):
                     rpms.check_signature(package,bad)
+
+    def test_resolved_runtime(self):
+        from copy import deepcopy
+        for profile in ('compact','standard'):
+            raw=subprocess.check_output([sys.executable,'ops/render.py',profile,'node01','test_day','1.2.3'])
+            expected=list(yaml.safe_load_all(raw))
+            actual=deepcopy(expected)
+            pins={}
+            for item in list(actual):
+                kind,name=runtime.identity(item)
+                spec=item.get("spec",{})
+                if kind=='Service':
+                    spec.setdefault('clusterIP','10.43.0.5')
+                    spec['type']='ClusterIP'
+                    for port in spec['ports']:
+                        port['targetPort']=port['port']
+                if kind not in runtime.CONTROLLERS: continue
+                container=runtime.template(item)['containers'][0]
+                tag=container['image']
+                pins[tag]='sha256:'+hashlib.sha256(tag.encode()).hexdigest()
+                if not spec.get("replicas"): continue
+                status=dict(imageID=pins[tag],image=tag+'-alias',name=name,ready=True)
+                actual.append(dict(kind="Pod",metadata=dict(name=name,labels=dict(app=name)),
+                                spec=deepcopy(runtime.template(item)),status=dict(phase="Running",containerStatuses=[status])))
+            conf=(ROOT/'deploy/nginx/recon.conf').read_text().replace('@IP@','10.43.0.5').replace('@TLS@','/etc/recon').replace('@STATE@','/var/lib/recon/nginx')
+            def verify(data=actual,phase="frozen",nginx=conf):
+                return runtime.verify(expected,data,pins,phase,nginx,'10.43.0.5')
+            self.assertEqual(verify(),6 if profile=='compact' else 8)
+            self.assertGreater(verify(phase="observe"),0)
+            with self.assertRaises(SystemExit):verify(phase="active")
+            with self.assertRaises(SystemExit):verify(nginx=conf.replace('10.43.0.5','10.43.0.6'))
+            for kind,name in [('Deployment','worker'),('Deployment','portal'),('CronJob','scan'),('StatefulSet','db')]:
+                broken=deepcopy(actual)
+                ctrl=next(d for d in broken if runtime.identity(d)==(kind,name))
+                runtime.template(ctrl)['containers'][0]['image']+='-wrong'
+                with self.assertRaises(SystemExit):verify(broken)
+            broken=deepcopy(actual)
+            next(d for d in broken if d['kind']=='Pod')['status']['containerStatuses'][0]['imageID']='sha256:'+'0'*64
+            with self.assertRaises(SystemExit):verify(broken)
 
     def test_architecture_and_tag(self):
         with TemporaryDirectory() as tmp:

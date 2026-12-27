@@ -55,10 +55,15 @@ resume_writer() {
     : "${action:?}"
     require_change "${change:?}" "$id" "${action#--}" "$(cat /etc/recon/installed)"
     [[ $(cat /etc/recon/output-owner) == "$id" ]] || block 'output ownership changed'
-    maintenance "$id" open
     kn scale deployment worker dispatch --replicas=1
     kn rollout status deployment/worker --timeout=80s
     kn rollout status deployment/dispatch --timeout=80s
+    python3 "$RELEASE_ROOT/ops/runtime.py" prepared
     kn patch cronjob scan --type=merge -p '{"spec":{"suspend":false}}'
+    python3 "$RELEASE_ROOT/ops/runtime.py" active
+    require_change "$change" "$id" "${action#--}" "$(cat /etc/recon/installed)"
+    [[ $(cat /etc/recon/output-owner) == "$id" ]] || block 'output ownership changed'
+    record_stage READY_FROZEN "$id"
+    maintenance "$id" open
     record_stage ACTIVE "$id"
 }

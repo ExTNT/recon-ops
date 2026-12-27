@@ -14,5 +14,9 @@ PrivateTmp=yes
 ProtectSystem=strict
 ReadWritePaths=/var/lib/recon/nginx
 ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# The kernel may see the translated Pod IP on the return path.
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/32 10.42.0.0/16 10.43.0.0/16
 [Install]
 WantedBy=multi-user.target

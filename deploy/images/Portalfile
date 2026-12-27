@@ -1,6 +1,6 @@
 ARG BASE=scratch
 FROM ${BASE}
-RUN sed -i 's/unpackWARs="true"/unpackWARs="false"/;s/autoDeploy="true"/autoDeploy="false"/;/<Valve className="org.apache.catalina.valves.AccessLogValve"/, /\/>/d' conf/server.xml && \
+RUN mkdir -p conf/Catalina/localhost && sed -i 's/unpackWARs="true"/unpackWARs="false"/;s/autoDeploy="true"/autoDeploy="false"/;/<Valve className="org.apache.catalina.valves.AccessLogValve"/, /\/>/d' conf/server.xml && \
     grep -q 'unpackWARs="false"' conf/server.xml && java -version 2>&1 | grep -q '"17\.' && \
     bin/version.sh | grep -q 'Tomcat/10\.1\.'
 COPY --chmod=0444 ops.war webapps/ops.war

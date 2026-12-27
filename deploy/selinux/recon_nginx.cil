@@ -1,0 +1,2 @@
+; The dedicated local reverse proxy connects to the portal ClusterIP on TCP 8080.
+(allow httpd_t http_cache_port_t (tcp_socket (name_connect)))

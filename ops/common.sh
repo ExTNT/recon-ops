@@ -69,11 +69,16 @@ stage() {
 }
 wait_ready() {
     kn rollout status deployment/api --timeout=80s
-    kn rollout status deployment/portal --timeout=80s
+    kn rollout status deployment/portal --timeout=160s
+    if [[ $profile == standard ]]; then
+        kn rollout status deployment/prometheus --timeout=120s
+        kn rollout status deployment/alertmanager --timeout=120s
+    fi
     kn get svc api -o jsonpath='{.spec.clusterIP}' >/etc/recon-metrics-ip
     chmod 0644 /etc/recon-metrics-ip
     "$RELEASE_ROOT/ops/render-nginx.sh" --apply "$1"
     "$RELEASE_ROOT/ops/verify.sh" --wait
+    python3 "$RELEASE_ROOT/ops/runtime.py" frozen
 }
 install_units() {
     install -m 0644 "$RELEASE_ROOT"/deploy/systemd/recon-* /etc/systemd/system/

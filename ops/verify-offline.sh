@@ -9,6 +9,8 @@ assert_instance "$RECON_ISOLATED_INSTANCE"
 version=$(cat "$OFFLINE_PACKAGE/version")
 python3 "$RELEASE_ROOT/ops/release.py" verify "$OFFLINE_PACKAGE" "$version"
 [[ $(cat /etc/recon/installed) == "$version" ]] || block 'unexpected runtime version'
+cmp "$OFFLINE_PACKAGE/CHECKSUMS" /srv/recon/current/CHECKSUMS || block 'release collision'
+python3 "$RELEASE_ROOT/ops/runtime.py" observe
 kc get nodes
 kn get pods,pvc,svc,networkpolicy,cronjob
 "$RELEASE_ROOT/ops/verify.sh"

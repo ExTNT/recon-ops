@@ -20,6 +20,10 @@ python3 "$RELEASE_ROOT/ops/release.py" verify "$RELEASE_ROOT" "$version"
 if [[ -e /etc/recon/instance ]]; then
     assert_instance "$instance"
     [[ -f /etc/recon/installed && $(cat /etc/recon/installed) == "$version" ]] || block 'existing instance requires recovery or upgrade'
+    [[ $(cat /etc/recon/profile) == "$profile" ]] || block 'existing profile mismatch'
+    cmp "$RELEASE_ROOT/CHECKSUMS" /srv/recon/current/CHECKSUMS || block 'release collision'
+    python3 "$RELEASE_ROOT/ops/release.py" verify /srv/recon/current "$version"
+    python3 "$RELEASE_ROOT/ops/runtime.py" observe
     "$RELEASE_ROOT/ops/verify.sh"
     exit
 fi
@@ -56,7 +60,7 @@ openssl x509 -noout -checkend 86400 -in /etc/recon/portal.crt
 diff <(openssl x509 -in /etc/recon/portal.crt -pubkey -noout) <(openssl pkey -in /etc/recon/portal.key -pubout -passin pass:)
 # Resolve only the tools we use from signed local media. Run before reserving a new identity.
 python3 -B "$RELEASE_ROOT/ops/rpms.py" install "$RELEASE_ROOT/rpms"
-for cmd in nginx rsync sqlite3 curl pgbackrest age logrotate selinuxenabled semanage restorecon matchpathcon; do command -v "$cmd" >/dev/null || block "missing RPM $cmd"; done
+for cmd in nginx rsync sqlite3 curl pgbackrest age logrotate selinuxenabled semanage semodule restorecon matchpathcon; do command -v "$cmd" >/dev/null || block "missing RPM $cmd"; done
 python3 -c 'import yaml'
 install -d /srv/recon/releases /etc/recon/changes /var/lib/recon
 chmod 0755 /var/lib/recon /srv/recon/releases
@@ -76,6 +80,7 @@ if selinuxenabled; then
     # ISO media and removable drives may carry labels unsuitable for systemd.
     # Label only this release and the verified empty volumes, never their contents.
     semanage import -f "$release/deploy/selinux/contexts"
+    semodule -i "$release/deploy/selinux/recon_nginx.cil"
     restorecon -RF "$release" /var/lib/recon/nginx
     restorecon -F /etc/recon /etc/recon/{portal.key,portal.crt,ca.crt}
     while read -r _ mount_path _; do
