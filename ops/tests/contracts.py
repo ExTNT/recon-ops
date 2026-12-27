@@ -398,6 +398,61 @@ class Operations(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     rpms.check_signature(package,bad)
 
+    def test_drain_checks_jobs_even_without_pods(self):
+        def obj(kind,name,num,**spec):
+            return dict(kind=kind,metadata=dict(name=name,namespace='recon',generation=8,
+                        uid=f'10020030-1234-1234-1234-{num:012d}'),spec=spec)
+        scan=obj('CronJob','scan',1,suspend=True)
+        worker=obj('Deployment','worker',2,replicas=0)
+        dispatch=obj('Deployment','dispatch',3,replicas=0)
+        for d in (worker,dispatch):
+            d['status']={'observedGeneration':8}
+        def read(*extra,base=(scan,worker,dispatch),valid=True):
+            document=dict(kind='List',items=list(base)+list(extra))
+            done=subprocess.run([sys.executable,'-IB','ops/workloads.py'],text=True,
+                                input=json.dumps(document),capture_output=True)
+            self.assertNotIn('private',done.stdout+done.stderr)
+            if not valid:
+                self.assertNotEqual(done.returncode,0)
+                self.assertFalse(done.stdout)
+                return
+            self.assertEqual(done.returncode,0,done.stderr)
+            state,raw=done.stdout.split(' ',1)
+            summary=json.loads(raw)
+            self.assertEqual(summary['pending'],state=='WAIT')
+            self.assertIn(state,('WAIT','READY'))
+            return summary
+        self.assertFalse(read()['pending'])
+        job=obj('Job','scan-123',4,ignored='private')
+        for status in ({},{'active':0},{'failed':1},{'succeeded':1},
+                       {'conditions':[{'type':'FailureTarget','status':'True'}]},
+                       {'conditions':[{'type':'SuccessCriteriaMet','status':'True'}]},
+                       {'conditions':[{'type':'Complete','status':'False'}]},
+                       {'conditions':[{'type':'Complete','status':'True'}],'terminating':1}):
+            job['status']=status
+            self.assertTrue(read(job)['pending'])
+        for terminal in ('Complete','Failed'):
+            job['status']={'conditions':[{'type':terminal,'status':'True','message':'private'}]}
+            result=read(job)
+            self.assertFalse(result['pending'])
+            self.assertEqual(result['jobs'][job['metadata']['uid']],terminal)
+        pod=obj('Pod','scan-123-abc',5)
+        pod['metadata']['labels']={'app':'scan'}
+        pod['status']={'phase':'Pending'}
+        self.assertTrue(read(job,pod)['pending'])
+        pod['status']['phase']='Succeeded'
+        self.assertFalse(read(job,pod)['pending'])
+        self.assertTrue(read(scan | dict(status={'active':[{}]}),base=(worker,dispatch))['pending'])
+        self.assertTrue(read(worker | dict(status={'observedGeneration':7}),base=(scan,dispatch))['pending'])
+        read(base=(),valid=False)
+        read(scan,valid=False)
+        read(base=(scan,worker),valid=False)
+        read(base=(scan|dict(spec={'suspend':False}),worker,dispatch),valid=False)
+        read(job|dict(status={'active':'private'}),valid=False)
+        read(job|dict(metadata={'uid':'private'}),valid=False)
+        read(job|dict(status={'conditions':[{'type':'Failed','status':'True'},
+                                             {'type':'Complete','status':'True'}]}),valid=False)
+
     def test_resolved_runtime(self):
         from copy import deepcopy
         for profile in ('compact','standard'):
@@ -408,6 +463,8 @@ class Operations(unittest.TestCase):
             for item in list(actual):
                 kind,name=runtime.identity(item)
                 spec=item.get("spec",{})
+                if kind=='Job':
+                    item['status']={'conditions':[{'type':'Complete','status':'True'}]}
                 if kind in ('PersistentVolume','PersistentVolumeClaim'):
                     item['status']={'phase':'Bound'}
                     if kind=='PersistentVolumeClaim':
@@ -432,6 +489,18 @@ class Operations(unittest.TestCase):
                 return runtime.verify(expected,data,pins,phase,nginx,'10.43.0.5')
             self.assertEqual(verify(),6 if profile=='compact' else 8)
             self.assertGreater(verify(phase="observe"),0)
+            unfinished=deepcopy(actual)
+            next(d for d in unfinished if d['kind']=='Job')['status']={'active':0,'failed':1}
+            with self.assertRaises(SystemExit):
+                verify(unfinished)
+            scan=next(d for d in actual if d['kind']=='CronJob')
+            run=dict(kind='Job',metadata=dict(name='scan-222'),spec=deepcopy(scan['spec']['jobTemplate']['spec']))
+            with self.assertRaises(SystemExit):
+                verify(actual+[run])
+            self.assertEqual(verify(actual+[run],phase='observe'),verify())
+            run['spec']['template']['spec']['containers'][0]['image']+='-stale'
+            with self.assertRaises(SystemExit):
+                verify(actual+[run],phase='observe')
             with self.assertRaises(SystemExit):verify(phase="active")
             with self.assertRaises(SystemExit):verify(nginx=conf.replace('10.43.0.5','10.43.0.6'))
             for kind,name in [('Deployment','worker'),('Deployment','portal'),('CronJob','scan'),('StatefulSet','db')]:
@@ -440,6 +509,9 @@ class Operations(unittest.TestCase):
                 runtime.template(ctrl)['containers'][0]['image']+='-wrong'
                 with self.assertRaises(SystemExit):verify(broken)
             for kind,name,damage in [
+                ("CronJob","scan",lambda d:d['spec']['jobTemplate']['spec'].update(activeDeadlineSeconds=9000)),
+                ("CronJob","scan",lambda d:d['spec']['jobTemplate']['spec'].update(backoffLimit=9)),
+                ("CronJob","scan",lambda d:d['spec'].update(failedJobsHistoryLimit=0)),
                 ("NetworkPolicy","to-api",lambda d:d['spec'].update(egress=[{}])),
                 ("PersistentVolume","recon-backup",lambda d:d['spec']['local'].update(path='/tmp')),
                 ("PersistentVolume","recon-work",lambda d:d['spec'].update(persistentVolumeReclaimPolicy="Delete")),

@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 import yaml
+from native_cluster import workspace
 from release_load import (
     SCOPE,
     TOP,
@@ -34,7 +35,7 @@ from release_load import (
 def isolation(home):
     require(
         home.resolve() == home
-        and home.parent == TOP / ".local"
+        and home.parent == workspace(TOP)
         and re.fullmatch(r"native\.[A-Za-z0-9_]{8}", home.name)
         and home.stat().st_mode & 0o077 == 0
         and home.stat().st_uid == 0,
@@ -237,7 +238,47 @@ class Cluster(Stack):
         )
         self.job_manifest(yaml.safe_load(task.stdout))
 
-    def deploy(self):
+    def check_drain(self):
+        """Exercise a real suspended Job before enabling the disposable TEST writer."""
+        import runtime
+
+        def inspect():
+            raw = self.call("get", "cronjobs,deployments,jobs,pods", "-o", "json")
+            output = execute(
+                sys.executable, "-IB", TOP / "ops/workloads.py", input=raw, text=True, stdout=sp.PIPE
+            ).stdout
+            state, detail = output.split(" ", 1)
+            summary = json.loads(detail)
+            require(state in ("READY", "WAIT") and summary["pending"] is (state == "WAIT"), "drain record")
+            return summary
+
+        def wait_empty():
+            for _ in range(40):
+                if not inspect()["pending"]:
+                    return
+                time.sleep(1)
+            raise SystemExit("TEST drain still pending")
+
+        wait_empty()
+        name = "scan-before-release"
+        text = self.call("create", "job", name, "--from=cronjob/scan", "--dry-run=client", "-o", "json")
+        spec = json.loads(text)
+        spec["spec"]["suspend"] = True
+        job = json.loads(self.call("create", "-f", "-", "-o", "json", data=json.dumps(spec)))
+        uid = job["metadata"]["uid"]
+        require(job["spec"]["suspend"] is True and job["metadata"]["name"] == name, "TEST Job identity")
+        expected = next(doc for doc in self.render("application") if doc["kind"] == "CronJob")
+        pins = json.loads((self.release / "images.lock.json").read_bytes())
+        runtime.check_container(runtime.template(job), runtime.template(expected), "scan", pins)
+        summary = inspect()
+        require(summary["pending"] and summary["jobs"].get(uid) == "Pending" and summary["pods"] == 0,
+                "Job with no Pod must block drain")
+        require(not self.call("get", "pods", "-l", "job-name=" + name, "-o", "name"), "unexpected TEST Pod")
+        self.call("delete", "job/" + name, "--cascade=foreground", "--timeout=60s")
+        wait_empty()
+        log("TEST drain READY, suspended scan Job with zero Pods WAIT, removed TEST Job READY")
+
+    def deploy(self, mode):
         self.platform()
         self.apply(self.render("database"))
         self.call("rollout", "status", "statefulset/db", "--timeout=90s")
@@ -271,6 +312,8 @@ class Cluster(Stack):
             self.call("delete", "secret", secret)
         self.verify_identity()
         self.backup("--type=full", "backup")
+        if mode == "test-k3s-check":
+            self.check_drain()
         digest = self.sql((self.release / "db/activation.sql").read_text())
         require(re.fullmatch("[0-9a-f]{64}", digest), "activation fingerprint")
         self.call("scale", "deployment", "worker", "dispatch", "--replicas=1")
@@ -446,7 +489,7 @@ class Cluster(Stack):
         )
 
     def run(self, mode):
-        self.deploy()
+        self.deploy(mode)
         try:
             self.exercise(mode)
         finally:

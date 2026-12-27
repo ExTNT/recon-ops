@@ -10,6 +10,17 @@ from ops import qualification_review as review
 
 
 class NativeQualification(unittest.TestCase):
+    def test_unix_socket_length_bound_before_private_service(self):
+        from tests.bench import native_cluster
+        home = Path("/home/qa")
+        limit = Path("/") / ("a" * 39)
+        self.assertEqual(native_cluster.workspace(limit, home), limit / ".local")
+        for name in ("b" * 40, "a" * 94):
+            path = native_cluster.workspace(Path("/") / name, home)
+            self.assertEqual(path, home / ".recon-e2e")
+        with self.assertRaises(SystemExit):
+            native_cluster.workspace(Path("/") / ("b" * 80), Path("/") / ("c" * 54))
+
     def test_manifest_and_cgroup_contract(self):
         root = Path(__file__).resolve().parents[2]
         meta = {

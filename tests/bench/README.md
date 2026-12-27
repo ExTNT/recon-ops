@@ -229,6 +229,8 @@ make review-qualification VERSION=1.0.0-lab.12 QUALIFY_DIR=evidence/release-load
 
 测试用 RootlessKit 从 Fedora 44 的已签名 RPM `rootlesskit-2.3.6-2.fc44.x86_64` 取得。[签名核验及摘要](../../docs/results/full/cluster-exit-issue.txt)分别记录包和可执行文件。测试机上将已校验的可执行文件置于本地 PATH。它只负责私有命名空间及进程退出，K3s 二进制来自被测包。依据[对应版本的 K3s 启动入口](https://github.com/k3s-io/k3s/blob/v1.34.13%2Bk3s1/pkg/rootless/rootless.go)向隔离的子进程传入 `_K3S_ROOTLESS_SOCK`。变量属于该版本内部接口。更换版本须重跑预检，以节点可用、cgroup 一致、数据库正常关闭和服务退出成功为准。
 
+临时节点默认放在工程的 `.local` 目录。工程绝对路径超过 40 字节时，为缩短 Unix 套接字地址，启动器改用本机账号登记目录下的 `.recon-e2e`。后者要求本人持有、权限 0700，无符号链接，临时工作区父路径最多 47 字节。清理由本次生成的目录名、设备号、inode、属主及停止状态共同限定。若账号目录也过长，将工程放在较短路径后复测。
+
 ```bash
 make test-k3s-check VERSION=1.0.0-rc.1
 make test-k3s-load VERSION=1.0.0-rc.1
@@ -237,6 +239,7 @@ make review-qualification VERSION=1.0.0-rc.1 QUALIFY_DIR="$PWD/evidence/k3s-load
 
 1. 每次从独立 0700 目录启动空节点。校验包内清单、SBOM 和镜像 ID。节点外层专用网络仅有回环，检查与宿主网络隔离后仅在该临时空间启用转发。私有的客户端配置、服务日志、CA 和测试身份不放入验收附件。测试结束先停止扫描、冻结写入、缩容应用和数据库，短期任务只读挂载数据库，用 pg_controldata 验证状态为 shut down。独立的 ExecStopPost 记录服务退出结果。主程序验证单元已失活、目录身份及挂载情况，再用子 UID 映射回收临时文件。停机超时或退出失败不能生成成功附件。
 2. 加载离线系统镜像和业务镜像，核验单节点、CoreDNS 与 metrics-server。应用 compact 清单，将 7 个本地卷改到独立目录。运行 PostgreSQL、迁移、冻结、一次性账号初始化、全备和启用，经本地 Nginx 与门户 ClusterIP 双人批准五个合成日期。首个扫描任务登记 10 项应到，之后只由包内两分钟 CronJob 发起扫描。
+   `test-k3s-check` 在 TEST 写入尚未启用时核对排空。先从 scan 模板创建专门用于验证的挂起 Job，查实没有 Pod 且指定 UID 进入等待。仅回收本次验证的临时 Job，再要求整组检查恢复可排空状态。正式变更不得照此删除任务。
 3. `test-k3s-load` 要求停止其他压测和虚拟机。节点服务包含控制面和容器，总上限 4 核和 8 GiB，禁用交换。测试进程、负载发生器、外层 Nginx、证据采集和宿主系统在此限额外。此入口保留 Kubernetes 调度、服务发现、网络策略和生产容器的资源限制。它没有覆盖宿主机防火墙、SELinux 强制模式、真正的冷重启和物理备份介质。
 4. 从最后齐件前的原子发布开始测量，覆盖多分片、倾斜、三轮全差异和双倍过载限流后重试。与现场用相同的逐批观察及复算函数。开始和结束通过 CRI 定位容器，检查 cgroup v2、镜像、系统账号、容器 ID、PID、重启次数和 OOM。校验候选和发件数，再做 pgBackRest 差备。复核时按包内清单核对两次运行时采集，拒绝缺项、配置漂移或把此结果标为现场压测。设备及系统计数器属于整台宿主机，解读时保留这个范围。
 5. `evidence/k3s-load-*` 中保留两份运行记录、每日结果和采样流水、最慢轮及汇总。仅将脱敏投影关联到 A20。运行失败时保留当时已有的记录，另在全新目录重跑。测试数据不形成营业基准、正式审批、发送或签收。

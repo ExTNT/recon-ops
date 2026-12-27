@@ -2,6 +2,7 @@
 
 import fcntl
 import os
+import pwd
 import re
 import secrets
 import shutil
@@ -13,7 +14,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 TOP = Path(__file__).resolve().parents[2]
-LOCAL = TOP / ".local"
 FORWARD = Path("/proc/sys/net/ipv4/ip_forward")
 SUDO = ["/usr/bin/sudo", "-n"]
 MODES = ("test-k3s-check", "test-k3s-load")
@@ -23,6 +23,26 @@ HOST_PATH = "/usr/sbin:/usr/bin"
 def check(value, reason):
     if not value:
         raise SystemExit("BLOCKED " + reason)
+
+
+def workspace(top, account_home=None):
+    # The pinned K3s release appends up to 60 bytes below this directory.
+    # The filesystem name must also leave room for the trailing NUL.
+    preferred = top / ".local"
+    if len(os.fsencode(preferred)) <= 47:
+        return preferred
+    if account_home is None:
+        # HOME is the transient work directory inside the test service.
+        # Recompute the path from the real user in both user namespaces.
+        uid = os.getuid()
+        if uid == 0:
+            uid = int(Path("/proc/self/uid_map").read_text().splitlines()[0].split()[1])
+        check(uid > 0, "ordinary user required")
+        account_home = Path(pwd.getpwuid(uid).pw_dir)
+    fallback = account_home / ".recon-e2e"
+    check(len(os.fsencode(fallback)) <= 47 and re.fullmatch(r"/[a-zA-Z0-9_./-]+", str(fallback)),
+          "use a checkout path of at most 40 bytes for private K3s sockets")
+    return fallback
 
 
 def run(*args, timeout=30, **kw):
@@ -35,7 +55,7 @@ def output(*args):
 
 def unit(root):
     check(
-        root.parent == LOCAL
+        root.parent == workspace(TOP)
         and root.resolve() == root
         and re.fullmatch(r"native\.[a-zA-Z0-9_]{8}", root.name)
         and root.stat().st_uid == os.geteuid()
@@ -334,12 +354,18 @@ def check_host(mode, package):
         "release name or version",
     )
     run(sys.executable, "-B", TOP / "ops/release.py", "verify", package, version, timeout=480)
-    LOCAL.mkdir(exist_ok=True)
+    local = workspace(TOP)
+    if local != TOP / ".local":
+        check(local.parent.resolve() == local.parent and local.parent.stat().st_uid == os.getuid() and
+              not local.parent.stat().st_mode & 0o022, "untrusted user home")
+        print("Using a private directory under the account home to shorten K3s socket paths", flush=True)
+    local.mkdir(mode=0o700, exist_ok=True)
     check(
-        LOCAL.resolve() == LOCAL and LOCAL.stat().st_uid == os.getuid() and not LOCAL.stat().st_mode & 0o022,
+        local.resolve() == local and local.is_dir() and local.stat().st_uid == os.getuid()
+        and not local.stat().st_mode & (0o022 if local == TOP / ".local" else 0o077),
         "untrusted workspace",
     )
-    check(shutil.disk_usage(LOCAL).free >= 30 << 30, "30 GiB free required")
+    check(shutil.disk_usage(local).free >= 30 << 30, "30 GiB free required")
     check(
         not Path("/etc/rancher/k3s/k3s.yaml").exists()
         and not Path("/etc/systemd/system/k3s.service").exists(),
@@ -355,11 +381,12 @@ def check_host(mode, package):
 
 def launch(mode, package):
     check_host(mode, package)
+    local = workspace(TOP)
     with os.fdopen(
-        os.open(LOCAL / "native.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600), "rb+"
+        os.open(local / "native.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600), "rb+"
     ) as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        root = LOCAL / ("native." + secrets.token_hex(4))
+        root = local / ("native." + secrets.token_hex(4))
         root.mkdir(mode=0o700)
         identity = f"{root.stat().st_dev}.{root.stat().st_ino}"
         service = unit(root)

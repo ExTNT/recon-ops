@@ -1,0 +1,84 @@
+compact 37 resources checked
+standard 41 resources checked
+python3 tests/e2e/portal.py
+release E2E entry, exact inventory and four synthetic source manifests OK
+30 offline pages and 826 relative links verified
+30 offline pages and 826 relative links verified
+Public fixture replay from deployment package A09 OK
+Public fixture replay from deployment package A10 OK
+Public fixture replay from deployment package A11 OK
+Certificate will not expire
+/tmp/recon-nginx.8L2Or1R2/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.8L2Or1R2/.nginx.xVN3v7uY syntax is ok
+nginx: configuration file /tmp/recon-nginx.8L2Or1R2/.nginx.xVN3v7uY test is successful
+Certificate will not expire
+/tmp/recon-nginx.8L2Or1R2/portal.crt: OK
+nginx: the configuration file /tmp/recon-nginx.8L2Or1R2/.nginx.rrf61rvo syntax is ok
+nginx: configuration file /tmp/recon-nginx.8L2Or1R2/.nginx.rrf61rvo test is successful
+watchdog early deadline warning and stale forecast lifecycle OK
+watchdog state survives partial metrics and API outages. Corruption retained and announced
+watchdog valid boundaries, invalid clocks and files, recovery, malformed and duplicate observations OK
+watchdog incident/gap/stall checks OK
+watchdog timestamp publication and replacement OK
+BLOCKED dry run. --apply INSTANCE or installed systemd schedule required
+mount refusal, file inventory, recovery point and damage checks OK
+online SQLite WAL copy, namespace UID, read-only checks, snapshot immutability and overwrite guard OK
+PostgreSQL 16 standalone restore point, WAL switch and read-role work inventory OK. No repository restore performed.
+isolated recovery identities, certificate match, 10 invalid archives and output privacy verified
+test_anonymous_portal_readiness (__main__.Operations.test_anonymous_portal_readiness) ... ok
+test_approval_binding (__main__.Operations.test_approval_binding) ... ok
+test_architecture_and_tag (__main__.Operations.test_architecture_and_tag) ... ok
+test_backup_parents (__main__.Operations.test_backup_parents) ... ok
+test_backup_release_switch (__main__.Operations.test_backup_release_switch) ... ok
+test_benchmark_controls (__main__.Operations.test_benchmark_controls) ... ok
+test_capacity (__main__.Operations.test_capacity) ... ok
+test_capacity_all_rounds (__main__.Operations.test_capacity_all_rounds) ... ok
+test_change_backup_release (__main__.Operations.test_change_backup_release) ... ok
+test_consecutive_and_missing_calendar (__main__.Operations.test_consecutive_and_missing_calendar) ... ok
+test_counter_replay (__main__.Operations.test_counter_replay) ... ok
+test_detached_approval (__main__.Operations.test_detached_approval) ... ok
+test_drain_checks_jobs_even_without_pods (__main__.Operations.test_drain_checks_jobs_even_without_pods) ... ok
+test_drill_entry_missing_input (__main__.Operations.test_drill_entry_missing_input) ... ok
+test_enrollment_roster (__main__.Operations.test_enrollment_roster) ... ok
+test_evidence_approval (__main__.Operations.test_evidence_approval) ... ok
+test_explicit_approvals (__main__.Operations.test_explicit_approvals) ... ok
+test_handover_must_follow_completed_backup (__main__.Operations.test_handover_must_follow_completed_backup) ... ok
+test_handover_record (__main__.Operations.test_handover_record) ... ok
+test_initial_handoff (__main__.Operations.test_initial_handoff) ... ok
+test_input_validation (__main__.Operations.test_input_validation) ... ok
+test_local_toolchain_preflight (__main__.Operations.test_local_toolchain_preflight) ... ok
+test_manifests_current (__main__.Operations.test_manifests_current) ... ok
+test_no_implicit_action (__main__.Operations.test_no_implicit_action) ... ok
+test_open_limit (__main__.Operations.test_open_limit) ... ok
+test_outbox_existing_delivery (__main__.Operations.test_outbox_existing_delivery) ... ok
+test_pinned_material (__main__.Operations.test_pinned_material) ... ok
+test_point_upload_selection (__main__.Operations.test_point_upload_selection) ... ok
+test_portal_cannot_fall_back_to_user_cache (__main__.Operations.test_portal_cannot_fall_back_to_user_cache) ... ok
+test_portal_staging (__main__.Operations.test_portal_staging) ... ok
+test_private_restore_settings (__main__.Operations.test_private_restore_settings) ... ok
+test_qualification_journal (__main__.Operations.test_qualification_journal) ... ok
+test_qualification_killed (__main__.Operations.test_qualification_killed) ... ok
+test_qualification_review_errors (__main__.Operations.test_qualification_review_errors) ... ok
+test_qualification_sampling (__main__.Operations.test_qualification_sampling) ... ok
+test_qualification_staging (__main__.Operations.test_qualification_staging) ... ok
+test_qualification_swap_samples (__main__.Operations.test_qualification_swap_samples) ... ok
+test_rebuild_change (__main__.Operations.test_rebuild_change) ... ok
+test_rebuild_sources (__main__.Operations.test_rebuild_sources) ... ok
+test_resolved_runtime (__main__.Operations.test_resolved_runtime) ... ok
+test_restart_and_recovery_checks_use_complete_binding_query (__main__.Operations.test_restart_and_recovery_checks_use_complete_binding_query) ... ok
+test_rpm_signer_is_bound_to_package (__main__.Operations.test_rpm_signer_is_bound_to_package) ... ok
+test_sbom_inputs (__main__.Operations.test_sbom_inputs) ... ok
+test_shadow_explanation_spans_read_boundary (__main__.Operations.test_shadow_explanation_spans_read_boundary) ... ok
+test_shadow_ledger_structure (__main__.Operations.test_shadow_ledger_structure) ... ok
+test_shadow_target_and_review (__main__.Operations.test_shadow_target_and_review) ... ok
+test_signed_download_review (__main__.Operations.test_signed_download_review) ... ok
+test_signed_handover_rejects_same_name_substitutions (__main__.Operations.test_signed_handover_rejects_same_name_substitutions) ... ok
+test_signed_outbox_review (__main__.Operations.test_signed_outbox_review) ... ok
+test_signed_replacement_review (__main__.Operations.test_signed_replacement_review) ... ok
+test_syntax (__main__.Operations.test_syntax) ... ok
+test_warm_portal_and_asset_validation (__main__.Operations.test_warm_portal_and_asset_validation) ... ok
+
+----------------------------------------------------------------------
+Ran 52 tests in 4.855s
+
+OK

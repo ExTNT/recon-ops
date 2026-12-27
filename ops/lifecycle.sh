@@ -17,16 +17,23 @@ book() {
     sql_read "$(cat "$RELEASE_ROOT/deploy/backup/book.sql")" >"$1"
 }
 drain() {
-    local id=$1
+    local id=$1 snapshots snapshot active i
     record_stage DRAIN_BEGIN "$id"
     if [[ $(sql_read 'select frozen from system_gate') != t ]]; then maintenance "$id" freeze; fi
     kn patch cronjob scan --type=merge -p '{"spec":{"suspend":true}}'
     kn get jobs -o custom-columns='NAME:.metadata.name,ACTIVE:.status.active,FAILED:.status.failed' >"$journal/jobs"
     kn scale deployment worker dispatch --replicas=0
+    snapshots=$(mktemp "$journal/drain.XXXXXXXX")
     for ((i=0;i<90;i++)); do
-        if [[ -z $(kn get pods -l 'app in (worker,dispatch,scan)' --field-selector=status.phase!=Succeeded,status.phase!=Failed -o name) &&
-              $(sql_read "select (select count(*) from attempt where state='RUNNING' and lease_until>clock_timestamp())
-                   + (select count(*) from pending_download where outcome='IN_PROGRESS')") == 0 ]]; then break; fi
+        snapshot=$(kn get cronjobs,deployments,jobs,pods --request-timeout=15s -o json |
+                   python3 -IB "$RELEASE_ROOT/ops/workloads.py") || block 'cannot verify workloads during drain'
+        printf '%s\n' "$snapshot" >>"$snapshots"
+        if [[ $snapshot == READY\ * ]]; then
+            active=$(sql_read "select (select count(*) from attempt where state='RUNNING' and lease_until>clock_timestamp())
+                   + (select count(*) from pending_download where outcome='IN_PROGRESS')") || block 'cannot verify outstanding work'
+            [[ $active =~ ^[0-9]+$ ]] || block 'invalid outstanding work count'
+            if [[ $active == 0 ]]; then break; fi
+        fi
         sleep 2
     done
     (( i<90 )) || block 'jobs, leases or active downloads remain. inspect before retry'

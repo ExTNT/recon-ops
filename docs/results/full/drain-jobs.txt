@@ -1,0 +1,7 @@
+test_drain_checks_jobs_even_without_pods (__main__.Operations.test_drain_checks_jobs_even_without_pods) ... ok
+test_resolved_runtime (__main__.Operations.test_resolved_runtime) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.269s
+
+OK

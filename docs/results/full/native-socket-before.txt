@@ -1,0 +1,14 @@
+E
+======================================================================
+ERROR: test_unix_socket_length_bound_before_private_service (test_native_qualification.NativeQualification.test_unix_socket_length_bound_before_private_service)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_native_qualification.py", line 17, in test_unix_socket_length_bound_before_private_service
+    self.assertEqual(native_cluster.workspace(limit, home), limit / ".local")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'tests.bench.native_cluster' has no attribute 'workspace'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+FAILED (errors=1)

@@ -1,0 +1,7 @@
+release inventory, SBOM and image configuration digests verified
+Private loopback-only service. Host forwarding unchanged.
+Temporary service result exit-code
+Stopped and removed temporary TEST cluster.
+make: *** [Makefile:144: test-k3s-check] Error 1
+Diagnostic classes start.log invalid argument bind listen unix failed
+UNIX bind path in bytes 112 checkout prefix 45 ends sock False tmp prefix True

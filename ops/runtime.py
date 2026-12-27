@@ -9,6 +9,7 @@ import sys
 import yaml
 
 from release import require
+from workloads import job_state
 
 ROOT = Path(__file__).resolve().parents[1]
 HOST = Path("/etc/recon")
@@ -129,6 +130,12 @@ def verify(desired, actual, pins, phase, nginx, metrics_ip):
     require(nginx == expected, "stale nginx upstream or configuration")
     visible = [obj for obj in actual if obj["kind"]=="Pod"
                and obj["status"].get("phase") not in ("Failed","Succeeded")]
+    pending = [obj for obj in actual if obj["kind"]=="Job" and job_state(obj)=="Pending"]
+    if phase in ("frozen", "prepared"):
+        require(not pending, "unfinished Jobs during change")
+        require(not any(p["metadata"].get("labels",{}).get("app")=="scan" or
+                        any(r.get("kind")=="Job" for r in p["metadata"].get("ownerReferences",[]))
+                        for p in visible), "unfinished Job Pods during change")
     for key, doc in target.items():
         kind, name = key
         controller = deployed[key]
@@ -136,8 +143,26 @@ def verify(desired, actual, pins, phase, nginx, metrics_ip):
         expected_spec = template(doc)
         tag = check_container(template(controller),expected_spec,name,pins)
         if kind=="CronJob":
-            for field in ("schedule","timeZone","concurrencyPolicy","startingDeadlineSeconds"):
+            for field in ("schedule","timeZone","concurrencyPolicy","startingDeadlineSeconds",
+                          "successfulJobsHistoryLimit","failedJobsHistoryLimit"):
                 require(spec.get(field)==doc["spec"][field], "cron "+field)
+            limits = doc["spec"]["jobTemplate"]["spec"]
+            live = spec["jobTemplate"]["spec"]
+            for field in ("activeDeadlineSeconds", "backoffLimit"):
+                require(live.get(field)==limits[field], "cron "+field)
+            if phase in ("frozen", "prepared"):
+                require(not controller.get("status",{}).get("active"), "scan Jobs pending")
+            for job in pending:
+                pod = job["spec"]["template"]
+                if pod["metadata"].get("labels",{}).get("app")=="scan":
+                    check_container(pod["spec"],expected_spec,name,pins)
+                    for field in ("activeDeadlineSeconds", "backoffLimit"):
+                        require(job["spec"].get(field)==limits[field], "scan Job "+field)
+            for pod in visible:
+                if pod["metadata"].get("labels",{}).get("app")=="scan":
+                    check_container(pod["spec"],expected_spec,name,pins)
+                    for status in pod["status"].get("containerStatuses",[]):
+                        require(not status.get("imageID") or status["imageID"]==pins[tag], "scan image digest")
             if phase!="observe":
                 require(spec.get("suspend") is (phase!="active"), "scan suspension")
             continue
