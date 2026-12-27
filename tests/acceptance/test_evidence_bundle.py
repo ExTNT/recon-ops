@@ -60,6 +60,23 @@ class EvidenceBundle(unittest.TestCase):
         bundle.write(other, bundle.snapshot(self.index, self.trust))
         self.assertEqual(other.read_bytes(), self.archive.read_bytes())
 
+    def test_offline_handout_and_archive_must_match(self):
+        self.attempt()
+        snapshot = bundle.snapshot(self.index, self.trust)
+        prefix = bundle.sha(snapshot["manifest.json"])[:16]
+        file = self.root / f"recon-evidence-1.0.0-test-{prefix}.tar.gz"
+        published = self.root / "acceptance-results.md"
+        bundle.write(file, snapshot)
+        published.write_bytes(snapshot["results.md"])
+        bundle.verify(file, self.index, self.trust, published)
+        other = file.with_name("recon-evidence-1.0.0-test-0000000000000000.tar.gz")
+        bundle.write(other, snapshot)
+        with self.assertRaises(ValueError):
+            bundle.verify(other, self.index, self.trust, published)
+        published.write_bytes(snapshot["results.md"] + b"PASS\n")
+        with self.assertRaises(ValueError):
+            bundle.verify(file, self.index, self.trust, published)
+
     def test_rejects_wrong_release_counts_identity_and_edited_summary(self):
         self.attempt()
         snapshot = bundle.snapshot(self.index, self.trust)

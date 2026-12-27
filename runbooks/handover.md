@@ -52,3 +52,20 @@ make verify-evidence VERSION="$v" RELEASE_DIR="$pkg" EVIDENCE_PACKAGE="$EVIDENCE
 ```
 
 复核命令在内存中读取固定文件，核查发行清单、摘要、场景及历史和最新状态的一致性。历史记录中的 `tested_release_sha256` 指当次技术验证使用的包，允许与当前交接版本不同。不能据此将旧版实测计为新版通过。受控原件、签名、执行日志、人工填写的说明和身份资料不进入此包。需要调阅时回到执行侧按运行号复核 `result.json` 及附件。跨机接收方不能仅靠索引验证签字人身份，也不能用索引授权切换。
+
+## 装配交付目录
+
+构建人与接收人分别保管核对记录。先完成发行、兼容回退和恢复演练，对比实际版本摘要。执行 `make acceptance-report`，按上文导出脱敏索引，将最新报告、复测结果和源码提交到本地 Git 分支。核对当前分支及历史中没有凭据、个人资料、客户记录、真实投递地址和未获授权的数据。交接版本、回退版本及两者的归档均留在 dist。普通构建账号准备 Git、Python 3.11+ 和至少 6 GiB 空闲本地磁盘。
+
+```bash
+set -euo pipefail
+: "${v:?已构建版本}" "${prior:?迁移一致且完成隔离回退演练的版本}" "${EVIDENCE_PACKAGE:?导出的索引绝对路径}"
+pkg="$PWD/dist/recon-ops-$v-linux-amd64"
+make source-package verify-components maven-cache VERSION="$v" RELEASE_DIR="$pkg"
+make delivery-package VERSION="$v" ROLLBACK_VERSION="$prior" \
+    EVIDENCE_PACKAGE="$EVIDENCE_PACKAGE" DELIVERY_TMP="$PWD/dist"
+```
+
+生成目录 `dist/recon-delivery-版本-linux-amd64/`，对同名目录拒绝覆盖。生成器只选定两个发行归档、工程包和摘要、离线 Maven 包、一个脱敏索引、最新接收说明与汇总。仅将当前分支及可达历史装入 Git 包。生成时在独立目录重新解包，检查清单、文件类型、版本、迁移内容、工程源文件及可执行位与 Git、脱敏索引与最新汇总。通过后生成 delivery.json 与 SHA256SUMS 并整体移入目标路径。源码和归档需与构建时一致，记录更新后须重新生成工程包。相同迁移只证明 SQL 文件一致，应用兼容性仍需 V01、V02 演练证据。保留失败记录，禁止挪用其他版本的结论。
+
+通过独立渠道发送版本、回退版本及 SHA256SUMS 的摘要。接收方执行[离线接收核对单](receive.md)。只交接核对过的独立目录。内部构建目录、私钥、原始验收记录、备份、数据库和临时工作区不随该目录交接。

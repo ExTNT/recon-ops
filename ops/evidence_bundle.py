@@ -207,7 +207,7 @@ def write(target, files):
         os.close(directory)
 
 
-def verify(target, index, trust):
+def verify(target, index, trust, published=None):
     require(
         target.resolve() == target
         and target.is_file()
@@ -245,6 +245,10 @@ def verify(target, index, trust):
     check_summary(history, report, index)
     md, _, _ = a.render(report["cases"], Counter(entry["status"] for entry in history))
     require(files["results.md"] == md.encode())
+    if published is not None:
+        prefix = sha(files["manifest.json"])[:16]
+        require(target.name == f"recon-evidence-{trust['version']}-{prefix}.tar.gz")
+        require(published.read_bytes() == files["results.md"])
     return len(history), report["counts"]
 
 

@@ -45,6 +45,8 @@ make acceptance-report
 
 ## 交付物校验
 
-交付目录 dist 区分可安装的 recon-ops 发行包、含源码的 recon-components 工程包、离线 Maven 依赖、Git 历史与合成测试证据。先在该目录执行 `sha256sum -c SHA256SUMS`。在空目录执行 `git clone /绝对路径/dist/recon-ops.bundle recon-ops` 可取回提交历史。测试证据可解压到新克隆的源码根目录，再运行 `make acceptance-report`。历史证据和复测将在不同运行号下保留。
+按[离线接收清单](runbooks/receive.md)核对 `dist/recon-delivery-版本-linux-amd64/`。从独立渠道取得并核对 SHA256SUMS 自身的摘要，再在该目录执行 `sha256sum -c SHA256SUMS`。交付目录内有当前与回退发行包、源码与工程制品、离线 Maven 依赖、Git 历史、验收汇总和脱敏索引。`make verify-delivery` 还会在私有临时目录核对各包之间的对应关系。
+
+`recon-evidence-*.tar.gz` 只含可公开的五份索引文件。接收方按[索引复核步骤](runbooks/handover.md#导出和复核验收索引)执行 `make verify-evidence`。`make acceptance-report` 从执行机的 `evidence/` 读取受控原始记录，空目录重算会得到未执行状态。复测前请保留收到的汇总和索引。
 
 将工程包及同名 .sha256 放在源码树的 dist 目录，运行 `make verify-components`。脚本在独立临时目录检查完整清单、镜像、WAR 和 A10 结果，以禁用下载的 Go 工具链重建静态程序并比对字节，再运行真实 PostgreSQL 16 串行工作流。仅运行来自受信来源的包，交付摘要须经独立渠道核对。

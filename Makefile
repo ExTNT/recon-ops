@@ -35,7 +35,7 @@ test-db test-scan test-lease test-publish test-cases test-delivery test-auth:
 	@bash ops/test-db.sh $(@:test-%=%)
 verify: verify-local test-db test-rebuild test-portal
 .PHONY: verify-local
-verify-local: check-dictionary test-config test-storage test-calendar test-contract test-core test-sql test-standalone test-ops test-portal-js
+verify-local: check-dictionary test-config test-storage test-calendar test-contract test-core test-sql test-standalone test-ops test-portal-js test-delivery-package
 	python3 -m unittest discover -s tests/acceptance -v
 	python3 -B -m unittest discover -s tests/lab -v
 	shellcheck -x tests/lab/*.sh
@@ -51,6 +51,15 @@ acceptance-report:
 verify-evidence: export EVIDENCE_PACKAGE := $(EVIDENCE_PACKAGE)
 evidence-package verify-evidence:
 	@python3 -B ops/evidence_bundle.py "$@" "$(VERSION)" "$(RELEASE_DIR)"
+.PHONY: delivery-package verify-delivery test-delivery-package
+delivery-package verify-delivery: export EVIDENCE_PACKAGE := $(EVIDENCE_PACKAGE)
+delivery-package verify-delivery: export DELIVERY_DIR := $(DELIVERY_DIR)
+delivery-package verify-delivery: export DELIVERY_TMP := $(DELIVERY_TMP)
+delivery-package verify-delivery: export ROLLBACK_VERSION := $(ROLLBACK_VERSION)
+delivery-package verify-delivery:
+	@python3 -B ops/delivery.py "$@" "$$VERSION" "$$ROLLBACK_VERSION"
+test-delivery-package:
+	@python3 -B -m unittest -v ops.tests.test_delivery
 source-package: build
 	bash ops/source-package.sh
 qualify:
