@@ -415,7 +415,9 @@ PY
         # This destructive log rollover is restricted to the disposable TEST
         # guest above, after its log privacy check and before shutdown.
         [[ -f $RELEASE_ROOT/deploy/systemd/recon-logrotate.timer ]] || exit 0
-        [[ $(getenforce) == Enforcing && $(sql_read "select count(*) from scope where mode<>'TEST'") == 0 ]]
+        # The probe role deliberately cannot inspect tenant configuration.
+        # Require exactly the seeded TEST scope, including on a reinstallation.
+        [[ $(getenforce) == Enforcing && $(sql_admin 'select id,mode from scope') == 'TEST01|TEST' ]]
         systemctl is-active --quiet recon-logrotate.timer
         systemctl start recon-logrotate.service
         [[ $(systemctl show recon-logrotate.service -p Result --value) == success ]]

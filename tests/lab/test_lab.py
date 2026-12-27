@@ -12,6 +12,15 @@ class OfflineLabTest(unittest.TestCase):
         self.assertEqual(len(volumes), 7)
         self.assertEqual(volumes[-1][:2], ("backup", "/mnt/recon-backup"))
 
+    def test_rotation_checks_the_only_test_scope_before_forcing_a_rollover(self):
+        guest=(run.TOP/"tests/lab/guest.sh").read_text()
+        rotation=guest.split("    rotation)\n",1)[1].split("    monitor)\n",1)[0]
+        before=rotation.split("systemctl start recon-logrotate.service",1)[0]
+        self.assertIn("$(getenforce) == Enforcing",before)
+        self.assertNotIn("sql_read ",before)
+        self.assertIn("$(sql_admin 'select id,mode from scope') == 'TEST01|TEST'",before)
+        self.assertIn("--wait-for-state-lock",rotation)
+
     def test_reject_destructive_inputs(self):
         for change in (self.table.replace("inbox ", "/dev/sda ", 1),
                        self.table.replace("/srv/recon/work", "/"),

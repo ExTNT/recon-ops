@@ -8,6 +8,13 @@ for path in files:
 from prepare import check
 sql+=check()
 sql+=pathlib.Path("tests/integration/constraints.sql").read_text()
+sql+="""DO $$BEGIN
+ IF has_any_column_privilege('recon_read','scope','SELECT') OR
+    NOT has_table_privilege('recon_read','system_gate','SELECT') THEN
+    RAISE EXCEPTION 'read probe privileges changed';
+ END IF;
+END$$;
+"""
 sql+="\nSET ROLE recon_read;\n"+pathlib.Path("deploy/backup/assert.sql").read_text()+"\nRESET ROLE;\n"
 decision=pathlib.Path("deploy/backup/review-day.sql").read_text()
 for k,v in {"scope":"alpha","day":"2026-12-18","version":"1","instance":"local","change":"test-case"}.items():
