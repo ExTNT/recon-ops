@@ -1,0 +1,14 @@
+F
+======================================================================
+FAIL: test_handover_check_matches_exact_release_and_occurs_after_reinstall (tests.acceptance.test_lab_record.LabRecord.test_handover_check_matches_exact_release_and_occurs_after_reinstall)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_lab_record.py", line 13, in test_handover_check_matches_exact_release_and_occurs_after_reinstall
+    self.assertEqual(lab_record.safe_line(event),event)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 'Guest handover checked 27 files 1.0.0-la[65 chars]aaaa'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.004s
+
+FAILED (failures=1)

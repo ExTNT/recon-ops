@@ -1,0 +1,8 @@
+No network routes. Check a module requiring an unavailable Go toolchain and an explicit empty Maven repository
+go: go.mod requires go >= 999.0.0 (running go 1.26.12; GOTOOLCHAIN=local)
+go version go1.26.12-X:nodwarf5 linux/amd64
+OK
+bash ops/verify-portal.sh
+BLOCKED missing com/github/luben/zstd-jni/1.5.5-2/zstd-jni-1.5.5-2.jar expected 284c0c8b648f17c22da6b70605a73044f1f6b6ab5862900a37e1f107771a825b
+make: *** [portal.mk:12: test-portal] Error 1
+go module check exit 141, portal check exit 2

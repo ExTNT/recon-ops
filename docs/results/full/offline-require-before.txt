@@ -1,0 +1,8 @@
+No network routes. Check a module requiring an unavailable Go toolchain and an explicit empty Maven repository
+go version go1.26.12-X:nodwarf5 linux/amd64
+development=OK
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  5.014 s
+[INFO] Finished at: 2026-12-28T04:43:44+08:00
+[INFO] ------------------------------------------------------------------------
+go module check exit 0, portal check exit 0
