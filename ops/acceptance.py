@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "evidence"
 INDEX = ROOT / "tests/acceptance/index.yaml"  # JSON subset of YAML 1.2
 STATUS = ("NOT_RUN", "PASS", "FAIL", "BLOCKED")
+REVIEW_SCHEMA = "operator-1"
 SAFE = {
     "local": {"test-core"},
     "postgres": {"test-scan", "test-ingest", "test-fault", "test-publish", "test-lease",
@@ -63,7 +64,12 @@ def runner(row):
     return cmd
 
 def commit():
-    value = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], capture_output=True, text=True, cwd=ROOT)
+    if not (ROOT/".git").exists():
+        return None
+    try:
+        value = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], capture_output=True, text=True, cwd=ROOT)
+    except FileNotFoundError:
+        return None
     return value.stdout.strip() if value.returncode == 0 else None
 
 def source_digest(local):
@@ -224,6 +230,47 @@ def attachment_names(items):
     return names
 
 
+def verify_endorsement(row, path, raw, data, files, review_key):
+    if not data.get("reviewer"):
+        raise ValueError("人工项缺少复核人")
+    key = Path(review_key or os.getenv("RECON_ACCEPTANCE_REVIEW_KEY") or "/etc/recon/acceptance-review.pub")
+    try:
+        signed_record.reviewers(data.get("operator"), data["reviewer"])
+        if raw != signed_record.verified_bytes(path, path.parent/"review.sig", key):
+            raise ValueError("人工签收原文发生变化")
+    except (OSError, SystemExit, subprocess.SubprocessError) as err:
+        raise ValueError("人工项缺少有效独立复核签名或人员标识") from err
+    if not files - {"checklist.md", "technical.json"}:
+        raise ValueError("人工签收需要独立附件，清单和自动测量不足")
+    if "review_schema" not in data:
+        return  # Original signed ledger entries retain their original format.
+    if (data["review_schema"] != REVIEW_SCHEMA or data.get("environment") != "operator" or
+            data.get("expected") != row["assertions"] or data["status"] == "NOT_RUN" or
+            not isinstance(data.get("observed"), dict) or not data["observed"] or
+            type(data.get("elapsed_ms")) is not int or data["elapsed_ms"] <= 0 or
+            not isinstance(data.get("version"), str) or
+            not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+(-[a-zA-Z0-9.-]+)?", data["version"])):
+        raise ValueError("人工复核表缺少现场结果、时间或版本")
+    for field in ("build_digest", "source_digest", "input_sha256"):
+        value = data.get(field)
+        if field == "input_sha256" and value is None:
+            continue
+        if not isinstance(value, str) or not re.fullmatch("[a-f0-9]{64}", value):
+            raise ValueError("人工复核摘要无效")
+    if data.get("technical", {}).get("release_sha256", data["build_digest"]) != data["build_digest"]:
+        raise ValueError("技术实测与签收介质不一致")
+    started, _ = run_order(data, "")
+    remaining = datetime.now(timezone.utc) - started
+    if data["elapsed_ms"] > remaining.total_seconds() * 1000:
+        raise ValueError("复核完成时间在未来")
+    blocker = data.get("blocker")
+    if data["status"] == "PASS":
+        if blocker is not None:
+            raise ValueError("仍有未决项，无法接收通过记录")
+    elif not isinstance(blocker, str) or not blocker.strip():
+        raise ValueError("失败或受阻须记录原因")
+
+
 def checked(row,path,review_key=None):
     raw = path.read_bytes()
     try:
@@ -241,30 +288,20 @@ def checked(row,path,review_key=None):
                 or digest(p) != item["sha256"]):
             raise ValueError("证据缺失或摘要不匹配")
     technical.checked(r,path)
+    manual = row["environment"] == "operator"
+    if "review_schema" in r and not manual:
+        raise ValueError("自动项不得作为人工复核表")
+    if manual and (r["status"] == "PASS" or "review_schema" in r):
+        verify_endorsement(row, path, raw, r, files, review_key)
     if r["status"] == "PASS":
-        manual = row["environment"] == "operator"
         if row["id"] in ("A07","A08") and r.get("environment") != "postgres":
             raise ValueError("并发项必须在多连接环境执行")
         if not (r.get("observed") and r.get("evidence") and r.get("started_at")):
             raise ValueError("通过记录缺少实际结果、时间或证据")
-        if manual:
-            if not r.get("reviewer"):
-                raise ValueError("人工项缺少复核人")
-        elif (r.get("command") != " ".join(runner(row)) or
-              type(r.get("exit_code")) is not int or r.get("exit_code") != 0):
-            raise ValueError("自动项缺少有效命令或成功退出码")
-        if manual:
-            key=Path(review_key or os.getenv("RECON_ACCEPTANCE_REVIEW_KEY") or "/etc/recon/acceptance-review.pub")
-            try:
-                signed_record.reviewers(r.get("operator"),r["reviewer"])
-                validated=signed_record.verified_bytes(path,path.parent/"review.sig",key)
-                if raw!=validated or not files-{"checklist.md","technical.json"}:
-                    raise ValueError("人工签收需要独立附件，清单和自动测量不足")
-                if r.get("technical",{}).get("status")=="FAIL":
-                    raise ValueError("自动测试失败须另行复测后再申请签收")
-            except (OSError,SystemExit,subprocess.SubprocessError) as err:
-                raise ValueError("人工项缺少有效独立复核签名或人员标识") from err
-        else:
+        if not manual:
+            if (r.get("command") != " ".join(runner(row)) or
+                    type(r.get("exit_code")) is not int or r.get("exit_code") != 0):
+                raise ValueError("自动项缺少有效命令或成功退出码")
             if not {"tests.log","observed.json"}.issubset(files) or "--- PASS: Test" not in (path.parent/"tests.log").read_text():
                 raise ValueError("自动验收缺少测试记录")
             acceptance_core.equal(acceptance_core.record((path.parent/"observed.json").read_bytes()),

@@ -44,10 +44,17 @@ verify-local: check-dictionary test-config test-storage test-calendar test-contr
 	go vet ./...
 	@for f in ops/*.sh; do bash -n "$$f" && shellcheck -x -P ops "$$f" || exit 1; done
 	@if git rev-parse --git-dir >/dev/null 2>&1; then git diff --check; else echo 'Git 工作树不可用，跳过差异检查'; fi
+acceptance: export CASE := $(CASE)
 acceptance:
-	@python3 ops/acceptance.py "$(CASE)"
+	@python3 ops/acceptance.py "$$CASE"
 acceptance-report:
 	@python3 ops/acceptance.py report
+.PHONY: acceptance-form acceptance-import
+acceptance-form acceptance-import: export RECON_REVIEW_DIR := $(RECON_REVIEW_DIR)
+acceptance-form acceptance-import: export RELEASE_DIR := $(RELEASE_DIR)
+acceptance-form acceptance-import: export CASE := $(CASE)
+acceptance-form acceptance-import:
+	@python3 -B ops/acceptance_review.py "$@"
 .PHONY: evidence-package verify-evidence
 verify-evidence: export EVIDENCE_PACKAGE := $(EVIDENCE_PACKAGE)
 evidence-package verify-evidence:

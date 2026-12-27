@@ -1,0 +1,20 @@
+E
+======================================================================
+ERROR: test_review (unittest.loader._FailedTest.test_review)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_review
+Traceback (most recent call last):
+  File "/usr/lib64/python3.14/unittest/loader.py", line 433, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/usr/lib64/python3.14/unittest/loader.py", line 374, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File ".local/guest-docs/tests/acceptance/test_review.py", line 12, in <module>
+    from ops import acceptance_review as review
+ImportError: cannot import name 'acceptance_review' from 'ops' (unknown location). Did you mean: 'acceptance_core'?
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)

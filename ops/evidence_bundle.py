@@ -118,7 +118,7 @@ def check_observations(item):
         a.acceptance_pg.check(case,values)
 
 
-def check_summary(history, report, index):
+def check_summary(history, report, index, trust=None):
     require(isinstance(report, dict) and set(report) == {"cases", "counts"})
     require(isinstance(history, list) and isinstance(report["cases"], list))
     latest = {}
@@ -194,6 +194,10 @@ def check_summary(history, report, index):
                 (item["run"], item["status"], item["technical"])
                 == (entry["run"], entry["status"], entry.get("technical_status"))
             )
+            if trust is not None and case in a.MANUAL and item["status"] == "PASS":
+                # A historical endorsement cannot approve a new release.
+                require(entry.get("build_digest") == trust["release_sha256"])
+                require(entry.get("source_digest") == trust["source_sha256"])
         else:
             require(
                 item["status"] == "NOT_RUN"
@@ -215,7 +219,7 @@ def snapshot(index, trust):
     entries = list(a.verified_records(index))
     md, report, _ = a.summarize(index, entries)
     history = [public_row(*entry) for entry in entries]
-    check_summary(history, report, index)
+    check_summary(history, report, index, trust)
     files = {
         "results.md": md.encode(),
         "history.json": encoded(history),
@@ -297,7 +301,7 @@ def read_verified(target, index, trust, published=None):
         encoded(history) == files["history.json"]
         and encoded(report) == files["report.json"]
     )
-    check_summary(history, report, index)
+    check_summary(history, report, index, trust)
     md, _, _ = a.render(report["cases"], Counter(entry["status"] for entry in history))
     require(files["results.md"] == md.encode())
     if published is not None:

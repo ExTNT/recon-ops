@@ -27,11 +27,27 @@ make handover-info RECON_HANDOVER_POINT="${point:?已核准的共同恢复点名
 
 ## 逐项验收的人工签收
 
-`make acceptance CASE=A17` 等人工检查写入一份 BLOCKED 记录和清单。保留原记录，在新运行号的同一编号目录办理正式复核。运行号使用 UTC 时间和独立随机尾号，格式与自动检查相同。站点须单独保管原始凭据和业务数据，验收归档只放获准核查的证据。
+`make acceptance CASE=A17` 等人工检查写入受阻记录和清单。保留原记录。正式复核在与发行包相符、可写的工程组件副本中办理，适用 A17–A20 和 A22–A26。站点单独保管原始凭据和业务数据，验收归档只放获准核查的证据。全程使用普通用户、Python 3.11 以上、OpenSSL 和本地文件系统。下例中的发行包已经过独立来源核准。
 
-1. 按[验收矩阵](../tests/acceptance/index.yaml)执行该项，关联实际主机、版本、输入摘要、时间及实测结果。在新目录的 result.json 中保留原结构，填入 case_id、task_ids、started_at、observed、operator、reviewer、status 等，evidence 逐项列出同目录证据文件的 file 和 sha256。原始清单一项不能支持通过。
-2. 签收人须独立核查对应附件及其摘要。现场证据须另附受控记录，仅有 checklist.md 或自动生成的 technical.json 不能签收。确认结论后在受控签署端对最终 result.json 原文使用 OpenSSL SHA-256 分离签名，文件名 review.sig。签名自身与 result.json 均无需列入 evidence。记录与附件有变化时重新走复核并保留旧运行号。
-3. 事先在验收机通过独立渠道确认可信公钥，默认路径 `/etc/recon/acceptance-review.pub`，也可通过环境变量 `RECON_ACCEPTANCE_REVIEW_KEY` 指定受控的绝对路径。签署端私钥不进入项目。运行 `make acceptance-report`，缺签名、署名冲突、附件不符或结果被改动时中止汇总并核查原件。汇总只反映技术证据和实际签收状态，无权启动正式切换。
+```bash
+umask 077
+export VERSION=1.0.0-rc.1 CASE=A18
+export RELEASE_DIR="$PWD/dist/recon-ops-$VERSION-linux-amd64"
+export RECON_REVIEW_DIR="$HOME/review-$CASE-$(date -u +%Y%m%dT%H%M%SZ)"
+make acceptance-form
+```
+
+1. 表单目录须为工程和台账以外尚不存在的绝对路径，父目录受控。入口校验发行内容与工程源码，新建 0700 目录和 0600 的 `result.json`。此时状态为 NOT_RUN，不进入台账。保留预填的版本、编号、断言、任务和两份清单摘要。
+2. 按[验收矩阵](../tests/acceptance/index.yaml)实际执行。填写带时区的 started_at 和正整数毫秒 elapsed_ms。observed 使用非空对象，包含受控主机标识、实际数值、现场结论及必要的材料索引。若有输入清单，input_sha256 填其 64 位小写十六进制 SHA-256。operator 与 reviewer 分别填操作员与独立复核人编号，规则同上。由复核人决定 PASS、FAIL 或 BLOCKED。后两项须填写 blocker，通过时 blocker 保留 null。
+3. 附件以非空普通文件放在表单同目录，evidence 中每项填 `{"file":"文件名","sha256":"小写十六进制摘要"}`。使用 `sha256sum` 逐个核对。不能有额外文件、目录或链接。清单和自动生成的 technical.json 单独不能签收。复核人核准附件、授权边界和结论后，在受控签署端对最终 UTF-8 原文做 OpenSSL SHA-256 分离签名，返回 `review.sig`。签名和表单本身均不列入 evidence。私钥始终留在签署端。
+4. 验收机通过独立渠道核准签收人和公钥，默认使用 `/etc/recon/acceptance-review.pub`。也可通过 `RECON_ACCEPTANCE_REVIEW_KEY` 指定受控的绝对路径，公钥在表单和台账以外。确认仍使用上述环境变量后执行以下命令。
+
+```bash
+make acceptance-import
+make acceptance-report
+```
+
+接收程序只归档已经签署的原文。校验签名、角色分离、时间、附件和介质后，以新 UTC 运行号原子写入台账。同一原文重复导入会被拒绝。接收失败时保留现场原件并定位问题，签名后改动任何内容均需重新复核。汇总按实测开始时间选择记录，历史保留。导出时，最新人工通过记录必须同时匹配本次发行清单和源码清单。签收不能代替正式切换审批。
 
 ## 导出和复核验收索引
 
