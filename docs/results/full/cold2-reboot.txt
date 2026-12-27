@@ -1,0 +1,236 @@
+Isolated TEST01. No live recipients. UTC. Versions and epoch times below.
+
+--- prec2 ---
+{
+  "instance": "lab_cold2_28ed2d",
+  "name": "recon_20261227T095010Z",
+  "epoch": 1798365015,
+  "base": "20261227-094009F",
+  "from_wal": "000000010000000000000003",
+  "through_wal": "000000010000000000000008",
+  "release": "1.0.0-lab.5",
+  "device": 64880,
+  "files": 5,
+  "created": 1798365025
+}
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+point=recon_20261227T095010Z age=42 base=20261227-094009F
+160befec-e674-4e66-9ef3-37db909e2b77|f|3
+2
+SENT|2
+
+--- interrupt ---
+release raw 1.0.0-lab.5.iso
+inbox raw inbox.raw
+uploads raw uploads.raw
+archive raw archive.raw
+reports raw reports.raw
+work raw work.raw
+pgdata raw pgdata.raw
+backup raw backup.raw
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+2026-12-19 A 30000 602f6d09197c0177b7fb783a9c025cac707908da6f135cc7bf1fc6ad48f0b141
+2026-12-19 B 30000 36b12524b1bbdde22b7d5bae5afcc110eea891b4a405eca072ec2f12083ef644
+2026-12-20 A 1200 7b983cc6e02aa15d1fc419caa22bfd8d314ffc2e2c64027007933926fe3a6574
+2026-12-20 B 1200 9a8572630cee64120481e7b2fb27bb840e69dc383c04f82ebe657b45d44b6436
+prepared 2026-12-27T09:51:19Z
+2|2
+2
+1|SUPERSEDED
+2|CURRENT
+first pair sealed 2026-12-27T09:51:21Z
+3|1|RUNNING|0|1798365221
+3|1|RUNNING|3000|1798365221
+abrupt stop limited to the one TEST worker inside QEMU
+missed pair sealed 2026-12-27T09:52:19Z
+old_boot 160befec-e674-4e66-9ef3-37db909e2b77
+QEMU reboot requested 2026-12-27T09:52:19Z 1798365139
+
+--- ssh ---
+2026-12-27T09:53:34Z
+1798365214
+25126e9d-d5c6-430a-b599-44f7b8bd7717
+2026-12-27 09:52:38
+
+--- boot-observe ---
+Sun Dec 27 09:53:36 UTC 2026
+2026-12-27T09:53:37Z K3s=activating NTP=yes HTTPS=502
+2026-12-27T09:54:01Z K3s=active NTP=yes HTTPS=502
+2026-12-27T09:55:19Z K3s=active NTP=yes HTTPS=200
+
+--- postboot ---
+Sun Dec 27 09:55:23 UTC 2026
+1798365323
+2026-12-27 09:52:38
+25126e9d-d5c6-430a-b599-44f7b8bd7717
+NTPSynchronized=yes
+Id=k3s.service
+ActiveState=active
+ActiveEnterTimestamp=Sun 2026-12-27 09:53:59 UTC
+Result=success
+ExecMainExitTimestamp=
+
+Id=recon-nginx.service
+ActiveState=active
+ActiveEnterTimestamp=Sun 2026-12-27 09:53:25 UTC
+Result=success
+ExecMainExitTimestamp=
+
+Id=recon-recover.service
+ActiveState=activating
+ActiveEnterTimestamp=
+Result=success
+ExecMainExitTimestamp=
+api-785d65fbc9-vnbkk        1/1   Running             1 (98s ago)    18m
+db-0                        1/1   Running             1 (98s ago)    19m
+dispatch-764d8677d5-8dvjx   1/1   Running             1 (3m7s ago)   13m
+portal-75974b5775-545jc     1/1   Running             1 (98s ago)    17m
+scan-29972750-bvmht         0/1   Completed           0              5m26s
+scan-29972752-v5l28         0/1   Completed           0              3m26s
+scan-29972754-fjdj7         0/1   Error               0              34s
+scan-29972754-t6nk7         0/1   ContainerCreating   0              6s
+worker-5594855d77-xdmnn     1/1   Running             1 (3m7s ago)   13m
+160befec-e674-4e66-9ef3-37db909e2b77|f|3
+1|2026-12-18|1|PUBLISHED|1
+2|2026-12-18|2|PUBLISHED|1
+3|2026-12-19|1|RUNNING|1
+1|1|SUCCEEDED|1|2|t|2026-12-27 09:44:08.131917+00
+2|2|SUCCEEDED|1|0|t|2026-12-27 09:46:07.225264+00
+3|3|RUNNING|1|3000|t|
+VALIDATED|5
+TEST01|2027-01-03
+CURRENT|1
+SUPERSEDED|1
+SENT|2
+2|2|4
+200 0.186808s
+
+--- bootcheck ---
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+host_available=2026-12-27 09:52:38 checked=2026-12-27T09:55:52Z current_boot=25126e9d-d5c6-430a-b599-44f7b8bd7717
+160befec-e674-4e66-9ef3-37db909e2b77|f|3
+SENT|2
+1
+read-only check complete. Resume requires confirmed writer, change and boot review.
+
+--- resume5 ---
+Sun Dec 27 09:56:07 UTC 2026
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+host_available=2026-12-27 09:52:38 checked=2026-12-27T09:56:25Z current_boot=25126e9d-d5c6-430a-b599-44f7b8bd7717
+160befec-e674-4e66-9ef3-37db909e2b77|f|3
+SENT|2
+1
+portal healthz OK
+portal readyz OK
+deployment "worker" successfully rolled out
+deployment "dispatch" successfully rolled out
+runtime 1.0.0-lab.5 active verified 6 controllers, active image IDs, settings and local routing
+job.batch/maintenance-open-wxvfm
+job.batch/maintenance-open-wxvfm condition met
+{"time":"2026-12-27T09:56:51.887500894Z","level":"WARN","msg":"database_connect_pending","attempt":1,"version":"1.0.0-lab.5"}
+{"boot_id":"25126e9d-d5c6-430a-b599-44f7b8bd7717","frozen":false,"instance_id":"lab_cold2_28ed2d","reason":"open","singleton":true,"version":4}
+resumed=2026-12-27T09:57:02Z
+Version after resume 4
+Sun Dec 27 09:57:05 UTC 2026
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+host_available=2026-12-27 09:52:38 checked=2026-12-27T09:57:23Z current_boot=25126e9d-d5c6-430a-b599-44f7b8bd7717
+25126e9d-d5c6-430a-b599-44f7b8bd7717|f|4
+SENT|2
+0
+portal healthz OK
+portal readyz OK
+deployment "worker" successfully rolled out
+deployment "dispatch" successfully rolled out
+runtime 1.0.0-lab.5 active verified 6 controllers, active image IDs, settings and local routing
+resumed=2026-12-27T09:57:44Z
+Repeating resume left the gate version unchanged
+Sun Dec 27 09:57:46 UTC 2026
+
+--- https-recovered ---
+2026-12-27T09:57:29+00:00 1798365449 authenticated HTTPS TEST01
+2026-12-27T09:57:29+00:00 1798365449 2026-12-19 RUNNING
+2026-12-27T09:57:42+00:00 1798365462 2026-12-19 REVIEW_PENDING
+2026-12-27T09:57:42+00:00 1798365462 2026-12-19 sealed 30000 per side different 30000 matched 0 conserved 01b24313b67e8c4d6075b4087496641e2ec912c423a3d6ba2123c00ffba328f6
+2026-12-27T09:57:42+00:00 1798365462 2026-12-20 WAITING_FOR_SCAN
+2026-12-27T09:58:06+00:00 1798365486 2026-12-20 QUEUED
+2026-12-27T09:58:10+00:00 1798365490 2026-12-20 REVIEW_PENDING
+2026-12-27T09:58:11+00:00 1798365491 2026-12-20 sealed 1200 per side different 0 matched 1200 conserved be4b19bb5057610ca271b250b40d0a669cadf759a5671b2e541f49e39958039b
+2026-12-27T09:58:11+00:00 1798365491 two receipts for two distinct reports
+
+--- recovered-sql ---
+Sun Dec 27 09:58:17 UTC 2026
+1|2026-12-18|PUBLISHED|1
+2|2026-12-18|PUBLISHED|1
+3|2026-12-19|REVIEW_PENDING|2
+4|2026-12-20|REVIEW_PENDING|1
+1|1|SUCCEEDED|1|2|2026-12-27 09:44:08.131917+00|1
+2|2|SUCCEEDED|1|0|2026-12-27 09:46:07.225264+00|1
+3|3|LEASE_LOST|1|3000|2026-12-27 09:56:55.126521+00|0
+4|3|SUCCEEDED|2|30000|2026-12-27 09:57:39.990619+00|1
+5|4|SUCCEEDED|1|0|2026-12-27 09:58:08.642489+00|1
+1|2
+3|3000
+4|30000
+1|SUPERSEDED|1
+2|CURRENT|2
+ACKED|2
+SENT|2
+2|2
+7
+2
+8
+2
+TEST01|2027-01-03|2026-12-27 09:58:06.717193+00
+0
+0
+0
+0
+0
+0
+Result=success
+NRestarts=1
+ExecMainStartTimestamp=Sun 2026-12-27 09:55:09 UTC
+ExecMainExitTimestamp=Sun 2026-12-27 09:55:42 UTC
+{"code": "API_DOWN", "event": "OPEN", "time": 1798365205}
+{"code": "ENTRY_DOWN", "event": "OPEN", "time": 1798365205}
+{"code": "K3S_DOWN", "event": "OPEN", "time": 1798365205}
+{"code": "K3S_DOWN", "event": "RECOVERED", "opened": 1798365205, "time": 1798365275}
+{"code": "K3S_DOWN", "event": "CLOSED", "time": 1798365275}
+{"code": "recon_expired_leases", "event": "OPEN", "time": 1798365329}
+{"code": "API_DOWN", "event": "RECOVERED", "opened": 1798365205, "time": 1798365329}
+{"code": "API_DOWN", "event": "CLOSED", "time": 1798365329}
+{"code": "ENTRY_DOWN", "event": "RECOVERED", "opened": 1798365205, "time": 1798365329}
+{"code": "ENTRY_DOWN", "event": "CLOSED", "time": 1798365329}
+{"code": "recon_scan_age_seconds", "event": "OPEN", "time": 1798365385}
+{"code": "recon_expired_leases", "event": "RECOVERED", "opened": 1798365329, "time": 1798365451}
+{"code": "recon_expired_leases", "event": "CLOSED", "time": 1798365451}

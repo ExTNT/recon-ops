@@ -1,0 +1,27 @@
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+service/portal unchanged (server dry run)
+            proxy_pass http://10.43.219.96:8080;
+unsupported path 404
+Sun Dec 27 09:58:45 UTC 2026
+service "portal" deleted from recon namespace
+service down 502
+service/portal created
+Certificate will not expire
+/etc/recon/portal.crt: OK
+nginx: the configuration file /etc/recon/.nginx.jSCEyNpW syntax is ok
+nginx: configuration file /etc/recon/.nginx.jSCEyNpW test is successful
+            proxy_pass http://10.43.169.131:8080;
+Only portal upstream address changed
+portal healthz OK
+portal readyz OK
+{"code": "ENTRY_DOWN", "event": "OPEN", "time": 1798365528}
+{"code": "ENTRY_DOWN", "event": "RECOVERED", "opened": 1798365528, "time": 1798365538}
+{"code": "ENTRY_DOWN", "event": "CLOSED", "time": 1798365538}
+runtime 1.0.0-lab.5 active verified 6 controllers, active image IDs, settings and local routing
+Sun Dec 27 09:59:04 UTC 2026
