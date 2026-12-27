@@ -1,0 +1,49 @@
+RECON_CRASH_CLUSTER=1 go test -mod=vendor -timeout=4m -count=1 -v -run '^TestPublicationCrash$' ./tests/integration
+=== RUN   TestPublicationCrash
+    publication_crash_test.go:227: PostgreSQL 16 private socket, fsync, synchronous_commit and full_page_writes on, same system identifier, boot 0 at 2026-12-27T20:04:29.869271Z
+2026/12/28 04:04:31 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=9
+2026/12/28 04:04:31 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=2 revision=2 build=calendar-build elapsed_ms=3
+2026/12/28 04:04:31 ERROR request_failed operation=candidates/{id}/approve elapsed_ms=15 pool_max=6 pool_in_use=1 pool_idle=1 pool_connecting=0 failure=dependencies
+    publication_crash_test.go:309: PostgreSQL 16 private socket, fsync, synchronous_commit and full_page_writes on, same system identifier, boot 1 at 2026-12-27T20:04:31.909621Z
+    publication_crash_test.go:324: Immediate cluster stop inside COMMIT: R1 current and downloadable, two sealed candidates, no R2 approval, audit, replay record, report or delivery
+    publication_crash_test.go:327: PostgreSQL 16 private socket, fsync, synchronous_commit and full_page_writes on, same system identifier, boot 2 at 2026-12-27T20:04:32.173074Z
+    publication_crash_test.go:346: API exited before approval status line, second immediate cluster stop: R2 report 34, one audit, one approval, one pending dispatch, identical replay
+    publication_crash_test.go:355: PostgreSQL 16 private socket, fsync, synchronous_commit and full_page_writes on, same system identifier, boot 3 at 2026-12-27T20:04:32.475716Z
+    publication_crash_test.go:373: API exited before receipt status line, third immediate cluster stop: two acknowledged deliveries, two receipts, no pending dispatch or duplicate
+--- PASS: TestPublicationCrash (3.16s)
+PASS
+ok  	recon/tests/integration	3.165s
+=== RUN   TestPublicationCrash
+    publication_crash_test.go:227: PostgreSQL 16 private socket, fsync, synchronous_commit and full_page_writes on, same system identifier, boot 0 at 2026-12-27T20:04:40.628714Z
+2026/12/28 04:04:53 WARN request_slow operation=sessions elapsed_ms=2605 pool_max=6 pool_in_use=0 pool_idle=1 pool_connecting=0
+2026/12/28 04:04:56 WARN request_slow operation=sessions elapsed_ms=2638 pool_max=6 pool_in_use=0 pool_idle=1 pool_connecting=0
+2026/12/28 04:04:58 WARN request_slow operation=sessions elapsed_ms=2449 pool_max=6 pool_in_use=0 pool_idle=1 pool_connecting=0
+2026/12/28 04:05:01 WARN request_slow operation=sessions elapsed_ms=2555 pool_max=6 pool_in_use=0 pool_idle=1 pool_connecting=0
+2026/12/28 04:05:01 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=19
+2026/12/28 04:05:01 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=2 revision=2 build=calendar-build elapsed_ms=11
+2026/12/28 04:05:01 ERROR request_failed operation=candidates/{id}/approve elapsed_ms=17 pool_max=6 pool_in_use=1 pool_idle=1 pool_connecting=0 failure=dependencies
+    publication_crash_test.go:309: PostgreSQL 16 private socket, fsync, synchronous_commit and full_page_writes on, same system identifier, boot 1 at 2026-12-27T20:05:01.761875Z
+    publication_crash_test.go:324: Immediate cluster stop inside COMMIT: R1 current and downloadable, two sealed candidates, no R2 approval, audit, replay record, report or delivery
+    publication_crash_test.go:327: PostgreSQL 16 private socket, fsync, synchronous_commit and full_page_writes on, same system identifier, boot 2 at 2026-12-27T20:05:02.056359Z
+    publication_crash_test.go:346: API exited before approval status line, second immediate cluster stop: R2 report 34, one audit, one approval, one pending dispatch, identical replay
+    publication_crash_test.go:355: PostgreSQL 16 private socket, fsync, synchronous_commit and full_page_writes on, same system identifier, boot 3 at 2026-12-27T20:05:02.366643Z
+    publication_crash_test.go:373: API exited before receipt status line, third immediate cluster stop: two acknowledged deliveries, two receipts, no pending dispatch or duplicate
+--- PASS: TestPublicationCrash (22.26s)
+=== RUN   TestPublicationCrash
+    publication_crash_test.go:227: PostgreSQL 16 private socket, fsync, synchronous_commit and full_page_writes on, same system identifier, boot 0 at 2026-12-27T20:05:02.903252Z
+2026/12/28 04:05:16 WARN request_slow operation=sessions elapsed_ms=2520 pool_max=6 pool_in_use=0 pool_idle=1 pool_connecting=0
+2026/12/28 04:05:18 WARN request_slow operation=sessions elapsed_ms=2460 pool_max=6 pool_in_use=0 pool_idle=1 pool_connecting=0
+2026/12/28 04:05:21 WARN request_slow operation=sessions elapsed_ms=2494 pool_max=6 pool_in_use=0 pool_idle=1 pool_connecting=0
+2026/12/28 04:05:23 WARN request_slow operation=sessions elapsed_ms=2456 pool_max=6 pool_in_use=0 pool_idle=1 pool_connecting=0
+2026/12/28 04:05:23 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=11
+2026/12/28 04:05:24 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=2 revision=2 build=calendar-build elapsed_ms=5
+2026/12/28 04:05:24 ERROR request_failed operation=candidates/{id}/approve elapsed_ms=16 pool_max=6 pool_in_use=1 pool_idle=1 pool_connecting=0 failure=dependencies
+    publication_crash_test.go:309: PostgreSQL 16 private socket, fsync, synchronous_commit and full_page_writes on, same system identifier, boot 1 at 2026-12-27T20:05:24.152342Z
+    publication_crash_test.go:324: Immediate cluster stop inside COMMIT: R1 current and downloadable, two sealed candidates, no R2 approval, audit, replay record, report or delivery
+    publication_crash_test.go:327: PostgreSQL 16 private socket, fsync, synchronous_commit and full_page_writes on, same system identifier, boot 2 at 2026-12-27T20:05:24.454443Z
+    publication_crash_test.go:346: API exited before approval status line, second immediate cluster stop: R2 report 34, one audit, one approval, one pending dispatch, identical replay
+    publication_crash_test.go:355: PostgreSQL 16 private socket, fsync, synchronous_commit and full_page_writes on, same system identifier, boot 3 at 2026-12-27T20:05:24.756099Z
+    publication_crash_test.go:373: API exited before receipt status line, third immediate cluster stop: two acknowledged deliveries, two receipts, no pending dispatch or duplicate
+--- PASS: TestPublicationCrash (22.39s)
+PASS
+ok  	recon/tests/integration	45.688s

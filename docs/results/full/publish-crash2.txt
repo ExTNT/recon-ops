@@ -1,0 +1,11 @@
+RECON_CRASH_CLUSTER=1 go test -mod=vendor -timeout=4m -count=1 -v -run '^TestPublicationCrash$' ./tests/integration
+=== RUN   TestPublicationCrash
+2026/12/28 04:03:44 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=9
+2026/12/28 04:03:44 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=2 revision=2 build=calendar-build elapsed_ms=3
+2026/12/28 04:03:44 ERROR request_failed operation=candidates/{id}/approve elapsed_ms=27 pool_max=6 pool_in_use=1 pool_idle=1 pool_connecting=0 failure=dependencies
+    publication_crash_test.go:303: Immediate cluster stop inside COMMIT: R1 current and downloadable, two sealed candidates, no R2 approval, audit, replay record, report or delivery
+    publication_crash_test.go:325: API exited before approval status line, second immediate cluster stop: R2 report 34, one audit, one approval, one pending dispatch, identical replay
+    publication_crash_test.go:349: API exited before receipt status line, third immediate cluster stop: two acknowledged deliveries, two receipts, no pending dispatch or duplicate
+--- PASS: TestPublicationCrash (3.12s)
+PASS
+ok  	recon/tests/integration	3.122s

@@ -1,0 +1,8 @@
+RECON_CRASH_CLUSTER=1 go test -mod=vendor -timeout=4m -count=1 -v -run '^TestPublicationCrash$' ./tests/integration
+=== RUN   TestPublicationCrash
+    publication_crash_test.go:203: initdb in test-only cluster: exit status 1
+--- FAIL: TestPublicationCrash (0.19s)
+FAIL
+FAIL	recon/tests/integration	0.204s
+FAIL
+make: *** [Makefile:22: test-publish-crash] Error 1
