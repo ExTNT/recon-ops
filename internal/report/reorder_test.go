@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
-	"recon/internal/reconcile"
 	"testing"
+
+	"recon/internal/reconcile"
+	"recon/tests/fixtures"
 )
 
 func TestReorderedMatched(t *testing.T) {
@@ -23,6 +25,7 @@ func TestReorderedMatched(t *testing.T) {
 	lines := bytes.Split(b, []byte{'\n'})
 	var digests []string
 	var summaries []reconcile.Summary
+	inputs := make(map[string]map[string]string, 2)
 	for _, run := range []string{"ordered", "reordered"} {
 		m.DirB = t.TempDir()
 		m.AttemptID = run
@@ -47,6 +50,7 @@ func TestReorderedMatched(t *testing.T) {
 		if e != nil {
 			t.Fatal(e)
 		}
+		inputs[run] = fixtures.Pair(t, m.DirA, m.DirB)
 		r, e := Create(t.Context(), out, m, reconcile.Options{WorkDir: root, ChunkBytes: 1, FanIn: 2}, nil)
 		if e != nil {
 			t.Fatal(e)
@@ -66,5 +70,6 @@ func TestReorderedMatched(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	fixtures.LogInputs(t, "A09", inputs)
 	t.Logf("OBSERVED A09 %s", result)
 }

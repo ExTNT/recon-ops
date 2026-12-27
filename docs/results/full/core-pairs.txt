@@ -1,0 +1,12 @@
+ok  	recon/internal/domain	0.001s
+    match_test.go:36: INPUTS A10 {"offset":{"A/manifest.json":"043bf30f987069506e3725
+    match_test.go:58: OBSERVED A10 {"result":"DIFF","count_a":2,"count_b":2,"matched"
+    match_test.go:95: INPUTS A11 {"multicurrency":{"A/manifest.json":"910b10283c02f8a
+    match_test.go:114: OBSERVED A11 {"controls":[{"kind":"AMOUNT","key":"CNY","unit":
+ok  	recon/internal/reconcile	0.153s
+    reorder_test.go:73: INPUTS A09 {"ordered":{"A/manifest.json":"043bf30f987069506e3
+    reorder_test.go:74: OBSERVED A09 {"content_digests":["aab9a8b808e830a975d3a08d369
+ok  	recon/internal/report	0.020s
+ok  	recon/tests/perf	0.013s
+ok  	recon/internal/reconcile	1.394s
+ok  	recon/internal/report	1.048s

@@ -14,9 +14,9 @@ import tempfile
 import time
 
 if __package__:
-    from . import signed_record, technical, lab_record, load_record, acceptance_pg
+    from . import signed_record, technical, lab_record, load_record, acceptance_pg, acceptance_core
 else:
-    import signed_record, technical, lab_record, load_record, acceptance_pg
+    import signed_record, technical, lab_record, load_record, acceptance_pg, acceptance_core
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "evidence"
@@ -68,10 +68,11 @@ def commit():
 
 def source_digest(local):
     paths = ["internal/reconcile", "internal/domain", "internal/report", "tests/fixtures/offset",
+             "tests/fixtures/multicurrency", "tests/fixtures/measure.go", "ops/acceptance_core.py",
              "tests/golden", "tests/perf", "cmd/recon/check.go", "engine.mk"] if local else [
-        "cmd", "internal", "db", "tests/integration", "tests/security", "tests/fault", "ops/test-db.sh"]
+        "cmd", "internal", "db", "tests/integration", "tests/security", "tests/fault", "ops/test-db.sh", "ops/acceptance_pg.py"]
     h = sha256()
-    for name in paths + ["go.mod", "go.sum", "tests/acceptance/index.yaml"]:
+    for name in paths + ["go.mod", "go.sum", "tests/acceptance/index.yaml", "ops/acceptance.py", "ops/signed_record.py"]:
         p = ROOT / name
         for file in ([p] if p.is_file() else sorted(p.rglob("*"))):
             if file.is_file() and not file.is_symlink() and file.suffix in (".go",".mod",".sum",".mk",".json",".csv",".sql",".py",".sh",".yaml"):
@@ -136,16 +137,12 @@ def acquire(row, directory, result):
         result["observed"] = {"test_exit": proc.returncode}
         return
     if row["environment"] == "local":
-        observation = re.search(rf"OBSERVED {case} (\{{.*\}})$", proc.stdout, re.M)
-        if not observation:
-            raise ValueError("缺少逐项结果")
-        result["observed"] = json.loads(observation[1])
-        base = ROOT/"tests/fixtures/offset"
-        (directory/"inputs.json").write_text(dump({
-            str(p.relative_to(base)): digest(p) for p in sorted(base.glob("*/*")) if p.is_file()
-        }))
+        result["observation_schema"]=acceptance_core.SCHEMA
+        result["observed"],inputs = acceptance_core.capture(case,proc.stdout)
+        (directory/"inputs.json").write_text(dump(inputs))
         if case == "A10":
             verify_cli(directory, result)
+        acceptance_core.check(result,directory,{p.name for p in directory.iterdir()})
     else:
         # Each integration test emits the marker only after its business
         # assertions. A passing unrelated package or skipped test is insufficient.
@@ -165,7 +162,7 @@ def acquire(row, directory, result):
     result["status"] = "PASS"
 
 def verify_cli(directory, result):
-    args = ["check","--scope","TEST01","--business-date","2026-12-18","--input","tests/fixtures/offset"]
+    args = acceptance_core.CLI_ARGS
     with tempfile.TemporaryDirectory() as root:
         binary = Path(root)/"recon"
         build = ["go","build","-buildvcs=false","-trimpath","-o",str(binary),"./cmd/recon"]
@@ -178,8 +175,8 @@ def verify_cli(directory, result):
             checks[name] = proc.returncode
             if proc.returncode != expected:
                 raise ValueError("退出码错误")
-            if name == "offset" and json.loads(proc.stdout) != result["observed"]:
-                raise ValueError("命令行输出与引擎结果不符")
+            if name == "offset":
+                acceptance_core.equal(acceptance_core.record(proc.stdout),result["observed"],"命令行输出与引擎结果不符")
         (directory/"cli.json").write_text(dump({"args":args, "exit_codes":checks}))
 
 def execute(row):
@@ -225,7 +222,8 @@ def checked(row,path,review_key=None):
         if manual:
             if not r.get("reviewer"):
                 raise ValueError("人工项缺少复核人")
-        elif r.get("command") != " ".join(runner(row)) or r.get("exit_code") != 0:
+        elif (r.get("command") != " ".join(runner(row)) or
+              type(r.get("exit_code")) is not int or r.get("exit_code") != 0):
             raise ValueError("自动项缺少有效命令或成功退出码")
         files = set()
         for item in r["evidence"]:
@@ -249,9 +247,11 @@ def checked(row,path,review_key=None):
         else:
             if not {"tests.log","observed.json"}.issubset(files) or "--- PASS: Test" not in (path.parent/"tests.log").read_text():
                 raise ValueError("自动验收缺少测试记录")
-            if json.loads((path.parent/"observed.json").read_text()) != r["observed"]:
-                raise ValueError("结果和证据不一致")
-            if row["environment"]=="postgres":
+            acceptance_core.equal(acceptance_core.record((path.parent/"observed.json").read_bytes()),
+                                  r["observed"],"结果和证据不一致")
+            if row["environment"]=="local":
+                acceptance_core.check(r,path.parent,files)
+            elif row["environment"]=="postgres":
                 observed=r["observed"]
                 if (not isinstance(observed,dict) or observed.get("assertions")!=row["assertions"] or
                         not isinstance(observed.get("marker"),str) or
@@ -312,6 +312,8 @@ def summary(row,item,run):
         values=item["observed"]["measurements"]
         acceptance_pg.check(row["id"],values)
         result["measurements"]=values
+    if item["status"]=="PASS" and item.get("observation_schema")==acceptance_core.SCHEMA:
+        result["measurements"]=acceptance_core.measurements(row["id"],item["observed"])
     return result
 
 
@@ -349,7 +351,7 @@ def report(index):
                       "","|编号|技术检查范围与结果|","|---|---|"])
         lines.extend(f"|{r['id']}|{r['measurement']}|" for r in measurements)
     if any('measurements' in r for r in records):
-        lines.extend(["","数据库用例的分项实测保存在 `observed.json`，脱敏计数与摘要列入 `evidence/report.json` 的 measurements 字段。"])
+        lines.extend(["","本地对账和数据库用例的分项实测保存在 `observed.json`，脱敏计数与摘要列入 `evidence/report.json` 的 measurements 字段。"])
     (ROOT/"docs/acceptance-results.md").write_text("\n".join(lines)+"\n")
     (ROOT/"docs/acceptance-results.md").chmod(0o644)
     (EVIDENCE/"report.json").write_text(dump({"counts":{s:counts[s] for s in STATUS},"cases":records}))

@@ -1,0 +1,27 @@
+{
+  "schema_version": "trade-csv/v1",
+  "scope_id": "TEST01",
+  "business_date": "2026-12-18",
+  "source": "A",
+  "source_version": 1,
+  "file_type": "trades",
+  "generated_at": "2026-12-18T17:00:00+08:00",
+  "zero_declared": false,
+  "part_count": 1,
+  "parts": [
+    {
+      "part_no": 1,
+      "name": "trades-001.csv",
+      "bytes": 293,
+      "records": 3,
+      "sha256": "724b6cc79d730d652b5d09c438f0d99f57f8893d91b6df793601c2dc06abdce8"
+    }
+  ],
+  "totals": [
+    {
+      "currency": "CNY",
+      "amount_minor": "375",
+      "records": 3
+    }
+  ]
+}

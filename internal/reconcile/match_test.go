@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"recon/tests/fixtures"
 )
 
 func row(n int) Trade {
@@ -31,6 +33,7 @@ func run(t *testing.T, a, b string, o Options) (Summary, []Difference, []Control
 	return s, d, c, e
 }
 func TestOffset(t *testing.T) {
+	fixtures.LogInputs(t, "A10", map[string]map[string]string{"offset": fixtures.Pair(t, input+"A", input+"B")})
 	s, d, c, e := run(t, input+"A", input+"B", Options{})
 	must(t, e)
 	b, e := json.Marshal(struct {
@@ -88,14 +91,9 @@ func TestSort(t *testing.T) {
 	}
 }
 func TestMatch(t *testing.T) {
-	a := []Trade{row(1), row(2), row(3)}
-	b := []Trade{row(3), row(4), row(1)}
-	b[0].SecurityID = "000002"
-	b[0].Quantity = "12"
-	b[0].Side = "SELL"
-	b[2].Currency = "USD"
-	b[2].AmountMinor = "1"
-	s, d, c, e := run(t, fixture(t, "A", a), fixture(t, "B", b), Options{})
+	const base = "../../tests/fixtures/multicurrency/"
+	fixtures.LogInputs(t, "A11", map[string]map[string]string{"multicurrency": fixtures.Pair(t, base+"A", base+"B")})
+	s, d, c, e := run(t, base+"A", base+"B", Options{})
 	must(t, e)
 	if !s.Conserved || s.OnlyA != 1 || s.OnlyB != 1 || s.Different != 2 || len(d) != 4 || len(c) != 4 || s.TotalAMinor != "" || d[0].DeltaMinor != "" || d[1].B != nil || d[3].A != nil || strings.Join(d[2].Reasons, ",") != "QUANTITY,SECURITY_ID,SIDE" {
 		t.Fatal(s, d, c)
