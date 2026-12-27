@@ -7,6 +7,45 @@ from ops import lab_record
 
 
 class LabRecord(unittest.TestCase):
+    def test_monotonic_stage_timings_are_ordered_and_bounded(self):
+        historical=(Path(__file__).parents[1]/'fixtures/lab/reboot.txt').read_text().splitlines()
+        def marker(stage,ms):
+            return f'Guest stage {stage} completed in {ms} ms'
+        events=[]
+        anchors=[(lab_record.PHASES[-1],"install",539211),
+                 (next(x for x in historical if x.startswith('ACTIVE ')),"activate",344733),
+                 (next(x for x in historical if x.startswith('{"revisions":')),"browser",132641),
+                 (lab_record.CONNECTION,"verification",51219),(lab_record.LEDGER,"reinstall",103245),
+                 (lab_record.PRESSURE,"pressure",31834)]
+        for line in historical:
+            if line.startswith('reserved epoch '):
+                events.append(marker('reboot',367000))
+            events.append(line)
+            if anchors and anchors[0][0]==line:
+                _,stage,ms=anchors.pop(0)
+                events.append(marker(stage,ms))
+        self.assertFalse(anchors)
+        self.assertEqual(lab_record.safe_line(marker('activate',1)),marker('activate',1))
+        for stage,ms in [('private',1),('QA_FOO',1234),('browser',0),('pressure',-1),('install',10**10)]:
+            self.assertIsNone(lab_record.safe_line(marker(stage,ms)))
+        def parse(rows):
+            return lab_record.measured(rows,'test-lab-reboot','compact','1.0.0-lab.12',None)
+        metrics=parse(events)
+        self.assertEqual(metrics['stage_ms']['activate'],344733)
+        self.assertEqual(metrics['stage_ms']['reboot'],367000)
+        incomplete=[e for e in events if not e.startswith('Guest stage browser ')]
+        for rows in (incomplete, [marker('browser',132641)]+incomplete, events+[marker('install',5)]):
+            with self.assertRaises(ValueError):parse(rows)
+        total=sum(metrics['stage_ms'].values())
+        record=dict(schema='guest-2',environment='isolated-guest',status='PASS',command='make test-lab-reboot',
+                    profile='compact',version='1.0.0-lab.12',previous=None,started_at='2026-12-27T20:00:00+00:00',
+                    exit_code=0,elapsed_ms=total+30000,harness_sha256='a'*64,release_sha256='b'*64,
+                    prior_sha256=None,transcript_sha256='c'*64,events=events,observed=metrics)
+        lab_record.validate(record)
+        with self.assertRaises(ValueError):lab_record.validate(record|dict(elapsed_ms=total-1))
+        with self.assertRaises(ValueError):lab_record.validate(record|dict(events=historical,observed=parse(historical)))
+        lab_record.validate(record|dict(schema='guest-1',events=historical,observed=parse(historical)))
+
     def test_measured_schema_matches_both_release_directories(self):
         with TemporaryDirectory() as tmp:
             old,new=(Path(tmp)/tag for tag in ('old','new'))

@@ -60,6 +60,14 @@ ROLLBACK=rf'PASS (QA_[A-Z_]+) ({VERSION}) to ({VERSION})\. Ledger, delivery, ide
 REPLAY=rf'HTTPS independent REVIEWER and RECIPIENT read one PENDING replay and two receipts ({HEX})'
 PREFIX=r'Verified migration prefix ([0-9]+) through ([0-9]+) and backfilled history'
 UNCHANGED=r'Verified unchanged migration ledger ([1-9][0-9]{0,4})'
+MAIN_STAGES=('install','activate','browser','verification','reinstall')
+CHANGE_STAGES={'test-lab-reboot':('reboot','pressure'),
+               'test-lab-rebuild':('replacement',),
+               'test-lab-migrate':('QA_FORWARD','QA_MIGRATED'),
+               'test-lab-upgrade':('QA_UPGRADE','QA_OPEN_NEXT','QA_ROLLBACK','QA_BACK',
+                                   'QA_REAPPLY','QA_RETURN','QA_CUTOVER')}
+TIMED_NAMES=MAIN_STAGES+('monitor',)+sum(CHANGE_STAGES.values(),())
+TIMING=r'Guest stage ('+'|'.join(TIMED_NAMES)+r') completed in ([1-9][0-9]{0,7}) ms'
 FORWARD=(rf'PASS forward-only TEST migration ({VERSION}) ({VERSION}) '
          'published cases, roles, encrypted enrollment, password rotation, revocation and receipts verified')
 REVOKED='Two account audit actions, no temporary secrets, live sessions or grants, two receipts'
@@ -78,7 +86,7 @@ FIXED=PHASES+[FINAL,LEDGER,MONITOR,CONNECTION,PRESSURE,HOLD,LIFT,ACCOUNT,REVOKED
              'Verified schema, accounts, approvals, deliveries, audit, references, book and session revocation',
              'Replacement verified and frozen. Separate output ownership, review and activation required.']
 HANDOVER=rf'Guest handover checked 27 files ({VERSION}) ({HEX})'
-PATTERNS=[HANDOVER,HOME,ROTATED,GATEWAY,LOGINS,SUBMISSIONS,CHECKPOINT,ENTRY_TRACE,LOGIN_TRACE,COUNTS,FORWARD,PREFIX,UNCHANGED,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
+PATTERNS=[TIMING,HANDOVER,HOME,ROTATED,GATEWAY,LOGINS,SUBMISSIONS,CHECKPOINT,ENTRY_TRACE,LOGIN_TRACE,COUNTS,FORWARD,PREFIX,UNCHANGED,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
           rf'ACTIVE {ID}',r'(?:k3s|containerd) [0-9]+ log lines, no external registry requests detected',
           r'[0-9-]{10}[|](?:LEASE_LOST|SUCCEEDED)[|][0-9]+[|][0-9]+[|][01]',
           rf'WITNESS recon_[0-9]{{8}}T[0-9]{{6}}Z {HEX} [0-9]+ [0-9]+ {HEX} {HEX}',
@@ -177,6 +185,27 @@ def measured(lines, action, profile, version, previous):
     check(first_activation,'initial writer activation missing')
     phases(lines,[first_activation[0][0],raw[0],CONNECTION,LEDGER,FINAL])
     out=dict(browser=json.loads(raw[0]),controllers=int(n),log_files=files,log_lines=count)
+    durations=found(lines,TIMING)
+    if durations:
+        expected=MAIN_STAGES+(('monitor',) if profile=='standard' else ())+CHANGE_STAGES.get(action,())
+        check(tuple(label for label,_ in durations)==expected,'guest stages missing, repeated or out of order')
+        marks={label:f'Guest stage {label} completed in {ms} ms' for label,ms in durations}
+        order=[PHASES[-1],marks['install'],first_activation[0][0],marks['activate'],raw[0],
+               marks['browser'],CONNECTION,marks['verification'],LEDGER,marks['reinstall']]
+        if profile=='standard':
+            order.extend([MONITOR,marks['monitor']])
+        if action=='test-lab-reboot':
+            order.extend([marks['reboot'],PRESSURE,marks['pressure']])
+        if action in TWO_PACKAGES:
+            switches=[line for line in lines if re.fullmatch(ROLLBACK,line)]
+            check(len(switches)==len(CHANGE_STAGES[action]),'expected timed change steps')
+            for name,step in zip(CHANGE_STAGES[action],switches,strict=True):
+                order.extend([step,marks[name]])
+        order.append(FINAL)
+        if action=='test-lab-rebuild':
+            order.append(marks['replacement'])
+        phases(lines,order)
+        out['stage_ms']={label:int(ms) for label,ms in durations}
     points=found(lines,CHECKPOINT)
     if points:
         expected=[("QA_ACTIVATE",source)]
@@ -322,7 +351,7 @@ def validate(data):
     fields={'schema','environment','status','command','profile','version','previous','started_at',
             'exit_code','elapsed_ms','harness_sha256','release_sha256','prior_sha256','transcript_sha256',
             'events','observed'}
-    check(isinstance(data,dict) and set(data)==fields and data['schema']=='guest-1'
+    check(isinstance(data,dict) and set(data)==fields and data['schema'] in ('guest-1','guest-2')
           and data['environment']=='isolated-guest' and data['status']=='PASS'
           and type(data['exit_code']) is int and data['exit_code']==0
           and type(data['elapsed_ms']) is int and data['elapsed_ms']>0 and
@@ -338,6 +367,8 @@ def validate(data):
     else:
         check(data['prior_sha256'] is None,'unexpected prior release')
     metrics=measured(data['events'],action,data['profile'],data['version'],data['previous'])
+    check(('stage_ms' in metrics)==(data['schema']=='guest-2') and
+          sum(metrics.get('stage_ms',{}).values())<=data['elapsed_ms'],'missing or impossible guest stage times')
     check(json.dumps(metrics,sort_keys=True)==json.dumps(data['observed'],sort_keys=True),
           'observations and evidence differ')
     if action=='test-lab-reboot':
@@ -438,7 +469,7 @@ def launch(argv):
     folder=ROOT/'evidence'/run_id
     check(folder.parent.resolve()==folder.parent,'unexpected evidence root')
     folder.mkdir(mode=0o700,parents=True)
-    data=dict(schema='guest-1',environment='isolated-guest',status='FAIL',command='make '+action,
+    data=dict(schema='guest-2',environment='isolated-guest',status='FAIL',command='make '+action,
               profile=profile,version=version,started_at=start.isoformat(),previous=None,
               events=[],observed={},harness_sha256=harness_digest(),prior_sha256=None,exit_code=None)
     transcript=hashlib.sha256()

@@ -1,0 +1,14 @@
+F
+======================================================================
+FAIL: test_monotonic_stage_timings_are_ordered_and_bounded (tests.acceptance.test_lab_record.LabRecord.test_monotonic_stage_timings_are_ordered_and_bounded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_lab_record.py", line 28, in test_monotonic_stage_timings_are_ordered_and_bounded
+    self.assertEqual(lab_record.safe_line(marker('activate',1)),marker('activate',1))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 'Guest stage activate completed in 1 ms'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.013s
+
+FAILED (failures=1)

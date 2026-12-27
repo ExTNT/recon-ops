@@ -3,7 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from run import require, guest_command, log, run, tunnel
+from run import require, guest_command, log, run, tunnel, timed
 
 
 def compatible(old, new, forward=False):
@@ -59,9 +59,11 @@ def pending(instance, submit):
 def migrate(instance,version,next_version,profile):
     from accounts import check_account
     original=pending(instance,True)
-    guest_command(instance,version,profile)("change","upgrade",next_version,"QA_FORWARD")
+    with timed("QA_FORWARD"):
+        guest_command(instance,version,profile)("change","upgrade",next_version,"QA_FORWARD")
     guest=guest_command(instance,next_version,profile)
-    guest("change","activate",next_version,"QA_MIGRATED")
+    with timed("QA_MIGRATED"):
+        guest("change","activate",next_version,"QA_MIGRATED")
     require(original==pending(instance,False),"migration changed pending request or receipts")
     check_account(instance,guest)
     require(original==pending(instance,False),"access change altered pending request or receipts")
@@ -74,7 +76,8 @@ def migrate(instance,version,next_version,profile):
 def cycle(instance,version,next_version,profile):
     def step(current, action, destination, tag):
         guest=guest_command(instance,current,profile)
-        guest('change',action,destination,tag)
+        with timed(tag):
+            guest('change',action,destination,tag)
     step(version,"upgrade",next_version,"QA_UPGRADE")
     step(next_version,"activate",next_version,"QA_OPEN_NEXT")
     original=pending(instance,True)

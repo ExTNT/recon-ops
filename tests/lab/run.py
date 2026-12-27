@@ -34,6 +34,17 @@ def log(*values):
     print(datetime.now(timezone.utc).isoformat(timespec="seconds"), *values, flush=True)
 
 
+@contextmanager
+def timed(stage):
+    # Measure from the host so a guest clock correction or reboot cannot
+    # shorten a change. Never log SSH arguments, input or output here.
+    log("Starting guest stage",stage)
+    started=time.monotonic_ns()
+    yield
+    elapsed=(time.monotonic_ns()-started)//1_000_000
+    log("Guest stage",stage,"completed in",elapsed,"ms")
+
+
 def run(*args, **options):
     options.setdefault("check", True)
     return sp.run(args, **options)
@@ -261,30 +272,37 @@ def exercise(instance, version, pkg, disks, action, profile, next_version=None):
         wait_boot(vm, instance)
         log("Guest SSH host key matched, clock synchronized")
         send_inputs(instance)
-        guest("install")
-        guest("activate")
+        with timed("install"):
+            guest("install")
+        with timed("activate"):
+            guest("activate")
         try:
-            with tunnel():
+            with timed("browser"), tunnel():
                 log("Running the shipped browser suite")
                 run("make", "-C", pkg, "test-e2e", env=env, timeout=1500)
         except (sp.CalledProcessError,sp.TimeoutExpired):
             log("Browser failed. Sampling bounded guest status and timings before shutdown.")
             guest("browser-failure",check=False)
             raise
-        guest("verify")
-        Path("logs").mkdir()
-        with open("logs/services", "xb") as logs:
-            guest("logs", stdout=logs)
-        run(sys.executable, "-B", pkg/"tests/e2e/check_logs.py", "seed/e2e.json", "logs")
-        guest("reinstall")
+        with timed("verification"):
+            guest("verify")
+            Path("logs").mkdir()
+            with open("logs/services", "xb") as logs:
+                guest("logs", stdout=logs)
+            run(sys.executable, "-B", pkg/"tests/e2e/check_logs.py", "seed/e2e.json", "logs")
+        with timed("reinstall"):
+            guest("reinstall")
         if profile == "standard":
             log("Checking standard API scrape, loss alert, resolution and queue depth")
-            guest("monitor")
+            with timed("monitor"):
+                guest("monitor")
         if action == "test-lab-reboot":
             from reboot import recovery_test
-            recovery_test(instance, guest, lambda: wait_boot(vm, instance, True), tunnel, log)
+            with timed("reboot"):
+                recovery_test(instance, guest, lambda: wait_boot(vm, instance, True), tunnel, log)
             log("Checking work disk watermark and automatic retry")
-            guest("pressure")
+            with timed("pressure"):
+                guest("pressure")
         if action == "test-lab-migrate":
             from upgrade import migrate
             guest = migrate(instance,version,next_version,profile)
@@ -353,7 +371,8 @@ def main(mode, version, image, release, scratch, action, profile, previous_dir):
                 record = exercise(instance, version, pkg, disks, action, profile, next_version)
                 if record:
                     from replacement import replace
-                    replace(instance,version,profile,record,base,pkg,layout)
+                    with timed("replacement"):
+                        replace(instance,version,profile,record,base,pkg,layout)
             else:
                 identities(instance)
                 log("Prepared private media, TLS identities, seven empty disks and isolated NTP. No guest booted.")
