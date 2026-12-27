@@ -1,0 +1,14 @@
+Sun Dec 27 23:52:18 UTC 2026
+Sun Dec 27 23:52:18 UTC 2026
+A09 PASS  evidence/20261227T235218.818773Z-e9643536/A09/result.json
+A09 PASS local 563720c0df 2338 ms
+{'count_a': 2, 'count_b': 2, 'matched': 2, 'different': 0, 'only_a': 0, 'only_b': 0, 'conserved': True, 'content_digest': 'aab9a8b808e830a975d3a08d369c2abf0b0d744b2a1dd98402244ae67c01f8d4', 'runs': 2}
+Sun Dec 27 23:52:21 UTC 2026
+A10 PASS  evidence/20261227T235221.407163Z-76966139/A10/result.json
+A10 PASS local 563720c0df 2673 ms
+{'count_a': 2, 'count_b': 2, 'matched': 0, 'different': 2, 'only_a': 0, 'only_b': 0, 'conserved': True, 'deltas_minor': ['-1000', '1000']}
+Sun Dec 27 23:52:24 UTC 2026
+A11 PASS  evidence/20261227T235224.366573Z-0eb4e853/A11/result.json
+A11 PASS local 563720c0df 1651 ms
+{'count_a': 3, 'count_b': 3, 'matched': 0, 'different': 2, 'only_a': 1, 'only_b': 1, 'conserved': True, 'control_groups': 4}
+Sun Dec 27 23:52:26 UTC 2026

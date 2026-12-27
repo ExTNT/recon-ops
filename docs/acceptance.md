@@ -16,7 +16,7 @@
 |---|---|---|
 |A01–A06|PASS|真实 PostgreSQL 16，休市、跨日、缺件、零成交、分片、非法与重复键、历史原件、停机 100 天后的补建和告警去重。|
 |A07、A08|PASS|[独立 PostgreSQL 服务](results/full/takeover-race.txt)上运行双扫描、人工补跑和 20 个竞争者。[暂停独立进程](results/full/worker-pause-verify.txt)等待原租约到期，接管发布后唤醒旧进程。旧令牌五条路径均被拒绝，批准重放后仍只有一份报告、一条发件记录。|
-|A09–A11|PASS|[候选源码实测](results/full/src2-rc-core.txt)覆盖乱序、抵消、单边、币种及证券守恒。另以[独立 SQL 查询](results/full/src-keys-checks.txt)逐笔比对 82 条差异，包括同键六处不同和 38 位整数。|
+|A09–A11|PASS|[候选源码实测](results/full/src3-rc-core.txt)覆盖乱序、抵消、单边、币种及证券守恒。另以[独立 SQL 查询](results/full/src-keys-checks.txt)逐笔比对 82 条差异，包括同键六处不同和 38 位整数。|
 |A12–A16|PASS|真实单用户数据库及 Go HTTP 处理器，覆盖故障重试、审批、更正、意见与回执保留、权限及拒绝审计。中断下载后的首次签收被拒绝。|
 |A17|BLOCKED|[空机日志采样](results/full/cold2-privacy.txt)及[最新门户和下载脱敏检查](results/full/renew-a17-a24.txt)通过，安全复核人尚未核对目标环境的接口、日志和下载路径。|
 |A18|BLOCKED|[空机断网安装及浏览器流转](lab-validation.md)通过，目标主机的信任链、发行摘要与独立复核记录待补。|
