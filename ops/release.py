@@ -117,6 +117,7 @@ def stage_maven(source, dest):
     manifest = DEPLOY / 'maven.sha256'
     require(checksum(manifest) == pins['maven_manifest_sha256'], 'Maven manifest changed')
     # Isolate the exact POMs, plugins, and JARs, excluding settings and credentials.
+    require(source.is_dir(), 'missing Maven repository')
     source = source.resolve(strict=True)
     dest.mkdir(mode=0o700)
     count = 0

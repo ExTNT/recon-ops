@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Pure observations only. Do not query a user's active Kubernetes context.
 set -euo pipefail
-export LC_ALL=C
+export LC_ALL=C GOENV=off GOTOOLCHAIN=local GOPROXY=off GOWORK=off
+root=$(cd "$(dirname "$0")/.." && pwd -P)
 dev=() deploy=() admit=()
 echo "kernel=$(uname -srmo) uid=$EUID"
 grep -E '^(NAME|VERSION_ID)=' /etc/os-release || :
@@ -9,14 +10,22 @@ date -u '+UTC=%FT%TZ'
 printf 'cpu=%s ' "$(nproc)"
 awk '/MemTotal/{print "memoryKiB="$2}' /proc/meminfo
 for cmd in go make python3; do command -v "$cmd" >/dev/null || dev+=("$cmd"); done
+if command -v go >/dev/null; then
+    # Let the local toolchain validate go.mod and vendor without fetching or compiling.
+    [[ -f $root/go.mod ]] && (cd "$root" && GOCACHE=off go list -m -mod=vendor >/dev/null) ||
+        dev+=(go_module)
+fi
+if command -v python3 >/dev/null; then
+    python3 -IB -c 'import sys; sys.exit(sys.version_info < (3,11))' || dev+=(python3.11)
+fi
 for cmd in go java javac mvn pg_ctl psql docker k3s kubectl nginx shellcheck; do
     if command -v "$cmd" >/dev/null; then
         case $cmd in
-          go) go version;;
-          k3s) k3s --version | head -n1;;
-          kubectl) kubectl version --client | head -n1;;
+          go) go version || dev+=(go_version);;
+          k3s) k3s --version | sed -n '1p' || deploy+=(k3s_version);;
+          kubectl) kubectl version --client | sed -n '1p' || deploy+=(kubectl_version);;
           nginx) nginx -v 2>&1;;
-          *) "$cmd" --version 2>&1 | head -n1 || :;;
+          *) "$cmd" --version 2>&1 | sed -n '1p' || :;;
         esac
     else echo "$cmd missing"; fi
 done

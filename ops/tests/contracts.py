@@ -33,6 +33,49 @@ import handover
 
 
 class Operations(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('go'), 'development host requires Go')
+    def test_local_toolchain_preflight(self):
+        # Run from a different working directory to catch validation against the wrong module.
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root/'ops').mkdir()
+            shutil.copy2(ROOT/'ops/preflight.sh',root/'ops/preflight.sh')
+            (root/'go.mod').write_text('module recon\n\ngo 999.0.0\n')
+            env = dict(os.environ, GOTOOLCHAIN='auto', GOPROXY='off')
+            check = subprocess.run([root/'ops/preflight.sh'], cwd=ROOT, env=env,
+                                   capture_output=True, text=True, timeout=30)
+            self.assertEqual(check.returncode,1,check.stderr)
+            self.assertIn('development=BLOCKED go_module',check.stdout)
+            self.assertIn('production=BLOCKED',check.stdout)
+
+    def test_portal_cannot_fall_back_to_user_cache(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            stated = root/'repository'
+            for name in ('ops/verify-portal.sh','ops/release.py','deploy/maven.sha256','deploy/versions.lock'):
+                (root/name).parent.mkdir(exist_ok=True)
+                shutil.copy2(ROOT/name,root/name)
+            output = root/'portal/target/ops.war'
+            output.parent.mkdir(parents=True)
+            output.write_bytes(b'previous')
+            digest, first = (root/'deploy/maven.sha256').read_text().splitlines()[0].split()
+            first = first[2:]
+            for error in ('missing Maven repository', 'missing ' + first, first + ' expected ' + digest):
+                env = dict(os.environ,RECON_MAVEN_REPO=str(stated),MAVEN_ARGS='--version')
+                check = subprocess.run(['bash',root/'ops/verify-portal.sh'],cwd=ROOT,env=env,
+                                       capture_output=True,text=True,timeout=30)
+                self.assertNotEqual(check.returncode,0)
+                self.assertIn('BLOCKED '+error,check.stderr)
+                self.assertEqual(output.read_bytes(),b'previous')
+                self.assertEqual(list(output.parent.iterdir()),[output])
+                if not stated.exists():
+                    stated.mkdir()
+                elif not (stated/first).exists():
+                    (stated/first).parent.mkdir(parents=True)
+                    (stated/first).write_bytes(b'corrupt')
+                else:
+                    self.assertEqual((stated/first).read_bytes(),b'corrupt')
+
     def test_open_limit(self):
         now=dt.datetime(2026,12,27,tzinfo=dt.timezone.utc)
         x=dict(instance='sample',to_version='V2',from_version='V2',

@@ -32,7 +32,9 @@ OPS 选择“认领”后仍须跟进。按[值班手册](../runbooks/alerts.md)
 
 ## 构建与运行
 
-正式构建使用 JDK 17、Maven 3.9 和 Tomcat 10.1。依赖与插件版本见 `portal/pom.xml`。在构建端执行 `make test-portal`，其先用 Node.js 20 及以上版本检查浏览器脚本和模型测试，再运行 `mvn -f portal/pom.xml verify`。产物为 `portal/target/ops.war`，Servlet API 由容器提供。WAR 内含前端资源和 Gson，无公网脚本或字体。容器设置 `RECON_API=http://api:8080`，该变量只能是固定服务的协议、主机和端口。运行期服务不需要 Node.js、Maven 或 Chromium。
+正式构建使用 JDK 17、Maven 3.9 和 Tomcat 10.1。依赖与插件版本见 `portal/pom.xml`。在构建端执行 `make test-portal`，先用 Node.js 20 及以上版本检查浏览器脚本和模型测试。设定 `RECON_MAVEN_REPO` 后，仅从指定目录复制 `deploy/maven.sha256` 所列依赖，逐个验证摘要，再用隔离临时仓库执行 `mvn -o -B clean verify`。未设置时按本机 Maven 配置执行 `mvn -f portal/pom.xml verify`，可能访问远端仓库。发行及复现始终离线核验锁定依赖。
+
+离线构建与发布使用相同的暂存目录权限规则，验证成功才原子替换 `portal/target/ops.war`。失败时请检查本次命令退出码和输出，目录中可能仍有上次成功的产物。Servlet API 由容器提供。WAR 内含前端资源和 Gson，无公网脚本或字体。容器设置 `RECON_API=http://api:8080`，该变量只能是固定服务的协议、主机和端口。运行期服务不需要 Node.js、Maven 或 Chromium。
 
 打开 `https://127.0.0.1:8443/ops/`。先核对证书，再使用已分配身份登录。门户只通过内部 API 操作，未配置数据库凭据。Tomcat 保存后端会话引用，浏览器仅持有受限会话 Cookie 和页面内 CSRF 随机值。服务器会话空闲 15 分钟失效，后端另有绝对有效期。重新登录会更新会话编号。操作完成请主动退出。退出时发生网络异常须核实服务端撤销结果。密码轮换和人员离职按账号手册执行。
 

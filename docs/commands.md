@@ -4,7 +4,7 @@
 
 |make 目标|依赖与权限|操作和输出|
 |---|---|---|
-|help、doctor|Linux 用户，bash、findmnt 等|显示说明或只读盘点，现场准入单独列出|
+|help、doctor|Linux 用户，bash、findmnt 等|显示说明或只读盘点。开发项以本机 Go 检查 go.mod，Python 最低 3.11，部署与生产准入单列|
 |build|Go 和 vendor|生成 bin/recon|
 |dictionary、check-dictionary|非 root，PG16、Python 3.11+|创建无网络临时空库，执行迁移后从系统目录生成 docs/data-dictionary.md 或检查已有文档|
 |test-contract、test-config、test-storage、test-calendar|Go|校验字段、运行参数、临时文件和日历|
@@ -22,13 +22,13 @@
 |test-download|非 root，Go、PG16、psql 与本机回环|只向子进程传入私有套接字和合成账号。传输第一字节后终止子进程，核对中断、签收和人工复核 SQL|
 |test-space|Linux 普通用户、PG16、Go、unshare、mount、umount，启用非特权用户与挂载命名空间|仅在私有 8 MiB 内存卷制造空间和文件节点耗尽，各用新数据库。验证错误退出、保护及两次复算|
 |test-publish-crash|非 root，PG16、Go、私有 Unix 套接字与本机回环|测试自己初始化独立库，停在提交最后一步时强制停止该库。另分别在审批或签收提交成功、HTTP 状态行尚未写出时退出子进程并立即再停该库。检查三次重启、重复请求和正式指针|
-|test-fault|同上及 Python|包含 test-download、test-space、test-publish-crash，另验证应用配额限制、部分迁移失败和故障后恢复|
+|test-fault|上述三项的全部依赖及 Python、C 编译器|包含 test-download、test-space、test-publish-crash，另验证应用配额限制、部分迁移失败和故障后恢复|
 |test-db、test-lease|同上，另需 Unix 套接字、C 编译器|新建隔离 PG 服务，测试双扫描、20 个领取竞争者和失租保护|
 |test-activation|非 root，PG16、Go|私有数据库中并发审批、状态摘要、等待行锁跨过批准窗口及重新核对放行。仅使用冻结的测试范围验证|
 |test-enrollment|非 root，PG16、Go|私有库核对零权限增员、提权拒绝、审批、口令轮换和撤权登录|
 |test-shadow|非 root，PG16、Go、Python 3.11+、OpenSSL|私有服务验证影子上传、五个合成日期、签名及拒绝路径。没有生产收件人，不产生 A24 签收|
 |test-portal-js、test-portal-local|Node.js 20+、Python，后者还需开发编译器和本地 JAR|页面逻辑及工程 WAR，环境变量见 docs/portal.md|
-|test-portal|JDK 17、Maven 3.9、锁定依赖、Node.js、Python|mvn verify 生成 portal/target/ops.war|
+|test-portal|JDK 17、Maven 3.9、锁定依赖、Node.js、Python|指定 RECON_MAVEN_REPO 时先核对清单并离线 clean verify，否则使用本机 Maven 配置执行 verify。生成 portal/target/ops.war|
 |test-published、test-published-small|test-load 的环境和容量要求|通过隔离 HTTPS 服务处理双侧分别 150 万或 10 万行及同规模更正，验证审批、差异分页、关闭、消失复核。输出 tests/bench/published-时间.ndjson，不配置接收人|
 |test-release-check、test-release-load|普通账号、可信发行目录、rootless Podman、runc、cgroup v2、30 GiB 空闲|[发行镜像隔离验证](../tests/bench/README.md)。前者执行迁移、HTTPS 审批、扫描和全备。后者追加五轮实测、门户对账和差异备份|
 |test-k3s-check、test-k3s-load|专用测试机、普通账号、允许启动受限临时单元、cgroup v2、至少 30 GiB 空闲|[隔离 K3s](../tests/bench/README.md#本机隔离-k3s)。前者从空目录验证运行时及业务闭环的准备条件。后者在同一次运行中继续实测五批日终对账并复算。禁止在生产机执行|

@@ -9,7 +9,7 @@ test-portal-js:
 	python3 -m unittest discover -s tests/e2e -v
 test-portal: test-portal-js
 	@command -v mvn >/dev/null || { echo 'BLOCKED: 缺少 Maven，需 JDK 17 + Maven 3.9 与依赖缓存'; exit 2; }
-	mvn -f portal/pom.xml verify
+	bash ops/verify-portal.sh
 test-portal-local: test-portal-js
 	bash portal/build-local.sh
 test-e2e:

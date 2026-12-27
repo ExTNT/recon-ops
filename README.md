@@ -6,7 +6,7 @@
 
 ## 本地复现
 
-Linux amd64，Go 1.25 以上，发布锁定版本见 [版本约束](deploy/versions.lock)。Go 依赖已随源码放在 vendor 目录，可离线编译。只读检查、解析和核算不需要集群。
+Linux amd64，Go 1.26.0 及以上，Python 3.11 及以上。发布锁定版本见 [版本约束](deploy/versions.lock)。Go 依赖随源码放在 vendor 目录，Make 默认使用本机工具链，可离线编译。只读检查、解析和核算不需要集群。
 
 ```bash
 make help
@@ -21,6 +21,11 @@ bin/recon check --scope TEST01 --business-date 2026-12-18 --input tests/fixtures
 
 ```bash
 make test-sql test-standalone
+```
+
+故障和并发测试还需 C 编译器、可用的 Unix 套接字和本机回环，以及允许普通用户使用的用户与挂载命名空间。离线验证门户时将 `RECON_MAVEN_REPO` 指向解包后的 Maven 仓库。命令将校验锁定的依赖并用临时仓库执行离线构建。
+
+```bash
 make test-fault
 make acceptance CASE=A10
 make acceptance-report

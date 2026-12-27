@@ -5,6 +5,7 @@ ARCH ?= amd64
 PROFILE ?= compact
 export GOCACHE ?= $(CURDIR)/.local/go-cache
 export GOPATH ?= $(CURDIR)/.local/go
+export GOTOOLCHAIN ?= local
 export VERSION PROFILE ARCH
 -include ops.mk engine.mk portal.mk
 .PHONY: help verify build test-config test-storage test-calendar test-db test-ingest test-scan test-lease test-publish test-cases test-delivery test-api test-auth test-fault acceptance acceptance-report qualify source-package
