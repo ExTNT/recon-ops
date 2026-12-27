@@ -1,0 +1,18 @@
+Sun Dec 27 22:34:49 UTC 2026
+Sun Dec 27 22:34:49 UTC 2026
+A09 PASS  evidence/20261227T223449.921518Z-3d292b99/A09/result.json
+A09 PASS local dff42b7f9b 1387 ms
+{'count_a': 2, 'count_b': 2, 'matched': 2, 'different': 0, 'only_a': 0, 'only_b': 0, 'conserved': True, 'content_digest': 'aab9a8b808e830a975d3a08d369c2abf0b0d744b2a1dd98402244ae67c01f8d4', 'runs': 2}
+Sun Dec 27 22:34:51 UTC 2026
+A10 PASS  evidence/20261227T223451.571380Z-6ea3fb56/A10/result.json
+A10 PASS local dff42b7f9b 1845 ms
+{'count_a': 2, 'count_b': 2, 'matched': 0, 'different': 2, 'only_a': 0, 'only_b': 0, 'conserved': True, 'deltas_minor': ['-1000', '1000']}
+Sun Dec 27 22:34:53 UTC 2026
+A11 PASS  evidence/20261227T223453.680719Z-07b248d6/A11/result.json
+A11 PASS local dff42b7f9b 697 ms
+{'count_a': 3, 'count_b': 3, 'matched': 0, 'different': 2, 'only_a': 1, 'only_b': 1, 'conserved': True, 'control_groups': 4}
+Sun Dec 27 22:34:54 UTC 2026
+A21 PASS  evidence/20261227T223454.632870Z-4e1cb1ec/A21/result.json
+A21 PASS postgres-standalone dff42b7f9b 904802 ms
+{'capacity_alerts': 1, 'failed_attempts': 1, 'limited_bytes': 1, 'restored_bytes': 67108864, 'source_manifests': 3, 'successful_attempts': 1, 'capacity': {'bytes': {'capacity_alerts': 1, 'cli_exit': 3, 'cli_retries': 2, 'failed_attempts': 1, 'full_us': 3432, 'initial_bytes': 8282112, 'initial_inodes': 452, 'kernel_limit': 'bytes', 'remaining_bytes': 0, 'remaining_inodes': 450, 'restored_bytes': 8282112, 'restored_inodes': 452, 'restored_us': 35152, 'source_manifests': 3, 'successful_attempts': 1}, 'inodes': {'capacity_alerts': 1, 'cli_exit': 3, 'cli_retries': 2, 'failed_attempts': 1, 'full_us': 3475, 'initial_bytes': 8282112, 'initial_inodes': 452, 'kernel_limit': 'inodes', 'remaining_bytes': 8282112, 'remaining_inodes': 0, 'restored_bytes': 8282112, 'restored_inodes': 452, 'restored_us': 57931, 'source_manifests': 3, 'successful_attempts': 1}}}
+Sun Dec 27 22:49:59 UTC 2026
