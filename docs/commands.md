@@ -63,6 +63,8 @@
 
 运维命令按 runbooks/install.md 和 runbooks/change.md 的实例号、目录与授权范围执行。所有测试结果均应注明环境。
 
+启用 Go 竞态检测的实库整套测试会反复创建隔离库、初始化账号和执行真实口令校验。同包累计限时 30 分钟，单项 postgres 验收的外层命令限时 40 分钟，包含独立故障实验和清理。以上仅为测试进程的总时限。业务峰值仍按每轮核算 600 秒、齐件至候选可查 900 秒及吞吐下限独立判断，见[容量验收](../单机证券日终对账平台_Codex生产级详细开发计划.md#82-容量验收目标)。
+
 运行隔离客机后，可用 `make acceptance CASE=A22 RECON_LAB_RECORD="$RECON_LAB_RECORD"` 附入相符的重启测量文件。其他场景与包路径见[客机实测记录](../tests/lab/README.md#保存和复核客机实测)。保留原始运行号，技术结果与现场审批分别记录。
 
 A20 可复用已完成第二版采样的五批测量。指定 `QUALIFY_DIR` 为受控测量目录，`RELEASE_DIR` 为同版本、同清单的完整解包目录。先执行 `make review-qualification QUALIFY_DIR="$QUALIFY_DIR" RELEASE_DIR="$RELEASE_DIR"` ，再执行 `make acceptance CASE=A20 QUALIFY_DIR="$QUALIFY_DIR" RELEASE_DIR="$RELEASE_DIR"`。命令会重新核验包、五份原始采样、每批守恒和资源开销，保留原始文件摘要、最低速率和最慢耗时。峰值未达标记录 FAIL。自动测量全部通过后，该项还需要目标主机证据和独立复核，命令仍以 BLOCKED 结束。早期无原始计数或排序高水位的结果可单独复查。

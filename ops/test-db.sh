@@ -136,4 +136,6 @@ if [[ $1 == shadow ]]; then
  go test -count=1 -v -run "^TestShadowChain$" ./tests/integration
  exit
 fi
-go test -race -count=1 -v ./tests/integration/... ./tests/fault/... ./tests/security/...
+# This is one budget for the complete instrumented package, including setup,
+# real password hashing, multiple databases and crash/recovery probes.
+go test -race -timeout=30m -count=1 -v ./tests/integration/... ./tests/fault/... ./tests/security/...

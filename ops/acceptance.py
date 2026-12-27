@@ -124,8 +124,11 @@ def acquire(row, directory, result):
     cmd = runner(row)
     result["command"] = " ".join(cmd)
     result["source_digest"] = source_digest(row["environment"] == "local")
+    # PG runners may execute the entire race suite plus fault isolation and
+    # cleanup. This outer process deadline is independent of A20 measurements.
+    timeout = 2400 if row["environment"] == "postgres" else 900
     proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                          errors="replace", cwd=ROOT, timeout=900)
+                          errors="replace", cwd=ROOT, timeout=timeout)
     result["exit_code"] = proc.returncode
     if row["environment"] == "postgres" and "PostgreSQL 16 standalone" in proc.stdout:
         result["environment"] = "postgres-standalone"

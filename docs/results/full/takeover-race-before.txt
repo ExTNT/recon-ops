@@ -1,0 +1,58 @@
+=== RUN   TestActivationGuard
+--- PASS: TestActivationGuard (21.97s)
+=== RUN   TestBusinessAlerts
+--- PASS: TestBusinessAlerts (58.90s)
+=== RUN   TestBatchTrace
+--- PASS: TestBatchTrace (30.21s)
+=== RUN   TestCalendarRevision
+--- PASS: TestCalendarRevision (30.54s)
+=== RUN   TestControlReviewBindings
+=== RUN   TestControlReviewBindings/approve
+=== RUN   TestControlReviewBindings/dispatch
+=== RUN   TestControlReviewBindings/download
+--- PASS: TestControlReviewBindings (121.78s)
+=== RUN   TestControlReviewLegacy
+=== RUN   TestControlReviewLegacy/pre-migration_inconsistency_stops_a_new_approval
+--- PASS: TestControlReviewLegacy (29.80s)
+=== RUN   TestControlReview
+=== RUN   TestControlReview/declarations_are_immutable
+=== RUN   TestControlReview/sealed_currency_cannot_be_added
+=== RUN   TestControlReview/declared_currencies_bind_every_sealed_candidate
+--- PASS: TestControlReview (59.01s)
+=== RUN   TestDownloadProcess
+--- SKIP: TestDownloadProcess (0.00s)
+=== RUN   TestAccountEnrollment
+--- PASS: TestAccountEnrollment (62.92s)
+=== RUN   TestFilePoint
+--- PASS: TestFilePoint (40.53s)
+=== RUN   TestBatchForecast
+--- PASS: TestBatchForecast (29.17s)
+=== RUN   TestLegacyCaseHistory
+--- PASS: TestLegacyCaseHistory (0.38s)
+=== RUN   TestInputProgress
+--- PASS: TestInputProgress (39.52s)
+=== RUN   TestInputVersions
+--- PASS: TestInputVersions (31.11s)
+=== RUN   TestLostPublicationReplyChild
+--- SKIP: TestLostPublicationReplyChild (0.00s)
+=== RUN   TestPublicationCrash
+--- SKIP: TestPublicationCrash (0.00s)
+=== RUN   TestShadowChain
+panic: test timed out after 10m0s
+FAIL	recon/tests/integration	600.096s
+=== RUN   TestCompiledInvariantExit
+--- PASS: TestCompiledInvariantExit (4.53s)
+=== RUN   TestCrashHelper
+--- SKIP: TestCrashHelper (0.00s)
+=== RUN   TestInterrupt
+=== RUN   TestInterrupt/sort
+=== RUN   TestInterrupt/stage
+--- PASS: TestInterrupt (0.08s)
+=== RUN   TestDiskQuota
+--- PASS: TestDiskQuota (0.01s)
+ok  	recon/tests/fault	5.633s
+=== RUN   TestSessionEntropy
+--- PASS: TestSessionEntropy (0.00s)
+=== RUN   TestRequestsRejectUnknownFields
+--- PASS: TestRequestsRejectUnknownFields (0.00s)
+ok  	recon/tests/security	1.026s
