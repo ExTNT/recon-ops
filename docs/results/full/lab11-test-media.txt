@@ -1,0 +1,23 @@
+test_no_guest_access_directly_to_host_devices (test_lab.OfflineLabTest.test_no_guest_access_directly_to_host_devices) ... ok
+test_reject_destructive_inputs (test_lab.OfflineLabTest.test_reject_destructive_inputs) ... ok
+test_reject_unsafe_inputs_before_image_check (test_lab.OfflineLabTest.test_reject_unsafe_inputs_before_image_check) ... ok
+test_volume_registry (test_lab.OfflineLabTest.test_volume_registry) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+2026-12-27T12:26:11+00:00 Fedora 44 Generic x86_64 28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f
+release inventory, SBOM and image configuration digests verified
+2026-12-27T12:26:12Z chronyd version 4.9 starting (+CMDMON +REFCLOCK +RTC +PRIVDROP +SCFILTER +SIGND +NTS +SECHASH +IPV6 +DEBUG)
+2026-12-27T12:26:12Z Disabled control of system clock
+2026-12-27T12:26:12+00:00 Fedora 44 Generic x86_64 28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f
+release inventory, SBOM and image configuration digests verified
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+2026-12-27T12:26:13+00:00 Only loopback, no external route
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+2026-12-27T12:26:15+00:00 Prepared private media, TLS identities, seven empty disks and isolated NTP. No guest booted.
+2026-12-27T12:26:15Z chronyd exiting
+29 offline pages and 251 relative links verified

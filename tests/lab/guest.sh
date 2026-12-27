@@ -1,0 +1,272 @@
+#!/usr/bin/env bash
+# Read on stdin by the disposable guest. No operation is valid on a real installation.
+set -euo pipefail
+umask 077
+id=$1
+version=$2
+stage=$3
+[[ $EUID == 0 && $id =~ ^lab_check_[0-9a-f]{12}$ && $(cat /var/lib/recon-lab-id) == "$id" ]]
+[[ $(hostname) == recon-check && $(systemd-detect-virt) == qemu ]]
+[[ $(cat /etc/recon/environment) == isolated && $(timedatectl show -p NTPSynchronized --value) == yes ]]
+[[ $version =~ ^[0-9]+[.][0-9]+[.][0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+release="/media/recon/recon-ops-$version-linux-amd64"
+
+if [[ $stage == install ]]; then
+    date -u
+    [[ $(getenforce) == Enforcing && -z $(swapon --show=NAME --noheadings) ]]
+    for p in /etc/rancher/k3s /var/lib/rancher/k3s /usr/local/bin/k3s /etc/recon/instance /srv/recon; do
+        [[ ! -e $p && ! -L $p ]]
+        echo "Verified absent $p"
+    done
+    [[ $(lsblk -nro TYPE /dev/disk/by-label/RECON) == rom ]]
+    install -d -m 0700 /media/recon
+    mount -t iso9660 -o ro,nodev,nosuid /dev/disk/by-label/RECON /media/recon
+    [[ $(cat "$release/version") == "$version" ]]
+    install -d -m 0755 /srv/recon
+    cd /root/lab-input/tls
+    install -m 0600 ca.crt portal.crt portal.key recovery.age /etc/recon
+    openssl verify -CAfile ca.crt -verify_ip 127.0.0.1 portal.crt
+    awk '{print $1,$2,$3,$4}' volumes | cmp - <(awk '{print $1,$2,$3,$4}' "$release/deploy/storage/volumes.tsv")
+    [[ $(wc -l <volumes) == 7 ]]
+    while read -r name path label owner uuid; do
+        [[ $uuid =~ ^[0-9a-f-]{36}$ && $name =~ ^[a-z]+$ && $owner =~ ^[0-9]+$ ]]
+        [[ $path == /srv/recon/"$name" || ( $path == /mnt/recon-backup && $name == backup ) ]]
+        [[ ! -e $path && ! -L $path && $(blkid -s LABEL -o value "/dev/disk/by-uuid/$uuid") == "$label" ]]
+        mkdir -p "$path"
+        echo "UUID=$uuid $path ext4 defaults,nodev,nosuid,noexec 0 2" >> /etc/fstab
+        mount "$path"
+        [[ $(findmnt -nro UUID --mountpoint "$path") == "$uuid" && ! -e $path/.recon-instance ]]
+        echo "$id" >"$path/.recon-instance"
+        chmod 0444 "$path/.recon-instance"
+        chown "$owner:$owner" "$path"
+        if ((owner==0)); then chmod 755 "$path"; else chmod 700 "$path"; fi
+    done <volumes
+    systemctl daemon-reload
+    lsblk -lno NAME,TYPE,SIZE,LABEL
+    rpm -q postgresql16-server nginx-core pgbackrest k3s-selinux || :
+    cd "$release"
+    ./ops/install.sh --init "$id" compact
+    date -u
+    exit
+fi
+
+[[ $(cat /etc/recon/instance) == "$id" && $(cat /etc/recon/installed) == "$version" ]]
+if [[ $stage == resume ]]; then
+    [[ $(cat /proc/sys/kernel/random/boot_id) != "$(cat /root/lab-input/prior-boot)" ]]
+    for ((i=0; i<75; i++)); do
+        if [[ $(systemctl show recon-recover -p ActiveState --value) == inactive &&
+              $(systemctl show recon-recover -p Result --value) == success &&
+              -n $(systemctl show recon-recover -p ExecMainExitTimestamp --value) ]] &&
+           curl -fsS --max-time 8 --cacert /etc/recon/ca.crt -o /dev/null https://127.0.0.1:8443/ops/readyz; then
+            echo "Recovery service and portal available at $(date -u +%FT%TZ)"
+            break
+        fi
+        [[ $i != 74 ]]
+        sleep 5
+    done
+fi
+# shellcheck source=/dev/null
+source /srv/recon/current/ops/common.sh
+if [[ $stage == activate ]]; then
+    [[ $(sql_admin 'select count(*) from principal') == 0 && $(sql_read 'select frozen from system_gate') == t ]]
+    trap 'rm -f /root/lab-input/seed/bootstrap.json' EXIT
+    "$RELEASE_ROOT/ops/bootstrap.sh" --apply "$id" /root/lab-input/seed/bootstrap.json
+fi
+[[ $(sql_admin 'select id,mode from scope') == 'TEST01|TEST' ]]
+[[ $(sql_admin 'select count(*) from principal') == 8 ]]
+
+interrupt_worker(){
+assert_instance "$id"
+[[ $(sql_admin 'select id,mode from scope') == 'TEST01|TEST' && $(sql_read 'select frozen from system_gate') == f ]]
+[[ $(sql_read 'select count(*) from batch') == 2 && $(sql_read 'select count(*) from receipt') == 2 ]]
+[[ $(sql_admin "select count(*) from config_version where state='APPROVED'") == 2 ]]
+[[ $(sql_admin "select config->'calendar'->>'2026-12-19',config->'calendar'->>'2026-12-20' from rule_version order by id desc limit 1") == "OPEN|OPEN" ]]
+root=/srv/recon/inbox/TEST01
+[[ ! -e $root && ! -L $root ]]
+install -d -m0755 "$root"
+if selinuxenabled; then chcon --reference=/srv/recon/inbox "$root"; fi
+tmp=$(mktemp -d -p /srv/recon/inbox .qa-pending.XXXXXX)
+fixture(){
+    local day=$1 rows=$2 mode=$3
+    local dest="$tmp/$day"
+    "$RELEASE_ROOT/recon-load" -input "$tmp/source-$day" -scope TEST01 -business-date "$day" -mode "$mode" -rows "$rows" -parts 4
+    mkdir -m0755 "$dest"
+    for side in A B; do
+        mkdir -m0755 "$dest/$side"
+        mv -T "$tmp/source-$day/$side" "$dest/$side/1"
+        chown -R root:10001 "$dest/$side/1"
+        chmod 0750 "$dest/$side/1"
+        chmod 0440 "$dest/$side/1"/*
+        sha256sum "$dest/$side/1/manifest.json" | awk -v day="$day" -v side="$side" -v rows="$rows" '{print day,side,rows,$1}'
+    done
+    rmdir "$tmp/source-$day"
+    if selinuxenabled; then chcon -R --reference=/srv/recon/inbox "$dest"; fi
+    sync -f "$dest"
+}
+fixture 2026-12-19 30000 all
+fixture 2026-12-20 1200 match
+echo "prepared $(date -u +%FT%TZ)"
+sql_admin "select count(*),count(distinct report_id) from delivery; select count(*) from receipt; select id,state from report order by 1"
+mv -T "$tmp/2026-12-19" "$root/2026-12-19"
+sync -f "$root"
+echo "first pair sealed $(date -u +%FT%TZ)"
+for ((i=0;i<190;i++));do
+    running=$(sql_read "select a.id,a.fence_token,a.state,a.progress,extract(epoch from a.lease_until)::bigint from attempt a join batch b on b.id=a.batch_id where b.business_date='2026-12-19' order by a.id desc limit 1")
+    if [[ -n $running ]];then
+        echo "$running"
+        [[ $running == *'|RUNNING|'* ]] || exit 4
+        progress=$(cut -d '|' -f4 <<<"$running")
+        if ((progress>0 && progress<30000)); then break; fi
+    fi
+    sleep 1
+done
+[[ $running =~ ^[1-9][0-9]*[|]1[|]RUNNING[|][1-9][0-9]*[|][0-9]+$ ]]
+python3 - "$id" <<'PY'
+from pathlib import Path
+import sys,signal,os
+instance=sys.argv[1].encode()
+found=[]
+for p in Path('/proc').glob('[0-9]*/cmdline'):
+    try:
+        if p.read_bytes().split(b'\0')[:2]!=[b'/recon',b'worker']:continue
+        fd=os.pidfd_open(int(p.parent.name))
+        if b'RECON_INSTANCE='+instance not in (p.parent/'environ').read_bytes().split(b'\0'):
+            raise SystemExit("wrong worker instance")
+        if b'kubepods' not in (p.parent/'cgroup').read_bytes() or p.parent.stat().st_uid!=10001:
+            raise SystemExit("wrong worker cgroup or uid")
+        found.append(fd)
+    except (FileNotFoundError,ProcessLookupError):pass
+if len(found)!=1: raise SystemExit("expected one running worker")
+signal.pidfd_send_signal(found[0],signal.SIGKILL)
+print('abrupt stop limited to the one TEST worker inside QEMU')
+PY
+mv -T "$tmp/2026-12-20" "$root/2026-12-20"
+rmdir "$tmp"
+sync -f "$root"
+echo "missed pair sealed $(date -u +%FT%TZ)"
+cat /proc/sys/kernel/random/boot_id >/root/lab-input/prior-boot
+echo "Old boot $(cat /root/lab-input/prior-boot)"
+}
+
+case "$stage" in
+    interrupt) interrupt_worker ;;
+    reboot)
+        [[ $(cat /root/lab-input/prior-boot) == "$(cat /proc/sys/kernel/random/boot_id)" ]]
+        echo "QEMU reboot requested $(date -u +%FT%TZ)"
+        systemctl reboot --no-block
+        ;;
+    recovered)
+        gate=$(sql_read "select boot_id,frozen,version from system_gate")
+        "$RELEASE_ROOT/ops/recover-boot.sh" --resume "$id" QA_RESUME
+        [[ $gate == "$(sql_read "select boot_id,frozen,version from system_gate")" ]]
+        sql_admin "select b.business_date,a.state,a.fence_token,a.progress,
+            (select count(*) from candidate c where c.attempt_id=a.id)
+            from attempt a join batch b on b.id=a.batch_id order by a.id"
+        [[ $(sql_admin "select count(*) from attempt where state='LEASE_LOST' and progress>0 and progress<30000") == 1 ]]
+        [[ $(sql_admin "select count(*) from attempt a join candidate c on c.attempt_id=a.id where a.state<>'SUCCEEDED'") == 0 ]]
+        [[ $(sql_admin "select count(*) from attempt a join batch b on b.id=a.batch_id where a.state='SUCCEEDED' and a.progress=30000 and a.fence_token=2 and b.business_date='2026-12-19'") == 1 ]]
+        [[ $(sql_read "select count(*),count(*) filter(where state='REVIEW_PENDING') from batch") == '4|2' ]]
+        [[ $(sql_read "select count(*) from receipt") == 2 && $(sql_read "select count(*) from report") == 2 ]]
+        [[ $(sql_read "select count(*) from outbox where state='SENT'") == 2 ]]
+        ;;
+    activate|resume)
+        if [[ $stage == resume ]]; then
+            [[ $(cat /etc/recon/output-owner) == "$id" ]]
+            [[ $(sql_read 'select boot_id from system_gate') == "$(cat /root/lab-input/prior-boot)" ]]
+            [[ $(sql_read "select count(*) from attempt where state='RUNNING' and lease_until<clock_timestamp()") == 1 ]]
+            "$RELEASE_ROOT/ops/recover-boot.sh" --check
+        else
+            [[ ! -e /etc/recon/output-owner ]]
+            install -m0600 /etc/recon/instance /etc/recon/output-owner
+        fi
+        for ((i=0;i<120;i++)); do
+            if [[ -s /mnt/recon-backup/latest && $(systemctl show recon-backup.service -p ActiveState --value) == inactive ]]; then
+                break
+            fi
+            sleep 4
+        done
+        [[ -s /mnt/recon-backup/latest ]]
+        python3 - "$id" "$version" "$stage" <<'PY'
+from pathlib import Path
+import datetime as dt
+import json
+import sys
+now = dt.datetime.now(dt.timezone.utc)
+instance, version, action = sys.argv[1:]
+change = "QA_" + action.upper()
+fixture = dict(test_only=True, instance=instance, change=change, actions=[action],
+               approved=True, from_version=version, to_version=version,
+               backup=Path("/mnt/recon-backup/latest").read_text().strip(),
+               operator="QA_AUTOMATED_OPERATOR", reviewer="QA_AUTOMATED_REVIEW_FIXTURE",
+               reason="Isolated TEST only. No human signature or production authority.",
+               starts=(now-dt.timedelta(seconds=2)).isoformat(), expires=(now+dt.timedelta(minutes=45)).isoformat())
+with Path("/etc/recon/changes", change + ".json").open("x") as f:
+    json.dump(fixture, f)
+PY
+        if [[ $stage == activate ]]; then
+            "$RELEASE_ROOT/ops/cutover.sh" --activate "$id" QA_ACTIVATE
+        else
+            "$RELEASE_ROOT/ops/recover-boot.sh" --resume "$id" QA_RESUME
+        fi
+        ;;
+    verify)
+        date -u
+        [[ $(sql_admin "select count(*) from receipt") == 2 ]]
+        [[ $(sql_admin "select count(*) from report where state='CURRENT'") == 1 ]]
+        [[ $(sql_admin "select count(*) from case_work where state='DISAPPEARED'") == 2 ]]
+        sql_admin "select state,count(*) from report group by state; select state,count(*) from outbox group by state"
+        [[ -s /etc/rancher/k3s/registries.yaml ]]
+        grep -q -- '--disable-default-registry-endpoint' /etc/systemd/system/k3s.service
+        python3 - <<'PY'
+from pathlib import Path
+import re
+import subprocess
+log = Path("/var/lib/rancher/k3s/agent/containerd/containerd.log")
+journal = subprocess.check_output(["journalctl", "-u", "k3s", "-b", "--no-pager"])
+external = re.compile(rb"(?:https?://|lookup )(?:[a-z0-9-]+[.])*(?:docker[.]io|quay[.]io|docker[.]com|"
+                      rb"registry[.]k8s[.]io|rancher[.]io|ghcr[.]io|gcr[.]io)(?:$|[\\/\" :])", re.I)
+for source, data in [("k3s", journal), ("containerd", log.read_bytes())]:
+    if not data or external.search(data):
+        raise SystemExit("Missing log or external registry request in " + source)
+    print(source, len(data.splitlines()), "log lines, no external registry requests detected")
+PY
+        export RECON_ISOLATED_INSTANCE=$id OFFLINE_PACKAGE=$release
+        "$RELEASE_ROOT/ops/verify-offline.sh" compact
+        "$RELEASE_ROOT/ops/entry-check.sh"
+        ;;
+    logs)
+        kn logs --all-containers -l 'app in (worker,dispatch,scan,api,db,portal)' --tail=-1 --prefix=true
+        cat /var/lib/recon/nginx/{access,error}.log
+        journalctl -u recon-nginx -u recon-backup -u recon-recover -u recon-watchdog --no-pager
+        ;;
+    reinstall)
+        snapshot(){
+            {
+                sql_admin "select system_identifier from pg_control_system();
+                    select * from system_gate;
+                    select id,mode,version,enabled,rule_id from scope order by id;
+                    select username,hash from principal order by username;
+                    select scope_id,watermark from scan_cursor order by scope_id;
+                    select count(*) from input_manifest;
+                    select count(*) from input_file;
+                    select count(*) from approval;"
+                sql_read "$(cat /srv/recon/current/deploy/backup/book.sql)"
+                sha256sum /etc/recon/{instance,installed,volumes,profile,ca.crt,portal.crt,portal.key,credentials/*}
+                kn get secret database migration application -o jsonpath='{.items[*].metadata.uid}'
+                kn get cronjob scan -o jsonpath='{.metadata.uid}:{.spec.suspend}'
+                kn get pvc -o jsonpath='{.items[*].metadata.uid}'
+            } | sha256sum
+        }
+        date -u
+        snapshot >/root/lab-input/first
+        "$release/ops/install.sh" --init "$id" compact
+        snapshot >/root/lab-input/second
+        cmp /root/lab-input/{first,second}
+        echo "Database identity, gate, users, credentials, watermark, tasks, reports, receipts, PVC, Secret and CronJob unchanged"
+        date -u
+        ;;
+    shutdown)
+        systemctl poweroff --no-block
+        ;;
+    *) exit 2 ;;
+esac

@@ -28,7 +28,7 @@ def collect(root, source=None):
                 allowed = {Path("单机证券日终对账平台_Codex生产级详细开发计划.md"),
                            Path("tests/acceptance/index.yaml"), Path("tests/integration/workflow_test.go"),
                            Path("tests/fixtures/calendar/cross-day.json"), Path("tests/perf/main.go"),
-                           Path("tests/bench/README.md"), Path("tests/golden/offset.json")}
+                           Path("tests/lab/README.md"), Path("tests/bench/README.md"), Path("tests/golden/offset.json")}
                 if rel not in allowed and not re.fullmatch(r"tests/(bench|perf)/[a-zA-Z0-9.-]+\.ndjson",str(rel)):
                     raise ValueError("missing unapproved package link " + str(rel))
                 original = source / rel

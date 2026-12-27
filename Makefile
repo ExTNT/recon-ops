@@ -32,6 +32,8 @@ verify: verify-local test-db test-portal
 .PHONY: verify-local
 verify-local: check-dictionary test-config test-storage test-calendar test-contract test-core test-sql test-standalone test-ops test-portal-js
 	python3 -m unittest discover -s tests/acceptance -v
+	python3 -B -m unittest discover -s tests/lab -v
+	shellcheck -x tests/lab/*.sh
 	go test -race ./...
 	go vet ./...
 	@for f in ops/*.sh; do bash -n "$$f" && shellcheck -x -P ops "$$f" || exit 1; done
@@ -75,3 +77,9 @@ test-shadow:
 .PHONY: test-enrollment
 test-enrollment:
 	@bash ops/test-db.sh enrollment
+
+.PHONY: test-lab test-lab-media test-lab-reboot
+RECON_LAB_SCRATCH ?= $(HOME)
+RECON_LAB_RELEASE ?= $(CURDIR)/dist/recon-ops-$(VERSION)-linux-amd64
+test-lab test-lab-media test-lab-reboot:
+	@tests/lab/network.sh "$(VERSION)" "$(RECON_LAB_BASE)" "$(RECON_LAB_RELEASE)" "$(RECON_LAB_SCRATCH)" "$@"

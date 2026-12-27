@@ -1,0 +1,36 @@
+#cloud-config
+hostname: recon-check
+manage_etc_hosts: true
+ssh_pwauth: false
+disable_root: true
+package_upgrade: false
+package_update: false
+ssh_keys:
+  ed25519_private: |
+    @KEY@
+  ed25519_public: "@HOST@"
+users:
+  - name: labuser
+    groups: [wheel]
+    sudo: ['ALL=(ALL) NOPASSWD:ALL']
+    lock_passwd: true
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - "@CLIENT@"
+write_files:
+  - path: /etc/chrony.conf
+    permissions: '0644'
+    content: |
+      server 10.0.2.2 iburst minpoll 3 maxpoll 5
+      driftfile /var/lib/chrony/drift
+      makestep 1.0 3
+      rtcsync
+  - path: /etc/systemd/zram-generator.conf
+    content: |
+      [zram0]
+      zram-size = 0
+runcmd:
+  - [systemctl, enable, chronyd]
+  - [systemctl, restart, chronyd]
+  - [sh, -c, 'test ! -b /dev/zram0 || swapoff /dev/zram0']
+  - [sh, -c, 'test ! -e /etc/recon && install -d -m 0700 /etc/recon && echo isolated > /etc/recon/environment && echo @INSTANCE@ > /var/lib/recon-lab-id']
