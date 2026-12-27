@@ -79,3 +79,5 @@
 - 2026-12-27 P21 为全部离线输入和 Maven 依赖保存摘要，源清单缺件报告含名称与预期摘要。make maven-cache 仅提取 238 个 POM、插件和 JAR，干净临时 Maven 仓库运行 mvn -o -B clean verify 通过。见 results/full/release-pin-red.txt、release-pin.txt。补充版本元数据，限制新发布使用与审核清单一致的输入。
 - 2026-12-27 P05、P21、P24 旧镜像 1.0.0-lab.4 增加数据库区域断言后失败，确认空库默认 en_US.utf8，与只提供 C 区域的验证环境不一致。新建数据库锁定 C 和 UTF8，不对历史数据库重建。make test-ops 的 17 项运维回归通过。待构建并重测镜像和恢复。见 results/full/locale-red.txt。
 - 2026-12-27 P26 虚拟机关机后复跑 make test-load，五批通过。三轮 300 万行峰值，齐件至门户最慢 177.637 秒，Worker 最慢 60.879 秒，无 OOM、无换入，后两批整机换出 20 和 1863 页。2 倍过载保护与重算通过。见 ../tests/bench/service-20261227T091657Z.ndjson、results/full/load-2.txt。A20 仍须现场资格测试。09:26 UTC 启动第二台无外网的全新虚机。
+- 2026-12-27 P17–P18 从真实门户截图发现差异原因显示原始数组、手机列表右列需要横滑。新增按中文状态和原因筛选、窄屏逐项视图、浏览器外部请求及响应缓存校验。make test-portal-js、make test-stack 通过，八个角色执行，六页两档宽度，双修订签收及币种筛选零条、金额筛选两条，检查 11 个文件 287 行普通日志。见 results/full/filters-red.txt、filters-green.txt。此改动晚于 lab.5 封包。
+- 2026-12-27 P19–P23 lab.5 新建数据库 C、C、UTF8，容器执行全量备份和 WAL 位点暂停恢复通过。cold2 空缓存预检，DNF 完成，节点就绪。从空机启动至 09:33:54 UTC 的 K3s、containerd 日志中未检出外部仓库请求，回环源存在导入前重试。见 results/full/lab5-images.txt、cold2-network.txt。外层授时进程退出后已在原隔离网络命名空间重启，客机仍显示时钟同步。

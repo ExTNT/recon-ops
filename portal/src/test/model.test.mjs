@@ -54,3 +54,16 @@ test("待签收按领取身份区分统计范围，列表独立使用服务端�
     assert.equal(time("2026-12-18T16:00:00Z","Asia/Shanghai"),"2026-12-19 00:00:00");
     assert.match(time("2026-12-18T18:30:00Z","UTC"),/^2026-12-18 18:30:00$/);
 });
+
+test("差异原因使用中文，状态菜单保留业务入口筛选并转义未知值", async () => {
+    const {text,filterChoices} = await import("../main/webapp/assets/model.js");
+    assert.equal(text(["AMOUNT_MINOR","CURRENCY"],"reasons"),"金额不一致、币种不一致");
+    assert.equal(text(["ONLY_B"],"reasons"),"仅 B 侧有记录");
+    assert.equal(text(["OTHER"],"reasons"),"OTHER");
+    assert.match(filterChoices("cases","state","UNCLOSED"),/value="UNCLOSED" selected>未结案/);
+    assert.match(filterChoices("batches","state","PROCESSING"),/已排队/);
+    assert.match(filterChoices("deliveries","state","DUE"),/临近截止/);
+    assert.match(filterChoices("cases","reason","AMOUNT_MINOR"),/金额不一致/);
+    assert.doesNotMatch(filterChoices("reports","state","<svg>"),/<svg>|UNCLOSED/);
+    assert.doesNotMatch(details({reasons:["<img>"]}),/<img>/);
+});

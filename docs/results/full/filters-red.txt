@@ -1,0 +1,19 @@
+
+test at portal/src/test/model.test.mjs:58:1
+✖ 差异原因使用中文，状态菜单保留业务入口筛选并转义未知值 (0.9752ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + '[\n  "AMOUNT_MINOR",\n  "CURRENCY"\n]'
+  - '金额不一致、币种不一致'
+
+      at TestContext.<anonymous> (file://./portal/src/test/model.test.mjs:60:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '[\n  "AMOUNT_MINOR",\n  "CURRENCY"\n]',
+    expected: '金额不一致、币种不一致',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

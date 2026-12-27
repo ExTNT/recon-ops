@@ -1,5 +1,5 @@
 import {panels, roleNames, route, link, allowed, text, badge, time, esc, label, columns,
-    details, compareTrades, candidateBody, receiptBody, uploadFiles, unackedLabel} from "./model.js";
+    details, compareTrades, candidateBody, receiptBody, uploadFiles, unackedLabel, filterChoices} from "./model.js";
 
 const $ = id=>document.getElementById(id);
 const modal=$("modal"), body=$("body"), notice=$("notice");
@@ -197,18 +197,20 @@ function table(endpoint,list,withActions=true) {
     const items=list.map((row,i)=>{
         const cells=keys.map(k=>{
             const v=row[k];
-            if(["state","kind","result","report_state"].includes(k)) return "<td>"+badge(v,k)+"</td>";
+            const cell='<td data-label="'+esc(label(k))+'">';
+            if(["state","kind","result","report_state"].includes(k)) return cell+badge(v,k)+"</td>";
             const display=esc(text(v,k,zone));
-            return `<td><span class="clip" title="${display}">${display}</span></td>`;
+            const title=k==="reasons" && Array.isArray(v)?esc(v.join(", ")):display;
+            return `${cell}<span class="clip" title="${title}">${display}</span></td>`;
         }).join("");
         return `<tr data-id="${Number(row.id??row.delivery_id)}">${withActions?"<td>"+controls(endpoint,row,i)+"</td>":""}${cells}</tr>`;
     }).join("");
-    return `<div class="scroller"><table><thead><tr>${withActions?"<th>操作</th>":""}${head}</tr></thead><tbody>${items}</tbody></table></div>`;
+    return `<div class="scroller list" tabindex="0" role="region" aria-label="${esc(panels[active.page]?.[endpoint] || "记录明细")}"><table><thead><tr>${withActions?"<th>操作</th>":""}${head}</tr></thead><tbody>${items}</tbody></table></div>`;
 }
 function filterBar(endpoint,f) {
     const date=endpoint==="config-versions"?"":`<label>业务日<input name="business_date" type="date" value="${esc(f.business_date)}"></label>`;
-    const state=["audit","receipts"].includes(endpoint)?"":`<label>状态码<input name="state" maxlength="32" value="${esc(f.state)}" placeholder="全部状态"></label>`;
-    const reason=endpoint==="cases"?`<label>原因码<input name="reason" maxlength="64" value="${esc(f.reason)}" placeholder="全部原因"></label>`:"";
+    const state=["audit","receipts"].includes(endpoint)?"":`<label>状态<select name="state">${filterChoices(endpoint,"state",f.state)}</select></label>`;
+    const reason=endpoint==="cases"?`<label>差异原因<select name="reason">${filterChoices(endpoint,"reason",f.reason)}</select></label>`:"";
     return `<form id="filter" class="filters">${date}${state}${reason}
         <button>筛选</button><a class="btn" href="${esc(link(active.page,endpoint))}">清除</a></form>`;
 }

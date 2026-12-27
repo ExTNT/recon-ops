@@ -65,7 +65,33 @@ const names = {EXPECTED:"应到",RECEIVED:"已接收",VALIDATED:"通过校验",Q
     WITHDRAWN:"已撤回",PENDING:"待处理",AVAILABLE:"可领取",ACKED:"已确认",FROZEN:"已冻结",OPEN:"待处理",
     ASSIGNED:"已分派",SUBMITTED:"已提交",CLOSED:"已关闭",REOPENED:"已重开",RESOLVED:"已恢复",ACKNOWLEDGED:"已认领",
     DISAPPEARED:"差异消失待确认",UNKNOWN:"待核查",APPROVED:"已批准",DRAFT:"草稿",RETRY:"原快照重试",CORRECTION:"更正",
+    EXPECTING:"待校验",LATE:"迟到",DUE:"临近截止",PROCESSING:"排队与计算",UNCLOSED:"未结案",UNACKED:"待签收",
     OVERDUE:"逾期",SUCCEEDED:"已完成",L:"仅 A",R:"仅 B",D:"同键差异",M:"匹配"};
+const reasons = {
+    AMOUNT_MINOR:"金额不一致", CURRENCY:"币种不一致", QUANTITY:"数量不一致", SECURITY_ID:"证券代码不一致",
+    SIDE:"买卖方向不一致", STATUS:"成交状态不一致", ONLY_A:"仅 A 侧有记录", ONLY_B:"仅 B 侧有记录"
+};
+const states = {
+    alerts:["OPEN","ACKNOWLEDGED","CLOSED"],
+    deliveries:["EXPECTING","LATE","DUE","EXPECTED","RECEIVED","VALIDATED","QUARANTINED"],
+    files:["RECEIVED","VALIDATED","QUARANTINED"],
+    batches:["PROCESSING","QUEUED","RUNNING","REVIEW_PENDING","PUBLISHED","FAILED","CANCELLED","REJECTED","SUPERSEDED"],
+    cases:["UNCLOSED","OPEN","ASSIGNED","SUBMITTED","CLOSED","REOPENED","DISAPPEARED"],
+    reports:["CURRENT","SUPERSEDED","WITHDRAWN"],
+    assignments:["UNACKED","AVAILABLE","ACKED","OVERDUE","FROZEN"],
+    withdrawals:["PENDING","APPROVED"], "replay-requests":["PENDING","APPROVED"],
+    "config-versions":["PENDING","APPROVED","REJECTED"]
+};
+export function filterChoices(endpoint,field,selected) {
+    const reason=field==="reason";
+    const labels=reason?reasons:names;
+    const codes=reason?Object.keys(reasons):[...(states[endpoint]||[])];
+    // Preserve a bookmarked filter from a newer server, without interpreting it as markup.
+    if(selected && !codes.includes(selected)) codes.push(selected);
+    return '<option value="">'+(reason?"全部原因":"全部状态")+'</option>'+codes.map(code=>
+        '<option value="'+esc(code)+'"'+(selected===code?" selected":"")+'>'+
+        esc(Object.hasOwn(labels,code)?labels[code]:code)+'</option>').join("");
+}
 export const columns = {
     deliveries:["business_date","source","file_type","state","arrival","deadline","due_at","source_version","manifest_id"],
     files:["id","business_date","source","source_version","state","part_count","digest","error_code","created_at"],
@@ -108,6 +134,8 @@ export function time(value,zone="Asia/Shanghai") {
 export function text(value,key="",zone="Asia/Shanghai") {
     if(value==null || value==="") return "—";
     if(typeof value==="boolean") return value ? "是" : "否";
+    if(key==="reasons" && Array.isArray(value))
+        return value.map(code=>Object.hasOwn(reasons,code)?reasons[code]:String(code)).join("、") || "—";
     if(typeof value==="object") return JSON.stringify(value,null,2);
     if(/(_at|_until)$/.test(key) || (["due","deadline","arrival","last_seen"].includes(key) && String(value).includes("T"))) return time(value,zone);
     if(["state","kind","mode","result","report_state"].includes(key) && Object.hasOwn(names,value)) return names[value];

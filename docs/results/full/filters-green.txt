@@ -1,0 +1,37 @@
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (1.2856ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.234ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.542ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.6666ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.2895ms)
+✔ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (3.6167ms)
+✔ 差异原因使用中文，状态菜单保留业务入口筛选并转义未知值 (0.4279ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12.2381
+python3 -m py_compile tests/e2e/*.py
+python3 -m unittest discover -s tests/e2e -v
+test_log_canaries (test_check_logs.LogTests.test_log_canaries) ... ok
+test_private_directory_only (test_views.ScreenshotTests.test_private_directory_only) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK
+openjdk version "17.0.21.1" 2026-11-17
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+waiting for server to start.... done
+server started
+{"revisions": 2, "receipts": 2, "first": "DIFF", "second": "MATCHED", "audited_views": 12, "stale_approval_guarded": true, "resumed": false, "browser": "159.0.8154.112"}
+PostgreSQL reports, receipts, current, downloads, disappeared cases, original assignments, assignment events = 2|2|1|2|2|1|1
+isolated log privacy checks passed for 11 files, 287 lines
+waiting for server to shut down.... done
+server stopped

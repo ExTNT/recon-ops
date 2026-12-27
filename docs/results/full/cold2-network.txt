@@ -1,0 +1,20 @@
+Sun Dec 27 09:26:14 UTC 2026
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+0
+outer network
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+external route count 0
+Sun Dec 27 09:33:54 AM UTC 2026
+Enforcing
+NTPSynchronized=yes
+ActiveState=active
+SubState=running
+2f1bb4b6c91e481adad42830162a481bc6ec6bf666ec5256592399b0a0783561  /etc/rancher/k3s/registries.yaml
+Dec 27 09:33:22 recon-cold2 k3s[3418]: time="2026-12-27T09:33:22Z" level=info msg="Imported 8 images from /var/lib/rancher/k3s/agent/images/k3s-airgap-images-amd64.tar.zst in 47.378430117s"
+	'--disable-default-registry-endpoint' \
+k3s log lines 808
+external registry requests 0
+loopback only registry refusals 8
+containerd log lines 184
+external registry requests 0
+loopback only registry refusals 4

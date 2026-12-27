@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 INPUT = ROOT / "tests/fixtures/offset"
 BASE = "https://127.0.0.1:8443/ops/"
 DAY = dt.date.fromisoformat("2026-12-18")
-ROLES = ("ADMIN", "OPS", "HANDLER", "REVIEWER", "SOURCE_A", "SOURCE_B", "RECIPIENT")
+ROLES = ("ADMIN", "OPS", "HANDLER", "REVIEWER", "SOURCE_A", "SOURCE_B", "RECIPIENT", "AUDITOR")
 
 
 def block(reason):
@@ -27,6 +27,56 @@ def block(reason):
 def check(condition, reason):
     if not condition:
         raise AssertionError(reason)
+
+
+def output_dir():
+    raw = os.getenv("E2E_VIEW_DIR")
+    if not raw:
+        return None
+    path = Path(raw)
+    if (not path.is_absolute() or not path.is_dir() or path.resolve() != path
+            or path.is_relative_to(ROOT) or path.stat().st_uid != os.getuid()
+            or path.stat().st_mode & 0o077 or any(path.iterdir())):
+        block("截图目录必须是工作树外本人所有的空私有目录")
+    return path
+
+
+def audit_views(page, directory):
+    # Use the read-only account against data produced by the two published revisions.
+    # The signed review of the site and the archive of operational logs are separate.
+    reviewed = 0
+    for width, height in ((1440, 900), (390, 844)):
+        page.set_viewport_size({"width":width, "height":height})
+        for tab in ("home", "files", "batches", "cases", "reports", "admin"):
+            selector = f'nav a[data-tab="{tab}"]'
+            page.locator(selector).click()
+            page.locator(selector+'[aria-current=page]').wait_for()
+            page.locator("#body .tiles" if tab=="home" else "#body tbody tr").first.wait_for()
+            page.evaluate("document.fonts.ready.then(()=>true)")
+            if directory:
+                page.screenshot(path=str(directory / f"{tab}-{width}.png"), animations="disabled")
+            check(not page.locator("#notice.bad").count(), "列表查询报错 "+tab)
+            check(page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"),
+                  f"页面溢出 {tab} {width}")
+            forbidden = ["upload", "replay", "cancel", "ack", "candidate", "withdraw",
+                         "receipt", "config", "grant", "approve"]
+            check(not page.locator(",".join(f'[data-op="{op}"]' for op in forbidden)).count(),
+                  "审计员可见写入操作 "+tab)
+            check(not page.evaluate("localStorage.length || sessionStorage.length"), "浏览器存留业务数据")
+            if tab == "cases":
+                for code, expected in (("CURRENCY", 0), ("AMOUNT_MINOR", 2)):
+                    page.locator('#filter [name=reason]').select_option(code)
+                    page.locator('#filter [name=state]').select_option("DISAPPEARED")
+                    with page.expect_response(lambda r: "gateway/cases?" in r.url and
+                                              "reason="+code in r.url and "state=DISAPPEARED" in r.url) as hit:
+                        page.locator("#filter button").click()
+                    check(hit.value.ok, "审计筛选请求失败")
+                    page.locator("#body .empty" if expected == 0 else "#body tbody tr").first.wait_for()
+                    check(page.locator("#body tbody tr").count()==expected, "差异筛选条数错误")
+                    if expected:
+                        check(page.get_by_text("金额不一致", exact=True).count()>=2, "原因名称缺失")
+            reviewed += 1
+    return reviewed
 
 
 def setup():
@@ -80,13 +130,20 @@ def fixture(side, revision):
 
 def test_flow(browser, users):
     security = []
+    directory = output_dir()
 
     def login(role):
         context = browser.new_context(accept_downloads=True, locale="zh-CN")
         page = context.new_page()
         page.set_default_timeout(20000)
 
+        page.on("request", lambda r: security.append("检测到外部请求") if not r.url.startswith(BASE) else None)
+        page.on("pageerror", lambda _: security.append("页面脚本异常"))
+
         def guard(response):
+            if response.url.startswith(BASE+"gateway/") and response.ok:
+                if "no-store" not in response.headers.get("cache-control",""):
+                    security.append("网关响应允许缓存")
             if response.url.endswith("/gateway/sessions") and response.ok:
                 if set(response.json()) - {"username", "request_id", "grants"}:
                     security.append("登录响应存在多余字段")
@@ -284,9 +341,12 @@ def test_flow(browser, users):
     logout(reviewer)
     second = collect(2, "MATCHED")
     check(second != first, "两次修订错误地复用同一报告")
+    auditor = login("AUDITOR")
+    views = audit_views(auditor, directory)
+    logout(auditor)
     check(not security, "敏感信息检查失败")
     print(json.dumps({"revisions": 2, "receipts": 2, "first": "DIFF", "second": "MATCHED",
-                      "stale_approval_guarded": True, "resumed": bool(resume), "browser": browser.version}))
+                      "audited_views": views, "stale_approval_guarded": True, "resumed": bool(resume), "browser": browser.version}))
 
 
 if __name__ == "__main__":
