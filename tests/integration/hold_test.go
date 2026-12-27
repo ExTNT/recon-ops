@@ -3,7 +3,9 @@ package integration
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -116,5 +118,79 @@ func testEvidenceHolds(t *testing.T, runtime *pg.DB, path string) {
 	count(t, d, "active_evidence_hold", 0)
 	count(t, d, "evidence_hold", initial+4)
 	count(t, d, "audit_event where action in ('EVIDENCE_HELD','EVIDENCE_RELEASED')", initial+4)
+	// A deferred failure aborts the transaction after rename, precisely
+	// between the atomic directory transition and the physical removal.
+	_, err = d.Exec(ctx, `create function interrupt_cleanup() returns trigger language plpgsql as $$
+        begin raise exception 'interrupted cleanup commit'; end $$;
+        create constraint trigger interrupt_cleanup after insert on audit_event deferrable initially deferred
+        for each row when (new.action='SCRATCH_CLEANUP_DETACHED') execute function interrupt_cleanup()`)
+	must(t, err)
+	must(t, os.WriteFile(path+"/spill", []byte("terminal attempt"), 0600))
+	if err = app.Cleanup(ctx, runtime, true); err == nil || !strings.Contains(err.Error(), "interrupted cleanup commit") {
+		t.Fatalf("unexpected fault result %v", err)
+	}
+	_, err = d.Exec(ctx, "drop trigger interrupt_cleanup on audit_event; drop function interrupt_cleanup()")
+	must(t, err)
+	var req string
+	must(t, d.QueryRow(ctx, "select request_id from audit_event where action='SCRATCH_CLEANUP_REQUESTED' order by id desc limit 1").Scan(&req))
+	pending := filepath.Dir(path) + "/.cleanup-" + req
+	data, err := os.ReadFile(pending + "/spill")
+	must(t, err)
+	if string(data) != "terminal attempt" {
+		t.Fatal("lost detached evidence")
+	}
+	if _, err = os.Stat(path); !os.IsNotExist(err) {
+		t.Fatal("old path not detached")
+	}
+	must(t, app.Cleanup(ctx, runtime, true))
+	_, err = os.Stat(pending)
+	must(t, err)
+	change("case3", "", "HELD")
+	if err = app.ResumeCleanup(ctx, runtime, req); err == nil {
+		t.Fatal("resumed cleanup during a hold")
+	}
+	_, err = os.Stat(pending)
+	must(t, err)
+	change("lift3", "case3", "RELEASED")
+	bad := pg.Token()
+	wrong := filepath.Dir(path) + "/.cleanup-" + bad
+	must(t, os.Mkdir(wrong, 0700))
+	for _, token := range []string{"..", bad} {
+		if err = app.ResumeCleanup(ctx, runtime, token); err == nil {
+			t.Fatal("accepted unapproved interruption")
+		}
+	}
+	must(t, os.Remove(wrong))
+	// A different cleaner may still own the volume, and operator-visible
+	// names may have been replaced before the incident review.
+	dir, err := os.Open(filepath.Dir(path))
+	must(t, err)
+	must(t, syscall.Flock(int(dir.Fd()), syscall.LOCK_EX|syscall.LOCK_NB))
+	if err = app.ResumeCleanup(ctx, runtime, req); err == nil {
+		t.Fatal("concurrent cleanup allowed")
+	}
+	must(t, dir.Close())
+	must(t, os.Rename(pending, wrong))
+	must(t, os.Symlink(wrong, pending))
+	if err = app.ResumeCleanup(ctx, runtime, req); err == nil {
+		t.Fatal("followed pending symlink")
+	}
+	must(t, os.Remove(pending))
+	must(t, os.Rename(wrong, pending))
+	must(t, os.Mkdir(path, 0700))
+	if err = app.ResumeCleanup(ctx, runtime, req); err == nil {
+		t.Fatal("ambiguous old and pending directories")
+	}
+	must(t, os.Remove(path))
+	must(t, os.Symlink(filepath.Dir(path)+"/attempt-2", pending+"/outside"))
+	must(t, app.ResumeCleanup(ctx, runtime, req))
+	if _, err = os.Stat(pending); !os.IsNotExist(err) {
+		t.Fatal("detached directory not removed")
+	}
+	if err = app.ResumeCleanup(ctx, runtime, req); err == nil {
+		t.Fatal("repeated completed recovery")
+	}
+	count(t, d, "audit_event where action='REMOVE_EXPIRED_SCRATCH'", 1)
+	t.Log("interrupted commit kept files, protected against a later hold, explicit authenticated retry cleaned once")
 	t.Log("scope hold blocked concurrent cleanup, independent holds, immutable events, duplicate release and distinct authority checked")
 }

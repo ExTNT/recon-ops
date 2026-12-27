@@ -1,0 +1,23 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · rebuild
+CREATE DATABASE
+# recon/tests/integration [recon/tests/integration.test]
+tests/integration/hold_test.go:148:15: undefined: app.ResumeCleanup
+tests/integration/hold_test.go:158:16: undefined: app.ResumeCleanup
+tests/integration/hold_test.go:163:14: undefined: app.ResumeCleanup
+tests/integration/hold_test.go:167:15: undefined: app.ResumeCleanup
+FAIL	recon/tests/integration [build failed]
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [ops.mk:53: test-rebuild] Error 1

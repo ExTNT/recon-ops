@@ -42,6 +42,14 @@ ops/evidence-hold.sh --release "$ID" "$SCOPE" "$HOLD" "$RELEASE_CHANGE"
 3. 核对返回的 HELD、RELEASED 或 RECORDED 和此范围剩余保全数。并存多份保全时须逐份解除，重复提交原单不会生成新事件。重复提交已经解除的原设立单也不会恢复保全。以 `--list` 显示的在效清单为准。命令超时、锁忙、清单与登记簿不符或恢复点早于调查开始时，停用清理并查明原因。
 4. 变更与清理在同一范围串行。保全提交后，清理必须重新核对保全、终态、候选引用、租约和留存期。若清理先取得锁，操作可能已执行，须检查 `audit_event`。按请求号追踪 `SCRATCH_CLEANUP_REQUESTED` 与 `SCRATCH_CLEANUP_SKIPPED` 或 `REMOVE_EXPIRED_SCRATCH`。仅有请求记录时核对目录、保全时点和系统日志，禁用盲目重试。保护单原件及签名由机构另行归档，`evidence_hold` 保存摘要与解除关系，恢复新实例时核验在效清单。
 
+### 清理中断的核对
+
+普通 `recon cleanup` 及显式 `--apply` 都会列出 `pending_cleanup`，两者均不会删除这些待查目录。实际清理先登记请求，再在同一 work 卷把已批准目录原子改名为 `.cleanup-请求号`。只有改名时短暂串行处理保全决定。同步和递归删除在提交后执行。进程崩溃、提交结果未知、空间错误均可能留下待查目录。
+
+1. 按请求号和尝试号核对 `audit_event`，确认 `SCRATCH_CLEANUP_REQUESTED`、保全单和实际目录。记录 `SCRATCH_CLEANUP_DETACHED` 意味改名事务提交。仅有请求时也可能已改名。已有 `REMOVE_EXPIRED_SCRATCH` 或 `SCRATCH_CLEANUP_SKIPPED`，不得重做。原目录仍在而隔离目录不存在时，重新做只读候选核查。
+2. 只有待查目录存在、原目录不存在、保全及事故调查均已确认允许处置时，才在同一受控环境以批准的实例和 64 位十六进制请求号执行 `recon cleanup --resume "$RECON_INSTANCE" "$REQUEST_ID"`。程序再次检查留存、引用、范围和保全，核对 `SCRATCH_CLEANUP_RESUMED` 与最终删除记录。
+3. 目录并存、卷不符、指向链接、已有清理进程、无请求记录、已完成或保全仍在效时，命令拒绝执行。两个目录都不存在而审计尚无删除结果时，保留证据核查日志与磁盘，不建立空目录、不手工补写成功。
+
 ### 下载中断
 
 按请求号与 delivery_id 比对 DOWNLOAD_STARTED 和 DOWNLOAD。只有前者或记录 DOWNLOAD_UNKNOWN 时，先核实接收人、本次网络结果、报告摘要和有效指针。完成事件只表示服务端已写完并刷新 ZIP。未收到完整文件且报告仍有效时，接收人可重新下载同一投递并核对后签收。禁止人工构造签收或重跑对账来补下载。出错时保留告警与复核意见。

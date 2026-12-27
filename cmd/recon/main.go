@@ -76,6 +76,9 @@ func run(ctx context.Context, args []string) error {
 		if len(args) == 1 {
 			return app.Cleanup(ctx, d, false)
 		}
+		if len(args) == 4 && args[1] == "--resume" && args[2] == c.Instance {
+			return app.ResumeCleanup(ctx, d, args[3])
+		}
 		if len(args) == 3 && args[1] == "--apply" && args[2] == c.Instance {
 			return app.Cleanup(ctx, d, true)
 		}
