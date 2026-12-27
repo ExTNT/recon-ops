@@ -123,6 +123,15 @@ class EvidenceBundle(unittest.TestCase):
         bundle.write(other, bundle.snapshot(self.index, self.trust))
         self.assertEqual(other.read_bytes(), self.archive.read_bytes())
 
+    def test_unresolved_records_keep_verifiable_attachments(self):
+        path = self.attempt()
+        data = json.loads(path.read_bytes())
+        (path.parent / "checklist.md").write_text("changed after review")
+        for status in ("BLOCKED", "FAIL", "NOT_RUN"):
+            path.write_text(a.dump(data | {"status": status}))
+            with self.subTest(status=status), self.assertRaisesRegex(ValueError, "摘要"):
+                bundle.snapshot(self.index, self.trust)
+
     def test_offline_handout_and_archive_must_match(self):
         self.attempt()
         snapshot = bundle.snapshot(self.index, self.trust)

@@ -1,0 +1,32 @@
+FFF
+======================================================================
+FAIL: test_unresolved_records_keep_verifiable_attachments (test_evidence_bundle.EvidenceBundle.test_unresolved_records_keep_verifiable_attachments) (status='BLOCKED')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_evidence_bundle.py", line 132, in test_unresolved_records_keep_verifiable_attachments
+    with self.subTest(status=status), self.assertRaisesRegex(ValueError, "摘要"):
+                                      ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_unresolved_records_keep_verifiable_attachments (test_evidence_bundle.EvidenceBundle.test_unresolved_records_keep_verifiable_attachments) (status='FAIL')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_evidence_bundle.py", line 132, in test_unresolved_records_keep_verifiable_attachments
+    with self.subTest(status=status), self.assertRaisesRegex(ValueError, "摘要"):
+                                      ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_unresolved_records_keep_verifiable_attachments (test_evidence_bundle.EvidenceBundle.test_unresolved_records_keep_verifiable_attachments) (status='NOT_RUN')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_evidence_bundle.py", line 132, in test_unresolved_records_keep_verifiable_attachments
+    with self.subTest(status=status), self.assertRaisesRegex(ValueError, "摘要"):
+                                      ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.014s
+
+FAILED (failures=3)

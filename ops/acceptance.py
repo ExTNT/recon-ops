@@ -207,6 +207,23 @@ def execute(row):
         print(res["blocker"])
     return {"PASS":0,"BLOCKED":3}.get(res["status"],1)
 
+def attachment_names(items):
+    names = set()
+    if not isinstance(items, list):
+        raise ValueError("证据清单格式无效")
+    for item in items:
+        if not isinstance(item, dict) or set(item) != {"file", "sha256"}:
+            raise ValueError("证据清单字段无效")
+        name = item["file"]
+        if (not isinstance(name, str) or not name or Path(name).name != name or
+                name in names or name in ("..", "result.json", "review.sig") or
+                "\\" in name or any(ord(c) < 32 or ord(c) == 127 for c in name) or
+                not isinstance(item["sha256"], str) or not re.fullmatch("[a-f0-9]{64}", item["sha256"])):
+            raise ValueError("证据文件名或摘要不符")
+        names.add(name)
+    return names
+
+
 def checked(row,path,review_key=None):
     raw = path.read_bytes()
     try:
@@ -215,6 +232,14 @@ def checked(row,path,review_key=None):
         raise ValueError("验收记录格式异常或含有重复字段") from e
     if r["status"] not in STATUS or r["case_id"] != path.parent.name or r["case_id"] != row["id"] or r["task_ids"] != row["task_ids"]:
         raise ValueError("验收记录身份或状态不匹配")
+    # Preserve the failed and blocked attempts with the same integrity checks.
+    items = r.get("evidence", [])
+    files = attachment_names(items)
+    for item in items:
+        p = path.parent/item["file"]
+        if (not p.is_file() or p.is_symlink() or (r["status"] == "PASS" and not p.stat().st_size)
+                or digest(p) != item["sha256"]):
+            raise ValueError("证据缺失或摘要不匹配")
     technical.checked(r,path)
     if r["status"] == "PASS":
         manual = row["environment"] == "operator"
@@ -228,14 +253,6 @@ def checked(row,path,review_key=None):
         elif (r.get("command") != " ".join(runner(row)) or
               type(r.get("exit_code")) is not int or r.get("exit_code") != 0):
             raise ValueError("自动项缺少有效命令或成功退出码")
-        files = set()
-        for item in r["evidence"]:
-            name = item["file"]
-            p = path.parent/name
-            if (Path(name).name != name or name in files or name in ("result.json","review.sig") or
-                    not p.is_file() or p.is_symlink() or p.stat().st_size == 0 or digest(p) != item["sha256"]):
-                raise ValueError("证据缺失或摘要不匹配")
-            files.add(name)
         if manual:
             key=Path(review_key or os.getenv("RECON_ACCEPTANCE_REVIEW_KEY") or "/etc/recon/acceptance-review.pub")
             try:
