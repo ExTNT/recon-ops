@@ -107,6 +107,14 @@ progress{width:100%;accent-color:var(--teal)}
 #differences td,#differences th{white-space:normal;overflow-wrap:anywhere}
 #differences td:first-child,#differences th:first-child{width:24%}
 #attempts .details{gap:.3rem 1rem}
+.count-proof{background:#f5faf9;padding:.85rem 1rem;border-radius:8px;border:1px solid #d8eeeb;font-variant-numeric:tabular-nums}
+.count-proof p{font-size:.9rem;margin-top:.4rem;overflow-wrap:anywhere}
+.currency-list table{table-layout:fixed;font-variant-numeric:tabular-nums}
+.currency-list td,.currency-list th{text-align:right;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+@media(min-width:641px){
+.currency-list td:first-child,.currency-list th:first-child{width:5.5rem;text-align:left}
+}
+.detail-pages{display:flex;justify-content:flex-end;align-items:center;gap:.7rem;margin-top:.8rem}
 @media(min-width:641px){
 .batch-list td,.batch-list th{padding:.8rem .65rem}
 .batch-list .actions{min-width:6rem}

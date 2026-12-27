@@ -64,9 +64,32 @@ def output_dir():
     return path
 
 
+def verify_totals(page, width, directory, tag):
+    grid=page.locator("#control-list")
+    line=grid.locator("tr[data-currency=CNY]")
+    line.wait_for()
+    check(grid.locator("tbody tr").count()==1 and line.locator("td").all_text_contents()==["CNY","30000","30000","0"],
+          f"分币种总额不符 {tag}")
+    check(grid.evaluate("el=>el.scrollWidth<=el.clientWidth") and
+          page.locator("dialog").evaluate("el=>el.scrollWidth<=el.clientWidth"),
+          f"分币种总额溢出 {tag} {width}")
+    if directory:
+        line.scroll_into_view_if_needed()
+        page.screenshot(path=str(directory / f"totals-{tag}-{width}.png"), animations="disabled")
+
+
 def review_versions(page, tab, width, directory):
     """Inspect both comparison paths with the read-only account."""
     latest = page.locator("#body .list tbody tr").first
+    if tab == "reports":
+        # The archived R1 is superseded, but must retain its original controls.
+        page.locator("#body .list tbody tr").last.locator("button[data-op=totals]").click()
+        verify_totals(page,width,directory,"audit-r1")
+        check("2 = 0 + 2 + 0" in page.locator(".count-proof").inner_text(),
+              "被替代版本的笔数平衡式不符")
+        check(not page.locator("dialog #operation").count(),"分币种控制额允许写入")
+        page.locator("#dismiss").click()
+        page.locator("dialog").wait_for(state="hidden")
     if tab == "batches":
         text = latest.inner_text()
         check(all(x in text for x in ("目标 R2", "A1 · B2", "当前 #", "第 1 次", "已完成",
@@ -470,6 +493,9 @@ def test_flow(browser, users):
         nav(page, "batches")
         page.locator("#refresh").click()
         page.locator(f'tr[data-id="{batch["id"]}"] button[data-op=candidate]').click()
+        verify_totals(page,page.viewport_size["width"],directory,f"candidate-r{revision}")
+        balance="2 = 0 + 2 + 0" if result=="DIFF" else "2 = 2 + 0 + 0"
+        check(page.locator(".count-proof").inner_text().count(balance)==2,"候选两侧平衡式有误")
         page.locator("select[name=decision]").select_option("approve")
         if result == "DIFF":
             check(page.locator("#review-lines details").count() == 2, "候选明细未显示两笔差异")
@@ -491,6 +517,13 @@ def test_flow(browser, users):
               "新交付已有下载标记")
         page.locator("#refresh").click()
         page.get_by_text("未下载", exact=True).first.wait_for()
+        page.locator(f'#body tr[data-id="{assignment["delivery_id"]}"] button[data-op=totals]').click()
+        verify_totals(page,page.viewport_size["width"],directory,f"delivery-r{revision}")
+        page.locator("#dismiss").click()
+        page.locator("dialog").wait_for(state="hidden")
+        current=next(x for x in query(page,"assignments") if x["delivery_id"]==assignment["delivery_id"])
+        check(current["download_status"]=="NOT_DOWNLOADED" and not current.get("downloaded_at"),
+              "控制总额查询不应产生下载事件")
         with page.expect_download() as event:
             page.get_by_text("下载报告", exact=True).first.click()
         with zipfile.ZipFile(event.value.path()) as archive:

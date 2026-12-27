@@ -103,6 +103,10 @@ test-history:
 test-alert-events:
 	@bash ops/test-db.sh alert-events
 
+.PHONY: test-control-review
+test-control-review:
+	@bash ops/test-db.sh control-review
+
 .PHONY: test-batch-trace
 test-batch-trace:
 	@bash ops/test-db.sh batch-trace

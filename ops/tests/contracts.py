@@ -923,15 +923,18 @@ INSERT INTO scope(id,mode,enabled) VALUES ('alpha','TEST',true);
 INSERT INTO source VALUES ('alpha','A'),('alpha','B');
 INSERT INTO config_version(scope_id,config,actor,reason,version) VALUES('alpha','{}','admin','initial',1);
 INSERT INTO rule_version(id,scope_id,config) VALUES(1,'alpha','{}');
-INSERT INTO input_manifest(scope_id,business_date,source,source_version,digest,archive_key,actor,state)
- VALUES('alpha',current_date,'A',1,'a','a','sender','VALIDATED'),('alpha',current_date,'B',1,'b','b','sender','VALIDATED');
+INSERT INTO input_manifest(scope_id,business_date,source,source_version,digest,archive_key,actor,state,manifest)
+ VALUES('alpha',current_date,'A',1,'a','a','sender','VALIDATED','{"totals":[{"currency":"CNY","amount_minor":"100","records":1}]}'),
+       ('alpha',current_date,'B',1,'b','b','sender','VALIDATED','{"totals":[{"currency":"CNY","amount_minor":"100","records":1}]}');
 INSERT INTO input_snapshot(scope_id,business_date,rule_id,a,b) VALUES('alpha',current_date,1,1,2);
 INSERT INTO day_control(scope_id,business_date,frozen) VALUES('alpha',current_date,true);
 INSERT INTO batch(scope_id,business_date,revision,snapshot_id,deadline,actor,reason,state)
  VALUES('alpha',current_date,1,1,now(),'sender','reconcile','PUBLISHED');
 INSERT INTO attempt(batch_id,attempt_no,fence_token,state,lease_until,build) VALUES(1,1,1,'SUCCEEDED',now(),'test');
+INSERT INTO control_total VALUES(1,'CNY',100,100,0);
 INSERT INTO candidate(batch_id,attempt_id,artifact,digest,content_digest,summary,version,expected_current_report_id)
- VALUES(1,1,'test','digest','content','{"conserved":true}',1,0);
+ VALUES(1,1,'test','digest','content','{"conserved":true,"result":"MATCHED","count_a":1,"count_b":1,"matched":1,
+    "different":0,"only_a":0,"only_b":0,"total_a_minor":"100","total_b_minor":"100"}',1,0);
 INSERT INTO report(scope_id,business_date,batch_id,candidate_id) VALUES('alpha',current_date,1,1);
 UPDATE day_control SET current_report_id=1;
 INSERT INTO outbox(report_id,recipient,state,tries) VALUES(1,'staff','UNKNOWN',4);

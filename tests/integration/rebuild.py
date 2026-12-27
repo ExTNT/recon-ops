@@ -103,6 +103,9 @@ def exercise(source, files, target, transfer, volumes):
     # history independently, never altering any committed business records.
     relationships = rebuild.statement('relationships')
     for damage in (
+        "UPDATE control_total SET amount_a=amount_a+1, amount_b=amount_b+1 WHERE attempt_id=(SELECT min(attempt_id) FROM control_total)",
+        "DELETE FROM control_total WHERE attempt_id=(SELECT min(attempt_id) FROM control_total)",
+        "UPDATE candidate SET summary=jsonb_set(summary,'{total_a_minor}','\"999999\"') WHERE id=1",
         "UPDATE case_event SET report_id=2 WHERE row_version=2",
         "UPDATE case_event SET previous_assignee='unrelated' WHERE row_version=4",
         "UPDATE case_event SET result_state='OPEN' WHERE row_version=9",
@@ -116,7 +119,7 @@ def exercise(source, files, target, transfer, volumes):
                             'recon_rebuild')
         assert result == 'f', 'damaged business history survived read-only verification: '+damage
     assert target.query(relationships,'recon_rebuild')=='t'
-    print("Staged case event report, continuity, result, omission, owner and alert opens and reminders checked before switch")
+    print("Staged currency shifts and omissions, case event report, continuity, result, omission, owner and alert opens and reminders checked before switch")
     # A changed free-text note leaves all counts and links intact. Compare
     # its original binary digest as well, independently of the SQL check.
     original=target.query("SELECT reason FROM case_event WHERE row_version=2",'recon_rebuild')

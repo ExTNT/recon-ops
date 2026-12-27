@@ -53,7 +53,7 @@ func TestAllowlist(t *testing.T) {
 			}
 		}
 	}
-	if n != len(contracts.Operations) || n != 41 {
+	if n != len(contracts.Operations) || n != 43 {
 		t.Fatal(n)
 	}
 }

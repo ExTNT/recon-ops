@@ -1,5 +1,7 @@
 # 身份、范围授权与凭据交接
 
+当前操作表共 43 项。`GET /candidates/{id}/totals` 仅限所属范围 REVIEWER。`GET /reports/{id}/totals` 对所属范围 REVIEWER、AUDITOR 开放历史记录。RECIPIENT 必须同时匹配本人的投递、当前报告指针及未冻结业务日，投递状态限 AVAILABLE、OVERDUE、ACKED。两个接口均按三位大写币种代码分页，页长为 1 到 100。没有对象访问权时不返回币种、金额或记录数。
+
 适用于 `ops.war`、内部 Go API、受控命令和单机运维。接口登记见 [操作表](../contracts/operations.json) 和 [OpenAPI](../contracts/openapi.yaml)。状态前提见 [状态迁移](state-transitions.md)。业务角色只作用于获授的 `scope_id`。
 
 ## 凭据到对象的校验顺序

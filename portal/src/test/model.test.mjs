@@ -2,6 +2,36 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {allowed, panels, compareTrades, details, route, candidateBody, receiptBody, uploadFiles, columns, badge, text, caseHistory} from "../main/webapp/assets/model.js";
 
+test("分币种控制额只用整数字符串，正负差精确呈现，笔数独立复核",async ()=>{
+    const {validCounts,validCurrencyTotals,currencyTable,summaryChecks}=await import("../main/webapp/assets/model.js");
+    const a="99999999999999999999999999999999999998";
+    const b="99999999999999999999999999999999999999";
+    const list=[{currency:"CNY",amount_a:a,amount_b:b,delta:"-1"},{currency:"USD",amount_a:"1",amount_b:"0",delta:"1"}];
+    assert.ok(validCurrencyTotals(list));
+    assert.equal(validCurrencyTotals([]),false);
+    assert.match(currencyTable([]),/缺少分币种控制总额/);
+    const display=currencyTable(list);
+    assert.match(display,new RegExp("CNY.*"+a+".*"+b+".*-1.*USD","s"));
+    assert.doesNotMatch(display,/e\+|跨币种合计|1\.0/);
+    for(const patch of [{amount_a:1},{currency:"<img>"},{delta:"0"},{amount_b:b+"9"},{delta:"-0"},{amount_b:"01"}]){
+        const invalid=[{...list[0],...patch}];
+        assert.equal(validCurrencyTotals(invalid),false);
+        assert.doesNotMatch(currencyTable(invalid),/<img>|通过/);
+    }
+    assert.equal(validCurrencyTotals([list[1],list[0]]),false);
+    assert.equal(validCurrencyTotals([list[0],list[0]]),false);
+    const s={result:"DIFF",conserved:true,count_a:5,count_b:4,matched:2,different:1,only_a:2,only_b:1};
+    assert.ok(validCounts(s));
+    assert.match(summaryChecks(s),/5 = 2 \+ 1 \+ 2.*4 = 2 \+ 1 \+ 1/s);
+    for(const patch of [{conserved:false},{result:"MATCHED"},{count_b:7},{only_b:"1"},{matched:-1}]){
+        assert.equal(validCounts({...s,...patch}),false);
+        assert.match(summaryChecks({...s,...patch}),/请核查/);
+    }
+    assert.ok(allowed(["AUDITOR"],"reportTotals"));
+    assert.ok(allowed(["REVIEWER"],"reportTotals"));
+    for(const role of ["OPS","ADMIN","HANDLER","RECIPIENT"]) assert.equal(allowed([role],"reportTotals"),false);
+});
+
 test("批次同屏区分目标、原始来源、当前报告和上一轮失败，耗时来自服务端",async ()=>{
     const {batchCell,attemptHistory,duration,revisionFields,revisionRows}=await import("../main/webapp/assets/model.js");
     assert.equal(duration(0),"0 毫秒");

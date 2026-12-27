@@ -23,6 +23,7 @@ SELECT NOT EXISTS (
   SELECT FROM candidate c JOIN differences d USING(id)
     JOIN attempt a ON a.id=c.attempt_id
    WHERE a.state<>'SUCCEEDED' OR d.broken<>0 OR a.progress<>d.different+d.only_a+d.only_b
+      OR NOT candidate_totals_valid(c.batch_id,c.attempt_id,c.summary)
       OR (c.summary->>'different')::bigint IS DISTINCT FROM d.different
       OR (c.summary->>'only_a')::bigint IS DISTINCT FROM d.only_a
       OR (c.summary->>'only_b')::bigint IS DISTINCT FROM d.only_b

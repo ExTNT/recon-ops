@@ -1,6 +1,6 @@
 # PostgreSQL 数据字典
 
-在 PostgreSQL 16 的空库执行 21 次迁移后读取系统目录。共 46 张表、6 个视图、408 个字段。
+在 PostgreSQL 16 的空库执行 22 次迁移后读取系统目录。共 46 张表、6 个视图、408 个字段。
 
 按范围授权，业务日按范围时区解释。时间戳保存绝对时刻。视图空值由来源和连接方式决定。编号字段的序列不承诺连续。
 
@@ -516,7 +516,7 @@
 
 ### `control_total`
 
-按币种持久化的金额控制总数。按证券的数量控制见报告明细。
+每次封存逐币种对照双方清单，金额与差额均为最小单位。封存后禁止追加，按证券的数量控制见报告明细。
 
 |字段|数据库类型|必填|默认值|含义|
 |---|---|---|---|---|
@@ -530,6 +530,7 @@
 - 约束 `CHECK ((amount_a - amount_b) = delta)`
 - 约束 `PRIMARY KEY (attempt_id, unit)`
 - 触发器 `append_only`
+- 触发器 `restrict_control_insert`
 
 ### `candidate`
 
@@ -557,6 +558,7 @@
 - 约束 `CHECK (summary ? 'conserved'::text AND jsonb_typeof(summary -> 'conserved'::text) = 'boolean'::text)`
 - 附加索引 `CREATE INDEX lookup_candidate ON public.candidate USING btree (batch_id)`
 - 触发器 `append_only`
+- 触发器 `require_candidate_totals`
 
 ## 报告与差异
 
@@ -1144,3 +1146,4 @@
 |[019_alert_events.sql](../db/migrations/019_alert_events.sql)|`54424554fb50ad3754baeb45b475b4dddafa6596945f6344cf12c7f56bad774e`|
 |[020_batch_forecast.sql](../db/migrations/020_batch_forecast.sql)|`04578e055a2595771a25e8887f78d22fe932ff202b2c24c2d35a2100e7ac3cc9`|
 |[021_pending_inputs.sql](../db/migrations/021_pending_inputs.sql)|`10ce1f4aa4db7c8b27dc8a9d0f276024e022d29c97057d751fe69241f11e156c`|
+|[022_sealed_controls.sql](../db/migrations/022_sealed_controls.sql)|`885d78a136d3dcd708aee81823919579828a95452923e6c2d7a16ef0aad488bd`|

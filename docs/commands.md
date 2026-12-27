@@ -18,6 +18,7 @@
 |test-alert-events|非 root，PG16、Go、C 编译器、Unix 套接字|创建隔离的 recon_alert_test 数据库，在真实 API 和两个并发巡检连接上验证告警认领、持续提醒、恢复、再次发生和独立审批|
 |test-forecast|非 root，PG16、Go、Unix 套接字|核对单 Worker 领取顺序、退避与估计边界。在隔离库运行实际核算、并发预测、告警恢复和逾期升级。验证门户接口和低基数指标|
 |test-batch-trace|普通用户、PostgreSQL 16、Go|在临时库经真实 API 校验积压、首次等待、失租接管、失败历史和尝试分页，逐项比对修订绑定的来源清单|
+|test-control-review|普通用户、PostgreSQL 16、Go|验证币种逐页核对、交付前后访问、撤回、封存与清单逐项比对、旧候选异常冻结。用两个临时库隔离历史异常和正常发布|
 |test-download|非 root，Go、PG16、psql 与本机回环|只向子进程传入私有套接字和合成账号。传输第一字节后终止子进程，核对中断、签收和人工复核 SQL|
 |test-space|Linux 普通用户、PG16、Go、unshare、mount、umount，启用非特权用户与挂载命名空间|仅在私有 8 MiB 内存卷制造空间和文件节点耗尽，各用新数据库。验证错误退出、保护及两次复算|
 |test-fault|同上及 Python|包含 test-download、test-space，另验证应用配额限制、部分迁移失败和故障后恢复|

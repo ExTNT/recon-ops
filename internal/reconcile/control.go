@@ -17,6 +17,23 @@ type Control struct {
 	DiffB string `json:"diff_b"`
 	Delta string `json:"delta"`
 }
+
+// ValidAmountControls checks the wire form before PostgreSQL numeric
+// conversion, which otherwise accepts exponents and rounds fractions.
+// Seal independently checks arithmetic against the original manifests.
+func ValidAmountControls(rows []Control) bool {
+	var prev string
+	for _, c := range rows {
+		if c.Kind != "AMOUNT" || c.Unit != "MINOR" || !validCurrency(c.Key) || c.Key <= prev ||
+			!domain.Valid(c.A) || !domain.Valid(c.B) || !domain.Valid(c.DiffA) || !domain.Valid(c.DiffB) ||
+			c.Delta == "-0" || !domain.Valid(strings.TrimPrefix(c.Delta, "-")) {
+			return false
+		}
+		prev = c.Key
+	}
+	return len(rows) > 0
+}
+
 type columns [4]domain.Amount
 
 func (c columns) verify(kind, key, unit string, sink Sink) error {

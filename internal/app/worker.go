@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -106,22 +107,36 @@ func Execute(ctx context.Context, d *pg.DB, l schedule.Lease) error {
 	return Seal(ctx, d, l, path, res)
 }
 func Seal(ctx context.Context, d *pg.DB, l schedule.Lease, path string, res report.Result) error {
-	return d.Tx(ctx, func(t pgx.Tx) error {
+	controls := pg.JSON(res.Controls)
+	err := d.Tx(ctx, func(t pgx.Tx) error {
 		x, e := l.Guard(ctx, d, t)
 		if e != nil {
 			return e
 		}
 		s := res.Summary
-		if !s.Conserved || res.Digest == "" {
+		if !s.Conserved || res.Digest == "" || res.ContentDigest == "" || !reconcile.ValidAmountControls(res.Controls) {
 			return &reconcile.Error{Code: "INVARIANT_FAILED"}
 		}
 		if e = pg.One(ctx, t, `update attempt set state='SUCCEEDED',finished_at=clock_timestamp() where id=$1 and progress=$2 and lease_until>clock_timestamp()`, l.Attempt, s.Different+s.OnlyA+s.OnlyB); e != nil {
 			return e
 		}
-		for _, v := range res.Controls {
-			if _, e = t.Exec(ctx, `insert into control_total values($1,$2,$3::text::numeric,$4::text::numeric,$5::text::numeric)`, l.Attempt, v.Key, v.A, v.B, v.Delta); e != nil {
-				return e
-			}
+		// One bounded statement even for a multi-currency snapshot. Validate
+		// the difference side independently of the source declarations.
+		var inserted int
+		e = t.QueryRow(ctx, `with stored as (
+ insert into control_total(attempt_id,unit,amount_a,amount_b,delta)
+ select $1,c.key,c.a,c.b,c.delta
+ from jsonb_to_recordset($2::jsonb) as c(kind text,key text,unit text,a numeric,b numeric,
+ diff_a numeric,diff_b numeric,delta numeric)
+ where c.kind='AMOUNT' and c.unit='MINOR' and c.a>=0 and c.b>=0
+ and c.diff_a between 0 and c.a and c.diff_b between 0 and c.b
+ and c.a-c.b=c.delta and c.diff_a-c.diff_b=c.delta returning 1)
+ select count(*) from stored`, l.Attempt, controls).Scan(&inserted)
+		if e != nil {
+			return e
+		}
+		if inserted != len(res.Controls) {
+			return &reconcile.Error{Code: "INVARIANT_FAILED"}
 		}
 		if _, e = t.Exec(ctx, `insert into candidate(batch_id,attempt_id,artifact,digest,content_digest,summary,version,expected_current_report_id)
  values($1,$2,$3,$4,$5,$6::jsonb,$7,$8)`, l.Batch, l.Attempt, path, res.Digest, res.ContentDigest, pg.JSON(s), x.Version, x.Current); e != nil {
@@ -138,6 +153,11 @@ func Seal(ctx context.Context, d *pg.DB, l schedule.Lease, path string, res repo
 			"attempt_id": l.Attempt, "digest": res.Digest, "result": s.Result, "sort_peak_bytes": res.SortPeakBytes,
 		})
 	})
+	var pe *pgconn.PgError
+	if errors.As(err, &pe) && pe.Code == "23514" && (pe.ConstraintName == "candidate_controls" || pe.ConstraintName == "sealed_currency_set") {
+		return &reconcile.Error{Code: "INVARIANT_FAILED"}
+	}
+	return err
 }
 func Work(ctx context.Context, d *pg.DB) error {
 	l, e := schedule.Claim(ctx, d)

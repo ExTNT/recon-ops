@@ -9,6 +9,7 @@ export const panels = {
 export const roleNames = {OPS:"运维",ADMIN:"管理员",AUDITOR:"审计员",HANDLER:"业务处理人",
     REVIEWER:"复核人",RECIPIENT:"领取人",SOURCE_A:"A 侧供方",SOURCE_B:"B 侧供方"};
 const writers = {
+    reportTotals:["REVIEWER","AUDITOR"],
     uploadA:["SOURCE_A"],uploadB:["SOURCE_B"],replay:["OPS"],cancel:["OPS"],ack:["OPS"],
     approve:["REVIEWER"],assign:["HANDLER","REVIEWER"],submit:["HANDLER"],review:["REVIEWER"],
     cases:["HANDLER","REVIEWER","AUDITOR"],audit:["ADMIN","AUDITOR"],
@@ -255,6 +256,38 @@ export function archiveDetails(row,zone) {
     return head+'<h3>清单声明</h3>'+details(summary,zone)+
         (totals?`<ul class="manifest-totals">${totals}</ul>`:"")+
         `<h3>清单分片（${parts.length}）</h3><ol class="manifest-parts">${entries}</ol>`;
+}
+export function validCounts(s) {
+    if(!s||s.conserved!==true) return false;
+    const fields=[s.count_a,s.count_b,s.matched,s.different,s.only_a,s.only_b];
+    return fields.every(v=>Number.isSafeInteger(v)&&v>=0)&&
+        s.count_a===s.matched+s.different+s.only_a&&s.count_b===s.matched+s.different+s.only_b&&
+        s.result===(s.different+s.only_a+s.only_b===0?"MATCHED":"DIFF");
+}
+export function summaryChecks(summary) {
+    if(!validCounts(summary))return '<p class="message bad">笔数或守恒标记不一致，请核查。</p>';
+    const s=summary;
+    return `<section class="count-proof"><h3>笔数守恒</h3>
+        <p>本侧笔数 = 匹配 + 同键差异 + 仅本侧</p>
+        <p>A 侧　${s.count_a} = ${s.matched} + ${s.different} + ${s.only_a}</p>
+        <p>B 侧　${s.count_b} = ${s.matched} + ${s.different} + ${s.only_b}</p></section>`;
+}
+export function validCurrencyTotals(rows) {
+    const amount=x=>typeof x==="string"&&/^(0|[1-9][0-9]{0,37})$/.test(x);
+    return Array.isArray(rows)&&rows.length>0&&rows.every((v,i)=>v&&typeof v.currency==="string"&&/^[A-Z]{3}$/.test(v.currency)&&
+        (!i||rows[i-1].currency<v.currency)&&amount(v.amount_a)&&amount(v.amount_b)&&
+        typeof v.delta==="string"&&/^(0|-?[1-9][0-9]{0,37})$/.test(v.delta)&&
+        BigInt(v.amount_a)-BigInt(v.amount_b)===BigInt(v.delta));
+}
+export function currencyTable(rows) {
+    if(Array.isArray(rows)&&!rows.length) return '<p class="message bad">缺少分币种控制总额。零成交也应有币种和零金额。</p>';
+    if(!validCurrencyTotals(rows)) return '<p class="message bad">币种顺序、金额或差额不一致，请核查。</p>';
+    const body=rows.map(v=>`<tr data-currency="${v.currency}">
+        <td data-label="币种">${v.currency}</td><td data-label="A 侧">${v.amount_a}</td>
+        <td data-label="B 侧">${v.amount_b}</td><td data-label="差额" class="${v.delta==="0"?"":"attention"}">${v.delta}</td></tr>`).join("");
+    return `<div class="scroller list currency-list"><table>
+        <thead><tr><th>币种</th><th>A 侧</th><th>B 侧</th><th>差额</th></tr></thead>
+        <tbody>${body}</tbody></table></div>`;
 }
 export function duration(ms) {
     if(!Number.isSafeInteger(ms)||ms<0) return "—";

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ $# == 1 && $1 =~ ^(activation|upgrade|rebuild|download|space-bytes|space-inodes|file-point|calendar-revision|alert-events|forecast|batch-trace|input-progress|input-versions|history|history-small|sql|db|dictionary|check-dictionary|shadow|enrollment|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
+[[ $# == 1 && $1 =~ ^(activation|upgrade|rebuild|download|space-bytes|space-inodes|file-point|calendar-revision|alert-events|forecast|control-review|batch-trace|input-progress|input-versions|history|history-small|sql|db|dictionary|check-dictionary|shadow|enrollment|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
     { echo 'BLOCKED select an explicit test target';exit 3; }
 for tool in initdb pg_ctl postgres psql; do command -v "$tool" >/dev/null || { echo "BLOCKED $tool"; exit 3; }; done
 [[ "$(postgres --version)" == *" 16."* && $EUID != 0 ]] || { echo "BLOCKED PostgreSQL 16 and non-root required"; exit 3; }
@@ -62,6 +62,12 @@ psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_alert_test TEMPLATE templat
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_forecast_test TEMPLATE template0"
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_progress_test TEMPLATE template0"
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_trace_test TEMPLATE template0"
+psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_controls_test TEMPLATE template0"
+psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_control_legacy_test TEMPLATE template0"
+if [[ $1 == control-review ]]; then
+ go test -count=1 -v -run '^TestControlReview' ./tests/integration
+ exit
+fi
 if [[ $1 == batch-trace ]]; then
  go test -count=1 -v -run '^TestBatchTrace$' ./tests/integration
  exit

@@ -237,6 +237,24 @@
       "cursor": false
     }
   },
+  "GET /v1/candidates/{id}/totals": {
+    "roles": "REVIEWER",
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false
+    }
+  },
+  "GET /v1/reports/{id}/totals": {
+    "roles": "REVIEWER,AUDITOR,RECIPIENT",
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false
+    }
+  },
   "POST /v1/uploads": {
     "roles": "SOURCE_A,SOURCE_B",
     "fields": "",

@@ -1,4 +1,5 @@
 import {panels, roleNames, route, link, allowed, text, badge, time, esc, label, columns,
+    validCounts, summaryChecks, validCurrencyTotals, currencyTable,
     batchCell, attemptHistory, revisionRows, revisionFields,
     details, archiveDetails, inputProgress, compareTrades, caseHistory, alertHistory, candidateBody, receiptBody, uploadFiles, unackedLabel, filterChoices, dutyStatus,
     calendarMonth, calendarRange, changedDays, readCalendar, dayName, calendarCoverage} from "./model.js";
@@ -197,9 +198,11 @@ function controls(endpoint,row,i) {
     if(endpoint==="cases") button("case","处理与历史");
     if(endpoint==="reports") {
         button("compare","版本对比");
+        if(can("reportTotals"))button("totals","控制总额");
         if(row.state==="CURRENT" && can("withdraw")) button("withdraw","申请撤回","danger");
     }
     if(endpoint==="assignments" && row.report_state==="CURRENT" && ["AVAILABLE","ACKED","OVERDUE"].includes(row.state) && can("download")) {
+        button("totals","控制总额");
         const query=new URLSearchParams({scope_id:scope});
         actions.push(`<a download class="btn" href="gateway/reports/${Number(row.report_id)}/download?${query}">下载报告</a>`);
         if(row.state!=="ACKED") button("receipt","签收");
@@ -410,22 +413,39 @@ function upload() {
 }
 function paged(target,path,page,format) {
     const element=$(target);
+    const cursors=[""];
+    const limit=page.next_cursor?page.items.length:25;
     const draw=(data)=>{
         element.innerHTML=format(data.items||[]);
-        if(!data.next_cursor) return;
-        const next=document.createElement("button");
-        next.type="button";
-        next.textContent="下一页";
-        next.onclick=async()=>{
-            next.disabled=true;
+        if(!data.next_cursor&&cursors.length===1) return;
+        const bar=document.createElement("div");
+        bar.className="detail-pages";
+        element.append(bar);
+        const move=async forward=>{
+            const buttons=bar.querySelectorAll("button");
+            buttons.forEach(b=>b.disabled=true);
             try {
-                draw(await read(path,{cursor:data.next_cursor,limit:25}));
+                const cursor=forward?data.next_cursor:cursors.at(-2);
+                const result=await read(path,{cursor,limit});
+                if(!bar.isConnected) return;
+                if(forward) cursors.push(cursor); else cursors.pop();
+                $("modal-error").replaceChildren();
+                draw(result);
                 element.scrollIntoView({block:"nearest"});
             } catch(error) {
                 if(element.isConnected) blocked(error,$("modal-error"));
-            } finally {next.disabled=false;}
+            } finally {buttons.forEach(b=>b.disabled=false);}
         };
-        element.append(next);
+        const button=(label,forward)=>{
+            const b=document.createElement("button");
+            b.type="button";
+            b.textContent=label;
+            b.onclick=()=>move(forward);
+            bar.append(b);
+        };
+        if(cursors.length>1) button("上一页",false);
+        bar.append("第 "+cursors.length+" 页");
+        if(data.next_cursor) button("下一页",true);
     };
     draw(page);
 }
@@ -434,25 +454,38 @@ function differenceRows(list) {
     return list.map(row=>`<details><summary>${badge(row.kind,"kind")} ${esc(row.key)}
         · ${esc((row.reasons||[]).join(" / "))}</summary>${compareTrades(row.a,row.b)}</details>`).join("");
 }
+const controlHint='<p class="muted">按币种最小单位列示，差额为 A 减 B。差额为零时仍可能存在逐笔差异。</p>';
+async function reportControls(row) {
+    const id=active.endpoint==="assignments"?row.report_id:row.id;
+    const path=`reports/${id}/totals`;
+    const totals=await read(path,{limit:25});
+    open("报告 #"+id+" · 控制总额",
+        details({business_date:row.business_date,revision:row.revision,report_state:row.report_state||row.state},zone)+
+        (row.summary?summaryChecks(row.summary):"")+controlHint+'<div id="control-list"></div>');
+    paged("control-list",path,totals,currencyTable);
+}
 async function candidate(row) {
     const id=row.candidate_id;
     const data=await read("candidates/"+id);
     const payload=candidateBody(data);
     const diff=data.summary?.result==="DIFF";
     const path=`candidates/${id}/differences`;
-    const differencePage=diff?await read(path,{limit:25}):null;
+    const controlPath=`candidates/${id}/totals`;
+    const [differencePage,totals]=await Promise.all([diff?read(path,{limit:25}):null,read(controlPath,{limit:25})]);
     const warning=diff?'<div class="message attention">本报告有未平差异。批准后差异单继续跟踪，原报告将被替代。</div>':"";
     const check=diff?'<label class="check"><input type="checkbox" name="known">已核对并接受报告中的已知差异</label>':"";
-    const safe=data.summary?.conserved===true && (!diff || differencePage?.items?.length>0);
+    const safe=validCounts(data.summary)&&validCurrencyTotals(totals.items)&&(!diff||differencePage?.items?.length>0);
     const choices=`<label>复核决定<select name="decision"><option value="reject">退回</option>
         ${safe?'<option value="approve">批准发布</option>':""}</select></label>`;
     form("复核候选 · 修订 "+row.revision,
-        warning+details({business_date:row.business_date,id,...payload},zone)+details(data.summary,zone)+
+        warning+details({business_date:data.business_date,candidate_id:id,result:data.summary?.result,...payload},zone)+summaryChecks(data.summary)+
+        '<h3>分币种控制总额</h3>'+controlHint+'<div id="control-list"></div>'+
         (diff?'<h3>差异明细</h3><div id="review-lines"></div>':""),
         choices+check+reason("复核意见"),"提交复核",async data=>{
             if(data.decision==="approve" && (!safe || (diff && !data.known))) throw Error("请先核对守恒结果和已知差异。");
             await posted(await write(`candidates/${id}/${data.decision}`,{...payload,reason:data.reason}));
         });
+    paged("control-list",controlPath,totals,currencyTable);
     if(diff) paged("review-lines",path,differencePage,differenceRows);
 }
 function replay() {
@@ -829,6 +862,7 @@ async function operate(name,row) {
     case "case":return caseView(row);
     case "receipt":return receipt(row);
     case "candidate":return candidate(row);
+    case "totals":return reportControls(row);
     case "compare":return compare(row,active.endpoint);
     case "approve":return approve(row);
     case "detail": {

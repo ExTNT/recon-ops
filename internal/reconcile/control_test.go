@@ -8,6 +8,32 @@ import (
 	"testing"
 )
 
+func TestValidAmountControls(t *testing.T) {
+	large := strings.Repeat("9", domain.Precision)
+	cny := Control{Kind: "AMOUNT", Key: "CNY", Unit: "MINOR", A: "0", B: large, DiffA: "0", DiffB: large, Delta: "-" + large}
+	usd := Control{Kind: "AMOUNT", Key: "USD", Unit: "MINOR", A: "0", B: "0", DiffA: "0", DiffB: "0", Delta: "0"}
+	if !ValidAmountControls([]Control{cny, usd}) || ValidAmountControls(nil) ||
+		ValidAmountControls([]Control{usd, cny}) || ValidAmountControls([]Control{usd, usd}) {
+		t.Fatal("expected one ordered row per currency")
+	}
+	for _, bad := range []string{"", "0001", "-0", "1.00", ".2", "1e2", "NaN", " 5", "+1", large + "0"} {
+		for i := 0; i < 5; i++ {
+			c := cny
+			*[]*string{&c.A, &c.B, &c.DiffA, &c.DiffB, &c.Delta}[i] = bad
+			if ValidAmountControls([]Control{c}) {
+				t.Fatalf("numeric value %q accepted in column %d", bad, i)
+			}
+		}
+	}
+	for i, bad := range []string{"QUANTITY", "Cny", "MAJOR", "-1"} {
+		c := cny
+		*[]*string{&c.Kind, &c.Key, &c.Unit, &c.A}[i] = bad
+		if ValidAmountControls([]Control{c}) {
+			t.Fatalf("invalid control accepted in column %d", i)
+		}
+	}
+}
+
 func TestInvariantInjection(t *testing.T) {
 	// Each side has a matched and a distinct trade. An independent perturbation
 	// to any source, output counter or signed contribution must fail closed.

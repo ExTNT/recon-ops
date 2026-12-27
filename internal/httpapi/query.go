@@ -140,7 +140,8 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
 		return pg.Get(ctx, t, "select status,operation,response,created_at from api_idempotency where actor=$1 and scope_id=$2 and request_id=$3", u, s, rawID)
 	}
 	sql, ok := lists[path]
-	if !ok && path != "candidates/{id}/differences" {
+	totals := path == "candidates/{id}/totals" || path == "reports/{id}/totals"
+	if !ok && path != "candidates/{id}/differences" && !totals {
 		return nil, pg.Missing
 	}
 	var zone string
@@ -154,6 +155,9 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
 		if limit, e = strconv.Atoi(x); e != nil || limit < 1 || limit > 100 {
 			return nil, pg.Invalid
 		}
+	}
+	if totals {
+		return readTotals(ctx, t, path, u, s, zone, q.Get("cursor"), id, limit)
 	}
 	if x := q.Get("cursor"); x != "" && path != "candidates/{id}/differences" {
 		if cursor, e = strconv.ParseInt(x, 10, 64); e != nil || cursor <= 0 {

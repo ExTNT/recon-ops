@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 public final class Gateway extends HttpServlet {
     private static final Pattern READ = Pattern.compile(
         "/(me|dashboard|deliveries|pending-inputs|files(/[1-9][0-9]*)?|batches(/[1-9][0-9]*(/attempts)?)?|" +
-        "candidates/[1-9][0-9]*(/differences)?|reports(/[1-9][0-9]*/download)?|cases(/[1-9][0-9]*/events)?|" +
+        "candidates/[1-9][0-9]*(/(differences|totals))?|reports(/[1-9][0-9]*/(download|totals))?|cases(/[1-9][0-9]*/events)?|" +
         "assignments|receipts|alerts(/[1-9][0-9]*/events)?|audit|config-versions|replay-requests|withdrawals|requests/[a-zA-Z0-9-]{1,100})");
     private static final Pattern WRITE = Pattern.compile(
         "/(sessions|uploads|replay-previews|replay-requests|replay-requests/[1-9][0-9]*/approve|" +

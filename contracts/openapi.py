@@ -167,6 +167,12 @@ models["Candidate"] = answer(
     summary=ref("Summary"), version=positive, expected_current_report_id=count, revision=positive,
     snapshot_id=positive, business_date=date, state=batch, actor=string)
 models["Difference"] = obj(diff_fields)
+unit_amount = dict(string, pattern="^(0|[1-9][0-9]{0,37})$")
+models["CurrencyTotal"] = obj(dict(
+    currency=dict(string, pattern="^[A-Z]{3}$"), amount_a=unit_amount, amount_b=unit_amount,
+    delta=dict(string, pattern="^(0|-?[1-9][0-9]{0,37})$")
+), closed=True)
+models["CurrencyTotal"]["description"] = "按币种最小单位列示两侧金额及 A 减 B 的差额。均为十进制整数字符串，禁止跨币种合计。"
 models["Report"] = obj(dict(
     **versioned, batch_id=positive, candidate_id=positive, state=report, revision=positive,
     summary=ref("Summary"), result=result, digest=digest, content_digest=digest))
@@ -224,6 +230,7 @@ pages = {
     "withdrawals": "Withdrawal", "replay-requests": "ReplayRequest",
     "config-versions": "PolicyVersion", "assignments": "Assignment", "receipts": "Receipt",
     "candidates/{id}/differences": "Difference",
+    "candidates/{id}/totals": "CurrencyTotal", "reports/{id}/totals": "CurrencyTotal",
 }
 reads = {
     "me": answer(**principal),
@@ -307,8 +314,11 @@ def route(method, endpoint, roles="", fields="", state="按登录主体的有效
     paged = method == "GET" and endpoint in pages
     if paged:
         param("limit", {**positive, "maximum": 100, "default": 50}, required=False)
-        param("cursor", {**string, "description": "沿用上页 next_cursor。空串为末页，差异按成交键升序，其余按编号降序。"}, required=False)
-        if endpoint != "candidates/{id}/differences":
+        if endpoint.endswith("/totals"):
+            param("cursor",dict(string,pattern="^([A-Z]{3})?$",description="按币种代码升序。传入上页 next_cursor，空串表示已到末页。"),required=False)
+        else:
+            param("cursor", {**string, "description": "沿用上页 next_cursor。空串为末页，差异按成交键升序，其余按编号降序。"}, required=False)
+        if endpoint != "candidates/{id}/differences" and not endpoint.endswith("/totals"):
             if endpoint != "config-versions":
                 detail = "按范围时区筛选操作日期，未配置前按 Asia/Shanghai。" if endpoint == "audit" else "核对业务日。"
                 param("business_date", {**date, "description": detail}, required=False)
@@ -319,6 +329,10 @@ def route(method, endpoint, roles="", fields="", state="按登录主体的有效
     description = conditions.get(endpoint, state)
     if method == "GET" and paged:
         description = "按授权范围和游标分页读取。"
+        if endpoint == "reports/{id}/totals":
+            description += "复核人、审计员可查本范围历史报告的分币种控制额。领取人仅能查询未冻结当日已投递给自己的当前版。查询不产生下载和签收记录。"
+        elif endpoint == "candidates/{id}/totals":
+            description += "仅复核人可查询候选封存时写入的分币种控制额。"
     op = {"parameters": query, "description": description, "x-roles": roles, "x-fields": fields}
     if endpoint == "sessions":
         op["security"] = []
@@ -381,6 +395,7 @@ for path, allowed in (
     ("cases", "HANDLER,REVIEWER,AUDITOR"), ("cases/{id}/events", "HANDLER,REVIEWER,AUDITOR"),
     ("candidates/{id}", "REVIEWER"), ("assignments", "RECIPIENT"), ("receipts", "RECIPIENT"),
     ("reports/{id}/download", "RECIPIENT"), ("requests/{id}", ""), ("candidates/{id}/differences", "REVIEWER"),
+    ("candidates/{id}/totals", "REVIEWER"), ("reports/{id}/totals", "REVIEWER,AUDITOR,RECIPIENT"),
 ):
     route("GET", path, allowed)
 route("POST", "uploads", "SOURCE_A,SOURCE_B", "",

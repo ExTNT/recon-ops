@@ -161,16 +161,30 @@ func (f uploaded) register(ctx context.Context, t pgx.Tx, u string) (pg.Object, 
 func (s *Server) checkArtifact(ctx context.Context, auth func(pgx.Tx) error, scope string, id int64, digest string) error {
 	d := s.DB
 	var path, date, expected string
+	var consistent bool
 	if e := d.Tx(ctx, func(t pgx.Tx) error {
 		if e := auth(t); e != nil {
 			return e
 		}
-		return t.QueryRow(ctx, `select c.artifact,b.business_date::text,c.digest from candidate c join batch b on c.batch_id=b.id where b.scope_id=$1 and c.id=$2`, scope, id).Scan(&path, &date, &expected)
+		return t.QueryRow(ctx, `select c.artifact,b.business_date::text,c.digest,
+			candidate_totals_valid(c.batch_id,c.attempt_id,c.summary)
+			from candidate c join batch b on c.batch_id=b.id where b.scope_id=$1 and c.id=$2`,
+			scope, id).Scan(&path, &date, &expected, &consistent)
 	}); e != nil {
 		return e
 	}
 	if digest != expected {
 		return pg.Conflict
+	}
+	// This includes candidates produced by older workers before the
+	// database seal guard existed. Persist the freeze independently.
+	if !consistent {
+		if e := d.Tx(ctx, func(t pgx.Tx) error {
+			return pg.Alert(ctx, t, scope, date, "INVARIANT_FAILED", "candidate/"+strconv.FormatInt(id, 10), true)
+		}); e != nil {
+			return e
+		}
+		return pg.Problem{Status: http.StatusConflict, Code: "INVARIANT_FAILED"}
 	}
 	root := d.C.Root + "/reports"
 	if e := storage.Check(root, d.C.Instance); e != nil {
