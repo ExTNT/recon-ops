@@ -1,0 +1,131 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · history-small
+CREATE DATABASE
+=== RUN   TestLegacyCaseHistory
+    history_test.go:51: schema 012, 257 published identities, load 50.081501ms
+    history_test.go:55: migration to 017 in 66.138401ms
+    history_test.go:77: Pre-016 backup registration preserved, unknown WAL marker left unknown
+    history_test.go:83: Pre-017 downloads preserved. 5 deliveries, 17 events, 2 receipts. Unpaired start, unknown and post-ack unknown await review.
+    history_test.go:84: history preserved, first appearances 2,256,1,1 closed 1, unapproved invisible, repeat migration OK
+--- PASS: TestLegacyCaseHistory (0.83s)
+PASS
+ok  	recon/tests/integration	0.839s
+waiting for server to shut down..... done
+server stopped
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · download
+CREATE DATABASE
+=== RUN   TestWorkflow
+    workflow_test.go:207: 20 real PostgreSQL claimants
+    workflow_test.go:272: worker PID 656575, takeover PID 656577
+    workflow_test.go:288: lease tokens 1 -> 2, stale progress and candidate rows 0
+    workflow_test.go:291: OBSERVED A08 {"candidates":1,"current_token":2,"separate_backends":true,"stale_candidates":0,"stale_progress":0,"stale_token":1}
+    workflow_test.go:291: EVIDENCE A08
+    workflow_test.go:491: SIGKILL after the first ZIP byte. Replacement, reopening and false receipts blocked. Ten invalid reviews and replay rejected. One audited decision, zero sends or receipts added.
+2026/12/28 01:25:52 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=2
+    workflow_test.go:564: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:565: OBSERVED A13 {"before_approval":1,"current":1,"current_report":2,"published_outbox":2,"superseded":1}
+    workflow_test.go:565: EVIDENCE A13
+    workflow_test.go:566: OBSERVED A15 {"distinct_deliveries":2,"downloads":2,"incomplete":1,"receipts":2}
+    workflow_test.go:566: EVIDENCE A15
+    workflow_test.go:603: OBSERVED A05 {"first_sha256":"71efd372923a5d666b6026e041bcfac68bafb41ddcf40af66116d7b852e31211","second_sha256":"3364f4d2a96c99084649e92b355cfb9e0e826e944470d0c6dde8448d289e393d","versions":2}
+    workflow_test.go:603: EVIDENCE A05
+    workflow_test.go:606: OBSERVED A01 {"business_date":"2026-12-18","closed_day_due":0,"due_next_day":2,"scan_at":"2026-12-19T00:00:00Z"}
+    workflow_test.go:606: EVIDENCE A01
+    workflow_test.go:611: OBSERVED A16 {"auditor_approvals":0,"denials":5,"extra_roles":0}
+    workflow_test.go:611: EVIDENCE A16
+    workflow_test.go:627: OBSERVED A07 {"current_report":2,"queued_at_target":1,"target_revision":3,"total_batches":3}
+    workflow_test.go:627: EVIDENCE A07
+2026/12/28 01:25:52 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=5 revision=3 build=integration error_code=RESOURCE_LIMIT elapsed_ms=0
+2026/12/28 01:25:52 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=6 revision=3 build=integration elapsed_ms=2
+    workflow_test.go:653: OBSERVED A12 {"current_report":2,"retry_candidates":1,"stale_rows":0,"storage_failures":1}
+    workflow_test.go:653: EVIDENCE A12
+    workflow_test.go:656: scratch quota 1 byte → 67108864 bytes; old current report and 3 source manifests retained
+    workflow_test.go:658: OBSERVED A21 {"capacity_alerts":1,"failed_attempts":1,"limited_bytes":1,"restored_bytes":67108864,"source_manifests":3,"successful_attempts":1}
+    workflow_test.go:658: EVIDENCE A21
+2026/12/28 01:25:52 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=4 attempt_id=7 revision=4 build=integration elapsed_ms=3
+    workflow_test.go:697: OBSERVED A02 {"count_b":0,"missing_closed":1,"only_a":2,"zero_manifests":1}
+    workflow_test.go:697: EVIDENCE A02
+2026/12/28 01:25:52 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=5 attempt_id=8 revision=5 build=integration error_code=DUPLICATE_KEY elapsed_ms=1
+    workflow_test.go:707: OBSERVED A04 {"current_report":2,"duplicate_line":3,"invalid_records":2,"part":1}
+    workflow_test.go:707: EVIDENCE A04
+2026/12/28 01:25:52 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=6 attempt_id=9 revision=6 build=integration elapsed_ms=3
+    workflow_test.go:725: OBSERVED A14 {"case_events":8,"closed_cases":0,"first_receipts":2,"published_cases":2,"reopened":2}
+    workflow_test.go:725: EVIDENCE A14
+    workflow_test.go:726: UNKNOWN prevented withdrawal without losing the delivery or pending request
+    workflow_test.go:726: unavailable report: bounded retry, UNKNOWN, premature restart rejected, recovery reused original outbox without a new receipt
+    workflow_test.go:739: recovery references verified and missing SENT outcome rejected
+    workflow_test.go:764: OBSERVED A06 {"calendar_gaps":0,"expected_rows":8,"missing_open":6,"watermark":"2027-04-05"}
+    workflow_test.go:764: EVIDENCE A06
+attempt=1 apply=false
+attempt=1 apply=true
+attempt=1 apply=true
+pending_cleanup=2b4a55b9fc48db9dfbe166af11bab91fda90b25454e35c59029fe3ea0c4591fc manual_review=true
+    workflow_test.go:776: interrupted commit kept files, protected against a later hold, explicit authenticated retry cleaned once
+    workflow_test.go:776: scope hold blocked concurrent cleanup, independent holds, immutable events, duplicate release and distinct authority checked
+2026/12/28 01:25:52 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=7 attempt_id=10 revision=7 build=integration elapsed_ms=3
+2026/12/28 01:25:53 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=8 attempt_id=11 revision=8 build=integration elapsed_ms=4
+    recovery_test.go:170: aborted publication preserved previous report, approvals and outbox
+    recovery_test.go:216: two approval responses and late receipt response [200 409 200]
+--- PASS: TestWorkflow (3.74s)
+PASS
+ok  	recon/tests/integration	3.753s
+waiting for server to shut down.... done
+server stopped
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✔ 领取记录分别显示服务端写入、未知和签收状态 (1.7804ms)
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (0.1993ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.2578ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.4036ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.2945ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.2989ms)
+✔ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (5.6675ms)
+✔ 差异原因使用中文，状态菜单保留业务入口筛选并转义未知值 (0.4043ms)
+✔ 值班状态按服务器时钟分辨冻结、休市、失联和停用 (0.3692ms)
+✔ 日历仅接受唯一日期，拒绝被 JSON 覆盖的重复键和不存在的日期 (1.3722ms)
+✔ 月历以周一为首列，按公历处理闰年、年界和缺失日 (1.0731ms)
+✔ 日历区间显式生效并逐日列出新增、覆盖和清除，原快照保持不变 (0.3785ms)
+✔ 连续覆盖从启用日期开始，保留空缺，不猜测开休市 (0.167ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19.4927
+python3 -m py_compile tests/e2e/*.py
+python3 -m unittest discover -s tests/e2e -v
+test_canary_without_label (test_check_logs.LogTests.test_canary_without_label) ... ok
+test_log_canaries (test_check_logs.LogTests.test_log_canaries) ... ok
+test_portal_payload_and_report_credentials (test_check_logs.LogTests.test_portal_payload_and_report_credentials) ... ok
+test_age_and_registration (test_views.BackupClock.test_age_and_registration) ... ok
+test_only_record_allowlisted_events_and_non_sensitive_status (test_views.LoginTimings.test_only_record_allowlisted_events_and_non_sensitive_status) ... ok
+test_summary_cannot_include_later_business_requests (test_views.LoginTimings.test_summary_cannot_include_later_business_requests) ... ok
+test_private_directory_only (test_views.ScreenshotTests.test_private_directory_only) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.002s
+
+OK

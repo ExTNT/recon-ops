@@ -14,7 +14,8 @@
 |test-input-versions|普通账号、PostgreSQL 16、Go|按两侧不同版本重走登记、审批、补跑、归并失败和后续更正。断言隔离版本不会触发回用旧文件|
 |test-calendar-revision|普通账号、PostgreSQL 16、Go|隔离数据库实测半到件后日历临时休市、重新开市、单次入队、跨日时限、非法补跑日期和旧快照|
 |test-ingest、test-scan、test-publish、test-cases、test-delivery、test-api、test-auth|非 root，PG16、Go、C 编译器、Unix 套接字|按共同业务依赖重放独立多连接数据库链，模块用例见 tests/integration 与 internal/ingest|
-|test-fault|同上及 Python|临时目录内中止子进程、注入配额限制、部分迁移失败与恢复|
+|test-download|非 root，Go、PG16、psql 与本机回环|只向子进程传入私有套接字和合成账号。传输第一字节后终止子进程，核对中断、签收和人工复核 SQL|
+|test-fault|同上及 Python|包含 test-download，另在临时目录注入配额限制、部分迁移失败与恢复|
 |test-db、test-lease|同上，另需 Unix 套接字、C 编译器|新建隔离 PG 服务，测试双扫描、20 个领取竞争者和失租保护|
 |test-activation|非 root，PG16、Go|私有数据库中并发审批、状态摘要、等待行锁跨过批准窗口及重新核对放行。仅使用冻结的测试范围验证|
 |test-enrollment|非 root，PG16、Go|私有库核对零权限增员、提权拒绝、审批、口令轮换和撤权登录|

@@ -1,6 +1,6 @@
 # PostgreSQL 数据字典
 
-在 PostgreSQL 16 的空库执行 16 次迁移后读取系统目录。共 42 张表、4 个视图、329 个字段。
+在 PostgreSQL 16 的空库执行 17 次迁移后读取系统目录。共 43 张表、5 个视图、346 个字段。
 
 按范围授权，业务日按范围时区解释。时间戳保存绝对时刻。视图空值由来源和连接方式决定。编号字段的序列不承诺连续。
 
@@ -743,6 +743,54 @@
 - 约束 `PRIMARY KEY (id)`
 - 触发器 `append_only`
 
+### `download_attempt`
+
+每次下载以开始事件为标识。只允许一次终态和一次有效确认或人工复核。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`start_event_id`|`bigint`|是|—|下载开始事件编号，旧版未配平时指该分配的第一条相关历史事件|
+|`delivery_id`|`bigint`|是|—|报告分配编号|
+|`request_id`|`text`|否|—|请求跟踪号|
+|`boot_id`|`text`|否|—|下载开始时的主机启动代号|
+|`opened_at`|`timestamp with time zone`|是|`clock_timestamp()`|本次传输登记时刻，旧记录为最早相关时间|
+|`outcome`|`text`|是|`'IN_PROGRESS'::text`|传输中、完成、结果未知或旧版待核查|
+|`terminal_event_id`|`bigint`|否|—|本次下载完成或中断的事件编号|
+|`confirmation_id`|`bigint`|否|—|确认同一报告和领取人的后续签收事件编号|
+|`review_event_id`|`bigint`|否|—|独立复核后的下载核查事件编号|
+
+- 约束 `CHECK (outcome = 'LEGACY'::text AND request_id IS NULL AND boot_id IS NULL OR outcome <> 'LEGACY'::text AND request_id IS NOT NULL AND boot_id IS NOT NULL AND length(request_id) >= 1 AND length(request_id) <= 128 AND length(boot_id) > 0)`
+- 约束 `CHECK ((outcome = ANY (ARRAY['COMPLETE'::text, 'UNKNOWN'::text])) = (terminal_event_id IS NOT NULL))`
+- 约束 `CHECK (confirmation_id IS NULL OR outcome = 'UNKNOWN'::text)`
+- 约束 `CHECK (review_event_id IS NULL OR outcome <> 'COMPLETE'::text)`
+- 约束 `CHECK (num_nonnulls(confirmation_id, review_event_id) <= 1)`
+- 约束 `FOREIGN KEY (confirmation_id) REFERENCES delivery_event(id)`
+- 约束 `FOREIGN KEY (delivery_id) REFERENCES delivery(id)`
+- 约束 `CHECK (outcome = ANY (ARRAY['IN_PROGRESS'::text, 'COMPLETE'::text, 'UNKNOWN'::text, 'LEGACY'::text]))`
+- 约束 `PRIMARY KEY (start_event_id)`
+- 约束 `FOREIGN KEY (review_event_id) REFERENCES delivery_event(id)`
+- 约束 `UNIQUE (review_event_id)`
+- 约束 `FOREIGN KEY (start_event_id) REFERENCES delivery_event(id)`
+- 约束 `FOREIGN KEY (terminal_event_id) REFERENCES delivery_event(id)`
+- 约束 `UNIQUE (terminal_event_id)`
+- 附加索引 `CREATE INDEX pending_download_by_delivery ON public.download_attempt USING btree (delivery_id, opened_at) WHERE ((outcome <> 'COMPLETE'::text) AND (confirmation_id IS NULL) AND (review_event_id IS NULL))`
+- 触发器 `download_transition`
+
+### `pending_download` 视图
+
+阻止替代、撤回与重新放行的下载。包含传输中、结果未知和旧版未配平记录。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`start_event_id`|`bigint`|视来源|—|下载开始事件编号，旧版未配平时指该分配的第一条相关历史事件|
+|`delivery_id`|`bigint`|视来源|—|报告分配编号|
+|`report_id`|`bigint`|视来源|—|对应报告版本的编号|
+|`scope_id`|`text`|视来源|—|核对范围标识|
+|`business_date`|`date`|视来源|—|按范围时区确定的业务日|
+|`recipient`|`text`|视来源|—|被分配的领取账号|
+|`outcome`|`text`|视来源|—|传输中、完成、结果未知或旧版待核查|
+|`opened_at`|`timestamp with time zone`|视来源|—|本次传输登记时刻，旧记录为最早相关时间|
+
 ### `delivery_event`
 
 分配、下载开始、下载结果、逾期、签收及冻结历史。
@@ -757,8 +805,10 @@
 
 - 约束 `FOREIGN KEY (delivery_id) REFERENCES delivery(id)`
 - 约束 `PRIMARY KEY (id)`
+- 约束 `TRIGGER DEFERRABLE INITIALLY DEFERRED`
 - 附加索引 `CREATE INDEX historical_claims ON public.delivery_event USING btree (delivery_id, action, created_at)`
 - 触发器 `append_only`
+- 触发器 `download_pair`
 
 ## 权限与审计
 
@@ -945,3 +995,4 @@
 |[014_case_counts.sql](../db/migrations/014_case_counts.sql)|`39cde85a5fea93e2e62cf8d1c89da4005fa6edc093a206e32f4ebf1622465468`|
 |[015_evidence_hold.sql](../db/migrations/015_evidence_hold.sql)|`f58b8354ee0947a1d9bf7cdc31a73a09827ebf26bd88adf29bfe119848dba311`|
 |[016_recovery_marker.sql](../db/migrations/016_recovery_marker.sql)|`03aa6ae5c8dc7d6fad73e998bf973f91debdeb9c37e01d7fa29456a9ddfa04b1`|
+|[017_downloads.sql](../db/migrations/017_downloads.sql)|`ffdc001846fc8b5e0bd0fb0e07022e340cb1eaf71475c8f77160e133fa12548f`|

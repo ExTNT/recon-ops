@@ -65,13 +65,28 @@ func Overdue(ctx context.Context, d *pg.DB) error {
 		if e := d.Gate(ctx, t); e != nil {
 			return e
 		}
+		// Hold only the short delivery row lock. The HTTP writer owns no
+		// database connection or gate lock while streaming a report.
+		if _, e := t.Exec(ctx, `with needs_check as (
+          select d.id,d.report_id from download_attempt a join delivery d on d.id=a.delivery_id
+          where a.outcome<>'COMPLETE' and a.confirmation_id is null and a.review_event_id is null
+            and (a.outcome<>'IN_PROGRESS' or a.boot_id<>$1 or a.opened_at<now()-interval '15 minutes')
+          for update of d,a skip locked
+        ) insert into alert(scope_id,business_date,code,object_key)
+          select distinct r.scope_id,r.business_date,'DOWNLOAD_UNKNOWN',n.id::text
+          from needs_check n join report r on r.id=n.report_id on conflict do nothing`, d.C.Boot); e != nil {
+			return e
+		}
 		_, e := t.Exec(ctx, `with late as(update delivery set state='OVERDUE' where state='AVAILABLE' and deadline<now() returning id,report_id),
  events as(insert into delivery_event(delivery_id,action,actor) select id,'OVERDUE','dispatch' from late)
  insert into alert(scope_id,business_date,code,object_key) select r.scope_id,r.business_date,'OVERDUE',l.id::text from late l join report r on r.id=l.report_id on conflict do nothing`)
 		return e
 	})
 }
-func Access(ctx context.Context, t pgx.Tx, s, u string, rid, did int64, download bool) (pg.Object, error) {
+func Receipt(ctx context.Context, t pgx.Tx, s, u string, rid, did int64) (pg.Object, error) {
+	return access(ctx, t, s, u, rid, did, false)
+}
+func access(ctx context.Context, t pgx.Tx, s, u string, rid, did int64, download bool) (pg.Object, error) {
 	var date string
 	var id int64
 	if e := t.QueryRow(ctx, `select r.business_date::text,d.id from delivery d join report r on d.report_id=r.id where r.id=$1 and r.scope_id=$2 and d.recipient=$3 and ($4::bigint=0 or d.id=$4)`, rid, s, u, did).Scan(&date, &id); e != nil {
@@ -102,8 +117,9 @@ func Access(ctx context.Context, t pgx.Tx, s, u string, rid, did int64, download
 		return nil, pg.Frozen
 	}
 	if download {
-		_, e = t.Exec(ctx, `insert into delivery_event(delivery_id,action,actor) values($1,'DOWNLOAD_STARTED',$2)`, id, u)
-		return pg.Object{"id": id}, e
+		var start int64
+		e = t.QueryRow(ctx, `insert into delivery_event(delivery_id,action,actor) values($1,'DOWNLOAD_STARTED',$2) returning id`, id, u).Scan(&start)
+		return pg.Object{"id": id, "start_event_id": start}, e
 	}
 	if !received {
 		return nil, pg.Problem{Status: 409, Code: "DOWNLOAD_REQUIRED"}
@@ -114,7 +130,17 @@ func Access(ctx context.Context, t pgx.Tx, s, u string, rid, did int64, download
 	if e = pg.One(ctx, t, "update delivery set state='ACKED' where id=$1", id); e != nil {
 		return nil, e
 	}
-	if _, e = t.Exec(ctx, `insert into delivery_event(delivery_id,action,actor) values($1,'ACKED',$2)`, id, u); e != nil {
+	var ack int64
+	if e = t.QueryRow(ctx, `insert into delivery_event(delivery_id,action,actor) values($1,'ACKED',$2) returning id`, id, u).Scan(&ack); e != nil {
+		return nil, e
+	}
+	// A fresh explicit receipt confirms this exact report/recipient. Never
+	// resolve a concurrent active stream or an unpaired historical record.
+	if _, e = t.Exec(ctx, `update download_attempt set confirmation_id=$2 where delivery_id=$1
+        and outcome='UNKNOWN' and terminal_event_id<$2 and confirmation_id is null and review_event_id is null`, id, ack); e != nil {
+		return nil, e
+	}
+	if e = closeDownloadAlert(ctx, t, s, id); e != nil {
 		return nil, e
 	}
 	if _, e = t.Exec(ctx, `update alert set state='CLOSED',closed_at=now() where scope_id=$1 and code='OVERDUE' and object_key=$2 and closed_at is null`, s, strconv.FormatInt(id, 10)); e != nil {

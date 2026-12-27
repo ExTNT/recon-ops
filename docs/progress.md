@@ -8,7 +8,7 @@
 |P02|业务约定|VERIFIED|`contracts/manifest.schema.json`、`contracts/trades-v1.md`、`tests/fixtures/`、`internal/domain/`|`make test-contract`|字段、摘要及非法输入通过，见 results/local-final.txt|双方批准真实业务口径|
 |P03|运行边界|VERIFIED|`configs/schema/`、`docs/operations-boundary.md`、`internal/config/`|`make test-config`|配置和范围隔离通过，见 results/local-final.txt|真实范围待确认|
 |P04|持久化|VERIFIED|`deploy/storage/`、`ops/check-volumes.sh`、`internal/storage/`|`make test-storage`|实例标记、路径和配额通过，见 results/local-final.txt|客机七个独立文件系统和容器重启已验证，物理隔离见 A23|
-|P05|数据库迁移|VERIFIED|`db/migrations/`、`internal/store/pg/`、`cmd/recon/main.go`|`make test-db`|16 次迁移，42 表、4 视图、329 列，见 results/full/marker-time-verify.txt|已测两版兼容回退，见 lab-validation.md。正式上版待提供|
+|P05|数据库迁移|VERIFIED|`db/migrations/`、`internal/store/pg/`、`cmd/recon/main.go`|`make test-db`|17 次迁移，43 表、5 视图、346 列，见 results/full/download-pairs.txt|已测两版兼容回退，见 lab-validation.md。正式上版待提供|
 |P06|同机接入|VERIFIED|`internal/ingest/`、`internal/ingest/database_test.go`|`make test-ingest`|A02–05 接入及原件留存，见 acceptance-results.md|复核正式来源的 UID 和目录|
 |P07|交易日历|VERIFIED|`internal/calendar/`、`tests/fixtures/calendar/`|`make test-calendar`|跨日、休市、缺日历和长停机通过，见 results/download.txt|真实日历须签批|
 |P08|调度与巡检|VERIFIED|`internal/schedule/scan.go`、`internal/store/pg/db.go`、`cmd/recon/main.go`|`make test-scan`|A01、A06 及 A07 双扫描与补跑通过，见 results/full/pg-service-1.txt|现场验证定时任务|
@@ -18,7 +18,7 @@
 |P12|守恒校验|VERIFIED|`internal/reconcile/control.go`、`internal/reconcile/summary.go`|`make test-core`|守恒注入、编译程序退出 4，见 results/fault-final.txt|实机按 A20 复测|
 |P13|报告版本|VERIFIED|`internal/report/`、`internal/publish/`、`tests/integration/workflow_test.go`|`make test-publish`|指针切换、重放、撤回通过，见 results/download.txt|已测审批故障回滚、并发、断续与重启，见 lab-validation.md。未物理断电|
 |P14|差异处置|VERIFIED|`internal/cases/`、`db/migrations/008_case_visibility.sql`|`make test-cases`|消失、复发、事件和陈旧版本通过，见 results/download.txt|浏览器分派、更正与消失历史已测，见 results/full/cold2-published.txt|
-|P15|回执管理|VERIFIED|`internal/delivery/`、`internal/app/service.go`|`make test-delivery`|签收重放与下载中断通过，见 results/download.txt|并发更正与签收已测，见 results/full/pg-service-1.txt|
+|P15|回执管理|VERIFIED|`internal/delivery/`、`internal/app/service.go`|`make test-delivery`|首字节后进程终止、签收后中断、核查与签收重放，见 results/full/download-receipt.txt|并发更正与签收已测，见 results/full/pg-service-1.txt|
 |P16|Go API|VERIFIED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|38 条路由、幂等、实库响应契约，见 results/full/schema-db.txt|实际 HTTPS 链通过，见 results/full/browser-green1.txt|
 |P17|身份权限|IMPLEMENTED|`internal/auth/`、`internal/store/pg/db.go`、`docs/rbac.md`、`tests/security/`|`make test-auth`|只读拒绝、自审、撤权和审计通过，见 results/download.txt|A17 待独立脱敏审查|
 |P18|运维门户|VERIFIED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发 WAR 及脚本通过，见 results/portal-final.txt|断网 Chromium 双修订通过，见 results/full/cold2-e2e5.txt|
@@ -171,3 +171,7 @@
 - 2026-12-28（北京时间）以 77e26ad 启动的 [make verify test-fault test-stack](results/full/gateway-complete.txt)通过，PostgreSQL 多连接回归 163.831 秒和 167.296 秒，门户 12 次登录、两次下载及两份签收，12 个日志文件 299 行。988d675 版 [lab.18 介质](results/full/media-lab18.txt)及[镜像验证](results/full/images-1.0.0-lab.18.txt)通过，含匿名握手和登录测量，迁移截至 015。
 - 2026-12-28（北京时间）P05、P16、P18、P22、P23 [首页期限和数据库空值初测](results/full/marker-time-red.txt)失败，原首页只显示复制后的登记时间。[016](../db/migrations/016_recovery_marker.sql) 保留登记时间，另存实例、版本和 WAL 标记，按数据库时钟计算恢复点年龄。[独立 PostgreSQL 和 OpenAPI](results/full/marker-time-verify.txt)通过，含旧实例、旧版、登记时已落后 1800 秒和重复点拒绝。[补测](results/full/marker-time-history.txt)涵盖未来时刻、来源不全及 012 升 016 保留历史未知值。[浏览器与客机工具](results/full/marker-time-stack.txt)通过 7 项浏览器、17 项客机工具检查及两版报告全流程，空库不显示备份时间。新版本客机还将要求真实首次备份显示在首页。见[操作说明](../runbooks/backup.md#首页的恢复点和登记时刻)。
 - 2026-12-28（北京时间）以 5dca720 构建 [lab.19](results/full/media-lab19.txt) 和[镜像回归](results/full/images-1.0.0-lab.19.txt)，16 次迁移、完整备份、WAL、指定点恢复及新实例核对均通过。P19、P21–24、P26 增加[变更记录中的备份点](../tests/lab/README.md#变更记录中的备份点)核对。[首次测试](results/full/marker-guest-red.txt)与 [ShellCheck](results/full/marker-guest-shell.txt)失败后修正，[36 项验收检查、17 项客机工具测试、ShellCheck 和旧版校验程序复核](results/full/marker-guest.txt)通过。此检查由构建后的宿主验收工具执行，尚待完整客机启动验证。
+- 2026-12-28（北京时间）P18、P20、P26 [lab.17 standard 复测](results/full/lab17-standard-red.txt)在启用后首次登录未通过。Nginx 首个 POST 在 19.993 秒返回 499，数据库有一次成功登录、零拒绝，无配置、报告或签收。未收到登录响应，无法推断浏览器操作已成功。使用含匿名网关预热和分段计时的 lab.19 在新空机复测。
+- 2026-12-28（北京时间）P05、P13、P15、P16、P18、P22、P24、P25、P29 [下载中断后旧报告仍能被替代](results/full/download-review-red.txt)，修复时遇到[迁移分隔错误](results/full/download-terminator-red.txt)。迁移 017 按事件主键关联每次传输，报告替代、撤回、重新开放和交班检查均核对未结传输。[旧库升级与门户检查](results/full/download-legacy.txt)保留 17 条历史事件和两份签收，另列 3 项 LEGACY。[孤立事件初测](results/full/download-orphan-red.txt)失败后加入提交时反向检查，[字典、进程和单用户回归](results/full/download-pairs.txt)通过。
+- 2026-12-28（北京时间）[make test-download](results/full/download-receipt.txt)使用独立 PostgreSQL 16 和本机 HTTP，收到 ZIP 首字节后强制终止服务子进程。原报告、指针、待发、签收保持一致。10 种无效核查和重放均被阻止。再次下载沿用相同请求号时，先前的签收不能解除后续中断。签名、附件和范围校验等 [45 项运维检查](results/full/download-review-ops.txt)通过。继续验证数据库恢复、一体化门户和镜像。
+- 2026-12-28（北京时间）P25 扩展故障入口后，下载崩溃和常规流程会在两个库中分别执行。新日志单列 DOWNLOAD_FAULT，避免同一次验收生成两份 OBSERVED。已[复测 A04、A12、A21 唯一采集及拒绝重复](results/full/download-observed.txt)。实际验收仍以整条命令输出为准。

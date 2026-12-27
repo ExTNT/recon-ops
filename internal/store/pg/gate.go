@@ -44,6 +44,7 @@ func (d *DB) ControlGate(ctx context.Context, action, expected string, deadline 
 			}
 			var blocked bool
 			if err := t.QueryRow(ctx, `select exists(select 1 from outbox where state='UNKNOWN')
+                    or exists(select 1 from pending_download)
                     or exists(select 1 from day_control d left join report r on d.current_report_id=r.id
                      where d.current_report_id is not null and
                      (r.id is null or r.state<>'CURRENT' or r.scope_id<>d.scope_id or r.business_date<>d.business_date))

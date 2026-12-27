@@ -17,6 +17,7 @@ if [[ ${1:-} == --resume ]]; then reviewed=$(activation_snapshot); fi
 [[ $(sql_read 'select instance_id from system_gate') == "$instance" ]] || block 'database instance mismatch'
 checks=$(sql_read "$(cat "$RELEASE_ROOT/deploy/backup/assert.sql")")
 [[ $checks == $'0\n0\n0\n0\n0\n0' ]] || block 'reconcile pointers, receipts and unknown deliveries'
+[[ $(sql_read 'select count(*) from pending_download') == 0 ]] || block 'reconcile incomplete downloads before resuming'
 installed=$(cat /etc/recon/installed)
 [[ $installed == "$(cat "$RELEASE_ROOT/version")" ]] || block 'release mismatch'
 diff -u <(sha256sum "$RELEASE_ROOT"/db/migrations/*.sql | awk '{print $1}') <(sql_read 'select checksum from schema_migration order by version')

@@ -21,7 +21,8 @@ func Freeze(ctx context.Context, t pgx.Tx, id int64, actor, action, reason strin
 	// The caller holds the day lock shared with dispatch. Review of an
 	// unknown outcome must still be possible against the current pointer.
 	var unresolved bool
-	if e := t.QueryRow(ctx, "select exists(select from outbox where report_id=$1 and state='UNKNOWN')", id).Scan(&unresolved); e != nil {
+	if e := t.QueryRow(ctx, `select exists(select from outbox where report_id=$1 and state='UNKNOWN')
+        or exists(select from pending_download where report_id=$1)`, id).Scan(&unresolved); e != nil {
 		return e
 	}
 	if unresolved {

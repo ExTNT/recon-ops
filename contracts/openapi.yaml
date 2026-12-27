@@ -11547,6 +11547,15 @@
                 "type": "null"
               }
             ]
+          },
+          "download_status": {
+            "type": "string",
+            "enum": [
+              "NOT_DOWNLOADED",
+              "STREAMING",
+              "WRITTEN",
+              "UNKNOWN"
+            ]
           }
         },
         "required": [
@@ -11561,8 +11570,10 @@
           "recipient",
           "state",
           "deadline",
-          "downloaded_at"
-        ]
+          "downloaded_at",
+          "download_status"
+        ],
+        "description": "仅列本账号的领取记录。WRITTEN 表示服务端写完并刷新 ZIP，UNKNOWN 表示存在待核查传输。下载状态独立于签收状态，须在核实同一版本完整文件后明确签收。"
       },
       "Receipt": {
         "type": "object",

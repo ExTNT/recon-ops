@@ -469,6 +469,47 @@ class Operations(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit,'signature'):
                 change.reviewed_transfer(record,'release-evidence',pub)
 
+    def test_signed_download_review(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            record,review=root/'CHECK_23.json',root/'CHECK_23.json.review'
+            key,pub=root/'private',root/'public'
+            subprocess.run(['openssl','genpkey','-algorithm','EC','-pkeyopt','ec_paramgen_curve:P-256','-out',key],check=True)
+            subprocess.run(['openssl','pkey','-in',key,'-pubout','-out',pub],check=True)
+            review.write_bytes(b'independently checked TEST delivery')
+            now=dt.datetime.now(dt.timezone.utc)
+            action='review-download'
+            approved=dict(instance='test-node',actions=[action],operator='opA',reviewer='reviewerB',
+                          approved=True,backup='recon_20261227T101510Z',from_version='1.0.0',to_version='1.0.0',
+                          starts=(now-dt.timedelta(minutes=5)).isoformat(),expires=(now+dt.timedelta(minutes=5)).isoformat(),
+                          reason='TEST confirmation',report_id=6,delivery_id=12,start_event_id=35,recipient='receiverA',
+                          change=record.stem,scope_id='TEST01',report_digest='a'*64,outcome='IN_PROGRESS',
+                          decision='NO_COMPLETE_COPY',evidence_sha256=hashlib.sha256(review.read_bytes()).hexdigest())
+            record.write_text(json.dumps(approved))
+            subprocess.run(['openssl','dgst','-sha256','-sign',key,'-out',str(record)+'.sig',record],check=True)
+            bound=change.reviewed_transfer(record,action,pub)
+            self.assertEqual(bound['_verified_sha256'],hashlib.sha256(record.read_bytes()).hexdigest())
+            change.validate(bound,'test-node',action,'1.0.0',now)
+            change.bind(bound,action,'1.0.0','isolated')
+            for bad in (dict(start_event_id=True),dict(start_event_id=0),dict(delivery_id=2**63),
+                        dict(report_id="6"),dict(actions=[action,'activate']),dict(reviewer='OPA'),
+                        dict(operator=''),dict(decision='ACKED'),dict(outcome='COMPLETE'),
+                        dict(report_digest='a'*63),dict(recipient='-recipient'),dict(scope_id=None),
+                        dict(_verified_sha256=None),dict(change='../change'),dict(test_only=True)):
+                with self.subTest(params=bad),self.assertRaises((SystemExit,ValueError)):
+                    change.bind(bound|bad,action,'1.0.0','production')
+            with self.assertRaisesRegex(ValueError,'change window'):
+                change.validate(bound,'test-node',action,'1.0.0',now+dt.timedelta(minutes=5))
+            review.write_bytes(b'swapped review record')
+            with self.assertRaisesRegex(ValueError,'wrong download'):
+                change.reviewed_transfer(record,action,pub)
+            record.write_text(json.dumps(approved|dict(outcome='UNKNOWN')))
+            with self.assertRaisesRegex(SystemExit,'signature'):
+                change.reviewed_transfer(record,action,pub)
+        result=subprocess.run([ROOT/'ops/review-download.sh'],capture_output=True)
+        self.assertEqual(result.returncode,3)
+        self.assertIn(b'BLOCKED',result.stderr)
+
     def test_rebuild_change(self):
         x=dict(instance='new-node', backup='recon_20261227T101510Z', from_version='1.2.3',
                to_version='1.2.3', actions=['prepare-rebuild'], source_instance='old-node',

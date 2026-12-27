@@ -8,7 +8,7 @@ let csrf, user, scope, roles=[], zone="Asia/Shanghai", rows=[], active, serial=0
 const caseDrafts=new Map();
 const can = action=>allowed(roles,action);
 const errors = {
-    DELIVERY_REVIEW_REQUIRED:"存在结果未知的投递。请先核查投递记录，再处理撤回或替代。",
+    DELIVERY_REVIEW_REQUIRED:"有未核清的投递或下载。请先核查传输和签收记录，再处理撤回或替代。",
     DOWNLOAD_REQUIRED:"请先下载报告再签收。",SESSION_REQUIRED:"会话过期，请重新登录。",CSRF_INVALID:"表单已失效，请刷新后重新登录。",
     LOGIN_THROTTLED:"登录次数过多，请稍后重试。",IDENTITY_FAILED:"身份校验失败，请核对账号和密码。",
     UPSTREAM_UNAVAILABLE:"内部服务连接异常。",UPSTREAM_TIMEOUT:"内部服务超时。",PAYLOAD_LIMIT:"数据超过限制。",
@@ -200,7 +200,7 @@ function table(endpoint,list,withActions=true) {
         const cells=keys.map(k=>{
             const v=row[k];
             const cell='<td data-label="'+esc(label(k))+'">';
-            if(["state","kind","result","report_state"].includes(k)) return cell+badge(v,k)+"</td>";
+            if(["state","kind","result","report_state","download_status"].includes(k)) return cell+badge(v,k)+"</td>";
             const display=esc(text(v,k,zone));
             const title=k==="reasons" && Array.isArray(v)?esc(v.join(", ")):display;
             return `${cell}<span class="clip" title="${title}">${display}</span></td>`;

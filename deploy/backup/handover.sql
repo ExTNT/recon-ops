@@ -13,6 +13,7 @@ WITH observed AS (
    AND r.state IN ('CURRENT','SUPERSEDED') AND c.summary->>'conserved'='true'
    AND r.created_at<=to_timestamp(:'completed'::double precision)
    AND EXISTS (SELECT FROM outbox WHERE report_id=r.id)
+   AND NOT EXISTS (SELECT FROM pending_download WHERE report_id=r.id)
    AND NOT EXISTS (
        SELECT FROM outbox o
        LEFT JOIN delivery d ON d.report_id=o.report_id AND d.recipient=o.recipient

@@ -47,7 +47,7 @@ export const fields = {
     fence_token:"防旧令牌",revision:"修订",batch_id:"批次编号",target_revision:"目标修订",candidate_id:"候选编号",
     snapshot_id:"快照编号",result:"核算结果",version:"控制版本",report_id:"报告编号",delivery_id:"领取编号",
     report_state:"报告状态",current_report_id:"当前报告",expected_current_report_id:"预期当前报告",summary:"对账摘要",content_digest:"内容摘要",
-    recipient:"接收方",downloaded_at:"下载时间",acked_at:"签收时间",kind:"分类",actor_id:"操作人编号",request_id:"请求号",
+    recipient:"接收方",download_status:"下载状态",downloaded_at:"上次写完时间",acked_at:"签收时间",kind:"分类",actor_id:"操作人编号",request_id:"请求号",
     approved_by:"复核人",submitted_by:"提交人",mode:"补跑模式",config:"配置",grant:"授权变更",username:"账号",
     timezone:"业务时区",arrival:"到达时限",mapping:"字段映射",start:"启用日期",calendar:"交易日历",confirmed:"口径确认",
     market:"市场",trade_id:"成交编号",sub_id:"子编号",security_id:"证券代码",side:"方向",quantity:"数量",
@@ -66,7 +66,7 @@ const names = {EXPECTED:"应到",RECEIVED:"已接收",VALIDATED:"通过校验",Q
     ASSIGNED:"已分派",SUBMITTED:"已提交",CLOSED:"已关闭",REOPENED:"已重开",RESOLVED:"已恢复",ACKNOWLEDGED:"已认领",
     DISAPPEARED:"差异消失待确认",UNKNOWN:"待核查",APPROVED:"已批准",DRAFT:"草稿",RETRY:"原快照重试",CORRECTION:"更正",
     EXPECTING:"待校验",LATE:"迟到",DUE:"临近截止",PROCESSING:"排队与计算",UNCLOSED:"未结案",UNACKED:"待签收",
-    OVERDUE:"逾期",SUCCEEDED:"已完成",L:"仅 A",R:"仅 B",D:"同键差异",M:"匹配"};
+    NOT_DOWNLOADED:"未下载",STREAMING:"传输中",WRITTEN:"服务端已写完",OVERDUE:"逾期",SUCCEEDED:"已完成",L:"仅 A",R:"仅 B",D:"同键差异",M:"匹配"};
 const reasons = {
     AMOUNT_MINOR:"金额不一致", CURRENCY:"币种不一致", QUANTITY:"数量不一致", SECURITY_ID:"证券代码不一致",
     SIDE:"买卖方向不一致", STATUS:"成交状态不一致", ONLY_A:"仅 A 侧有记录", ONLY_B:"仅 B 侧有记录"
@@ -102,7 +102,7 @@ export const columns = {
     reports:["id","business_date","revision","state","result","digest","created_at"],
     cases:["id","business_date","key","kind","reasons","state","assignee","due_at","due","version"],
     events:["id","action","actor","reason","created_at"],
-    assignments:["delivery_id","business_date","report_id","revision","recipient","state","report_state","downloaded_at","due_at","deadline"],
+    assignments:["delivery_id","business_date","report_id","revision","recipient","state","report_state","download_status","downloaded_at","due_at","deadline"],
     receipts:["id","business_date","report_id","revision","recipient","delivery_id","created_at"],
     withdrawals:["id","report_id","state","actor","submitted_by","reason","created_at"],
     alerts:["id","business_date","code","object_key","state","created_at"],
@@ -138,7 +138,7 @@ export function text(value,key="",zone="Asia/Shanghai") {
         return value.map(code=>Object.hasOwn(reasons,code)?reasons[code]:String(code)).join("、") || "—";
     if(typeof value==="object") return JSON.stringify(value,null,2);
     if(/(_at|_until)$/.test(key) || (["due","deadline","arrival","last_seen"].includes(key) && String(value).includes("T"))) return time(value,zone);
-    if(["state","kind","mode","result","report_state"].includes(key) && Object.hasOwn(names,value)) return names[value];
+    if(["state","kind","mode","result","report_state","download_status"].includes(key) && Object.hasOwn(names,value)) return names[value];
     return String(value);
 }
 export function badge(value,key="state") {

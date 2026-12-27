@@ -32,9 +32,32 @@ SELECT NOT EXISTS (
   SELECT FROM delivery d
    WHERE NOT EXISTS (SELECT FROM outbox o WHERE o.report_id=d.report_id AND o.recipient=d.recipient
                       AND o.event_type='REPORT' AND o.state='SENT')
+      OR (d.state='ACKED') IS DISTINCT FROM EXISTS (SELECT FROM receipt x WHERE x.delivery_id=d.id)
       OR (d.state='ACKED' AND (
         NOT EXISTS (SELECT FROM delivery_event e WHERE e.delivery_id=d.id AND e.action='DOWNLOAD' AND e.actor=d.recipient)
         OR NOT EXISTS (SELECT FROM delivery_event e WHERE e.delivery_id=d.id AND e.action='ACKED' AND e.actor=d.recipient)))
+) AND NOT EXISTS (
+  -- A pending transfer may be restored for review. Its event chain must
+  -- still be attributable to the same report and recipient.
+  SELECT FROM download_attempt a JOIN delivery d ON d.id=a.delivery_id
+   JOIN report r ON r.id=d.report_id JOIN candidate c ON c.id=r.candidate_id
+   LEFT JOIN delivery_event s ON s.id=a.start_event_id
+   LEFT JOIN delivery_event t ON t.id=a.terminal_event_id
+   LEFT JOIN delivery_event x ON x.id=a.confirmation_id
+   LEFT JOIN delivery_event v ON v.id=a.review_event_id
+   WHERE s.delivery_id IS DISTINCT FROM d.id
+      OR (a.outcome<>'LEGACY' AND (s.actor,s.action) IS DISTINCT FROM (d.recipient,'DOWNLOAD_STARTED'::text))
+      OR (a.terminal_event_id IS NOT NULL AND (t.id<=s.id OR
+          (t.delivery_id,t.actor,t.action) IS DISTINCT FROM
+          (d.id,d.recipient,CASE a.outcome WHEN 'COMPLETE' THEN 'DOWNLOAD' ELSE 'DOWNLOAD_UNKNOWN' END)))
+      OR (a.confirmation_id IS NOT NULL AND (x.id<=t.id OR d.state<>'ACKED' OR
+          (x.delivery_id,x.actor,x.action) IS DISTINCT FROM (d.id,d.recipient,'ACKED'::text)))
+      OR (a.review_event_id IS NOT NULL AND
+          (v.id<=coalesce(t.id,s.id) OR (v.delivery_id,v.action) IS DISTINCT FROM (d.id,'DOWNLOAD_REVIEWED'::text)
+           OR NOT EXISTS (SELECT FROM audit_event e WHERE e.action='DOWNLOAD_REVIEWED'
+             AND e.scope_id=r.scope_id AND e.actor=v.actor AND e.detail @> jsonb_build_object(
+             'start_event_id',s.id,'review_event_id',v.id,'delivery_id',d.id,'report_id',d.report_id,
+             'outcome',a.outcome,'recipient',d.recipient,'digest',c.digest))))
 ) AND NOT EXISTS (
   SELECT FROM outbox o JOIN report r ON r.id=o.report_id JOIN scope s ON s.id=r.scope_id
    WHERE s.mode='SHADOW'

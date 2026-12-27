@@ -50,9 +50,41 @@ ops/evidence-hold.sh --release "$ID" "$SCOPE" "$HOLD" "$RELEASE_CHANGE"
 2. 只有待查目录存在、原目录不存在、保全及事故调查均已确认允许处置时，才在同一受控环境以批准的实例和 64 位十六进制请求号执行 `recon cleanup --resume "$RECON_INSTANCE" "$REQUEST_ID"`。程序再次检查留存、引用、范围和保全，核对 `SCRATCH_CLEANUP_RESUMED` 与最终删除记录。
 3. 目录并存、卷不符、指向链接、已有清理进程、无请求记录、已完成或保全仍在效时，命令拒绝执行。两个目录都不存在而审计尚无删除结果时，保留证据核查日志与磁盘，不建立空目录、不手工补写成功。
 
-### 下载中断
+## 下载中断
 
-按请求号与 delivery_id 比对 DOWNLOAD_STARTED 和 DOWNLOAD。只有前者或记录 DOWNLOAD_UNKNOWN 时，先核实接收人、本次网络结果、报告摘要和有效指针。完成事件只表示服务端已写完并刷新 ZIP。未收到完整文件且报告仍有效时，接收人可重新下载同一投递并核对后签收。禁止人工构造签收或重跑对账来补下载。出错时保留告警与复核意见。
+### 先核对收件结果
+
+先按范围、业务日、报告版本、接收人及投递编号核对 ZIP 和清单。请求号可重用，应以 `start_event_id` 定位本次传输。下载不产生签收，服务端写完也不能证明客户已保存。报告仍有效且接收人未签收时，接收人可重新下载，逐文件检查摘要后显式签收同一投递。新签收可解除对应的已登记 UNKNOWN。仅重复提交旧签收，无法解除更晚的中断。
+
+等待传输正常结束。下载中断时保留已经存在的交付、签收和压缩包。不得直接修改投递表、重做对账或通过代签解除核查。发生进程终止、核查历史记录或无法用新签收确认时，由运维在专用实例执行以下步骤。
+
+### 冻结下逐条处理
+
+1. 在已安装版本目录执行 `ops/review-download.sh --list "$ID"`，只输出范围、业务日、报告编号、投递编号、开始事件编号、结果和开立时间。用受控只读渠道复查报告摘要、接收人、签收、启动代号和外部确认底稿。LEGACY 一行代表该投递的历史事件组，按整组确认。未查清的项目继续保留。
+2. 取得冻结审批，执行 `ops/cutover.sh --freeze "$ID" "$FREEZE_CHANGE"`。若以 active downloads remain 或 unresolved download 阻断，保留冻结，检查数据库 `system_gate.frozen`、扫描挂起、worker、dispatch 和 scan 已退出、无有效尝试。若冻结未生效，停止后续步骤。冻结后原传输仍可登记结束，执行核查前再次查清结果。
+3. 只有同一启动代号的 IN_PROGRESS 需要额外隔离。按获批维护窗口停止新入口，确认不存在应继续的传输。核对实例及命名空间 UID 后，在专机 root 会话定义下方的固定集群命令数组。记录原副本数，确认正常值为 1，获准中断服务时才能缩为零并等待 API Pod 全部退出。不得中断其他正在交付的文件。
+
+```bash
+cluster=(/usr/local/bin/k3s kubectl --kubeconfig=/etc/rancher/k3s/k3s.yaml -n recon)
+"${cluster[@]}" get deployment api
+"${cluster[@]}" scale deployment/api --replicas=0
+"${cluster[@]}" get pods -l app=api
+```
+
+4. 每个未结项目各用一个新变更号，遵守[变更批准文件](change.md#批准文件)的实例、当前版本、恢复点、起止时间、执行人与独立复核人要求。`actions` 仅含 `review-download`。变更号、范围、接收人及两个人员编号只能是 3–64 位英数、下划线和减号，首位须为英数。另附下表内容。保留原件和机构批准记录，不记录口令、报告明细或客户资料。
+
+|字段|核对标准|
+|---|---|
+|scope_id、recipient|原范围和该份交付的接收人账号|
+|start_event_id、report_id、delivery_id|数据库中的正整数，用 JSON 整数填写|
+|report_digest|同一报告关联 candidate.digest 的 64 位小写十六进制值，不使用临时 ZIP 摘要|
+|outcome|当前未结结果 IN_PROGRESS、UNKNOWN 或 LEGACY|
+|decision|NO_COMPLETE_COPY 表示核实未收到完整副本。COPY_VERIFIED 表示复核已收副本与报告一致。未确认时不可选任一项|
+|evidence_sha256|独立复核附件原始字节的 SHA-256 小写十六进制值|
+
+5. 完整批准文件放在 `/etc/recon/changes/$CHANGE.json`。独立审核人对原始字节以 SHA-256 分离签名，签名放同路径追加 `.sig`，复核附件放同路径追加 `.review`，非空且最多 4 MiB。文件均归 root 并设 0600，使用受控公钥 `/etc/recon/incident-review.pub` 校验。测试单必须标记 `test_only` 且只能用于 isolated 的 TEST 范围。
+6. 执行 `ops/review-download.sh --apply "$ID" "$SCOPE" "$START_EVENT" "$CHANGE"`。在锁内重新核对提交对象、版本对应的摘要、冻结、有效租约与窗口。每次只新增一笔 DOWNLOAD_REVIEWED 及审计关联，保留原结果。程序不会自动签收、发送或开放写入。丢失响应时先查核查事件和审计变更号，禁止盲目重试。
+7. 再查 `--list`。若在第 3 步临时隔离 API，核准恢复该服务后执行 `"${cluster[@]}" scale deployment/api --replicas=1` 及 `"${cluster[@]}" rollout status deployment/api`。保持冻结，重新执行经授权的排空、备份与 `ops/recover-boot.sh --check`。所有告警和外部去向已核实，再按[变更程序](change.md)审批启用。排空过程中停掉的 worker、dispatch 和扫描须经正常启用流程恢复。
 
 ## 逐条核实 UNKNOWN 待发项
 

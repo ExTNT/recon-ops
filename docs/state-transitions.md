@@ -91,3 +91,16 @@
 |解除一份保全|新签名变更 release-evidence，原保全在本范围生效，备份链已验证|追加解除关系与 EVIDENCE_RELEASED。仍有其他保全时不允许回收|不能解除同一单两次或解除他人范围|
 |废弃尝试 → 隔离待删|维护命令确认实例，租约失效、失败或取消、无候选、超过正留存天数且无在效保全|SCRATCH_CLEANUP_REQUESTED 后按范围串行重查并同卷改名。事务提交记录 SCRATCH_CLEANUP_DETACHED|等待时条件变化则 SCRATCH_CLEANUP_SKIPPED。不可判定时列入人工复核|
 |隔离待删 → 已回收|新改名事务已提交，或按原请求号显式恢复并重新通过全部资格检查|恢复时 SCRATCH_CLEANUP_RESUMED，完成递归删除并同步目录后 REMOVE_EXPIRED_SCRATCH|不自动重做。按[清理中断的核对](../runbooks/failures.md#清理中断的核对)逐项复查|
+
+## 下载事件和交付的关系
+
+`download_attempt.start_event_id` 唯一对应一次新传输。请求号可重复，只用于检索。下载开始与登记在同一事务内，事务关闭后才向网络写出 ZIP，之后用单独的短事务登记结果。各事务均不得改写历史。
+
+|下载状态|成立条件|阻断与解除|
+|---|---|---|
+|IN_PROGRESS|已授权的 DOWNLOAD_STARTED。若进程异常退出，仍保留起始记录|阻止撤回、替代、重新启用和对应交班。正常结束、显式失败或隔离写入端后独立核查|
+|COMPLETE|服务端写完并刷新，记录 DOWNLOAD|接收人可签收，签收需当前有效指针和本人同一投递|
+|UNKNOWN|输出中断并记录 DOWNLOAD_UNKNOWN|保留告警。仅后续同一接收人对同一投递的首次成功签收，或签名复核能消除该未结项|
+|LEGACY|017 以前历史存在配对数差异或签收后仍有未知|按整笔投递核查。保留原事件和空的请求号、启动代号，不能假定并发事件的对应关系|
+
+`confirmation_id` 只关联中断之后的新 ACKED。读到已有回执、重新下载、认领告警均不会直接解除中断。`review_event_id` 关联独立 DOWNLOAD_REVIEWED，保留原状态，不产生 DOWNLOAD、receipt 或补发。`pending_download` 汇集仍需结算的对象。替代和撤回按原报告检查，启用按整机检查。

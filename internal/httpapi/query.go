@@ -28,8 +28,15 @@ var lists = map[string]string{
 	"withdrawals":           "select * from withdrawal",
 	"replay-requests":       "select q.*,p.mode,p.snapshot_id,p.expected_current_report_id from replay_request q join replay_preview p on p.id=q.preview_id",
 	"config-versions":       "select * from config_version",
-	"assignments":           `select r.scope_id,r.business_date,b.revision,r.state report_state,d.*,d.id delivery_id,(select max(created_at) from delivery_event e where e.delivery_id=d.id and action='DOWNLOAD') downloaded_at from delivery d join report r on r.id=d.report_id join batch b on b.id=r.batch_id where d.recipient=$7`,
-	"receipts":              `select r.scope_id,r.business_date,b.revision,d.recipient,r.id report_id,y.* from receipt y join delivery d on d.id=y.delivery_id join report r on r.id=d.report_id join batch b on b.id=r.batch_id where d.recipient=$7`,
+	"assignments": `select r.scope_id,r.business_date,b.revision,r.state report_state,d.*,d.id delivery_id,
+      (select max(created_at) from delivery_event e where e.delivery_id=d.id and action='DOWNLOAD') downloaded_at,
+      case when exists(select from pending_download p where p.delivery_id=d.id
+          and (p.outcome<>'IN_PROGRESS' or p.opened_at<now()-interval '15 minutes')) then 'UNKNOWN'
+         when exists(select from pending_download p where p.delivery_id=d.id) then 'STREAMING'
+         when exists(select from delivery_event e where e.delivery_id=d.id and e.action='DOWNLOAD') then 'WRITTEN'
+         else 'NOT_DOWNLOADED' end download_status
+      from delivery d join report r on r.id=d.report_id join batch b on b.id=r.batch_id where d.recipient=$7`,
+	"receipts": `select r.scope_id,r.business_date,b.revision,d.recipient,r.id report_id,y.* from receipt y join delivery d on d.id=y.delivery_id join report r on r.id=d.report_id join batch b on b.id=r.batch_id where d.recipient=$7`,
 }
 
 func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id int64, q url.Values) (pg.Object, error) {

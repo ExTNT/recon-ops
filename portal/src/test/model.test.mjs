@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {allowed, panels, compareTrades, details, route, candidateBody, receiptBody, uploadFiles} from "../main/webapp/assets/model.js";
+import {allowed, panels, compareTrades, details, route, candidateBody, receiptBody, uploadFiles, columns, badge, text} from "../main/webapp/assets/model.js";
+
+test("领取记录分别显示服务端写入、未知和签收状态", () => {
+    assert.ok(columns.assignments.includes("download_status"));
+    assert.ok(columns.assignments.includes("downloaded_at"));
+    assert.deepEqual(["NOT_DOWNLOADED","STREAMING","WRITTEN","UNKNOWN"].map(v=>text(v,"download_status")),
+        ["未下载","传输中","服务端已写完","待核查"]);
+    assert.match(badge("UNKNOWN","download_status"),/attention.*待核查/);
+    assert.doesNotMatch(badge("WRITTEN","download_status"),/签收/);
+});
 
 test("值班、处理、复核、领取、审计、管理权限分别控制按钮", () => {
     assert.equal(allowed(["OPS"],"replay"),true);

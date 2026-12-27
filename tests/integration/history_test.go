@@ -75,5 +75,11 @@ func TestLegacyCaseHistory(t *testing.T) {
 	count(t, d, `recovery_point where point_key='recon_20261202T000000Z' and created_at='2026-12-02T00:06:00Z'
         and instance_id is null and release_version is null and marker_at is null`, 1)
 	t.Log("Pre-016 backup registration preserved, unknown WAL marker left unknown")
+	count(t, d, "download_attempt", 3)
+	count(t, d, "pending_download where outcome='LEGACY' and delivery_id in (2,3,5)", 3)
+	count(t, d, "download_attempt where request_id is null and boot_id is null and terminal_event_id is null", 3)
+	count(t, d, "delivery_event", 17)
+	count(t, d, "receipt", 2)
+	t.Log("Pre-017 downloads preserved. 5 deliveries, 17 events, 2 receipts. Unpaired start, unknown and post-ack unknown await review.")
 	t.Log("history preserved, first appearances", additions, "closed 1, unapproved invisible, repeat migration OK")
 }

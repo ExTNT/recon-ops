@@ -25,11 +25,13 @@ drain() {
     kn scale deployment worker dispatch --replicas=0
     for ((i=0;i<90;i++)); do
         if [[ -z $(kn get pods -l 'app in (worker,dispatch,scan)' --field-selector=status.phase!=Succeeded,status.phase!=Failed -o name) &&
-              $(sql_read "select count(*) from attempt where state='RUNNING' and lease_until>clock_timestamp()") == 0 ]]; then break; fi
+              $(sql_read "select (select count(*) from attempt where state='RUNNING' and lease_until>clock_timestamp())
+                   + (select count(*) from pending_download where outcome='IN_PROGRESS')") == 0 ]]; then break; fi
         sleep 2
     done
-    (( i<90 )) || block 'jobs or valid attempts remain. inspect jobs before retry'
+    (( i<90 )) || block 'jobs, leases or active downloads remain. inspect before retry'
     [[ $(sql_read "select count(*) from outbox where state='UNKNOWN'") == 0 ]] || block 'unknown delivery'
+    [[ $(sql_read 'select count(*) from pending_download') == 0 ]] || block 'unresolved download. check review-download.sh --list'
     if [[ -f $journal/before ]]; then
         book "$journal/resumed"
         cmp "$journal/before" "$journal/resumed" || block 'reconcile interrupted change'

@@ -189,7 +189,7 @@ func (s *Server) download(ctx context.Context, w http.ResponseWriter, req, scope
 		fail(e)
 		return
 	}
-	var deliveryID int64
+	var transfer delivery.Transfer
 	for _, file := range files {
 		defer file.Close()
 	}
@@ -200,12 +200,9 @@ func (s *Server) download(ctx context.Context, w http.ResponseWriter, req, scope
 		if e := d.Active(ctx, t, scope); e != nil {
 			return e
 		}
-		assignment, e := delivery.Access(ctx, t, scope, *u, id, 0, true)
-		if e != nil {
-			return e
-		}
-		deliveryID = assignment["id"].(int64)
-		return pg.Audit(ctx, t, scope, *u, req, "DOWNLOAD_STARTED", pg.Object{"report_id": id, "delivery_id": deliveryID})
+		var err error
+		transfer, err = delivery.StartDownload(ctx, t, scope, *u, id, req, d.C.Boot)
+		return err
 	}); e != nil {
 		fail(e)
 		return
@@ -215,24 +212,11 @@ func (s *Server) download(ctx context.Context, w http.ResponseWriter, req, scope
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=recon-%d.zip", id))
 	// Do not hold any database locks while streaming. Failure or process death
 	// must never satisfy the receipt prerequisite.
-	action := "DOWNLOAD"
-	if err := writeZIP(ctx, w, names, files); err != nil {
-		action = "DOWNLOAD_UNKNOWN"
-	}
+	sent := writeZIP(ctx, w, names, files) == nil
 	logCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
-	if err := d.Tx(logCtx, func(t pgx.Tx) error {
-		if _, err := t.Exec(logCtx, `insert into delivery_event(delivery_id,action,actor) values($1,$2,$3)`, deliveryID, action, *u); err != nil {
-			return err
-		}
-		if action == "DOWNLOAD_UNKNOWN" {
-			if err := pg.Alert(logCtx, t, scope, date, action, strconv.FormatInt(deliveryID, 10), false); err != nil {
-				return err
-			}
-		}
-		return pg.Audit(logCtx, t, scope, *u, req, action, pg.Object{"report_id": id, "delivery_id": deliveryID})
-	}); err != nil {
-		slog.Error("download_event_failed", "request_id", req, "delivery_id", deliveryID)
+	if err := d.Tx(logCtx, func(t pgx.Tx) error { return transfer.Finish(logCtx, t, sent) }); err != nil {
+		slog.Error("download_event_failed", "request_id", req, "delivery_id", transfer.DeliveryID, "start_event_id", transfer.StartEventID)
 	}
 }
 

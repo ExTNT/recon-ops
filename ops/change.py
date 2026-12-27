@@ -10,7 +10,7 @@ import sys
 HOLDS = {'hold-evidence', 'release-evidence'}
 ACTIONS = HOLDS | {
     'activate', 'upgrade', 'rollback', 'drill', 'resume', 'restore', 'rotate', 'enroll',
-    'qualify', 'prepare-rebuild', 'rebuild', 'freeze', 'review-day', 'review-outbox',
+    'qualify', 'prepare-rebuild', 'rebuild', 'freeze', 'review-day', 'review-outbox', 'review-download',
 }
 
 
@@ -49,6 +49,21 @@ def bind(x, action, installed, environment, restore_point=None):
         raise ValueError('test approval outside isolation')
     if not re.fullmatch(r'recon_[0-9]{8}T[0-9]{6}Z', x['backup']):
         raise ValueError('backup identity')
+    if action=='review-download':
+        if __package__:
+            from .signed_record import reviewers
+        else:
+            from signed_record import reviewers
+        reviewers(x.get('operator'),x.get('reviewer'))
+        if (x['actions']!=[action] or x.get('decision') not in ('NO_COMPLETE_COPY','COPY_VERIFIED')
+                or x.get('outcome') not in ('UNKNOWN','IN_PROGRESS','LEGACY')
+                or any(type(x.get(key)) is not int or not 0<x[key]<=9223372036854775807
+                       for key in ('start_event_id','report_id','delivery_id'))
+                or any(not isinstance(x.get(key),str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{2,63}',x[key])
+                       for key in ('scope_id','recipient','change'))
+                or any(not isinstance(x.get(key),str) or not re.fullmatch(r'[a-f0-9]{64}',x[key])
+                       for key in ('evidence_sha256','report_digest','_verified_sha256'))):
+            raise ValueError('invalid download review')
     if action in HOLDS:
         if __package__:
             from .signed_record import reviewers
@@ -134,8 +149,12 @@ def reviewed_transfer(path, action, public_key):
     x = decode(raw)
     if not isinstance(x, dict):
         raise ValueError('invalid approval')
-    if action in HOLDS:
+    if action in HOLDS or action=='review-download':
         x['_verified_sha256'] = hashlib.sha256(raw).hexdigest()
+    if action=='review-download':
+        evidence = checked_file(Path(str(path)+'.review'), 4*1024*1024)
+        if hashlib.sha256(evidence).hexdigest()!=x.get('evidence_sha256'):
+            raise ValueError('wrong download review evidence')
     if action == 'rebuild':
         review = checked_file(Path(str(path)+'.review'), 4*1024*1024)
         if hashlib.sha256(review).hexdigest() != x.get('delivery_review_sha256'):
@@ -147,7 +166,7 @@ def main(path, instance, action, target, restore_point=None):
     s = path.lstat()
     if not stat.S_ISREG(s.st_mode) or s.st_uid != 0 or stat.S_IMODE(s.st_mode) != 0o600 or s.st_size > 65536:
         raise ValueError('approval file permissions or size')
-    if action in HOLDS or action in ('prepare-rebuild', 'rebuild'):
+    if action in HOLDS or action in ('prepare-rebuild', 'rebuild', 'review-download'):
         x = reviewed_transfer(path, action, Path('/etc/recon/incident-review.pub'))
     else:
         x = decode(path.read_bytes())
@@ -160,7 +179,7 @@ def main(path, instance, action, target, restore_point=None):
     bind(x, action, installed, environment, restore_point)
     # A safety freeze must remain possible when the repository is impaired.
     # The full chain and maximum point age are checked by check-backup.sh.
-    if action not in ('restore', 'prepare-rebuild', 'freeze', 'hold-evidence', 'review-day', 'review-outbox'):
+    if action not in ('restore', 'prepare-rebuild', 'freeze', 'hold-evidence', 'review-day', 'review-outbox', 'review-download'):
         metadata = Path('/mnt/recon-backup/points') / x['backup'] / 'point.json'
         if metadata.resolve(strict=True) != metadata:
             raise ValueError('backup path')

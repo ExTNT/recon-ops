@@ -303,13 +303,13 @@ def test_flow(browser, users):
         }""", {"name": name, "state": state})
         return result.get("items", [])
 
-    def wait_for(page, name, predicate):
-        deadline = time.monotonic() + 480
+    def wait_for(page, name, predicate, timeout=480, interval=3):
+        deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             for row in query(page, name):
                 if predicate(row):
                     return row
-            time.sleep(3)
+            time.sleep(interval)
         raise RuntimeError("等待超时 " + name)
 
     def upload(side, revision):
@@ -347,7 +347,10 @@ def test_flow(browser, users):
         nav(page, "reports")
         page.get_by_role("link", name="我的领取").click()
         assignment = wait_for(page, "assignments", lambda d: d["revision"] == revision and d["state"] in ("AVAILABLE", "OVERDUE"))
+        check(assignment["download_status"] == "NOT_DOWNLOADED" and not assignment.get("downloaded_at"),
+              "新交付已有下载标记")
         page.locator("#refresh").click()
+        page.get_by_text("未下载", exact=True).first.wait_for()
         with page.expect_download() as event:
             page.get_by_text("下载报告", exact=True).first.click()
         with zipfile.ZipFile(event.value.path()) as archive:
@@ -366,6 +369,12 @@ def test_flow(browser, users):
             summary = json.loads(archive.read("summary.json"))
             check(summary["conserved"] and summary["result"] == result, "报告控制结果错误")
             check(summary["different"] == (2 if revision == 1 else 0), "明细差异笔数不符")
+        written = wait_for(page, "assignments", lambda d: d["delivery_id"] == assignment["delivery_id"]
+                           and d["download_status"] == "WRITTEN" and d.get("downloaded_at"),
+                           timeout=10, interval=0.25)
+        check(written["state"] in ("AVAILABLE", "OVERDUE"), "写完后交付状态错误")
+        page.locator("#refresh").click()
+        page.locator(f'tr[data-id="{assignment["id"]}"]').get_by_text("服务端已写完",exact=True).wait_for()
         check(not any(r["report_id"] == assignment["report_id"] for r in query(page, "receipts")), "下载产生了回执")
         click(page, "receipt")
         page.locator("#operation input[type=checkbox]").check()

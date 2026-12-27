@@ -1,0 +1,27 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · download
+CREATE DATABASE
+=== RUN   TestWorkflow
+    workflow_test.go:207: 20 real PostgreSQL claimants
+    workflow_test.go:272: worker PID 657455, takeover PID 657458
+    workflow_test.go:288: lease tokens 1 -> 2, stale progress and candidate rows 0
+    workflow_test.go:291: OBSERVED A08 {"candidates":1,"current_token":2,"separate_backends":true,"stale_candidates":0,"stale_progress":0,"stale_token":1}
+    workflow_test.go:291: EVIDENCE A08
+    workflow_test.go:491: DOWNLOAD_STARTED missing attempt constraint: orphan event accepted
+--- FAIL: TestWorkflow (3.13s)
+FAIL
+FAIL	recon/tests/integration	3.139s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:104: test-download] Error 1

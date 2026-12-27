@@ -115,6 +115,8 @@ GROUPS = {
         'outbox': '发布事务建立的待发事件，按身份去重，未知状态需逐项核查。',
         'delivery': '指定领取人与实际报告版本的分配及有效期限。',
         'receipt': '不可变签收凭证。每个分配最多一笔。',
+        'download_attempt': '每次下载以开始事件为标识。只允许一次终态和一次有效确认或人工复核。',
+        'pending_download': '阻止替代、撤回与重新放行的下载。包含传输中、结果未知和旧版未配平记录。',
         'delivery_event': '分配、下载开始、下载结果、逾期、签收及冻结历史。',
     },
     '权限与审计': {
@@ -136,6 +138,12 @@ FIELDS = {
     'state':'当前处理状态，流转条件见状态迁移说明', 'action':'记录的业务动作或决定', 'reason':'操作依据或处置说明',
     'digest':'对应内容的 SHA-256 摘要', 'deadline':'交付截止时刻', 'revision':'本业务日的修订号',
     'assignee':'差异责任人账号', 'submitter':'提交处置结果的账号', 'due':'差异处理到期时刻',
+    'start_event_id':'下载开始事件编号，旧版未配平时指该分配的第一条相关历史事件',
+    'terminal_event_id':'本次下载完成或中断的事件编号',
+    'confirmation_id':'确认同一报告和领取人的后续签收事件编号',
+    'review_event_id':'独立复核后的下载核查事件编号',
+    'opened_at':'本次传输登记时刻，旧记录为最早相关时间',
+    'outcome':'传输中、完成、结果未知或旧版待核查',
     'attempt_id':'执行尝试编号', 'batch_id':'所属批次', 'report_id':'对应报告版本的编号',
     'delivery_id':'报告分配编号', 'candidate_id':'封存候选编号', 'snapshot_id':'输入快照编号',
     'manifest_id':'所引用的输入清单编号', 'preview_id':'补跑预览编号', 'case_id':'差异身份编号',
@@ -190,6 +198,7 @@ SPECIAL = {
     'recovery_point.instance_id':'生成备份的原实例标识，重建后不冒充新实例',
     'recovery_point.release_version':'生成备份的发行版本，须与当前程序一致才计入首页',
     'recovery_point.created_at':'文件封存和同步完成后的登记时刻',
+    'download_attempt.boot_id':'下载开始时的主机启动代号',
     'candidate.digest':'候选清单及制品校验使用的封存摘要',
 }
 

@@ -2,6 +2,7 @@ package integration
 
 import (
 	"encoding/json"
+	"os"
 	"testing"
 
 	"recon/internal/store/pg"
@@ -84,6 +85,13 @@ func observe(t *testing.T, d *pg.DB, name string, extra M) {
 			t.Fatal("duplicate measurement", k)
 		}
 		actual[k] = v
+	}
+	// test-fault runs this workflow more than once in separate databases.
+	// Keep the supplemental fault measurements separate from the canonical
+	// acceptance assertion, which must occur exactly once per invocation.
+	if os.Getenv("RECON_DOWNLOAD_CRASH_TEST") == "1" {
+		t.Logf("DOWNLOAD_FAULT %s %s", name, pg.JSON(actual))
+		return
 	}
 	t.Logf("OBSERVED %s %s", name, pg.JSON(actual))
 	t.Logf("EVIDENCE %s", name)

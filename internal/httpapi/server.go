@@ -429,7 +429,7 @@ func write(ctx context.Context, t pgx.Tx, path, u string, id int64, b body) (pg.
 	case "reports/{id}/withdrawals", "withdrawals/{id}/approve":
 		return publish.Withdraw(ctx, t, s, u, binding, strings.HasPrefix(path, "withdrawals"))
 	case "receipts":
-		return delivery.Access(ctx, t, s, u, b.Report, b.Delivery, false)
+		return delivery.Receipt(ctx, t, s, u, b.Report, b.Delivery)
 	}
 	return nil, pg.Missing
 }

@@ -13,9 +13,11 @@
 |starts、expires|含时区的 ISO 8601 时间，例如 2026-12-18T19:00:00+08:00。按业务截止时间扣除旧版恢复、重跑、复核、签收和余量设置最晚放弃时间|
 |from_version、to_version|完整旧版、目标版本。非升级操作填当前版|
 |backup、approved|已核对的恢复点编号与布尔批准值|
-|actions|按实际范围列出获准动作，选自 freeze、activate、upgrade、rollback、drill、resume、restore、prepare-rebuild、rebuild、rotate、enroll、qualify、review-day、review-outbox、hold-evidence、release-evidence|
+|actions|按实际范围列出获准动作，选自 freeze、activate、upgrade、rollback、drill、resume、restore、prepare-rebuild、rebuild、rotate、enroll、qualify、review-day、review-outbox、review-download、hold-evidence、release-evidence|
 
 由独立审批渠道下发文件。操作系统 root 可更改文件，文件本身不能取代机构的批准记录。技术演练、正式切换、回退应分别授权。关闭窗口后不能继续执行写动作。时间必须带时区，动作和字段不允许重复。除紧急冻结、设立保全、事件复核和隔离还原，脚本还会核对批准备份点属于本机。升级和回退会在冻结、套用清单和切换版本指针前复查批准窗口。只准演练的记录须标记 test_only 为 true，仅限 isolated。
+
+出现 unresolved download 或 active downloads remain 时，先确认是否仍在传输。保留冻结，按[下载中断](failures.md#下载中断)逐笔核实。review-download 单独审批、签名并绑定复核附件，完成后须在有效窗口内重新执行排空和验证。跨 017 升级使用当前已安装版本的升级脚本，旧库没有逐次传输关联，迁移后在冻结状态核对 LEGACY，禁止在新机绕过启用检查。
 
 调查保全指令每单只准一项动作。签名范围、作用对象和解除后检查见[证据保全](failures.md#调查期间保全残留目录)。从早于保全开始的备份恢复时，清理前逐单与外部调查登记簿对齐，按新实例重新签发缺失的指令。
 

@@ -145,7 +145,11 @@ models["Report"] = obj(dict(
     summary=ref("Summary"), result=result, digest=digest, content_digest=digest))
 models["Assignment"] = obj(dict(
     **dated, delivery_id=positive, report_id=positive, revision=positive, report_state=report,
-    recipient=ident, state=delivery, deadline=timestamp, downloaded_at=nullable(timestamp)))
+    recipient=ident, state=delivery, deadline=timestamp, downloaded_at=nullable(timestamp),
+    download_status=enum("NOT_DOWNLOADED STREAMING WRITTEN UNKNOWN")))
+models["Assignment"]["description"] = (
+    "仅列本账号的领取记录。WRITTEN 表示服务端写完并刷新 ZIP，UNKNOWN 表示存在待核查传输。"
+    "下载状态独立于签收状态，须在核实同一版本完整文件后明确签收。")
 models["Receipt"] = obj(dict(
     **dated, revision=positive, recipient=ident, report_id=positive, delivery_id=positive))
 models["Case"] = obj(dict(

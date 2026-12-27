@@ -1,0 +1,61 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · download
+CREATE DATABASE
+=== RUN   TestWorkflow
+    workflow_test.go:207: 20 real PostgreSQL claimants
+    workflow_test.go:272: worker PID 661927, takeover PID 661933
+    workflow_test.go:288: lease tokens 1 -> 2, stale progress and candidate rows 0
+    workflow_test.go:291: DOWNLOAD_FAULT A08 {"candidates":1,"current_token":2,"separate_backends":true,"stale_candidates":0,"stale_progress":0,"stale_token":1}
+    workflow_test.go:491: SIGKILL after the first ZIP byte. Replacement, reopening and false receipts blocked. Ten invalid reviews and replay rejected. One audited decision, zero sends or receipts added.
+    workflow_test.go:521: Repeated request ID and a post-ACK stream. The earlier receipt did not resolve it. One stale alert. Outcome immutable. Independent review under freeze only.
+2026/12/28 01:33:20 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=4
+    workflow_test.go:567: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:568: DOWNLOAD_FAULT A13 {"before_approval":1,"current":1,"current_report":2,"published_outbox":2,"superseded":1}
+    workflow_test.go:569: DOWNLOAD_FAULT A15 {"distinct_deliveries":2,"downloads":2,"incomplete":2,"receipts":2}
+    workflow_test.go:606: DOWNLOAD_FAULT A05 {"first_sha256":"71efd372923a5d666b6026e041bcfac68bafb41ddcf40af66116d7b852e31211","second_sha256":"3364f4d2a96c99084649e92b355cfb9e0e826e944470d0c6dde8448d289e393d","versions":2}
+    workflow_test.go:609: DOWNLOAD_FAULT A01 {"business_date":"2026-12-18","closed_day_due":0,"due_next_day":2,"scan_at":"2026-12-19T00:00:00Z"}
+    workflow_test.go:614: DOWNLOAD_FAULT A16 {"auditor_approvals":0,"denials":5,"extra_roles":0}
+    workflow_test.go:630: DOWNLOAD_FAULT A07 {"current_report":2,"queued_at_target":1,"target_revision":3,"total_batches":3}
+2026/12/28 01:33:20 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=5 revision=3 build=integration error_code=RESOURCE_LIMIT elapsed_ms=1
+2026/12/28 01:33:21 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=6 revision=3 build=integration elapsed_ms=4
+    workflow_test.go:656: DOWNLOAD_FAULT A12 {"current_report":2,"retry_candidates":1,"stale_rows":0,"storage_failures":1}
+    workflow_test.go:659: scratch quota 1 byte → 67108864 bytes; old current report and 3 source manifests retained
+    workflow_test.go:661: DOWNLOAD_FAULT A21 {"capacity_alerts":1,"failed_attempts":1,"limited_bytes":1,"restored_bytes":67108864,"source_manifests":3,"successful_attempts":1}
+2026/12/28 01:33:21 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=4 attempt_id=7 revision=4 build=integration elapsed_ms=5
+    workflow_test.go:700: DOWNLOAD_FAULT A02 {"count_b":0,"missing_closed":1,"only_a":2,"zero_manifests":1}
+2026/12/28 01:33:21 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=5 attempt_id=8 revision=5 build=integration error_code=DUPLICATE_KEY elapsed_ms=0
+    workflow_test.go:710: DOWNLOAD_FAULT A04 {"current_report":2,"duplicate_line":3,"invalid_records":2,"part":1}
+2026/12/28 01:33:21 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=6 attempt_id=9 revision=6 build=integration elapsed_ms=6
+    workflow_test.go:728: DOWNLOAD_FAULT A14 {"case_events":8,"closed_cases":0,"first_receipts":2,"published_cases":2,"reopened":2}
+    workflow_test.go:729: UNKNOWN prevented withdrawal without losing the delivery or pending request
+    workflow_test.go:729: unavailable report: bounded retry, UNKNOWN, premature restart rejected, recovery reused original outbox without a new receipt
+    workflow_test.go:742: recovery references verified and missing SENT outcome rejected
+    workflow_test.go:767: DOWNLOAD_FAULT A06 {"calendar_gaps":0,"expected_rows":8,"missing_open":6,"watermark":"2027-04-05"}
+attempt=1 apply=false
+attempt=1 apply=true
+attempt=1 apply=true
+pending_cleanup=5b1e72de218237c0780f805cb89c6f265772cc45808460c6a02ca4800a236862 manual_review=true
+    workflow_test.go:779: interrupted commit kept files, protected against a later hold, explicit authenticated retry cleaned once
+    workflow_test.go:779: scope hold blocked concurrent cleanup, independent holds, immutable events, duplicate release and distinct authority checked
+2026/12/28 01:33:21 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=7 attempt_id=10 revision=7 build=integration elapsed_ms=7
+2026/12/28 01:33:21 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=8 attempt_id=11 revision=8 build=integration elapsed_ms=5
+    recovery_test.go:170: aborted publication preserved previous report, approvals and outbox
+    recovery_test.go:216: two approval responses and late receipt response [200 409 200]
+--- PASS: TestWorkflow (4.12s)
+PASS
+ok  	recon/tests/integration	4.127s
+waiting for server to shut down.... done
+server stopped
+A04 one acceptance observation, separate download diagnostics, duplicate protected
+A12 one acceptance observation, separate download diagnostics, duplicate protected
+A21 one acceptance observation, separate download diagnostics, duplicate protected

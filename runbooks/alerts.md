@@ -18,7 +18,7 @@ standard 增加本地 Prometheus 和 Alertmanager。Prometheus 只从 API 拉低
 | recon_scan_age_seconds 大于 240 | 检查 CronJob 挂起状态、正在执行的 Job、日历和范围水位，核对同一范围未闭合的业务日。 |
 | recon_queue_depth 持续不变 10 分钟且非零 | 对比批次和尝试进度，优先处理临近截止时间的当日任务。 |
 | recon_expired_leases 非零 | 查令牌、最后心跳和运行开关。等待旧尝试失效后接管，不能改库续命。 |
-| recon_overdue_receipts 或 recon_open_alerts 非零 | 核对接收人、报告版本及回执。未确认前不重发。 |
+| DOWNLOAD_UNKNOWN | [逐次核查下载](failures.md#下载中断)。HTTP 传输异常时立即登记，只有起始记录时由 dispatch 核对启动代号和 15 分钟写入期限。告警认领不会解除阻断。 |\n| recon_overdue_receipts 或 recon_open_alerts 非零 | 核对接收人、报告版本及回执。未确认前不重发。 |
 | MOUNT、STAT、SPACE、STOP | 先认卷和 UUID，再检查容量、inode、WAL 和临盘。达 75% 预警，85% 限制重任务。只处置已过期、无引用、无租约的临时制品。 |
 | WAL_UNVERIFIED、RECOVERY_POINT_STALE | 10 分钟无 WAL 核验或 15 分钟无有效共同恢复点，报告保护不足。时间文件缺失、异常或指向未来时也会报警。核对主机时钟、最近备份单元日志和归档链。禁止手改时间文件消警，修正原因后通过备份服务重新发布。 |
 | WATCHDOG_STATE_CORRUPT | 上次独立巡检状态损坏。保留首次发现的 health.invalid，记录恢复前可能丢失的告警与认领信息。按下方步骤重新对账。 |

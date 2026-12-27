@@ -462,7 +462,20 @@ func (c client) chain(d *pg.DB, now time.Time) {
 		}
 		b := M{"report_id": n, "delivery_id": n}
 		c.call("RECIPIENT", "receipts", b, "", 409)
-		get("RECIPIENT", "assignments")
+		status := func(want string) {
+			t.Helper()
+			for _, item := range list("RECIPIENT", "assignments") {
+				row := item.(M)
+				if row["delivery_id"] == float64(n) {
+					if row["download_status"] != want {
+						t.Fatalf("download status got %v want %v", row["download_status"], want)
+					}
+					return
+				}
+			}
+			t.Fatal("missing delivery", n)
+		}
+		status("NOT_DOWNLOADED")
 		if n == 1 {
 			head := httptest.NewRequest(http.MethodHead, "/v1/reports/1/download?scope_id="+scope, nil)
 			head.Header.Set("Authorization", "Bearer "+c.tokens["RECIPIENT"])
@@ -474,11 +487,17 @@ func (c client) chain(d *pg.DB, now time.Time) {
 				t.Fatalf("metadata request must not read a delivery, got %d", probe.Code)
 			}
 			c.call("RECIPIENT", "receipts", b, "", 409)
+			if os.Getenv("RECON_DOWNLOAD_CRASH_TEST") == "1" && os.Getenv("RECON_TEST_SOCKET") != "" {
+				crashDownload(t, d, c)
+			}
 			r := httptest.NewRequest("GET", "/v1/reports/1/download?scope_id="+scope, nil)
 			r.Header.Set("Authorization", "Bearer "+c.tokens["RECIPIENT"])
 			c.h.ServeHTTP(interruptedDownload{httptest.NewRecorder()}, r)
 			count(t, d, "delivery_event where action='DOWNLOAD'", 0)
 			count(t, d, "delivery_event where action='DOWNLOAD_UNKNOWN'", 1)
+			assertDownloadFence(t, d)
+			status("UNKNOWN")
+			count(t, d, "pending_download where outcome='UNKNOWN' and delivery_id=1", 1)
 			c.call("RECIPIENT", "receipts", b, "", 409)
 		}
 		get("RECIPIENT", fmt.Sprintf("reports/%d/download", n))
@@ -488,11 +507,19 @@ func (c client) chain(d *pg.DB, now time.Time) {
 		if c.call("RECIPIENT", "receipts", b, k, 200)["id"] != a["id"] {
 			t.Fatal("different receipt")
 		}
+		status("WRITTEN")
+		count(t, d, "pending_download", 0)
+		count(t, d, "download_attempt where outcome='COMPLETE'", n)
+		count(t, d, "download_attempt where outcome='UNKNOWN' and confirmation_id is not null", 1)
+		count(t, d, "alert where code='DOWNLOAD_UNKNOWN' and closed_at is null", 0)
 		if len(list("RECIPIENT", "receipts")) != n {
 			t.Fatal("history")
 		}
 	}
 	deliver(1)
+	if os.Getenv("RECON_DOWNLOAD_CRASH_TEST") == "1" && os.Getenv("RECON_TEST_SOCKET") != "" {
+		downloadAfterReceipt(t, d, c)
+	}
 	p := "uploads?scope_id=TEST01&business_date=2026-12-18&source=B&source_version=2&name="
 	csv, e := os.ReadFile("../fixtures/offset/A/trades-001.csv")
 	must(t, e)

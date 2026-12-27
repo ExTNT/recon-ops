@@ -19,6 +19,21 @@ INSERT INTO candidate(batch_id,attempt_id,artifact,digest,content_digest,summary
 INSERT INTO report(scope_id,business_date,batch_id,candidate_id,state)
  VALUES('TEST01',current_date,1,1,'SUPERSEDED'),('TEST01',current_date,2,2,'CURRENT');
 UPDATE day_control SET current_report_id=2;
+-- Before 017, neither request IDs nor boot IDs were recorded per stream.
+INSERT INTO delivery(report_id,recipient,state,deadline) VALUES
+ (2,'legacy_ok','AVAILABLE',now()),(2,'legacy_open','AVAILABLE',now()),
+ (2,'legacy_unknown','AVAILABLE',now()),(2,'legacy_acked','ACKED',now()),
+ (2,'legacy_later','ACKED',now());
+INSERT INTO delivery_event(delivery_id,action,actor)
+ SELECT d.id,ev.action,d.recipient FROM delivery d JOIN (VALUES
+ (1,ARRAY['DOWNLOAD_STARTED','DOWNLOAD']),
+ (2,ARRAY['DOWNLOAD_STARTED','DOWNLOAD_STARTED','DOWNLOAD']),
+ (3,ARRAY['DOWNLOAD_STARTED','DOWNLOAD_UNKNOWN']),
+ (4,ARRAY['DOWNLOAD_STARTED','DOWNLOAD_UNKNOWN','DOWNLOAD_STARTED','DOWNLOAD','ACKED']),
+ (5,ARRAY['DOWNLOAD_STARTED','DOWNLOAD','ACKED','DOWNLOAD_STARTED','DOWNLOAD_UNKNOWN'])
+ ) AS h(id,actions) ON h.id=d.id
+ CROSS JOIN LATERAL unnest(h.actions) WITH ORDINALITY AS ev(action,seq) ORDER BY d.id,ev.seq;
+INSERT INTO receipt(delivery_id) VALUES (4),(5);
 INSERT INTO audit_event(actor,request_id,action,detail) VALUES ('test-operator','history','TEST','{}');
 -- The first two cases were reviewed on different revisions. The next
 -- identity appears on a lost lease and again on r2. The

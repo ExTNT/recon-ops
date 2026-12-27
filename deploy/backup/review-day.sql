@@ -8,6 +8,7 @@ WITH reviewed AS (
  WHERE d.scope_id=:'scope' AND d.business_date=:'day'::date AND d.frozen AND d.version=:'version'::bigint
  AND EXISTS(SELECT FROM system_gate WHERE instance_id=:'instance' AND frozen)
  AND NOT EXISTS(SELECT FROM outbox WHERE state='UNKNOWN')
+ AND NOT EXISTS(SELECT FROM pending_download)
  AND NOT EXISTS(SELECT FROM attempt WHERE state='RUNNING' AND lease_until>clock_timestamp())
  RETURNING d.scope_id,d.business_date,d.version,d.reason
 ), logged AS (
