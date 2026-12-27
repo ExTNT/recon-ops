@@ -353,6 +353,29 @@ PY
         done
         journalctl -u recon-nginx -u recon-backup -u recon-recover -u recon-watchdog --no-pager
         ;;
+    browser-failure)
+        # Never return URLs, raw error messages, identifiers or request bodies.
+        logs=/var/lib/recon/nginx
+        if [[ -d $logs/logs ]]; then logs=$logs/logs; fi
+        python3 - "$logs/access.log" <<'PY'
+from pathlib import Path
+from collections import deque
+import re
+import sys
+with Path(sys.argv[1]).open("rb") as f:
+    for line in deque(f,64):
+        parts=line.split()
+        if (len(parts)==7 and parts[2] in (b"GET",b"POST",b"DELETE",b"PUT") and
+                re.fullmatch(rb"[1-5][0-9]{2}",parts[3]) and
+                re.fullmatch(rb"[1-5][0-9]{2}|-",parts[4]) and
+                all(re.fullmatch(rb"\d{1,5}\.\d{3}|-",x) for x in parts[5:])):
+            print("Guest method, entry and upstream status, elapsed and upstream seconds",b" ".join(parts[2:]).decode("ascii"))
+PY
+        sql_admin "select 'Guest login, denial, configuration, reports, receipts',
+           (select count(*) from audit_event where action='LOGIN'),
+           (select count(*) from audit_event where action='LOGIN_DENIED'),
+           (select count(*) from config_version),(select count(*) from report),(select count(*) from receipt)"
+        ;;
     rotation)
         # This destructive log rollover is restricted to the disposable TEST
         # guest above, after its log privacy check and before shutdown.

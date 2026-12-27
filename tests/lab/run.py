@@ -262,9 +262,14 @@ def exercise(instance, version, pkg, disks, action, profile, next_version=None):
         send_inputs(instance)
         guest("install")
         guest("activate")
-        with tunnel():
-            log("Running the shipped browser suite")
-            run("make", "-C", pkg, "test-e2e", env=env, timeout=1500)
+        try:
+            with tunnel():
+                log("Running the shipped browser suite")
+                run("make", "-C", pkg, "test-e2e", env=env, timeout=1500)
+        except (sp.CalledProcessError,sp.TimeoutExpired):
+            log("Browser failed. Sampling bounded guest status and timings before shutdown.")
+            guest("browser-failure",check=False)
+            raise
         guest("verify")
         Path("logs").mkdir()
         with open("logs/services", "xb") as logs:
