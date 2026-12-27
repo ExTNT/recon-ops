@@ -1,0 +1,65 @@
+release inventory, SBOM and image configuration digests verified
+30 offline pages and 753 relative links verified
+release inventory, SBOM and image configuration digests verified
+29 offline pages and 738 relative links verified
+30 offline pages and 753 relative links verified
+{
+  "evidence": "recon-evidence-1.0.0-lab.24-ca19148e06aeca8e.tar.gz",
+  "executions": 95,
+  "format": "recon-offline-delivery-1",
+  "git_commit": "0109b2bd3e6d0d26441c22fcfc96bbd101232f6a",
+  "latest": {
+    "BLOCKED": 9,
+    "FAIL": 0,
+    "NOT_RUN": 0,
+    "PASS": 17
+  },
+  "maven_file_count": 238,
+  "migration_count": 22,
+  "release_sha256": "052e89b419c36164ddcac2e5c01ff79338e3f7d8f7f51289f7070eabca9d09d4",
+  "rollback_sha256": "891d8f1860c030328c154d1c4ecc0add751582ff6cc9c76f9cd9c7ccade376db",
+  "rollback_version": "1.0.0-lab.23",
+  "source_sha256": "9193cd0434cad863be0a388b61c686f9afbe331511db9cb2b823c0fe4d7aa832",
+  "version": "1.0.0-lab.24"
+}
+e9712d61f0092e8a6d05873c4743c00dd900462f5739c5921d51e3a38b094937 recon-delivery-1.0.0-lab.24-linux-amd64/SHA256SUMS
+交付内容与版本已核对。生产授权、现场验收和应用回退演练分别核实。
+RECEIVE.md: OK
+acceptance-results.md: OK
+delivery.json: OK
+recon-components-1.0.0-lab.24-linux-amd64.tar.gz: OK
+recon-components-1.0.0-lab.24-linux-amd64.tar.gz.sha256: OK
+recon-evidence-1.0.0-lab.24-ca19148e06aeca8e.tar.gz: OK
+recon-maven-1.0.0-lab.24.tar.gz: OK
+recon-ops-1.0.0-lab.23-linux-amd64.tar.gz: OK
+recon-ops-1.0.0-lab.24-linux-amd64.tar.gz: OK
+recon-ops.bundle: OK
+lo               DOWN
+0109b2bd3e6d0d26441c22fcfc96bbd101232f6a
+release inventory, SBOM and image configuration digests verified
+30 offline pages and 753 relative links verified
+release inventory, SBOM and image configuration digests verified
+29 offline pages and 738 relative links verified
+30 offline pages and 753 relative links verified
+{
+  "evidence": "recon-evidence-1.0.0-lab.24-ca19148e06aeca8e.tar.gz",
+  "executions": 95,
+  "format": "recon-offline-delivery-1",
+  "git_commit": "0109b2bd3e6d0d26441c22fcfc96bbd101232f6a",
+  "latest": {
+    "BLOCKED": 9,
+    "FAIL": 0,
+    "NOT_RUN": 0,
+    "PASS": 17
+  },
+  "maven_file_count": 238,
+  "migration_count": 22,
+  "release_sha256": "052e89b419c36164ddcac2e5c01ff79338e3f7d8f7f51289f7070eabca9d09d4",
+  "rollback_sha256": "891d8f1860c030328c154d1c4ecc0add751582ff6cc9c76f9cd9c7ccade376db",
+  "rollback_version": "1.0.0-lab.23",
+  "source_sha256": "9193cd0434cad863be0a388b61c686f9afbe331511db9cb2b823c0fe4d7aa832",
+  "version": "1.0.0-lab.24"
+}
+e9712d61f0092e8a6d05873c4743c00dd900462f5739c5921d51e3a38b094937 recon-delivery-1.0.0-lab.24-linux-amd64/SHA256SUMS
+交付内容与版本已核对。生产授权、现场验收和应用回退演练分别核实。
+Independent offline receiving with a clean home and no routes verified
