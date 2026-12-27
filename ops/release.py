@@ -61,14 +61,21 @@ def check_artifacts(root,materials,version,images):
                 'source manifest differs from SBOM')
 
 
-def inventory(root, name):
+def checksum_entries(root, name):
+    require((root/name).is_file() and not (root/name).is_symlink(), 'missing or linked checksum inventory')
     hashes = {}
     for row in (root/name).read_text().splitlines():
         m = re.fullmatch(r'([a-f0-9]{64}) [ *](?:\./)?(.+)',row)
         require(m is not None,'invalid checksum row')
         h, f = m.groups()
-        require(not Path(f).is_absolute() and '..' not in Path(f).parts and f not in hashes,'unsafe checksum path')
+        require(not Path(f).is_absolute() and '..' not in Path(f).parts and
+                Path(f).as_posix()==f and f not in ('.',name) and f not in hashes,'unsafe checksum path')
         hashes[f]=h
+    return hashes
+
+
+def inventory(root, name):
+    hashes = checksum_entries(root,name)
     for f in root.rglob('*'):
         require(not f.is_symlink() and (f.is_file() or f.is_dir()),'invalid entry '+str(f))
     files={f.relative_to(root).as_posix() for f in root.rglob('*') if f.is_file()}-{name}

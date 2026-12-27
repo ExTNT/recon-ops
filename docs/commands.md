@@ -44,10 +44,10 @@
 |delivery-package、verify-delivery|普通账号、Git、Python 3.11+、ROLLBACK_VERSION，首次生成要求已提交源码和 EVIDENCE_PACKAGE，复核用 DELIVERY_DIR，临时磁盘用 DELIVERY_TMP|[装配交付目录](../runbooks/handover.md#装配交付目录)，[接收检查](../runbooks/receive.md)。解包核对两个发行版本、SQL、工程包、锁定依赖、Git 历史和汇总。不会启动服务|
 |test-delivery-package|普通账号、Git、Python 3.11+|在临时目录回归归档路径、数量、文件模式、摘要、回退清单和 Git 对比|
 |reproduce RELEASE_DIR=/绝对路径/发行包目录|非 root、对应源码、锁定版 Go、JDK 及 Maven、RECON_MAVEN_REPO|校验发行清单和对应源码，使用空 Go 缓存、隔离的本地依赖离线重建，逐字节比对两个 Go 程序及 WAR|
-|source-package|Linux amd64、Go、Python、tar、已构建的 WAR 或显式传入 RELEASE_DIR|在 dist 生成工程组件归档与摘要，含 Go 的 OCI 镜像。传入 RELEASE_DIR 时使用其中的 WAR 并逐字节比对程序、核对源码|
+|source-package|Linux amd64、Go、Python、tar、Git 索引或原始工程包清单、WAR 或显式传入 RELEASE_DIR|只从清单暂存源码并编译，在 dist 生成工程组件归档与摘要，含 Go 的 OCI 镜像。传入 RELEASE_DIR 时使用其中的 WAR 并逐字节比对程序、核对源码|
 |verify-components|普通用户、Go、Python 3.12+、PG16、已生成的本地工程包|私有目录解包、清单与物料核对、禁用 Go 代理重建程序并重放 A10、SQL 和串行链路|
 |maven-cache|锁定的 JAR 与 POM 已在 RECON_MAVEN_REPO 或 ~/.m2/repository|只打包清单所列文件并重验摘要，输出 dist/recon-maven-版本.tar.gz|
-|build-release VERSION=1.0.0-rc.1 ARCH=amd64|专用构建端 Docker、JDK 17、Maven 缓存、kubectl、受信 OFFLINE_DIR|新建五个镜像，生成 dist/recon-ops-*。不复用或覆盖同名发行包|
+|build-release VERSION=1.0.0-rc.1 ARCH=amd64|专用构建端、Git 索引或原始工程包清单、Docker、JDK 17、Maven 缓存、kubectl、受信 OFFLINE_DIR|从同一份源码快照构建程序和五个镜像，生成 dist/recon-ops-*。不复用或覆盖同名发行包|
 |verify-offline PROFILE=compact、test-entry|专用隔离机 root、RECON_ISOLATED_INSTANCE，首项还需 OFFLINE_PACKAGE|只读核对已安装实例、镜像、证书与入口，现场证据另存|
 |test-e2e|Playwright、Chromium、受信 CA、E2E_CONFIG 和 E2E_INSTANCE|在合成 TEST01 实例写入业务、下载与签收。禁止生产运行|
 |test-rebuild|普通用户、PostgreSQL 16、Go、Python|两个私有 Unix 套接字和全新数据库集群，验证双修订账目、文件与报告归属、全部表的二进制比对、旧会话吊销和授权，拒绝占用库及篡改传输。纳入 verify|

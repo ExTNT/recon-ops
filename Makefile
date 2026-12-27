@@ -60,8 +60,8 @@ delivery-package verify-delivery: export ROLLBACK_VERSION := $(ROLLBACK_VERSION)
 delivery-package verify-delivery:
 	@python3 -B ops/delivery.py "$@" "$$VERSION" "$$ROLLBACK_VERSION"
 test-delivery-package:
-	@python3 -B -m unittest -v ops.tests.test_delivery
-source-package: build
+	@python3 -B -m unittest -v ops.tests.test_delivery ops.tests.test_source_tree
+source-package:
 	bash ops/source-package.sh
 qualify:
 	bash ops/qualify.sh

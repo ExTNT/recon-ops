@@ -11,4 +11,13 @@ portal/target/
 *.key
 *.pem
 .env
+.env.*
+*.swp
+*.swo
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.age
+tests/e2e/e2e.json
 __pycache__/

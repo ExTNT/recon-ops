@@ -1,29 +1,31 @@
 #!/usr/bin/env bash
-# Package verified engineering components. No external image or credential is used.
+# Build from the same declared sources that are shipped in the clear.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+unset GOROOT GOFLAGS GOEXPERIMENT GOAMD64
+export GOENV=off GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local GOWORK=off CGO_ENABLED=0
 v=${VERSION:-1.0.0-rc.1}
 [[ $v =~ ^[0-9]+[.][0-9]+[.][0-9]+(-[A-Za-z0-9.-]+)?$ && ${ARCH:-amd64} == amd64 && $(go env GOOS) == linux && $(go env GOARCH) == amd64 ]] || exit 2
 war=portal/target/ops.war
 if [[ -n ${RELEASE_DIR:-} ]]; then
     pkg=$(realpath -e "$RELEASE_DIR")
     python3 -B ops/release.py verify "$pkg" "$v"
-    python3 -B ops/release.py sources "$pkg/SOURCE.sha256"
     war=$pkg/ops.war
 fi
-[[ -s $war && -x bin/recon && $(bin/recon version) == "$v" ]] || { echo 'BLOCKED build ops.war and recon first'; exit 3; }
+[[ -f $war && -s $war && ! -L $war ]] || { echo 'BLOCKED build ops.war first'; exit 3; }
 mkdir -p dist
 temp=$(mktemp -d dist/.components.XXXXXXXX)
 trap 'rm -rf -- "$temp"' EXIT
 name="recon-components-$v-linux-amd64"
 out="$temp/$name"
-mkdir "$out"
-cp -a Makefile .gitignore ./*.mk ./*.md go.mod go.sum cmd configs contracts db deploy docs internal ops portal runbooks tests vendor "$out/"
-rm -rf -- "$out/portal/target"
-find "$out" -type d -name __pycache__ -prune -exec rm -rf -- '{}' +
-find "$out" -type f -name '*.log' -delete
-cp bin/recon "$war" "$out"
-CGO_ENABLED=0 go build -buildvcs=false -mod=vendor -trimpath -o "$out/recon-load" ./tests/perf
+python3 -B ops/source_tree.py "$out"
+(
+    cd "$out"
+    go build -buildvcs=false -mod=vendor -trimpath -ldflags "-X main.version=$v" -o recon ./cmd/recon
+    go build -buildvcs=false -mod=vendor -trimpath -o recon-load ./tests/perf
+)
+[[ $("$out/recon" version) == "$v" ]] || { echo 'BLOCKED wrong binary version'; exit 3; }
+cp "$war" "$out/ops.war"
 if [[ -n ${RELEASE_DIR:-} ]]; then
     for file in recon recon-load ops.war; do cmp "$out/$file" "$pkg/$file"; done
     cp "$pkg/SOURCE.sha256" "$out/"

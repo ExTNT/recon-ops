@@ -4,6 +4,7 @@ from hashlib import sha256
 from io import BytesIO
 import json,sys,tarfile,zipfile
 from release import require,checksum,config_digest
+from source_tree import check_war
 
 def encoded(obj):
     return json.dumps(obj,sort_keys=True,separators=(',',':')).encode()
@@ -44,8 +45,8 @@ def pack(root,version):
             require(entry['digest']=='sha256:'+sha256(content).hexdigest() and entry['size']==len(content),'image integrity')
         with tarfile.open(fileobj=BytesIO(content)) as fs:
             require(fs.extractfile('recon').read()==binary,'unexpected binary')
+    check_war(root,root/'ops.war')
     with zipfile.ZipFile(root/'ops.war') as z:
-        require(z.testzip() is None and 'WEB-INF/classes/cn/recon/Gateway.class' in z.namelist(),'invalid portal')
         jars={n:sha256(z.read(n)).hexdigest() for n in z.namelist() if n.endswith('.jar')}
     summary={'version':version,'kind':'engineering-components','release_ready':False,
         'images':{ref:config['digest']},'oci_manifest':manifest['digest'],'java_archives':jars,

@@ -10,9 +10,9 @@ import tarfile
 import tempfile
 
 if __package__:
-    from . import acceptance, evidence_bundle, installed_docs, release
+    from . import acceptance, evidence_bundle, installed_docs, release, source_tree
 else:
-    import acceptance, evidence_bundle, installed_docs, release
+    import acceptance, evidence_bundle, installed_docs, release, source_tree
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?")
@@ -20,8 +20,7 @@ BUNDLE = "recon-ops.bundle"
 REPORT = "acceptance-results.md"
 DESCRIPTION = "delivery.json"
 START = "RECEIVE.md"
-ADDITIONS = {"COMPONENTS.txt", "SOURCE.sha256", "engine.tar", "go-modules.txt",
-             "recon", "recon-load", "ops.war", "sbom.json"}
+ADDITIONS = source_tree.GENERATED
 GIT_ENV = {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
            "GIT_ALLOW_PROTOCOL": "file", "GIT_TERMINAL_PROMPT": "0",
            "PATH": os.environ["PATH"], "LANG": "C.UTF-8"}
@@ -137,6 +136,7 @@ def compare_components(comp, current, version):
     for name in ("recon", "recon-load", "ops.war", "SOURCE.sha256"):
         need(hashes[name] == release.checksum(current / name), "工程包与发行包字节不同 " + name)
     release.check_sources(comp, current / "SOURCE.sha256")
+    source_tree.check_war(comp,comp/"ops.war")
     installed_docs.collect(comp)
     return set(hashes) - ADDITIONS
 
