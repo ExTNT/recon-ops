@@ -1,0 +1,23 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · worker-pause
+CREATE DATABASE
+=== RUN   TestWorkerPause
+    worker_pause_test.go:123: SIGSTOP observed, concurrent claim refused, waiting 89992 ms for PostgreSQL lease expiry
+    worker_pause_test.go:143: exit status 1
+--- FAIL: TestWorkerPause (93.63s)
+FAIL
+FAIL	recon/tests/integration	93.650s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:26: test-worker-pause] Error 1

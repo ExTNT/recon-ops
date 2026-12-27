@@ -24,6 +24,7 @@
 |test-publish-crash|非 root，PG16、Go、私有 Unix 套接字与本机回环|测试自己初始化独立库，停在提交最后一步时强制停止该库。另分别在审批或签收提交成功、HTTP 状态行尚未写出时退出子进程并立即再停该库。检查三次重启、重复请求和正式指针|
 |test-fault|上述三项的全部依赖及 Python、C 编译器|包含 test-download、test-space、test-publish-crash，另验证应用配额限制、部分迁移失败和故障后恢复|
 |test-db、test-lease|同上，另需 Unix 套接字、C 编译器|新建隔离 PG 服务，测试双扫描、20 个领取竞争者和失租保护|
+|test-worker-pause|普通用户、Linux、Go、PostgreSQL 16、Unix 套接字|启动私有数据库和独立领取进程。仅暂停该子进程，等待完整 90 秒租约，接管发布后恢复它，核对五类旧操作均被拒绝。已纳入 test-lease 和 test-fault|
 |test-activation|非 root，PG16、Go|私有数据库中并发审批、状态摘要、等待行锁跨过批准窗口及重新核对放行。仅使用冻结的测试范围验证|
 |test-enrollment|非 root，PG16、Go|私有库核对零权限增员、提权拒绝、审批、口令轮换和撤权登录|
 |test-shadow|非 root，PG16、Go、Python 3.11+、OpenSSL|私有服务验证影子上传、五个合成日期、签名及拒绝路径。没有生产收件人，不产生 A24 签收|

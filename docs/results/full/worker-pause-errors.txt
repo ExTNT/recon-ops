@@ -1,0 +1,21 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · worker-pause
+CREATE DATABASE
+=== RUN   TestWorkerPause
+    worker_pause_test.go:124: SIGSTOP observed, concurrent claim refused, waiting 89994 ms for PostgreSQL lease expiry
+    worker_pause_test.go:164: SIGCONT after publication. Renewal, calculation, staging, seal and failure writes fenced. One report and one outbox row.
+--- PASS: TestWorkerPause (93.56s)
+PASS
+ok  	recon/tests/integration	93.571s
+waiting for server to shut down.... done
+server stopped

@@ -15,7 +15,7 @@
 |场景|状态|实际结果与剩余条件|
 |---|---|---|
 |A01–A06|PASS|真实 PostgreSQL 16，休市、跨日、缺件、零成交、分片、非法与重复键、历史原件、停机 100 天后的补建和告警去重。|
-|A07、A08|PASS|[独立 PostgreSQL 服务](results/full/pg-service-1.txt)上运行双扫描、人工补跑和 20 个竞争者，验证失租接管、旧令牌拒绝及单次生效。|
+|A07、A08|PASS|[独立 PostgreSQL 服务](results/full/pg-service-1.txt)上运行双扫描、人工补跑和 20 个竞争者。[暂停独立进程](results/full/worker-pause-final.txt)等待原租约到期，接管发布后唤醒旧进程。旧令牌五条路径均被拒绝，批准重放后仍只有一份报告、一条发件记录。|
 |A09–A11|PASS|编译程序和对账引擎覆盖乱序、抵消、单边、币种及证券守恒，见[分项实测](results/full/renew-core.txt)。|
 |A12–A16|PASS|真实单用户数据库及 Go HTTP 处理器，覆盖故障重试、审批、更正、意见与回执保留、权限及拒绝审计。中断下载后的首次签收被拒绝。|
 |A17|BLOCKED|[空机日志采样](results/full/cold2-privacy.txt)及[最新门户和下载脱敏检查](results/full/renew-a17-a24.txt)通过，安全复核人尚未核对目标环境的接口、日志和下载路径。|

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ $# == 1 && $1 =~ ^(activation|upgrade|rebuild|download|space-bytes|space-inodes|file-point|calendar-revision|alert-events|forecast|control-review|batch-trace|input-progress|input-versions|history|history-small|sql|db|dictionary|check-dictionary|shadow|enrollment|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
+[[ $# == 1 && $1 =~ ^(activation|upgrade|rebuild|download|space-bytes|space-inodes|file-point|calendar-revision|alert-events|forecast|control-review|batch-trace|worker-pause|input-progress|input-versions|history|history-small|sql|db|dictionary|check-dictionary|shadow|enrollment|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
     { echo 'BLOCKED select an explicit test target';exit 3; }
 for tool in initdb pg_ctl postgres psql; do command -v "$tool" >/dev/null || { echo "BLOCKED $tool"; exit 3; }; done
 [[ "$(postgres --version)" == *" 16."* && $EUID != 0 ]] || { echo "BLOCKED PostgreSQL 16 and non-root required"; exit 3; }
 unset RECON_SPACE_MODE RECON_PARENT_MOUNT RECON_DOWNLOAD_CRASH_TEST RECON_DOWNLOAD_CHILD RECON_REBUILD_TEST RECON_HISTORY_ROWS RECON_TEST_DATA RECON_TEST_SOCKET RECON_UPGRADE_DATA RECON_STANDALONE_NEW
+unset RECON_PAUSE_TEST RECON_PAUSE_CHILD
 unset PGHOST PGDATABASE PGUSER PGPORT PGOPTIONS PGSERVICE PGSERVICEFILE PGDATA PGPASSWORD PGSSLMODE PGHOSTADDR PGAPPNAME
 dir=$(mktemp -d /tmp/recon-pg.XXXXXXXX)
 data=$dir/data
@@ -57,6 +58,11 @@ psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_accounts_test TEMPLATE temp
 psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE recon_app LOGIN; CREATE ROLE recon_read; CREATE ROLE recon_backup;'
 echo "PostgreSQL 16 service · Unix socket and separate clients · $1"
 export RECON_TEST_SOCKET=$dir
+if [[ $1 == worker-pause ]]; then
+ psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_pause_test TEMPLATE template0"
+ RECON_PAUSE_TEST=1 go test -timeout=4m -count=1 -v -run '^TestWorkerPause$' ./tests/integration
+ exit
+fi
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_history_test TEMPLATE template0"
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_alert_test TEMPLATE template0"
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_forecast_test TEMPLATE template0"
