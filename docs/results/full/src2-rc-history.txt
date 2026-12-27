@@ -1,0 +1,25 @@
+Review hit credential_url e5acfd4173d5 tests/e2e/test_check_logs.py 58
+Review hit credential_url 41245c99b1e6 vendor/github.com/jackc/pgx/v5/README.md 37
+Review hit credential_url 90e1a1aed9cf vendor/github.com/jackc/pgx/v5/pgconn/config.go 276
+Review hit credential_url 90e1a1aed9cf vendor/github.com/jackc/pgx/v5/pgconn/config.go 293
+Review hit credential_url e26592d09808 vendor/github.com/jackc/pgx/v5/pgxpool/pool.go 422
+Reviewed synthetic log-rejection input 4574a100199c tests/e2e/test_check_logs.py
+Reviewed synthetic log-rejection input 188c98f61921 tests/e2e/test_check_logs.py
+Reviewed synthetic log-rejection input 6e5bee4eaaca tests/e2e/test_check_logs.py
+Review hit credential_url 0cf2c2916fea vendor/github.com/jackc/pgx/v5/README.md 29
+Review hit credential_url 6a198e675059 vendor/github.com/jackc/pgx/v5/pgconn/config.go 171
+Review hit credential_url 6a198e675059 vendor/github.com/jackc/pgx/v5/pgconn/config.go 183
+Review hit credential_url fdcba7241ac8 vendor/github.com/jackc/pgx/v5/pgxpool/pool.go 297
+Git reachable objects for 1041237
+Commits 186 unique blobs 2926 test URLs 3
+Other hits pem_private 0
+Other hits credential_url 9
+Other hits auth_header 0
+Other hits jwt 0
+Other hits kube_client_data 0
+Other hits cloud_private 0
+Other hits credential_assignments 0
+Pattern-only screening. No claim of site review.
+Traceback (most recent call last):
+  File "<stdin>", line 42, in <module>
+AssertionError
