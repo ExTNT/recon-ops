@@ -84,10 +84,10 @@ test-shadow:
 test-enrollment:
 	@bash ops/test-db.sh enrollment
 
-.PHONY: test-lab test-lab-media test-lab-reboot
+.PHONY: test-lab test-lab-media test-lab-reboot test-lab-rebuild
 RECON_LAB_SCRATCH ?= $(HOME)
 RECON_LAB_RELEASE ?= $(CURDIR)/dist/recon-ops-$(VERSION)-linux-amd64
-test-lab test-lab-media test-lab-reboot:
+test-lab test-lab-media test-lab-reboot test-lab-rebuild:
 	@tests/lab/network.sh "$(VERSION)" "$(RECON_LAB_BASE)" "$(RECON_LAB_RELEASE)" "$(RECON_LAB_SCRATCH)" "$@" "$(PROFILE)"
 
 .PHONY: test-history

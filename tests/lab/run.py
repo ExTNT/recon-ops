@@ -35,7 +35,8 @@ def log(*values):
 
 
 def run(*args, **options):
-    return sp.run(args, check=True, **options)
+    options.setdefault("check", True)
+    return sp.run(args, **options)
 
 
 def output(*args):
@@ -80,7 +81,8 @@ def check_files(version, base, pkg, parent, profile="compact"):
     return volumes((pkg/"deploy/storage/volumes.tsv").read_text())
 
 
-def prepare(instance, base, pkg, layout):
+def prepare(instance, base, pkg, layout, hostname="recon-check"):
+    require(hostname in ("recon-check","recon-new"), "unexpected host name")
     # Create an empty overlay. Firmware, boot disk, optical drives and data
     # files all live in one newly created private directory.
     run("cp", "--reflink=auto", base, "base.qcow2")
@@ -92,11 +94,12 @@ def prepare(instance, base, pkg, layout):
         run("ssh-keygen", "-q", "-N", "", "-t", "ed25519", "-C", "recon-check", "-f", key)
     Path("known").write_text("[127.0.0.1]:22440 " + Path("host.pub").read_text())
     Path("user-data").write_text((LAB/"cloud-init.yaml").read_text()
+                                 .replace("hostname: recon-check", "hostname: "+hostname)
                                  .replace("@CLIENT@", Path("client.pub").read_text().strip())
                                  .replace("@HOST@", Path("host.pub").read_text().strip())
                                  .replace("@KEY@", "\n    ".join(Path("host").read_text().splitlines()))
                                  .replace("@INSTANCE@", instance))
-    Path("meta-data").write_text(f"instance-id: {instance}\nlocal-hostname: recon-check\n")
+    Path("meta-data").write_text(f"instance-id: {instance}\nlocal-hostname: {hostname}\n")
     run("genisoimage", "-q", "-o", "cloud.iso", "-V", "cidata", "-J", "-R", "user-data", "meta-data")
     run("genisoimage", "-q", "-l", "-iso-level", "3", "-R", "-V", "RECON", "-o", "release.iso",
         "-graft-points", pkg.name + "=" + str(pkg))
@@ -176,11 +179,12 @@ def boot_args(disks, profile="compact"):
             "-device", "scsi-cd,bus=scsi0.0,drive=release,id=cd0", *disks]
 
 
-def wait_boot(vm, instance, rebooted=False):
+def wait_boot(vm, instance, rebooted=False, hostname="recon-check"):
+    require(hostname in ("recon-check","recon-new"), "unexpected host name")
     until = time.monotonic() + 480
     while time.monotonic() < until:
         require(vm.poll() is None, "guest stopped before becoming ready")
-        cmd = (f'test "$(cat /var/lib/recon-lab-id)" = {instance} && test "$(hostname)" = recon-check && '
+        cmd = (f'test "$(cat /var/lib/recon-lab-id)" = {instance} && test "$(hostname)" = {hostname} && '
                'test "$(systemd-detect-virt)" = qemu && '
                'test "$(timedatectl show -p NTPSynchronized --value)" = yes')
         if rebooted:
@@ -207,35 +211,45 @@ def identities(instance):
                 XDG_CONFIG_HOME=str(home/".config"))
 
 
-def send_inputs(instance):
+def send_inputs(instance, bootstrap=True):
     # No password, host key, CA signing key or recovery private key is put
     # into command-line arguments. Only the TLS server key and synthetic
     # bootstrap travel to the guest in this private SSH stream.
+    hostname = "recon-check" if bootstrap else "recon-new"
     command = (f'test "$(cat /var/lib/recon-lab-id)" = {instance} && '
-               'test "$(systemd-detect-virt)" = qemu && test "$(hostname)" = recon-check && '
+               f'test "$(systemd-detect-virt)" = qemu && test "$(hostname)" = {hostname} && '
                'sudo test ! -e /etc/recon/instance && sudo mkdir -m 0700 /root/lab-input && '
                'sudo tar -xf - -C /root/lab-input --no-same-owner')
     shutil.copyfile(LAB/"pressure.py", "pressure.py")
     shutil.copyfile(TOP/"ops/tests/monitoring.py", "monitoring.py")
-    data = sp.check_output(["tar", "-cf", "-", "tls", "seed/bootstrap.json", "pressure.py", "monitoring.py"])
+    paths = ["tls", "pressure.py", "monitoring.py"]
+    if bootstrap:
+        paths.append("seed/bootstrap.json")
+    data = sp.check_output(["tar", "-cf", "-", *paths])
     run(*SSH, TARGET, command, input=data, timeout=90)
 
 
-def exercise(instance, version, pkg, disks, reboot, profile):
+def guest_command(instance, version, profile, script="guest.sh"):
+    payload = (LAB/script).read_bytes()
+
+    def guest(stage, *extra, **opts):
+        args = shlex.join(["sudo", "bash", "-se", "--", instance, version, stage, profile, *extra])
+        return run(*SSH, TARGET, args, input=payload, timeout=3600, **opts)
+    return guest
+
+
+@contextmanager
+def tunnel():
+    with service(*SSH, "-N", "-L", "127.0.0.1:8443:127.0.0.1:8443", TARGET):
+        run("curl", "--noproxy", "*", "--cacert", "tls/ca.crt", "--retry-connrefused",
+            "--retry", "6", "--max-time", "25", "-fsS", "https://127.0.0.1:8443/ops/readyz")
+        yield
+
+
+def exercise(instance, version, pkg, disks, action, profile):
     env = identities(instance)
-    script = (LAB/"guest.sh").read_bytes()
-
-    def guest(stage, **opts):
-        args = shlex.join(["sudo", "bash", "-se", "--", instance, version, stage, profile])
-        return run(*SSH, TARGET, args, input=script, timeout=2400, **opts)
-
-    @contextmanager
-    def tunnel():
-        with service(*SSH, "-N", "-L", "127.0.0.1:8443:127.0.0.1:8443", TARGET):
-            run("curl", "--noproxy", "*", "--cacert", "tls/ca.crt", "--retry-connrefused",
-                "--retry", "6", "--max-time", "25", "-fsS", "https://127.0.0.1:8443/ops/readyz")
-            yield
-
+    guest = guest_command(instance,version,profile)
+    record = None
     cpus, memory = resources(profile)
     if profile == "standard":
         Path("ram").mkdir(mode=0o700)
@@ -258,23 +272,31 @@ def exercise(instance, version, pkg, disks, reboot, profile):
         if profile == "standard":
             log("Checking standard API scrape, loss alert, resolution and queue depth")
             guest("monitor")
-        if reboot:
+        if action == "test-lab-reboot":
             from reboot import recovery_test
             recovery_test(instance, guest, lambda: wait_boot(vm, instance, True), tunnel, log)
             log("Checking work disk watermark and automatic retry")
             guest("pressure")
+        if action == "test-lab-rebuild":
+            from replacement import checkpoint
+            record = checkpoint(instance,version,profile)
         guest("shutdown")
         require(vm.wait(150) == 0, "unclean QEMU shutdown")
     log("PASS isolated TEST only. Cold install, browser, privacy, network policy and reinstall.")
+    return record
 
 
 def main(mode, version, image, release, scratch, action, profile):
     os.umask(0o077)
-    require(action in {"test-lab", "test-lab-media", "test-lab-reboot"}, "action")
+    require(action in {"test-lab", "test-lab-media", "test-lab-reboot", "test-lab-rebuild"}, "action")
     require(mode in {"check", "isolated"}, "mode")
     base = Path(image).absolute()
     pkg, parent = Path(release).resolve(), Path(scratch).resolve()
     layout = check_files(version, base, pkg, parent, profile)
+    if action == "test-lab-rebuild":
+        free = 76 if profile == "standard" else 60
+        require(shutil.disk_usage(parent).free >= free << 30, f"{free} GiB scratch for three guests")
+        require((pkg/"ops/rebuild.sh").is_file(), "select a release with replacement support")
     if mode == "check":
         return
     require(tuple(line.split()[1] for line in output("ip", "-o", "link").splitlines()) == ("lo:",),
@@ -295,7 +317,10 @@ def main(mode, version, image, release, scratch, action, profile):
             require(any("0100007F:007B" in row for row in Path("/proc/net/udp").read_text().splitlines()),
                     "missing loopback NTP service")
             if action != "test-lab-media":
-                exercise(instance, version, pkg, disks, action == "test-lab-reboot", profile)
+                record = exercise(instance, version, pkg, disks, action, profile)
+                if record:
+                    from replacement import replace
+                    replace(instance,version,profile,record,base,pkg,layout)
             else:
                 identities(instance)
                 log("Prepared private media, TLS identities, seven empty disks and isolated NTP. No guest booted.")

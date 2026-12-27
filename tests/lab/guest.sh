@@ -8,7 +8,9 @@ stage=$3
 profile=$4
 [[ $profile == compact || $profile == standard ]]
 [[ $EUID == 0 && $id =~ ^lab_check_[0-9a-f]{12}$ && $(cat /var/lib/recon-lab-id) == "$id" ]]
-[[ $(hostname) == recon-check && $(systemd-detect-virt) == qemu ]]
+node=recon-check
+if [[ ! -e /root/lab-input/seed ]]; then node=recon-new; fi
+[[ $(hostname) == "$node" && $(systemd-detect-virt) == qemu ]]
 [[ $(cat /etc/recon/environment) == isolated && $(timedatectl show -p NTPSynchronized --value) == yes ]]
 [[ $version =~ ^[0-9]+[.][0-9]+[.][0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
 release="/media/recon/recon-ops-$version-linux-amd64"
@@ -88,6 +90,14 @@ change_when_free() (
     done
     return 3
 )
+if [[ $stage == bind ]]; then
+    [[ $(sql_admin 'select count(*) from principal') == 0 && $(sql_read 'select frozen from system_gate') == t ]]
+    [[ ! -e /etc/recon/output-owner && ! -e /etc/recon/incident-review.pub && ! -e /root/lab-input/seed ]]
+    install -m0600 /root/replacement/incident-review.pub /etc/recon/
+    install -m0600 /root/replacement/QA_REBUILD.json{,.sig,.review} /etc/recon/changes/
+    change_when_free "$RELEASE_ROOT/ops/rebuild.sh" --apply "$id" QA_REBUILD
+    exit
+fi
 if [[ $stage == activate ]]; then
     [[ $(sql_admin 'select count(*) from principal') == 0 && $(sql_read 'select frozen from system_gate') == t ]]
     trap 'rm -f /root/lab-input/seed/bootstrap.json' EXIT
@@ -170,7 +180,27 @@ cat /proc/sys/kernel/random/boot_id >/root/lab-input/prior-boot
 echo "Old boot $(cat /root/lab-input/prior-boot)"
 }
 
+if [[ $stage == reopen ]]; then
+    [[ $(sql_read "select frozen,reason from system_gate") == 't|REBUILT' &&
+       -s /var/lib/recon/changes/QA_REBUILD/first-replacement-point &&
+       ! -e /etc/recon/rebuilding && ! -e /etc/recon/output-owner ]]
+    stage=activate
+fi
 case "$stage" in
+    next-batches)
+        [[ $(sql_read "select frozen,reason from system_gate") == 'f|open' &&
+           $(sql_read "select count(*) from receipt") == 2 && ! -e /srv/recon/inbox/TEST01 ]]
+        root=/srv/recon/inbox/TEST01
+        install -d -m0755 "$root"
+        if selinuxenabled; then chcon --reference=/srv/recon/inbox "$root"; fi
+        tmp=$(mktemp -d -p /srv/recon/inbox .qa-pending.XXXXXXXX)
+        fixture 2026-12-19 30000 all "$tmp"
+        fixture 2026-12-20 1200 match "$tmp"
+        mv -T "$tmp/2026-12-19" "$root/2026-12-19"
+        mv -T "$tmp/2026-12-20" "$root/2026-12-20"
+        rmdir "$tmp"
+        sync -f "$root"
+        ;;
     interrupt) interrupt_worker ;;
     pressure)
         assert_instance "$id"
