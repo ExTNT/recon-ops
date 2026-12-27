@@ -47,6 +47,8 @@ make acceptance-report
 
 ## 工具链与部署证据
 
+[两个独立 PostgreSQL 实例间的重建测试](results/full/rollback-source.txt)验证 46 张表、24 个序列、访问权限、会话撤销、外键、审计链、两份报告和两条签收。同样行数下修改处理意见被拒绝。拿 lab.9 和 lab.26 的历史迁移与 lab.28 逐文件比对，前向的 12、22 项前缀一致，两份旧包均不符合 23 项迁移的直接应用回退条件。此项未使用独立物理盘。
+
 自动验收与交付源码的逐项对应见[接收清单](../runbooks/receive.md#核对自动验收所用源码)。在一个[临时工程副本](results/full/accept-source-real.txt)运行 A10 期间增加一个不会影响编译的文件，底层命令返回 0，验收仍判 FAIL。撤销该改动并重跑后获得 PASS，两份记录均保留。该故障注入未写入交接矩阵。
 
 - 见[环境盘点](host-inventory.md)及[运行边界](operations-boundary.md)。PostgreSQL 16.15 同时验证串行和独立监听服务，集群数据库为 16.16。正式应用通过 pgx 访问数据库。

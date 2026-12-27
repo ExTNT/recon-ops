@@ -1,0 +1,59 @@
+Sun Dec 27 22:23:51 UTC 2026
+linux/amd64 999:999 sha256:194ed883b8855ca310b63a01d5d0ea1b948ab923580badef571751181aaf24bd
+linux/amd64 10001:10001 sha256:e0841c41322fa443ad45963100e4e24f7bede091b821dd5313cd9e9f96fb57ca
+linux/amd64 10001:10001 sha256:7fd334c1f9d86e06bdddc35a82cfccff7ce490e4ead14323addfabd517adaaf4
+database collation/ctype/encoding=C|C|UTF8
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+t
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+Checking '/config/alertmanager.yml'  SUCCESS
+Found:
+ - global config
+ - route
+ - 0 inhibit rules
+ - 1 receivers
+ - 0 templates
+Checking /config/prometheus.yml
+  SUCCESS: 1 rule files found
+ SUCCESS: /config/prometheus.yml is valid prometheus config file syntax
+
+Checking /config/rules.yml
+  SUCCESS: 8 rules found
+2026-12-27T22:23:59+00:00 deployed monitor configuration, no listener on api:8080
+2026-12-27T22:23:59+00:00 up=[], active ApiDown alerts in Alertmanager=0
+2026-12-27T22:24:16+00:00 up=['0'], active ApiDown alerts in Alertmanager=0
+2026-12-27T22:25:17+00:00 up=['0'], active ApiDown alerts in Alertmanager=1
+2026-12-27T22:25:17+00:00 starting Go API with migrated PostgreSQL
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+2026-12-27T22:25:17+00:00 up=['0'], active ApiDown alerts in Alertmanager=1
+2026-12-27T22:25:47+00:00 up=['1'], active ApiDown alerts in Alertmanager=0
+2026-12-27T22:25:48+00:00 PASS standard scrape, active ApiDown, resolution and current queue depth
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+Portal alive and correctly not ready (503) with API stopped
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+Portal ready after API startup
+recon_scan_age_seconds 0
+recon_queue_depth 0
+recon_expired_leases 0
+recon_overdue_receipts 0
+recon_open_alerts 0
+recon_deadline_risks 0
+recon_stale_forecasts 0
+waiting for server to start.... done
+server started
+Verified standby export of 46 tables and 24 sequences
+waiting for server to shut down.... done
+server stopped
+database collation/ctype/encoding=C|C|UTF8
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+{"boot_id":"81d8e141-5c1e-40ac-90f2-153b49e08d1c","frozen":true,"instance_id":"test-replacement","reason":"freeze","singleton":true,"version":2}
+PASS fresh credentials, replacement identity, trusted schema, switch and frozen ledger
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+{"boot_id":"81d8e141-5c1e-40ac-90f2-153b49e08d1c","frozen":true,"instance_id":"test-replacement","reason":"REBUILT","singleton":true,"version":2}
+PASS image startup, repeated migrations, JSP, portal readiness, metrics, full backup, WAL retrieval, PITR recon_20261227T222555Z, independent SQL assertions
+Sun Dec 27 22:26:57 UTC 2026

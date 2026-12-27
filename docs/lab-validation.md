@@ -116,6 +116,8 @@ K3s 服务停止时已有容器可能继续执行。此试验用于核对独立�
 
 ## standard 监控组件
 
+`make test-monitoring VERSION=1.0.0-lab.28` 在隔离容器中[复测 8 条规则](results/full/lab28-monitoring.txt)。22:24:16 UTC 采样到 API 不可达，22:25:17 Alertmanager 有且仅有一条活跃的 ApiDown。此时启动连接已迁移库的 Go API，22:25:47 可达且活跃告警归零，随后核实当前队列深度为零。同轮执行了数据库备份、WAL 取回和按时间点恢复。宿主禁用 IPv4 转发，容器通过共享的私有回环通信，集群域名和节点卷由客机另验。
+
 在无宿主端口、无外部网络的独立容器内执行 `make test-monitoring VERSION=1.0.0-lab.10`。两项监控服务按 standard 清单原有参数、只读根和 UID 10001 启动，实际解析监控配置和 6 条规则。容器共享回环，本次名称解析通过私有 hosts 完成。先留空 API 端口，再启动连接迁移后数据库的实际 Go 程序。
 
 [时间记录](results/full/monitoring-images-green.txt)中 11:25:53 UTC 测得 up=0，11:27:16 已收到一条 ApiDown。随后启动 API，11:27:25 测得 up=1，此时告警仍在。至 11:27:47 Alertmanager 已解除该事件，队列深度实际为零。整个测试没有配置外部接收人。此项覆盖应用进程与告警，不涵盖 standard 资源容量和集群 DNS。
