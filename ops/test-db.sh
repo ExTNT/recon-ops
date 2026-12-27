@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ $# == 1 && $1 =~ ^(activation|upgrade|rebuild|download|file-point|calendar-revision|input-versions|history|history-small|sql|db|dictionary|check-dictionary|shadow|enrollment|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
+[[ $# == 1 && $1 =~ ^(activation|upgrade|rebuild|download|space-bytes|space-inodes|file-point|calendar-revision|input-versions|history|history-small|sql|db|dictionary|check-dictionary|shadow|enrollment|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
     { echo 'BLOCKED select an explicit test target';exit 3; }
 for tool in initdb pg_ctl postgres psql; do command -v "$tool" >/dev/null || { echo "BLOCKED $tool"; exit 3; }; done
 [[ "$(postgres --version)" == *" 16."* && $EUID != 0 ]] || { echo "BLOCKED PostgreSQL 16 and non-root required"; exit 3; }
-unset RECON_DOWNLOAD_CRASH_TEST RECON_DOWNLOAD_CHILD RECON_REBUILD_TEST RECON_HISTORY_ROWS RECON_TEST_DATA RECON_TEST_SOCKET RECON_UPGRADE_DATA RECON_STANDALONE_NEW
+unset RECON_SPACE_MODE RECON_PARENT_MOUNT RECON_DOWNLOAD_CRASH_TEST RECON_DOWNLOAD_CHILD RECON_REBUILD_TEST RECON_HISTORY_ROWS RECON_TEST_DATA RECON_TEST_SOCKET RECON_UPGRADE_DATA RECON_STANDALONE_NEW
 unset PGHOST PGDATABASE PGUSER PGPORT PGOPTIONS PGSERVICE PGSERVICEFILE PGDATA PGPASSWORD PGSSLMODE PGHOSTADDR PGAPPNAME
 dir=$(mktemp -d /tmp/recon-pg.XXXXXXXX)
 data=$dir/data
@@ -64,6 +64,18 @@ if [[ $1 == history || $1 == history-small ]]; then
 fi
 if [[ $1 == input-versions ]]; then
  go test -count=1 -v -run "^TestInputVersions$" ./tests/integration
+ exit
+fi
+if [[ $1 == space-bytes || $1 == space-inodes ]]; then
+ if ! command -v unshare >/dev/null || ! unshare --user --map-root-user --mount --propagation private true; then
+    echo "BLOCKED kernel ENOSPC checks require a private user and mount namespace"
+    exit 3
+ fi
+ go test -c -o "$dir/workflow.test" ./tests/integration
+ CGO_ENABLED=0 go build -mod=vendor -trimpath -buildvcs=false -o "$dir/recon" ./cmd/recon
+ RECON_PARENT_MOUNT=$(readlink /proc/self/ns/mnt)
+ export RECON_PARENT_MOUNT
+ unshare --user --map-root-user --mount --propagation private -- bash tests/fault/space.sh "$dir" "${1#space-}"
  exit
 fi
 if [[ $1 == download ]]; then

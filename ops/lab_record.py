@@ -44,12 +44,13 @@ ROTATED=r'Guest entry rotation verified\. Enforcing, httpd_log_t, mode 0600, ([0
 GATEWAY=(r'portal anonymous session and identity denial verified\. '
          r'Init ([0-9]{1,8}\.[0-9]) ms, denial ([0-9]{1,8}\.[0-9]) ms')
 LOGINS=r'Browser logins ([0-9]{1,4}), first ([0-9]{1,8}) ms, slowest ([0-9]{1,8}) ms'
+SUBMISSIONS=LOGINS.replace('Browser logins','Browser submissions')
 CHECKPOINT=(r'Guest approved backup (QA_(?:ACTIVATE|RESUME|REPLACEMENT|MIGRATED|OPEN_NEXT|BACK|RETURN|CUTOVER)) '
             rf'({VERSION}) WAL epoch ([1-9][0-9]{{9}}) registered ([1-9][0-9]{{9}})')
 ENTRY_TRACE=(r'Guest method, entry and upstream status, elapsed and upstream seconds '
              r'(GET|POST|PUT|DELETE) [1-5][0-9]{2} (?:[1-5][0-9]{2}|-) (?:\d{1,5}\.\d{3}|-) (?:\d{1,5}\.\d{3}|-)')
 LOGIN_TRACE=(r'FAIL: Browser login [0-9]{1,4} failed at (?:navigation|form|submit|workspace|identity), '
-             r'(?:TimeoutError|Error) after [0-9]{1,8} ms\. Response timings '
+             r'(?:TimeoutError|AssertionError|Error) after [0-9]{1,8} ms\. Response timings '
              r'(?:(?:csrf|me|sessions) [1-5][0-9]{2} at [0-9]{1,8} ms(?:, |$)){0,8}')
 COUNTS=r'Guest login, denial, configuration, reports, receipts(?:\|[0-9]{1,7}){5}'
 LOGS=r'isolated log privacy checks passed for ([0-9]+) files, ([0-9]+) lines'
@@ -75,7 +76,7 @@ FIXED=PHASES+[FINAL,LEDGER,MONITOR,CONNECTION,PRESSURE,HOLD,LIFT,ACCOUNT,REVOKED
              'first attempt, candidates, alerts, validated manifests QUEUED|FAILED|RESOURCE_LIMIT|0|1|2',
              'Verified schema, accounts, approvals, deliveries, audit, references, book and session revocation',
              'Replacement verified and frozen. Separate output ownership, review and activation required.']
-PATTERNS=[HOME,ROTATED,GATEWAY,LOGINS,CHECKPOINT,ENTRY_TRACE,LOGIN_TRACE,COUNTS,FORWARD,PREFIX,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
+PATTERNS=[HOME,ROTATED,GATEWAY,LOGINS,SUBMISSIONS,CHECKPOINT,ENTRY_TRACE,LOGIN_TRACE,COUNTS,FORWARD,PREFIX,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
           rf'ACTIVE {ID}',r'(?:k3s|containerd) [0-9]+ log lines, no external registry requests detected',
           r'[0-9-]{10}[|](?:LEASE_LOST|SUCCEEDED)[|][0-9]+[|][0-9]+[|][01]',
           rf'WITNESS recon_[0-9]{{8}}T[0-9]{{6}}Z {HEX} [0-9]+ [0-9]+ {HEX} {HEX}',
@@ -199,6 +200,12 @@ def measured(lines, action, profile, version, previous):
         check(0<first<=slowest and count==out['browser'].get('privacy',{}).get('cookie_checks'),
               'missing or inconsistent browser login timing')
         out['authentication']=dict(sessions=count,first_ms=first,slowest_ms=slowest)
+    if found(lines,SUBMISSIONS):
+        n,initial,worst=map(int,one(lines,SUBMISSIONS))
+        timing=out.get('authentication',{})
+        check(n==timing.get('sessions') and 0<initial<=worst<=timing['slowest_ms']
+              and initial<=timing['first_ms'],'inconsistent login submission times')
+        timing.update(first_submit_ms=initial,slowest_submit_ms=worst)
     handshakes=[(float(init),float(denied)) for init,denied in found(lines,GATEWAY)]
     if handshakes:
         check(all(min(x)>0 for x in handshakes),'invalid anonymous session timings')

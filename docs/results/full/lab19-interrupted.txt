@@ -1,0 +1,13 @@
+make test-lab PROFILE=standard VERSION=1.0.0-lab.19
+Interrupted host command, 2026-12-27 17:24:02 to 17:38:23 UTC
+Partial transcript SHA-256 6f27242c112fb5e124d084a1c2d0d4f3f77c70b15247e8fa76d63c62a6e96774
+Only loopback, no external route
+Guest SSH host key matched, clock synchronized
+Verified absent /etc/rancher/k3s
+Verified absent /var/lib/rancher/k3s
+Verified absent /usr/local/bin/k3s
+Verified absent /etc/recon/instance
+Verified absent /srv/recon
+statefulset.apps/db created
+Waiting for 1 pods to be ready...
+Outer command exit 143. No guest measurement was issued. No acceptance credit.

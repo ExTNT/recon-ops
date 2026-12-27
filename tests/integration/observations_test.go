@@ -93,6 +93,10 @@ func observe(t *testing.T, d *pg.DB, name string, extra M) {
 		t.Logf("DOWNLOAD_FAULT %s %s", name, pg.JSON(actual))
 		return
 	}
+	if os.Getenv("RECON_SPACE_MODE") != "" {
+		t.Logf("KERNEL_FAULT %s %s", name, pg.JSON(actual))
+		return
+	}
 	t.Logf("OBSERVED %s %s", name, pg.JSON(actual))
 	t.Logf("EVIDENCE %s", name)
 }

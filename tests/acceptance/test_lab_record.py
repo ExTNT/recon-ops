@@ -75,8 +75,14 @@ class LabRecord(unittest.TestCase):
         self.assertEqual(out['authentication']['sessions'],count)
         self.assertEqual(out['authentication']['slowest_ms'],982)
         self.assertEqual(out['gateway']['max_identity_denial_ms'],88.4)
+        submit=f'Browser submissions {count}, first 370 ms, slowest 722 ms'
+        self.assertEqual(lab_record.safe_line(submit),submit)
+        measured=parse([login,submit])['authentication']
+        self.assertEqual((measured['first_submit_ms'],measured['slowest_submit_ms']),(370,722))
         for invalid in ([entry+' extra'],[entry.replace('17.5','0.0')],
                         [login.replace('982','15')],[login,login],
+                        [submit],[login,submit,submit],[login,submit.replace('722','983')],
+                        [login,submit.replace('370','451')],[login,submit.replace('370','0')],
                         [login.replace('logins '+str(count),'logins 1')]):
             with self.assertRaises(ValueError):
                 parse(invalid)

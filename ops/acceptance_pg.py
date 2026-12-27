@@ -59,3 +59,42 @@ def capture(case, text):
         raise ValueError("数据库实测格式无效") from exc
     check(case,data)
     return data
+
+
+# Additional real kernel failures run against two fresh databases. Keep
+# the original 1-byte application quota observation for separate comparison.
+CAPACITY_SCHEMA = "postgres-3"
+
+
+def check_capacity(series):
+    if not isinstance(series,dict) or set(series)!={"bytes","inodes"}:
+        raise ValueError("缺少容量或文件节点复测")
+    fixed=dict(cli_exit=3,cli_retries=2,capacity_alerts=1,failed_attempts=1,
+               successful_attempts=1,source_manifests=3)
+    samples={phase+"_"+unit for phase in ("initial","remaining","restored") for unit in ("bytes","inodes")}
+    numeric=set(fixed) | samples | {"full_us","restored_us"}
+    for mode,row in series.items():
+        if (not isinstance(row,dict) or set(row)!=numeric|{"kernel_limit"} or row["kernel_limit"]!=mode
+                or any(type(row[key]) is not int for key in numeric)
+                or any(row[key]!=value for key,value in fixed.items())
+                or not 0<row["full_us"]<row["restored_us"]<=300_000_000):
+            raise ValueError("容量复测字段、顺序或业务断言错误")
+        for unit,limit in (("bytes",8<<20),("inodes",512)):
+            initial=row["initial_"+unit]
+            remaining=row["remaining_"+unit]
+            if (not 0<initial<=limit or row["restored_"+unit]!=initial
+                    or not 0<=remaining<=initial or (remaining==0)!=(unit==mode)):
+                raise ValueError("未耗尽指定资源或未完整恢复")
+
+
+def capture_capacity(text):
+    rows=re.findall(r"^\s*workflow_test\.go:\d+: KERNEL_FAULT A21 (\{.+\})$",text,re.M)
+    if len(rows)!=2 or any(len(line)>2048 for line in rows):
+        raise ValueError("缺少独立的内核容量观测")
+    try:
+        parsed=[signed_record.record(line.encode("utf-8")) for line in rows]
+    except SystemExit as exc:
+        raise ValueError("容量观测格式错误") from exc
+    result=dict(zip(("bytes","inodes"),parsed,strict=True))
+    check_capacity(result)
+    return result

@@ -1,0 +1,113 @@
+shellcheck tests/fault/space.sh
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · space-bytes
+CREATE DATABASE
+Kernel ENOSPC bytes. Fresh user and mount namespaces. 8 MiB, 512 inodes. PG outside the test volume.
+=== RUN   TestWorkflow
+    workflow_test.go:207: 20 real PostgreSQL claimants
+    workflow_test.go:272: worker PID 665025, takeover PID 665030
+    workflow_test.go:288: lease tokens 1 -> 2, stale progress and candidate rows 0
+    workflow_test.go:291: KERNEL_FAULT A08 {"candidates":1,"current_token":2,"separate_backends":true,"stale_candidates":0,"stale_progress":0,"stale_token":1}
+2026/12/28 01:37:01 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=3
+    workflow_test.go:567: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:568: KERNEL_FAULT A13 {"before_approval":1,"current":1,"current_report":2,"published_outbox":2,"superseded":1}
+    workflow_test.go:569: KERNEL_FAULT A15 {"distinct_deliveries":2,"downloads":2,"incomplete":1,"receipts":2}
+    workflow_test.go:606: KERNEL_FAULT A05 {"first_sha256":"71efd372923a5d666b6026e041bcfac68bafb41ddcf40af66116d7b852e31211","second_sha256":"3364f4d2a96c99084649e92b355cfb9e0e826e944470d0c6dde8448d289e393d","versions":2}
+    workflow_test.go:609: KERNEL_FAULT A01 {"business_date":"2026-12-18","closed_day_due":0,"due_next_day":2,"scan_at":"2026-12-19T00:00:00Z"}
+    workflow_test.go:614: KERNEL_FAULT A16 {"auditor_approvals":0,"denials":5,"extra_roles":0}
+    workflow_test.go:630: KERNEL_FAULT A07 {"current_report":2,"queued_at_target":1,"target_revision":3,"total_batches":3}
+2026/12/28 01:37:01 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=5 revision=3 build=integration error_code=RESOURCE_LIMIT elapsed_ms=0
+    workflow_test.go:645: ENOSPC bytes, 0 available blocks and 450 free inodes, CLI exit 3 without output. Old report downloaded. Two conserved retries after release, 8282112 bytes free.
+2026/12/28 01:37:01 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=6 revision=3 build=integration elapsed_ms=4
+    workflow_test.go:662: KERNEL_FAULT A12 {"current_report":2,"retry_candidates":1,"stale_rows":0,"storage_failures":1}
+    workflow_test.go:666: KERNEL_FAULT A21 {"capacity_alerts":1,"cli_exit":3,"cli_retries":2,"failed_attempts":1,"full_us":4356,"initial_bytes":8282112,"initial_inodes":452,"kernel_limit":"bytes","remaining_bytes":0,"remaining_inodes":450,"restored_bytes":8282112,"restored_inodes":452,"restored_us":17457,"source_manifests":3,"successful_attempts":1}
+2026/12/28 01:37:01 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=4 attempt_id=7 revision=4 build=integration elapsed_ms=3
+    workflow_test.go:705: KERNEL_FAULT A02 {"count_b":0,"missing_closed":1,"only_a":2,"zero_manifests":1}
+2026/12/28 01:37:01 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=5 attempt_id=8 revision=5 build=integration error_code=DUPLICATE_KEY elapsed_ms=4
+    workflow_test.go:715: KERNEL_FAULT A04 {"current_report":2,"duplicate_line":3,"invalid_records":2,"part":1}
+2026/12/28 01:37:01 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=6 attempt_id=9 revision=6 build=integration elapsed_ms=5
+    workflow_test.go:733: KERNEL_FAULT A14 {"case_events":8,"closed_cases":0,"first_receipts":2,"published_cases":2,"reopened":2}
+    workflow_test.go:734: UNKNOWN prevented withdrawal without losing the delivery or pending request
+    workflow_test.go:734: unavailable report: bounded retry, UNKNOWN, premature restart rejected, recovery reused original outbox without a new receipt
+    workflow_test.go:747: recovery references verified and missing SENT outcome rejected
+    workflow_test.go:772: KERNEL_FAULT A06 {"calendar_gaps":0,"expected_rows":8,"missing_open":6,"watermark":"2027-04-05"}
+attempt=1 apply=false
+attempt=1 apply=true
+attempt=1 apply=true
+pending_cleanup=7422044472f04b3bd2f584c79949263dc0db7c9b51650fd25b8f6e66d3f436de manual_review=true
+    workflow_test.go:784: interrupted commit kept files, protected against a later hold, explicit authenticated retry cleaned once
+    workflow_test.go:784: scope hold blocked concurrent cleanup, independent holds, immutable events, duplicate release and distinct authority checked
+2026/12/28 01:37:01 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=7 attempt_id=10 revision=7 build=integration elapsed_ms=6
+2026/12/28 01:37:01 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=8 attempt_id=11 revision=8 build=integration elapsed_ms=7
+    recovery_test.go:170: aborted publication preserved previous report, approvals and outbox
+    recovery_test.go:216: two approval responses and late receipt response [200 409 200]
+--- PASS: TestWorkflow (3.74s)
+PASS
+waiting for server to shut down.... done
+server stopped
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · space-inodes
+CREATE DATABASE
+Kernel ENOSPC inodes. Fresh user and mount namespaces. 8 MiB, 512 inodes. PG outside the test volume.
+=== RUN   TestWorkflow
+    workflow_test.go:207: 20 real PostgreSQL claimants
+    workflow_test.go:272: worker PID 665398, takeover PID 665409
+    workflow_test.go:288: lease tokens 1 -> 2, stale progress and candidate rows 0
+    workflow_test.go:291: KERNEL_FAULT A08 {"candidates":1,"current_token":2,"separate_backends":true,"stale_candidates":0,"stale_progress":0,"stale_token":1}
+2026/12/28 01:37:07 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=4
+    workflow_test.go:567: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:568: KERNEL_FAULT A13 {"before_approval":1,"current":1,"current_report":2,"published_outbox":2,"superseded":1}
+    workflow_test.go:569: KERNEL_FAULT A15 {"distinct_deliveries":2,"downloads":2,"incomplete":1,"receipts":2}
+    workflow_test.go:606: KERNEL_FAULT A05 {"first_sha256":"71efd372923a5d666b6026e041bcfac68bafb41ddcf40af66116d7b852e31211","second_sha256":"3364f4d2a96c99084649e92b355cfb9e0e826e944470d0c6dde8448d289e393d","versions":2}
+    workflow_test.go:609: KERNEL_FAULT A01 {"business_date":"2026-12-18","closed_day_due":0,"due_next_day":2,"scan_at":"2026-12-19T00:00:00Z"}
+    workflow_test.go:614: KERNEL_FAULT A16 {"auditor_approvals":0,"denials":5,"extra_roles":0}
+    workflow_test.go:630: KERNEL_FAULT A07 {"current_report":2,"queued_at_target":1,"target_revision":3,"total_batches":3}
+2026/12/28 01:37:07 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=5 revision=3 build=integration error_code=RESOURCE_LIMIT elapsed_ms=0
+    workflow_test.go:645: ENOSPC inodes, 2022 available blocks and 0 free inodes, CLI exit 3 without output. Old report downloaded. Two conserved retries after release, 8282112 bytes free.
+2026/12/28 01:37:07 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=6 revision=3 build=integration elapsed_ms=4
+    workflow_test.go:662: KERNEL_FAULT A12 {"current_report":2,"retry_candidates":1,"stale_rows":0,"storage_failures":1}
+    workflow_test.go:666: KERNEL_FAULT A21 {"capacity_alerts":1,"cli_exit":3,"cli_retries":2,"failed_attempts":1,"full_us":2270,"initial_bytes":8282112,"initial_inodes":452,"kernel_limit":"inodes","remaining_bytes":8282112,"remaining_inodes":0,"restored_bytes":8282112,"restored_inodes":452,"restored_us":20359,"source_manifests":3,"successful_attempts":1}
+2026/12/28 01:37:07 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=4 attempt_id=7 revision=4 build=integration elapsed_ms=6
+    workflow_test.go:705: KERNEL_FAULT A02 {"count_b":0,"missing_closed":1,"only_a":2,"zero_manifests":1}
+2026/12/28 01:37:07 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=5 attempt_id=8 revision=5 build=integration error_code=DUPLICATE_KEY elapsed_ms=0
+    workflow_test.go:715: KERNEL_FAULT A04 {"current_report":2,"duplicate_line":3,"invalid_records":2,"part":1}
+2026/12/28 01:37:07 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=6 attempt_id=9 revision=6 build=integration elapsed_ms=4
+    workflow_test.go:733: KERNEL_FAULT A14 {"case_events":8,"closed_cases":0,"first_receipts":2,"published_cases":2,"reopened":2}
+    workflow_test.go:734: UNKNOWN prevented withdrawal without losing the delivery or pending request
+    workflow_test.go:734: unavailable report: bounded retry, UNKNOWN, premature restart rejected, recovery reused original outbox without a new receipt
+    workflow_test.go:747: recovery references verified and missing SENT outcome rejected
+    workflow_test.go:772: KERNEL_FAULT A06 {"calendar_gaps":0,"expected_rows":8,"missing_open":6,"watermark":"2027-04-05"}
+attempt=1 apply=false
+attempt=1 apply=true
+attempt=1 apply=true
+pending_cleanup=bc817431bba1291e4c20f04ec96e8f2ac2b00d5b5181086db98de6b799039040 manual_review=true
+    workflow_test.go:784: interrupted commit kept files, protected against a later hold, explicit authenticated retry cleaned once
+    workflow_test.go:784: scope hold blocked concurrent cleanup, independent holds, immutable events, duplicate release and distinct authority checked
+2026/12/28 01:37:07 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=7 attempt_id=10 revision=7 build=integration elapsed_ms=3
+2026/12/28 01:37:07 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=8 attempt_id=11 revision=8 build=integration elapsed_ms=3
+    recovery_test.go:170: aborted publication preserved previous report, approvals and outbox
+    recovery_test.go:216: two approval responses and late receipt response [200 409 200]
+--- PASS: TestWorkflow (3.88s)
+PASS
+waiting for server to shut down.... done
+server stopped

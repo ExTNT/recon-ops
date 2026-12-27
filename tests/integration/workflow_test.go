@@ -640,12 +640,18 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	_, e = d.Exec(ctx, "update batch set available_at=now() where state='QUEUED'")
 	must(t, e)
 	orig := d.C.Disk
-	d.C.Disk = 1
-	limited := d.C.Disk
-	if app.Work(ctx, d) == nil {
-		t.Fatal("insufficient scratch ignored")
+	var capacity M
+	if mode := os.Getenv("RECON_SPACE_MODE"); mode != "" {
+		capacity = exerciseVolume(t, d, c, mode)
+	} else {
+		d.C.Disk = 1
+		capacity = M{"limited_bytes": d.C.Disk, "restored_bytes": orig}
+		if app.Work(ctx, d) == nil {
+			t.Fatal("insufficient scratch ignored")
+		}
+		d.C.Disk = orig
+		t.Logf("scratch quota 1 byte → %d bytes; old current report and 3 source manifests retained", orig)
 	}
-	d.C.Disk = orig
 	count(t, d, "alert where code='RESOURCE_LIMIT'", 1)
 	count(t, d, "day_control where current_report_id=2", 1)
 	_, e = d.Exec(ctx, "update batch set available_at=now() where state='QUEUED'")
@@ -656,9 +662,8 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	observe(t, d, "A12", nil)
 	count(t, d, "attempt where error_code='RESOURCE_LIMIT' and state='FAILED'", 1)
 	count(t, d, "attempt where batch_id=3 and state='SUCCEEDED'", 1)
-	t.Logf("scratch quota 1 byte → %d bytes; old current report and 3 source manifests retained", orig)
 	count(t, d, "input_manifest", 3)
-	observe(t, d, "A21", M{"limited_bytes": limited, "restored_bytes": d.C.Disk})
+	observe(t, d, "A21", capacity)
 	// Rejection and cancellation may never change the report pointer.
 	cand := c.call("REVIEWER", "candidates/3", nil, "", 200)
 	reject := M{"reason": "discard"}

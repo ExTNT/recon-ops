@@ -67,6 +67,9 @@ def audit_views(page, directory):
     # Use the read-only account against data produced by the two published revisions.
     # The signed review of the site and the archive of operational logs are separate.
     reviewed = 0
+    page.locator("#body [data-batch]").first.wait_for()
+    check(page.evaluate("location.hash === document.querySelector('nav a[aria-current=page]').hash"),
+          "首次进入时导航和当前页地址不一致，再次点击首页会触发第二轮请求")
     for width, height in ((1440, 900), (390, 844)):
         page.set_viewport_size({"width":width, "height":height})
         for tab in ("home", "files", "batches", "cases", "reports", "admin"):
@@ -82,8 +85,10 @@ def audit_views(page, directory):
                       "常规成交键下最后一列被裁切")
             if tab=="home":
                 recent=page.locator("#body [data-batch]")
-                check(recent.count()==2 and "当前版" in recent.first.inner_text() and "已替代" in recent.last.inner_text(),
-                      "首页批次次序或报告状态有误")
+                rendered=recent.all_inner_texts()
+                check(len(rendered)==2 and "当前版" in rendered[0] and "已替代" in rendered[1]
+                      and "R2" in rendered[0] and "R1" in rendered[1],
+                      f"首页批次次序或报告状态有误，宽度 {width}，批次数 {len(rendered)}")
                 check("business_date=" in recent.first.get_attribute("href"), "当日批次入口缺少业务日")
             page.evaluate("document.fonts.ready.then(()=>true)")
             if directory:
@@ -203,6 +208,7 @@ def test_flow(browser, users):
 
     directory = output_dir()
     starts = []
+    submissions = []
 
     def login(role):
         context = browser.new_context(accept_downloads=True, locale="zh-CN")
@@ -253,7 +259,15 @@ def test_flow(browser, users):
             page.locator("input[name=username]").fill(users[role]["username"])
             page.locator("input[name=password]").fill(users[role]["password"])
             stage="submit"
-            page.locator("#login button").click()
+            # The gateway has its own 25 s upstream deadline. Observe its
+            # response, including 504, before starting the DOM visibility
+            # check. Closing the browser first produces a misleading 499.
+            pressed=probe.elapsed()
+            with page.expect_response(lambda r: r.url==BASE+"gateway/sessions"
+                                      and r.request.method=="POST",timeout=30000) as session:
+                page.locator("#login button").click()
+            check(session.value.status==200,"登录响应状态错误")
+            submissions.append(probe.elapsed()-pressed)
             stage="workspace"
             page.locator("#workspace").wait_for()
             stage="identity"
@@ -547,6 +561,7 @@ def test_flow(browser, users):
         from local_privacy import verify
         observed.update(verify(users,secrets))
     print(f"Browser logins {len(starts)}, first {starts[0]} ms, slowest {max(starts)} ms")
+    print(f"Browser submissions {len(submissions)}, first {submissions[0]} ms, slowest {max(submissions)} ms")
     print(json.dumps({"revisions": 2, "receipts": 2, "first": "DIFF", "second": "MATCHED",
                       "audited_views": views, "privacy": observed, "stale_approval_guarded": True, "resumed": bool(resume), "browser": browser.version}))
 

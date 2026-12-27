@@ -15,7 +15,7 @@ build:
 	CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-X main.version=$(VERSION)" -o bin/recon ./cmd/recon
 test-config test-storage test-calendar:
 	go test -count=1 ./internal/$(@:test-%=%)
-test-fault: test-sql test-download
+test-fault: test-sql test-download test-space
 	@bash ops/test-db.sh upgrade
 	go test -count=1 -v ./tests/fault
 	@bash ops/test-db.sh fault
@@ -102,3 +102,9 @@ test-release-check test-release-load:
 .PHONY: test-activation test-calendar-revision test-input-versions test-file-point test-download
 test-activation test-calendar-revision test-input-versions test-file-point test-download:
 	@bash ops/test-db.sh $(@:test-%=%)
+
+.PHONY: test-space
+test-space:
+	shellcheck tests/fault/space.sh
+	@bash ops/test-db.sh space-bytes
+	@bash ops/test-db.sh space-inodes

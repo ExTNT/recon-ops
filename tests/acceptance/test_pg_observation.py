@@ -38,3 +38,23 @@ class DatabaseObservations(unittest.TestCase):
         from ops import acceptance
         expected={name for name,row in acceptance.cases().items() if row['environment']=='postgres'}
         self.assertEqual(set(acceptance_pg.EXPECTED),expected)
+
+    def test_capacity_samples_both_limits_and_requires_recovery(self):
+        pre=dict(cli_exit=3,cli_retries=2,capacity_alerts=1,failed_attempts=1,
+                 successful_attempts=1,source_manifests=3,initial_bytes=4096*2022,
+                 initial_inodes=452,restored_bytes=4096*2022,restored_inodes=452,
+                 full_us=1600,restored_us=22000)
+        a=pre|dict(kernel_limit="bytes",remaining_bytes=0,remaining_inodes=450)
+        b=pre|dict(kernel_limit="inodes",remaining_bytes=4096*2022,remaining_inodes=0)
+        def log(row):
+            return "    workflow_test.go:660: KERNEL_FAULT A21 "+json.dumps(row)+"\n"
+        self.assertEqual(acceptance_pg.capture_capacity(log(a)+log(b)),dict(bytes=a,inodes=b))
+        for text in (log(a), log(b)+log(a), log(a)*2,log(a)+log(b)*2,log(a)+log(b).replace("A21","A12")):
+            with self.subTest(text=text),self.assertRaises(ValueError):
+                acceptance_pg.capture_capacity(text)
+        for bad in (dict(capacity_alerts=0),dict(full_us=22000),dict(restored_inodes=0),
+                    dict(remaining_bytes=1),dict(remaining_inodes=0),dict(cli_exit=0),
+                    dict(cli_retries=True),dict(source_manifests=2),dict(successful_attempts=0),
+                    dict(restored_bytes=0),dict(secret="private")):
+            with self.subTest(fields=bad),self.assertRaises(ValueError):
+                acceptance_pg.check_capacity(dict(bytes=a|bad,inodes=b))

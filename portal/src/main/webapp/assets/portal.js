@@ -113,6 +113,9 @@ function enter(identity) {
         return;
     }
     setScope();
+    // The empty route and the home link represent the same view. Avoid a
+    // second navigation that would clear an already rendered dashboard.
+    if(!location.hash) history.replaceState(null,"","#home");
     render();
 }
 async function start() {

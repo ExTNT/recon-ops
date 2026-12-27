@@ -158,6 +158,9 @@ def acquire(row, directory, result):
         result["observation_schema"]="postgres-2"
         result["observed"] = {"marker": marked[0].strip(), "assertions": row["assertions"],
                               "measurements": measurements}
+        if case=="A21":
+            result["observation_schema"]=acceptance_pg.CAPACITY_SCHEMA
+            result["observed"]["capacity"]=acceptance_pg.capture_capacity(proc.stdout)
     (directory/"observed.json").write_text(dump(result["observed"]))
     result["status"] = "PASS"
 
@@ -260,7 +263,9 @@ def checked(row,path,review_key=None):
                 # Earlier executions only recorded a test marker and assertion.
                 # Do not manufacture retrospectively measured values for them.
                 if "observation_schema" in r or "measurements" in observed:
-                    if r.get("observation_schema")!="postgres-2":
+                    if r.get("observation_schema")==acceptance_pg.CAPACITY_SCHEMA and row["id"]=="A21":
+                        acceptance_pg.check_capacity(observed.get("capacity"))
+                    elif r.get("observation_schema")!="postgres-2" or "capacity" in observed:
                         raise ValueError("数据库观测记录版本不符")
                     acceptance_pg.check(row["id"],observed.get("measurements"))
     return r
@@ -308,10 +313,14 @@ def summary(row,item,run):
     result=dict(id=row['id'],status=item["status"],run=run,environment=environment,
                 scenario=row["scenario"],runner=row["runner"],technical=proof.get("status"),
                 measurement=technical_result(proof))
-    if item["status"]=="PASS" and item.get("observation_schema")=="postgres-2":
+    if item["status"]=="PASS" and item.get("observation_schema") in ("postgres-2",acceptance_pg.CAPACITY_SCHEMA):
         values=item["observed"]["measurements"]
         acceptance_pg.check(row["id"],values)
         result["measurements"]=values
+        if item["observation_schema"]==acceptance_pg.CAPACITY_SCHEMA:
+            capacity=item["observed"]["capacity"]
+            acceptance_pg.check_capacity(capacity)
+            result["measurements"]=values|{"capacity":capacity}
     if item["status"]=="PASS" and item.get("observation_schema")==acceptance_core.SCHEMA:
         result["measurements"]=acceptance_core.measurements(row["id"],item["observed"])
     return result
