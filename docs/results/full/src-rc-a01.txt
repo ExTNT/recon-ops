@@ -1,0 +1,7 @@
+Sun Dec 27 22:35:31 UTC 2026
+Sun Dec 27 22:35:31 UTC 2026
+A01 PASS  evidence/20261227T223532.005685Z-58af56d0/A01/result.json
+A01 PASS postgres dff42b7f9b 769497 ms
+{'business_date': '2026-12-18', 'closed_day_due': 0, 'due_next_day': 2, 'scan_at': '2026-12-19T00:00:00Z'}
+Sun Dec 27 22:48:21 UTC 2026
+make: *** [Makefile:56: acceptance] Terminated

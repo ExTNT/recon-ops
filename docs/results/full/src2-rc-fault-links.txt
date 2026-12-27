@@ -1,0 +1,9 @@
+已核对 30 个工单、60 条依赖、91 个计划路径（含 10 个映射）和验证入口。
+已核对 26 个验收场景和 7 项变更编号。此检查不执行验收或变更。
+Traceback (most recent call last):
+  File ".local/guest-docs/ops/installed_docs.py", line 49, in <module>
+    collect(Path(sys.argv[1]), Path(__file__).resolve().parents[1] if sys.argv[2:]==["--stage"] else None)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ".local/guest-docs/ops/installed_docs.py", line 41, in collect
+    raise ValueError("unavailable offline link " + str(rel))
+ValueError: unavailable offline link docs/results/full/lab28-forward20-interrupted.txt

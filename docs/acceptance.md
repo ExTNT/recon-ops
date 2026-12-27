@@ -45,6 +45,22 @@ make acceptance CASE=A10
 make acceptance-report
 ```
 
+### 七个中断位置的复核
+
+按开发计划第 8.4 节列出已测条件。日志中包含不同版本的隔离复测，所列结果只适用于对应测试。`make test-ingest test-fault test-db` 包含下列主要场景。用例只在一次性目录、测试进程与测试库中制造故障，现场处理见[故障手册](../runbooks/failures.md)。
+
+|中断位置|核对方法及结果|复核入口和实测记录|
+|---|---|---|
+|原件落盘后、登记前|直接保留已归档未登记的文件，移除源测试目录，连续扫描两次。仅一条恢复登记，旧原件的摘要在更正后保持不变。|`TestIngestDatabase` [归档恢复](results/full/intake-orphan.txt)|
+|排序、差异分段|两处分别中断子进程，检查中断目录不可发布。两次重试内容摘要均与原版相同。实库重试只有一份候选，废弃差异行进入候选的数量为零。|`TestInterrupt`、`TestWorkflow` [中断与 A12](results/full/takeover-race.txt)|
+|旧 Worker 恢复|暂停持租进程，等待 90 秒自然过期。新进程接管发布后唤醒旧进程。续约、分段及封存均被拒绝，只留一份报告及一行发件记录，恢复前后报告摘要一致。|`TestWorkerPause` [暂停与接管](results/full/worker-pause-race.txt)|
+|封存后、审批提交前|在事务提交中紧急停库。恢复后仍能下载修订 1，两个候选在库，修订 2 的审批、审计、幂等记录、报告与发件均未提交。|`TestPublicationCrash` [第一次停库](results/full/publish-crash-merge.txt)|
+|审批已提交、客户端未收到响应|API 在写回状态行前退出，再次紧急停库。恢复后同键重放取得同一报告，审批、审计和发件各一条。|`TestPublicationCrash` [第二次停库](results/full/publish-crash-merge.txt)|
+|下载或签收中断|首字节后杀死下载进程时拒绝不实签收。签收已提交但状态行未发出时再停库，恢复后同键重放无重复签收。|`TestDownloadProcess` [下载中断](results/full/download-receipt.txt)、`TestPublicationCrash` [第三次停库](results/full/publish-crash-merge.txt)|
+|更正和旧签收并发|两个审批人和原领取人同时请求。只能一个审批成功。原签收先成功则保留一份，冻结在先则拒绝并保持零份，旧版下载返回 404。串行与多连接的响应都在日志，按其中的连接标记识别。|`TestWorkflow` [三项响应](results/full/intake-orphan.txt)、[另一次并发执行](results/full/takeover-race.txt)|
+
+另以[实际字节和 inode 界限](results/full/src-rc-a21.txt)确认容量保护。针对 lab.28 应用介质，按实际故障测试驱动提取九个测试开关，对照[编译输入、符号和门户类](results/full/lab28-build-separation2.txt)。Go 应用依赖中没有引入项目测试包。这些检查没有切断生产主机电源。
+
 ## 工具链与部署证据
 
 [两个独立 PostgreSQL 实例间的重建测试](results/full/rollback-source.txt)验证 46 张表、24 个序列、访问权限、会话撤销、外键、审计链、两份报告和两条签收。同样行数下修改处理意见被拒绝。拿 lab.9 和 lab.26 的历史迁移与 lab.28 逐文件比对，前向的 12、22 项前缀一致，两份旧包均不符合 23 项迁移的直接应用回退条件。此项未使用独立物理盘。

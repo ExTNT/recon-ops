@@ -1,0 +1,18 @@
+Laboratory measurement lab-20261227T224910.536721Z-97a7eec6 3b57897f04b3eda2e4afaac82beed1fa55bdd6f02d084266631d9e1a386544b4
+command make test-lab-migrate
+profile compact
+previous 1.0.0-lab.20
+version 1.0.0-lab.28
+started_at 2026-12-27T22:49:10.536721+00:00
+status FAIL
+exit_code 143
+elapsed_ms 635854
+Last host sample 2026-12-27T22:59:45Z available KiB 10337404 guest group oom_kill 0
+UTC 2026-12-27T22:59:46.490926+00:00 src-rc-a01.txt Terminated
+UTC 2026-12-27T22:59:46.496933+00:00 src-rc-a03.txt Terminated
+UTC 2026-12-27T22:59:46.442240+00:00 lab28-forward20-lab.exit make exit 2
+20261227T224821.892568Z-68e8d037 A02 no result
+20261227T225010.562150Z-8a557247 A03 no result
+20261227T223532.005685Z-58af56d0 A01 PASS 769497 ms
+Previous host boot reached shutdown.target 2026-12-28T06:59:47+08:00
+Current WSL host boot 2026-12-28 07:00:37 Asia/Shanghai

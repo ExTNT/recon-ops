@@ -1,0 +1,8 @@
+recon 5411ea41f197debb2e0c71512800ef6f13bb620d5185b1216f68e5691de13d1c
+ops.war e58758407f111bec7370841866f17bd8c3edc90f467c0fb70523e16594bd41ed
+Confirmed receipt wrapper inlined into the API by the Go compiler
+release 1.0.0-lab.28 non-standard packages 42 Go files 233 matching source manifest
+No test packages in Go dependency traversal or symbols, no _test.go in compilation
+Verified engine, delivery access, dispatch and main symbols, WAR application classes 3
+Test-only switches absent in application source and binaries 9
+PASS RECON_CRASH_CLUSTER RECON_DOWNLOAD_CHILD RECON_LOST_REPLY_CHILD RECON_PAUSE_CHILD RECON_PAUSE_TEST RECON_TEST_CRASH_STEP RECON_TEST_DATA RECON_TEST_PRIVATE RECON_TEST_SOCKET
