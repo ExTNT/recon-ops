@@ -1,0 +1,8 @@
+  File "tests/e2e/portal.py", line 623, in <module>
+  File "tests/e2e/portal.py", line 595, in test_flow
+  File "tests/e2e/portal.py", line 313, in logout
+  File "tests/e2e/portal.py", line 229, in inspect
+    check(not response.finished(), "未完整返回的网关响应")
+KeyboardInterrupt
+waiting for server to shut down.... done
+server stopped

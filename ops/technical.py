@@ -42,6 +42,10 @@ def browser(record):
         observed[name] = count
     if observed['report_parts'] != 8 or observed['cookie_checks'] < 8:
         raise ValueError("未核实两份完整报告或独立账号")
+    if 'receipt_reloads' in privacy:
+        if type(privacy['receipt_reloads']) is not int or privacy['receipt_reloads']!=2:
+            raise ValueError("两份签收刷新核对不完整")
+        observed['receipt_reloads']=privacy['receipt_reloads']
     for name in ('api_logout_checked','unauthorized_download_denied'):
         if privacy.get(name) is not True:
             raise ValueError("令牌撤销或下载授权检查缺失")
@@ -97,6 +101,8 @@ def measure(case,text):
         return shadow(json.loads(one(r"^\s*shadow_test\.go:\d+: OBSERVED A24 (\{.+\})$",text))), {}
     measured=browser(json.loads(one(r'^(\{"revisions":.+\})$',text)))
     logs=measured['privacy']
+    if logs.get("receipt_reloads")!=2:
+        raise ValueError("本轮未实际刷新核对两份签收")
     if (f"isolated log privacy checks passed for {logs['log_files']} files, {logs['log_lines']} lines" not in text
             or "original assignments, assignment events = 2|2|1|2|2|1|1" not in text):
         raise ValueError('缺少对应日志核对或数据库核验')

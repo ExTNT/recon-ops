@@ -106,6 +106,11 @@ def browser(raw):
                 return None
             return json.dumps(dict(expected,browser=data['browser']),separators=(',',':'))
         counts={k:data['privacy'][k] for k in ('gateway_json','cookie_checks','report_parts')}
+        if "receipt_reloads" in data['privacy']:
+            reloads=data['privacy']['receipt_reloads']
+            if type(reloads) is not int or reloads!=2:
+                return None
+            counts['receipt_reloads']=reloads
         if not (all(type(v) is int and 0<v<10000000 for v in counts.values())
                 and counts['cookie_checks']>=8 and counts['report_parts']==8):
             return None
@@ -329,6 +334,13 @@ def verify_package(package,version,sha):
                    check=True,timeout=600,stdout=subprocess.DEVNULL)
 
 
+def receipt_observations(data, browser_package):
+    source=browser_package/'tests/e2e/portal.py'
+    if source.is_file() and b'receipt_reloads' in source.read_bytes():
+        check(data['observed']['browser']['privacy'].get('receipt_reloads')==2,
+              'missing browser receipt checks after refresh')
+
+
 def portal_observations(data, package):
     if (package/'deploy/backup/register.sql').is_file():
         check(data['observed'].get('backup_markers'),'missing approved backup timestamps')
@@ -356,6 +368,7 @@ def proof_for(case,path):
             prior=Path(os.getenv('RECON_LAB_PREVIOUS') or
                        ROOT/'dist'/('recon-ops-'+data['previous']+'-linux-amd64')).resolve()
             verify_package(prior,data['previous'],data['prior_sha256'])
+        receipt_observations(data, prior if action in TWO_PACKAGES else target)
         return dict(data,case=case)
     except (SystemExit,TypeError,AttributeError,KeyError) as exc:
         raise ValueError('invalid guest measurement') from exc
@@ -415,6 +428,7 @@ def launch(argv):
                 check(checksum(older/'CHECKSUMS')==data['prior_sha256'],'changed prior release')
             data['observed']=measured(data['events'],action,profile,version,data['previous'])
             portal_observations(data,package)
+            receipt_observations(data,older if action in TWO_PACKAGES else package)
             validate(dict(data,status='PASS'))
             data['status']='PASS'
     except (OSError,ValueError,subprocess.SubprocessError) as exc:

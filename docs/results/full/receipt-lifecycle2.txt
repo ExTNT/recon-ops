@@ -1,0 +1,106 @@
+CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-X main.version=1.0.0-rc.1" -o bin/recon ./cmd/recon
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✔ 领取记录分别显示服务端写入、未知和签收状态 (1.3815ms)
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (0.1964ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.1889ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.4205ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.2664ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.2651ms)
+✔ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (4.7728ms)
+✔ 差异原因使用中文，状态菜单保留业务入口筛选并转义未知值 (0.3686ms)
+✔ 值班状态按服务器时钟分辨冻结、休市、失联和停用 (0.3896ms)
+✔ 日历仅接受唯一日期，拒绝被 JSON 覆盖的重复键和不存在的日期 (4.314801ms)
+✔ 月历以周一为首列，按公历处理闰年、年界和缺失日 (1.0175ms)
+✔ 日历区间显式生效并逐日列出新增、覆盖和清除，原快照保持不变 (0.4141ms)
+✔ 连续覆盖从启用日期开始，保留空缺，不猜测开休市 (0.1281ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19.908801
+python3 -m py_compile tests/e2e/*.py
+python3 -m unittest discover -s tests/e2e -v
+test_canary_without_label (test_check_logs.LogTests.test_canary_without_label) ... ok
+test_log_canaries (test_check_logs.LogTests.test_log_canaries) ... ok
+test_portal_payload_and_report_credentials (test_check_logs.LogTests.test_portal_payload_and_report_credentials) ... ok
+test_age_and_registration (test_views.BackupClock.test_age_and_registration) ... ok
+test_only_record_allowlisted_events_and_non_sensitive_status (test_views.LoginTimings.test_only_record_allowlisted_events_and_non_sensitive_status) ... ok
+test_summary_cannot_include_later_business_requests (test_views.LoginTimings.test_summary_cannot_include_later_business_requests) ... ok
+test_private_directory_only (test_views.ScreenshotTests.test_private_directory_only) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.002s
+
+OK
+mvn -f portal/pom.xml verify
+[INFO] Scanning for projects...
+[INFO]
+[INFO] ----------------------------< cn.recon:ops >----------------------------
+[INFO] Building ops 1.0.0-rc.1
+[INFO]   from pom.xml
+[INFO] --------------------------------[ war ]---------------------------------
+[INFO]
+[INFO] --- resources:3.3.1:resources (default-resources) @ ops ---
+[INFO] skip non existing resourceDirectory portal/src/main/resources
+[INFO]
+[INFO] --- compiler:3.14.0:compile (default-compile) @ ops ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO]
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ops ---
+[INFO] skip non existing resourceDirectory portal/src/test/resources
+[INFO]
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ ops ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO]
+[INFO] --- surefire:3.5.3:test (default-test) @ ops ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junit4.JUnit4Provider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running cn.recon.GatewayTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.153 s -- in cn.recon.GatewayTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO]
+[INFO] --- war:3.4.0:war (default-war) @ ops ---
+[INFO] Packaging webapp
+[INFO] Assembling webapp [ops] in [portal/target/ops]
+[INFO] Processing war project
+[INFO] Copying webapp resources [portal/src/main/webapp]
+[INFO] Building war: portal/target/ops.war
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  1.254 s
+[INFO] Finished at: 2026-12-28T02:12:12+08:00
+[INFO] ------------------------------------------------------------------------
+bash ops/tests/stack.sh
+Server version: Apache Tomcat/10.1.63
+openjdk version "17.0.21.1" 2026-11-17
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+waiting for server to start.... done
+server started
+stale activation rejected, rechecked scope state activated
+portal JSP, six tabs and 5 WAR assets verified. Home 7.8 ms, total 24.9 ms
+portal anonymous session and identity denial verified. Init 4.8 ms, denial 182.1 ms
+Nginx rotated, reopened access.log mode 0600 and retained all TLS probes
+isolated log privacy checks passed for 12 files, 301 lines
+Browser logins 12, first 505 ms, slowest 505 ms
+Browser submissions 12, first 265 ms, slowest 265 ms
+{"revisions": 2, "receipts": 2, "first": "DIFF", "second": "MATCHED", "audited_views": 12, "privacy": {"gateway_json": 141, "report_parts": 8, "cookie_checks": 12, "receipt_reloads": 2, "log_files": 12, "log_lines": 301, "api_logout_checked": true, "unauthorized_download_denied": true}, "stale_approval_guarded": true, "resumed": false, "browser": "159.0.8154.112"}
+PostgreSQL reports, receipts, current, downloads, disappeared cases, original assignments, assignment events = 2|2|1|2|2|1|1
+OBSERVED A26 {"synthetic":true,"test_batches":2,"duplicate":1,"wrong_mode":0,"wrong_version":0,"premature":0}
+Handover SQL checked both deliveries and rejected duplicate, wrong mode, wrong version and premature records
+isolated log privacy checks passed for 12 files, 301 lines
+waiting for server to shut down.... done
+server stopped

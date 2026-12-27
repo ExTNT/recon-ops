@@ -17,6 +17,13 @@ class LabRecord(unittest.TestCase):
         self.assertIsNotNone(line)
         self.assertNotIn('private',line)
         self.assertEqual(lab_record.safe_line(line),line)
+        record["privacy"]["receipt_reloads"]=2
+        item=lab_record.safe_line(json.dumps(record))
+        self.assertEqual(json.loads(item)["privacy"]["receipt_reloads"],2)
+        self.assertEqual(lab_record.safe_line(item),item)
+        for incomplete in [None,False,1,2.0,3]:
+            record["privacy"]["receipt_reloads"]=incomplete
+            self.assertIsNone(lab_record.safe_line(json.dumps(record)))
 
     def test_portal_probe_is_strict_and_repeated(self):
         event="portal JSP, six tabs and 5 WAR assets verified. Home 100.5 ms, total 244.1 ms"

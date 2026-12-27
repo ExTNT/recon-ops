@@ -8,6 +8,20 @@ from check_logs import check_logs
 
 
 class LogTests(unittest.TestCase):
+    def test_receipt_after_reload_is_for_this_exact_assignment(self):
+        from portal import check_receipt
+        assignment=dict(scope_id="TEST01",recipient="RECIPIENT",report_id=44,revision=2,
+                        business_date="2026-12-18",delivery_id=8)
+        receipt=dict(assignment,id=9)
+        old=dict(assignment,delivery_id=7,revision=1,report_id=43)
+        check_receipt([old,receipt],assignment)
+        for invalid in ([receipt,receipt],[old],[]):
+            with self.assertRaises(AssertionError):
+                check_receipt(invalid,assignment)
+        for name,value in assignment.items():
+            with self.subTest(name=name),self.assertRaises(AssertionError):
+                check_receipt([old,{**receipt,name:value+1 if isinstance(value,int) else value+"B"}],assignment)
+
     def test_log_canaries(self):
         cfg = {"environment": "isolated", "mode": "TEST", "scope_id": "TEST01",
                "users": [{"password": "synthetic-secret-a"}]}

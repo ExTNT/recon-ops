@@ -201,19 +201,61 @@ def safe_payload(payload, secrets):
     return not isinstance(payload,str) or not private_value(payload.encode(),secrets)
 
 
+def check_receipt(receipts, assignment):
+    fields=("delivery_id","report_id","revision","business_date","recipient","scope_id")
+    selected = [row for row in receipts if row["delivery_id"] == assignment["delivery_id"]]
+    check(len(selected) == 1 and all(selected[0][key]==assignment[key] for key in fields),
+          "刷新后签收记录与原交付不一致或不唯一")
+
+
 def test_flow(browser, users):
     security = []
     secrets = [u["password"].encode() for u in users.values()]
-    observed = {"gateway_json":0, "report_parts":0, "cookie_checks":0}
+    observed = {"gateway_json":0, "report_parts":0, "cookie_checks":0, "receipt_reloads":0}
+    unread = {}
+    finished = set()
+    failed = set()
 
     directory = output_dir()
     starts = []
     submissions = []
 
+    def completed(page, response):
+        deadline = time.monotonic() + 20
+        request = response.request
+        while request not in finished and request not in failed and time.monotonic() < deadline:
+            page.wait_for_timeout(20)
+        check(request in finished and request not in failed,
+              f"浏览器响应未完成 HTTP {response.status}，请求失败 {request in failed}")
+
+    def inspect(page):
+        # Keep response bodies available until inspection has finished.
+        # Issuing an RPC in a requestfinished callback races with a reload
+        # or a context close while the driver resolves the pending response.
+        while unread[page]:
+            responses,unread[page] = unread[page],[]
+            for response in responses:
+                completed(page, response)
+                try:
+                    payload = response.json()
+                except Exception as exc:
+                    endpoint=response.url.split("/gateway/")[-1].split("?")[0].split("/")[0]
+                    security.append("网关返回不可读 JSON "+endpoint+" "+str(response.status)+" "+type(exc).__name__)
+                    continue
+                if not safe_payload(payload,secrets):
+                    security.append("网关返回敏感字段")
+                observed["gateway_json"] += 1
+                if response.url.endswith("/gateway/sessions") and response.ok:
+                    if set(payload) - {"username", "request_id", "grants"}:
+                        security.append("登录响应存在多余字段")
+
+        check(not security, "网关响应检查失败 " + "、".join(sorted(set(security))))
+
     def login(role):
         context = browser.new_context(accept_downloads=True, locale="zh-CN")
         page = context.new_page()
         page.set_default_timeout(20000)
+        unread[page]=[]
 
         page.on("request", lambda r: security.append("检测到外部请求") if not r.url.startswith(BASE) else None)
         page.on("pageerror", lambda _: security.append("页面脚本异常"))
@@ -224,6 +266,8 @@ def test_flow(browser, users):
             probe.response(response.url,response.status)
             if not response.url.startswith(BASE+"gateway/"):
                 return
+            if response.status != 204 and "application/json" in response.headers.get("content-type",""):
+                unread[page].append(response)
             if "no-store" not in response.headers.get("cache-control",""):
                 security.append("网关响应允许缓存")
             if private_value(response.url.encode(), secrets) or response.request.headers.get("authorization"):
@@ -232,26 +276,9 @@ def test_flow(browser, users):
                 if csrf.encode() not in secrets:
                     secrets.append(csrf.encode())
 
-        def inspect(request):
-            if not request.url.startswith(BASE+"gateway/"):
-                return
-            response = request.response()
-            if response and response.status != 204 and "application/json" in response.headers.get("content-type",""):
-                try:
-                    payload = response.json()
-                except Exception as exc:
-                    endpoint=response.url.split("/gateway/")[-1].split("?")[0].split("/")[0]
-                    security.append("网关返回不可读 JSON "+endpoint+" "+str(response.status)+" "+type(exc).__name__)
-                    return
-                if not safe_payload(payload,secrets):
-                    security.append("网关返回敏感字段")
-                observed["gateway_json"] += 1
-                if response.url.endswith("/gateway/sessions") and response.ok:
-                    if set(payload) - {"username", "request_id", "grants"}:
-                        security.append("登录响应存在多余字段")
-
         page.on("response", guard)
-        page.on("requestfinished", inspect)
+        page.on("requestfinished", finished.add)
+        page.on("requestfailed", failed.add)
         stage="navigation"
         try:
             page.goto(BASE)
@@ -285,14 +312,20 @@ def test_flow(browser, users):
         secrets.append(cookies[0]["value"].encode())
         observed["cookie_checks"] += 1
         check(not private_value(page.locator("body").inner_text().encode(),secrets), "页面显示凭据")
-        check(not security, "登录检查未通过 " + "、".join(sorted(set(security))))
+        inspect(page)
         check(not page.evaluate("() => localStorage.length || sessionStorage.length"), "浏览器不应持久化业务数据")
         return page
 
     def logout(page):
-        page.locator("#logout").click()
+        page.locator("#body").get_by_text("正在查询…",exact=True).wait_for(state="hidden")
+        with page.expect_response(lambda r: r.url==BASE+"gateway/csrf") as csrf:
+            page.locator("#logout").click()
         page.locator("#access").wait_for()
+        check(csrf.value.status==204, "退出后未重新取得匿名会话")
+        completed(page, csrf.value)
+        inspect(page)
         page.context.close()
+        check(not unread.pop(page), "退出时有未检查的网关响应")
 
     def click(page, op):
         page.locator(f'button[data-op="{op}"]').first.click()
@@ -392,11 +425,36 @@ def test_flow(browser, users):
         check(not any(r["report_id"] == assignment["report_id"] for r in query(page, "receipts")), "下载产生了回执")
         click(page, "receipt")
         page.locator("#operation input[type=checkbox]").check()
-        submit(page)
+        # Keep the real HTTPS requests and the real commit. Add transport
+        # latency at the browser so a refresh cannot rely on loopback speed.
+        transport = None
+        if os.environ.get("RECON_STACK_PRIVACY") == "1":
+            transport = page.context.new_cdp_session(page)
+            transport.send("Network.enable")
+            transport.send("Network.emulateNetworkConditions", {
+                "offline": False, "latency": 1100, "downloadThroughput": -1, "uploadThroughput": -1,
+            })
+        row = page.locator(f'tr[data-id="{assignment["id"]}"]')
+        confirmed = row.get_by_text("已确认",exact=True)
+        with page.expect_response(lambda r: r.request.method=="GET" and
+                                  r.url.startswith(BASE+"gateway/assignments?")) as refreshed:
+            submit(page)
+        response = refreshed.value
+        check(response.status==200,"签收后领取列表未完整返回")
+        completed(page, response)
+        confirmed.wait_for()
+        inspect(page)
+        check(row.locator('[data-op="receipt"]').count()==0,
+              "签收后最新状态未核验，禁止刷新 " + "、".join(sorted(set(security))))
+        if transport:
+            transport.detach()
         page.reload()
         page.locator("#workspace").wait_for()
+        confirmed.wait_for()
         receipts = query(page, "receipts")
         check(len(receipts) == revision, "刷新后签收历史不完整")
+        check_receipt(receipts, assignment)
+        observed["receipt_reloads"] += 1
         logout(page)
         return assignment["report_id"]
 
@@ -537,9 +595,10 @@ def test_flow(browser, users):
       const res=await fetch(url,{method:"POST",body:JSON.stringify(data),headers:{
         "Content-Type":"application/json","X-CSRF-Token":nonce.headers.get("X-CSRF-Token"),
         "X-Request-ID":crypto.randomUUID(),"Idempotency-Key":id}});
-      return res.status;
+      return {status:res.status, payload:await res.json()};
     }""", original)
-    check(200 <= replay < 300, "旧审批同键重放未返回首次结果")
+    check(200 <= replay["status"] < 300 and replay["payload"]["report_id"]==first
+          and replay["payload"]["revision"]==1,"旧审批同键重放未返回首次结果")
     reports = query(reviewer, "reports")
     check(len(reports) == 2 and [r["revision"] for r in reports if r["state"] == "CURRENT"] == [2],
           "旧审批重放改变当前指针")
@@ -554,7 +613,8 @@ def test_flow(browser, users):
     auditor = login("AUDITOR")
     views = audit_views(auditor, directory)
     logout(auditor)
-    check(not security and observed["report_parts"]==8 and observed["gateway_json"]>0,
+    check(not security and not unread and observed["report_parts"]==8 and observed["gateway_json"]>0
+          and observed["receipt_reloads"]==2,
           "敏感信息检查失败 "+"、".join(sorted(set(security))))
     if os.environ.get("RECON_STACK_PRIVACY") == "1":
         # Additional checks only in the disposable local test process.

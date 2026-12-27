@@ -14,6 +14,11 @@ class Technical(unittest.TestCase):
 
     def test_browser_measurements(self):
         self.assertEqual(technical.browser(self.result)['privacy']['gateway_json'],130)
+        live=self.result|{"privacy":self.result["privacy"]|{"receipt_reloads":2}}
+        self.assertEqual(technical.browser(live)["privacy"]["receipt_reloads"],2)
+        for invalid in (False,1,3,2.0):
+            with self.assertRaises(ValueError):
+                technical.browser(self.result|{"privacy":self.result["privacy"]|{"receipt_reloads":invalid}})
         for field,value in [('report_parts',4),('gateway_json',0),('log_files',True),
                             ('api_logout_checked',False),('unauthorized_download_denied',False)]:
             bad=self.result|{'privacy':self.result['privacy']|{field:value}}

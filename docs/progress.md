@@ -1,6 +1,6 @@
 # 开发与续做记录
 
-工程候选 1.0.0-rc.1，2026-12-27。VERIFIED 仅表示该任务的本地验证通过。IMPLEMENTED 表示实现已入库，仍有测试或现场证据待补。BLOCKED 表示关键交付或现场任务依赖外部条件。正式准入见[验收报告](acceptance.md)，重入先复测失败项。证据路径相对 docs/。
+工程候选 1.0.0-rc.1，2026-12-28。VERIFIED 仅表示该任务的本地验证通过。IMPLEMENTED 表示实现已入库，仍有测试或现场证据待补。BLOCKED 表示关键交付或现场任务依赖外部条件。正式准入见[验收报告](acceptance.md)，重入先复测失败项。证据路径相对 docs/。
 
 |编号|任务|状态|主要文件|命令|结果与证据|阻塞与下一步|
 |---|---|---|---|---|---|---|
@@ -180,3 +180,5 @@
 - 2026-12-28（北京时间）P19、P20、P22 [lab.19 standard](results/full/lab19-interrupted.txt)已导入镜像，等待数据库就绪时外层命令退出 143。未取得完整客机测量，无合格结论。将新包在一次性独立进程里从新空机复测。
 - 2026-12-28（北京时间）P05、P15、P21、P23 将 e5234b1 打为 [lab.20](results/full/media-lab20.txt)，校验和 0902abdef36e0dd8db7fa4150e3ff4dd3a314a5c280b4d7ec65d65effffed5c7。验证[旧版核包与前缀兼容](results/full/lab20-prior.txt)，[镜像、全备、WAL 与 PITR](results/full/images-1.0.0-lab.20.txt)通过。以 012 旧库 [1,500,001 个已发布差异标识](results/full/schema17-history.txt)实测，构造旧库 36.58 秒，迁移到 017 用时 3.31 秒，重跑无重复，5 笔投递中 3 笔历史未结。原签收、审计、已结计数和失租隔离检查通过。
 - 2026-12-28（北京时间）P01–P26 本地组合回归 [make verify test-fault test-stack](results/full/lab20-verify.txt)通过。含 PG16 多连接与并发检测、17 个客机程序测试、数据库恢复关系、45 项运维测试、37 项验收程序测试、真实内存卷耗尽与进程终止、Java WAR 及 TLS 入口。浏览器完整流转 12 次登录，最慢 683 毫秒，POST 提交流程最慢 278 毫秒。standard 空机验证正在独立执行。
+- 2026-12-28（北京时间）P18、P20、P23、P26 [lab.20 standard 实测](results/full/lab20-standard-red.txt)完成离线首装、首次备份与启用。备份服务从 UTC 17:58:17 到 18:00:52，审批和登记关联点 recon_20261227T175940Z。首个登录超时已越过。浏览器在 R1 签收后读领取列表报错，8 次登录、0 次拒绝、1 份报告、1 份签收。该次 FAIL，不将已完成步骤推断为标准版验收通过。
+- 2026-12-28（北京时间）P15、P17、P18、P25、P26 [立即刷新](results/full/assignments-before.txt)和[增加 350 毫秒延迟](results/full/assignments-latency.txt)未复现异常。[增加 1100 毫秒延迟](results/full/assignments-lag.txt)证实旧检查会在领取列表返回前触发刷新。新增响应清点后[发现未读](results/full/assignments-ack.txt)，等待旧审批重放完成时[人工中止本地挂起测试](results/full/receipt-finished-red.txt)。改为按浏览器文档核对响应并限时，旧审批也必须读完且仍指向原报告。[复测](results/full/receipt-lifecycle2.txt)12 次登录、141 份 JSON、8 个报告文件、2 次刷新核对、301 行日志。增加[采集反例](results/full/receipt-counter-before.txt)，[38 项验收和 8 项浏览器工具测试](results/full/receipt-counter.txt)通过。详见[签收提交与刷新](portal.md#签收提交与刷新)。待含修复的新包从空机复测。
