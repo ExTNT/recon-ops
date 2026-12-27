@@ -1,0 +1,18 @@
+test_source_tree (unittest.loader._FailedTest.test_source_tree) ... ERROR
+
+======================================================================
+ERROR: test_source_tree (unittest.loader._FailedTest.test_source_tree)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_source_tree
+Traceback (most recent call last):
+  File "/usr/lib64/python3.14/unittest/loader.py", line 141, in loadTestsFromName
+    module = __import__(module_name)
+  File ".local/guest-docs/ops/tests/test_source_tree.py", line 9, in <module>
+    from ops import source_tree
+ImportError: cannot import name 'source_tree' from 'ops' (unknown location)
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.010s
+
+FAILED (errors=1)

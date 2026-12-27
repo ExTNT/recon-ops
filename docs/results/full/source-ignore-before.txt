@@ -1,0 +1,5 @@
+Before fix. Compare the working tree and the verified lab.25 deployment file inventory.
+.gitignore:10:*.log	docs/results/standalone.log
+ea9e59f8a001c462064fcf86a546f5ffe88b431feb9e8ca0ac6f212d386ed611  ./docs/results/standalone.log
+  7 244 dist/recon-ops-1.0.0-lab.25-linux-amd64/docs/results/standalone.log
+FAIL ignored build log packaged in release

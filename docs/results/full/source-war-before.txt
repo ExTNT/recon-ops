@@ -1,0 +1,15 @@
+test_war_cannot_reintroduce_untracked_local_resources (ops.tests.test_source_tree.PackagingSource.test_war_cannot_reintroduce_untracked_local_resources) ... ERROR
+
+======================================================================
+ERROR: test_war_cannot_reintroduce_untracked_local_resources (ops.tests.test_source_tree.PackagingSource.test_war_cannot_reintroduce_untracked_local_resources)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/ops/tests/test_source_tree.py", line 127, in test_war_cannot_reintroduce_untracked_local_resources
+    source_tree.check_war(self.repo,war)
+    ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'ops.source_tree' has no attribute 'check_war'. Did you mean: 'check_name'?
+
+----------------------------------------------------------------------
+Ran 1 test in 0.006s
+
+FAILED (errors=1)
