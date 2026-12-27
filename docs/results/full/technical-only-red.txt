@@ -1,0 +1,14 @@
+....F.
+======================================================================
+FAIL: test_manual_pass_requires_detached_review (test_report.Evidence.test_manual_pass_requires_detached_review)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_report.py", line 84, in test_manual_pass_requires_detached_review
+    with self.assertRaisesRegex(ValueError,'独立'):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.020s
+
+FAILED (failures=1)

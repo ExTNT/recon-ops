@@ -84,18 +84,27 @@ def checked(record, path):
     proof = record.get('technical')
     if proof is None:
         return
-    if isinstance(proof,dict) and proof.get('environment')=='isolated-guest':
+    if isinstance(proof,dict) and (proof.get('environment')=='isolated-guest' or proof.get('case')=='A20'):
         if __package__:
-            from . import lab_record
+            from . import lab_record, load_record, signed_record
         else:
-            import lab_record
+            import lab_record, load_record, signed_record
         item=path.parent/'technical.json'
         if item.is_symlink() or not item.is_file() or item.stat().st_size>1048576:
-            raise ValueError("客机证据缺失")
+            raise ValueError("隔离实测文件缺失")
         raw=item.read_bytes()
+        try:
+            stored=signed_record.record(raw)
+        except SystemExit as exc:
+            raise ValueError("隔离实测文件无效") from exc
         if ([e['sha256'] for e in record['evidence'] if e['file']==item.name] !=
-                [hashlib.sha256(raw).hexdigest()] or json.loads(raw)!=proof):
-            raise ValueError("客机证据摘要错误")
+                [hashlib.sha256(raw).hexdigest()] or json.dumps(stored,sort_keys=True)!=json.dumps(proof,sort_keys=True)):
+            raise ValueError("隔离实测文件摘要或内容不符")
+        if proof.get('case')=='A20':
+            load_record.validate(proof)
+            if record["case_id"]!='A20' or (proof['status']=='FAIL' and record['status']!='FAIL'):
+                raise ValueError("容量证据场景或失败状态不匹配")
+            return
         data=proof.copy()
         case=data.pop("case",None)
         if case!=record["case_id"] or case not in lab_record.ACTIONS[lab_record.validate(data)]:

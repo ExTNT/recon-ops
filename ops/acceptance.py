@@ -14,9 +14,9 @@ import tempfile
 import time
 
 if __package__:
-    from . import signed_record, technical, lab_record
+    from . import signed_record, technical, lab_record, load_record
 else:
-    import signed_record, technical, lab_record
+    import signed_record, technical, lab_record, load_record
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "evidence"
@@ -99,6 +99,13 @@ def acquire(row, directory, result):
             result["technical"]=proof
             (directory/"technical.json").write_text(dump(proof))
             print(case,"隔离客机实测",proof["status"],proof["command"],proof["version"],"现场复核待办")
+        if case=="A20" and os.getenv("QUALIFY_DIR"):
+            proof=load_record.proof_for(os.environ["QUALIFY_DIR"])
+            result["technical"]=proof
+            (directory/"technical.json").write_text(dump(proof))
+            if proof['status']=='FAIL':
+                result.update(status="FAIL",blocker="三轮峰值中至少一轮未达到容量目标")
+            print(case,proof['environment'],proof['status'],proof['version'],"现场复核待办")
         if case=="A17":
             proof = technical.run(case)
             result["technical"]=proof
@@ -227,8 +234,10 @@ def checked(row,path,review_key=None):
             try:
                 signed_record.reviewers(r.get("operator"),r["reviewer"])
                 validated=signed_record.verified_bytes(path,path.parent/"review.sig",key)
-                if raw!=validated or files=={"checklist.md"}:
-                    raise ValueError("人工签收只有清单或签署内容已经变化")
+                if raw!=validated or not files-{"checklist.md","technical.json"}:
+                    raise ValueError("人工签收需要独立附件，清单和自动测量不足")
+                if r.get("technical",{}).get("status")=="FAIL":
+                    raise ValueError("自动测试失败须另行复测后再申请签收")
             except (OSError,SystemExit,subprocess.SubprocessError) as err:
                 raise ValueError("人工项缺少有效独立复核签名或人员标识") from err
         else:

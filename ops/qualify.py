@@ -13,8 +13,12 @@ import sys
 import tempfile
 import time
 
-from point import verify_refs
-from release import checksum, require
+if __package__:
+    from .point import verify_refs
+    from .release import checksum, require
+else:
+    from point import verify_refs
+    from release import checksum, require
 
 K3S='/usr/local/bin/k3s'
 K=[K3S,'kubectl','--kubeconfig=/etc/rancher/k3s/k3s.yaml','-n','recon','--request-timeout=30s']

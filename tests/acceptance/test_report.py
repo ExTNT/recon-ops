@@ -76,6 +76,18 @@ class Evidence(unittest.TestCase):
         subprocess.run(['openssl','dgst','-sha256','-sign',private,
                         '-out',self.root/'review.sig',self.file],check=True,capture_output=True)
         self.assertEqual(acceptance.checked(signed,self.file,public)['case_id'],'A17')
+        notes.rename(self.root/'technical.json')
+        r['evidence'][0]['file']='technical.json'
+        self.file.write_text(acceptance.dump(r))
+        subprocess.run(['openssl','dgst','-sha256','-sign',private,
+                        '-out',self.root/'review.sig',self.file],check=True,capture_output=True)
+        with self.assertRaisesRegex(ValueError,'独立'):
+            acceptance.checked(signed,self.file,public)
+        (self.root/'technical.json').rename(notes)
+        r['evidence'][0]['file']='notes'
+        self.file.write_text(acceptance.dump(r))
+        subprocess.run(['openssl','dgst','-sha256','-sign',private,
+                        '-out',self.root/'review.sig',self.file],check=True,capture_output=True)
         r["observed"]={"test":"changed after review"}
         self.file.write_text(acceptance.dump(r))
         with self.assertRaisesRegex(ValueError,"签名"):

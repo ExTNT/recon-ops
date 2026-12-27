@@ -10,8 +10,12 @@ import sys
 from itertools import pairwise
 from pathlib import Path
 
-import qualify
-from release import checksum
+if __package__:
+    from . import qualify
+    from .release import checksum
+else:
+    import qualify
+    from release import checksum
 
 
 def check(condition, reason):
@@ -181,7 +185,7 @@ def verify_day(root, day, journal_version=None):
     return record, rows[0]["monotonic_ns"], rows[-1]["monotonic_ns"], end["attempt"]
 
 
-def review(root, package):
+def review(root, package, *, include_records=False):
     check(root.is_dir() and not root.is_symlink() and package.is_dir(), "directories required")
     days = sorted(p.stem for p in root.glob("????-??-??.json"))
     check(
@@ -230,7 +234,7 @@ def review(root, package):
             == {"portal_candidates": 5, "pgbackrest": "full+diff", "outbox": 0},
             "missing post-run checks",
         )
-    return summary
+    return (summary,results) if include_records else summary
 
 
 if __name__ == "__main__":
