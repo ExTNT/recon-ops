@@ -11,7 +11,7 @@ release_id() { [[ $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || block '
 verify_k3s_binary() {
     local binary=$1 actual
     [[ -f $binary && ! -L $binary && -x $binary ]] || block 'K3s binary is not executable. Check the offline package and mount flags.'
-    actual=$("$binary" --version | awk 'NR==1{print $3}') || block 'cannot run K3s binary'
+    actual=$("$binary" --version 9>&- | awk 'NR==1{print $3}') || block 'cannot run K3s binary'
     [[ $actual == v1.34.13+k3s1 ]] || block 'K3s version'
 }
 require_root() { [[ $EUID == 0 ]] || block 'root on dedicated host required'; }
@@ -23,7 +23,7 @@ lock_instance() {
     exec 9>/run/recon-ops.lock
     flock -n 9 || block 'another operation in progress'
 }
-kc() { /usr/local/bin/k3s kubectl --kubeconfig=/etc/rancher/k3s/k3s.yaml --request-timeout=90s "$@"; }
+kc() { /usr/local/bin/k3s kubectl --kubeconfig=/etc/rancher/k3s/k3s.yaml --request-timeout=90s "$@" 9>&-; }
 kn() { kc -n recon "$@"; }
 assert_instance() {
     local id=$1
@@ -51,13 +51,13 @@ maintenance() {
 import_images() {
     local dir=$1 tag expected actual f
     for f in "$dir"/{engine,db,portal,prometheus,alertmanager}.tar; do
-        /usr/local/bin/k3s ctr images import "$f"
+        /usr/local/bin/k3s ctr images import "$f" 9>&-
     done
     local pins
     pins=$(python3 -c 'import json,sys; [print(k,v) for k,v in json.load(open(sys.argv[1])).items()]' "$dir/images.lock.json")
     [[ -n $pins ]] || block "image pins missing"
     while read -r tag expected; do
-        actual=$(/usr/local/bin/k3s crictl inspecti "$tag" | python3 -c 'import json,sys;print(json.load(sys.stdin)["status"]["id"])')
+        actual=$(/usr/local/bin/k3s crictl inspecti "$tag" 9>&- | python3 -c 'import json,sys;print(json.load(sys.stdin)["status"]["id"])')
         [[ $actual == "$expected" ]] || block "image $tag expected $expected"
     done <<<"$pins"
 }

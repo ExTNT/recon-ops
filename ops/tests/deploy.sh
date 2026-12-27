@@ -2,6 +2,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 command -v kubectl >/dev/null || { echo 'BLOCKED kubectl'; exit 3; }
+python3 -B - <<'PYTEST'
+import yaml
+from pathlib import Path
+config = yaml.safe_load(Path("deploy/k3s/registries.yaml").read_text())
+assert set(config["mirrors"]) == {"docker.io","*"}
+assert all(v == {"endpoint":["https://127.0.0.1:1"]} for v in config["mirrors"].values())
+installer=Path("ops/install.sh").read_text()
+assert '--disable-default-registry-endpoint' in installer and '--selinux' in installer
+assert installer.index('/etc/rancher/k3s/registries.yaml') < installer.index('INSTALL_K3S_SKIP_DOWNLOAD')
+PYTEST
 for p in compact standard; do
     python3 ops/render.py "$p" test-host sample-inventory 1.0.0-rc.1 | python3 ops/tests/check-deploy.py "$p"
 done

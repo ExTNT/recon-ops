@@ -56,11 +56,11 @@ openssl x509 -noout -checkend 86400 -in /etc/recon/portal.crt
 diff <(openssl x509 -in /etc/recon/portal.crt -pubkey -noout) <(openssl pkey -in /etc/recon/portal.key -pubout -passin pass:)
 # Resolve only the tools we use from signed local media. Run before reserving a new identity.
 python3 -B "$RELEASE_ROOT/ops/rpms.py" install "$RELEASE_ROOT/rpms"
-for cmd in nginx rsync sqlite3 curl pgbackrest age logrotate; do command -v "$cmd" >/dev/null || block "missing RPM $cmd"; done
+for cmd in nginx rsync sqlite3 curl pgbackrest age logrotate selinuxenabled semanage restorecon matchpathcon; do command -v "$cmd" >/dev/null || block "missing RPM $cmd"; done
 python3 -c 'import yaml'
 install -d /srv/recon/releases /etc/recon/changes /var/lib/recon
 chmod 0755 /var/lib/recon /srv/recon/releases
-cp -a "$RELEASE_ROOT" "$release"
+cp -a --no-preserve=context,xattr "$RELEASE_ROOT" "$release"
 chmod -R a+rX,go-w "$release"
 chown -R root:root "$release"
 ln -s "$release" /srv/recon/current
@@ -71,9 +71,17 @@ install -m 0644 /etc/recon/ca.crt /etc/recon-ca.crt
 install -m 0644 /etc/recon/instance /etc/recon-id
 install -d -o nginx -g nginx -m 0700 /var/lib/recon/nginx
 selinux=()
-if [[ $(getenforce 2>/dev/null || :) == Enforcing ]]; then
+if selinuxenabled; then
     selinux=(--selinux)
-    restorecon -RF /var/lib/recon/nginx /etc/recon
+    # ISO media and removable drives may carry labels unsuitable for systemd.
+    # Label only this release and the verified empty volumes, never their contents.
+    semanage import -f "$release/deploy/selinux/contexts"
+    restorecon -RF "$release" /var/lib/recon/nginx
+    restorecon -F /etc/recon /etc/recon/{portal.key,portal.crt,ca.crt}
+    while read -r _ mount_path _; do
+        restorecon -F "$mount_path" "$mount_path/.recon-instance"
+    done <"$release/deploy/storage/volumes.tsv"
+    matchpathcon -V "$release/ops/volume-guard.sh" /var/lib/recon/nginx
 fi
 chgrp nginx /etc/recon /etc/recon/{portal.key,portal.crt,ca.crt}
 chmod 0710 /etc/recon
@@ -81,12 +89,13 @@ chmod 0640 /etc/recon/{portal.key,portal.crt,ca.crt}
 install -d -o 999 -g 999 -m 0700 /mnt/recon-backup/pg
 cp /etc/recon/instance /srv/recon/pgdata/.allow-init
 chown 999:999 /srv/recon/pgdata/.allow-init
-install -d /var/lib/rancher/k3s/agent/images /etc/systemd/system/k3s.service.d
+install -d /var/lib/rancher/k3s/agent/images /etc/systemd/system/k3s.service.d /etc/rancher/k3s
+install -m 0600 "$release/deploy/k3s/registries.yaml" /etc/rancher/k3s/registries.yaml
 install -m 0755 "$release/k3s" /usr/local/bin/k3s
-if ((${#selinux[@]})); then restorecon /usr/local/bin/k3s; fi
+if ((${#selinux[@]})); then restorecon -F /usr/local/bin/k3s /srv/recon/pgdata/.allow-init /mnt/recon-backup/pg; fi
 install -m 0600 "$release/k3s-airgap-images-amd64.tar.zst" /var/lib/rancher/k3s/agent/images/
 install -m 0644 "$release/deploy/systemd/k3s-volumes.conf" /etc/systemd/system/k3s.service.d/volumes.conf
-INSTALL_K3S_SKIP_DOWNLOAD=true INSTALL_K3S_SKIP_SELINUX_RPM=true sh "$release/install.sh" server "${selinux[@]}" --secrets-encryption --disable=traefik,servicelb,local-storage --write-kubeconfig-mode=600
+INSTALL_K3S_SKIP_DOWNLOAD=true INSTALL_K3S_SKIP_SELINUX_RPM=true sh "$release/install.sh" server "${selinux[@]}" --disable-default-registry-endpoint --secrets-encryption --disable=traefik,servicelb,local-storage --write-kubeconfig-mode=600 9>&-
 # A newly started API server can be ready before the kubelet registers its Node.
 for ((attempt=1;attempt<=30;attempt++)); do
     if nodes=$(kc get nodes -o name --request-timeout=4s 2>/dev/null) && [[ -n $nodes ]]; then break; fi

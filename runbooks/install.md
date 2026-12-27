@@ -15,18 +15,7 @@
 1. 先核实系统盘和全部数据盘物理关系。按 `deploy/storage/volumes.tsv` 给出独立持久挂载、卷标、UID 及最低容量。生产按批准的日增量与保留天数扩大。compact 4 核 8 GiB，standard 8 核 16 GiB，临盘预算分别 8 GiB、32 GiB。每个卷使用固定 UUID、加密卷、文件系统配额。备份不得与业务卷或系统盘共用物理设备。虚机设备隔离须在宿主机核实。系统、K3s 状态、数据库、交付制品与日志也需静态加密。
 2. 在每个卷根创建 `.recon-instance`，内容为同一实例 ID 和换行，root 所有、0444。实例 ID 用 3–64 个字母数字、减号或下划线。inbox 和 backup 根目录由 root 管理并设 0755，敏感子目录 0700。其他卷 0700，UID 见表。业务进程用 UID 10001，PostgreSQL 用 UID 999。根目录禁止符号链接或组写。实例 ID、卷标、UUID、磁盘映射和只读属性在重启时复核。硬件 RAID 或虚拟磁盘隐藏实际设备时另存物理证据。
 3. inbox 采用 `/srv/recon/inbox/范围/日期/A或B/来源版本/`。宿主人员在每个批准日准备所属来源目录，A、B 由不同 Linux 用户管理，父目录不可由任一来源重命名。只给 UID 10001 目录遍历、只读权限。约束同一文件只允许正常文件，并为新增文件继承扫描器可读 ACL。先写 .part、同步、同盘改名，最后交 manifest.json。PRODUCTION 和 SHADOW 的范围、日期两级目录由 root 管理，禁止组或其他人写。A、B 目录 UID 必须不同且都不能为 root 或 10001。例如 A 由 20001:10001 所有，B 由 20002:10001 所有，目录权限 2750。版本目录为 2750，普通文件 0640，所有者与来源 UID 一致。不得给其他人任何权限。门户上传区由 API 管理。
-4. 保持 SELinux 强制模式。先核实本机容器数据目录、K3s 和 Nginx 的标签，核查 `ls -Z`、`ausearch -m AVC -ts recent` 及本地代理到 Service 的访问权限。只配置已审查的最小权限规则。安装器保留宿主强制模式，安装离线的 k3s-selinux 和 container-selinux 策略包，在强制模式下显式启用 K3s 的 `--selinux`。系统不会改写防火墙或接管已有集群。新格式化且空的专用卷可以按以下步骤标记，必须先复核所有挂载和身份。不可对含其他数据的目录递归改标签。
-
-   ```bash
-   ops/check-volumes.sh "$INSTANCE" prepare
-   while read -r name path label owner size; do
-       mountpoint -q "$path" || exit 1
-       test "$(cat "$path/.recon-instance")" = "$INSTANCE" || exit 1
-       chcon --no-dereference system_u:object_r:container_file_t:s0 "$path" "$path/.recon-instance" || exit 1
-   done <deploy/storage/volumes.tsv
-   ```
-
-   发生系统全盘重标记前将以上目录按站点策略加入持久上下文规则。主机侧预先隔离 K3s 管理、应用内网、指标端口，禁止从外部路由到 Pod 与 Service。仅从本机进入 HTTPS 8443。虚机仅允许受控的主机回环转发。
+4. 保持 SELinux 强制模式。先核实本机容器数据目录、K3s 和 Nginx 的标签，核查 `ls -Z`、`ausearch -m AVC -ts recent` 及本地代理到 Service 的访问权限。只配置已审查的最小权限规则。安装器保留宿主强制模式，安装离线的 k3s-selinux 和 container-selinux 策略包，在强制模式下显式启用 K3s 的 `--selinux`。系统不会改写防火墙或接管已有集群。核实空卷后执行 `ops/check-volumes.sh "$INSTANCE" prepare`。首装器通过 [持久标签清单](../deploy/selinux/contexts) 将受控发行目录下的脚本和二进制标为 bin_t，Nginx 可写目录标为 httpd_var_lib_t，已验专用容器卷及数据库备份区使用 container_file_t。检查 `semanage fcontext -l -C` 和 `matchpathcon -V /srv/recon/current/ops/volume-guard.sh`。严禁对含其他数据的目录批量改标签。主机侧预先隔离 K3s 管理、应用内网、指标端口，禁止从外部路由到 Pod 与 Service。仅从本机进入 HTTPS 8443。虚机仅允许受控的主机回环转发。
 5. 准备 root 管理的 `/etc/recon/`，受信任 CA `ca.crt`，含 IP SAN 127.0.0.1 的完整证书链 `portal.crt`，私钥 `portal.key`，仅有公钥接收人的 `recovery.age`。私钥和 age 解密身份严禁入包。隔离验收机另写 `/etc/recon/environment` 为 `isolated`。非隔离机不得伪造此标记。
 
 ## 离线部署顺序
@@ -40,4 +29,4 @@
 
 ## 实施时核对的上游文档
 
-K3s 离线组件及版本参照 [离线安装](https://docs.k3s.io/installation/airgap) 和 [锁定版本发布页](https://github.com/k3s-io/k3s/releases/tag/v1.34.13%2Bk3s1)。调度和卷定义参照 [CronJob](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/) 及 [本地卷](https://kubernetes.io/docs/concepts/storage/volumes/#local)。核对 [网络策略](https://kubernetes.io/docs/concepts/services-networking/network-policies/) 与 [Nginx 代理路径](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)。上述操作本身不依赖在线访问。
+K3s 离线组件及版本参照 [离线安装](https://docs.k3s.io/installation/airgap) 和 [锁定版本发布页](https://github.com/k3s-io/k3s/releases/tag/v1.34.13%2Bk3s1)。调度和卷定义参照 [CronJob](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/) 及 [本地卷](https://kubernetes.io/docs/concepts/storage/volumes/#local)。核对 [网络策略](https://kubernetes.io/docs/concepts/services-networking/network-policies/) 与 [Nginx 代理路径](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)。按 [K3s 私有仓库设置](https://docs.k3s.io/installation/private-registry) 关闭默认端点回退。部署时随包写入 registries.yaml，Docker Hub 和通配项都指向本机关闭的端口 1。冷启动若遇到基础镜像尚未导入，先核对 K3s 镜像导入日志和本地镜像清单。缺失时修复离线包，禁止临时恢复公网回退。上述操作本身不依赖在线访问。

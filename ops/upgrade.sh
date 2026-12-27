@@ -30,10 +30,12 @@ profile=$(cat /etc/recon/profile)
 node=$(cat /etc/recon/node)
 release=/srv/recon/releases/$version
 if [[ ! -d $release ]]; then
-    cp -a "$pkg" "$release.new"
+    [[ ! -e $release.new && ! -L $release.new ]] || block "review partial copy $release.new"
+    cp -a --no-preserve=context,xattr "$pkg" "$release.new"
     chmod -R a+rX,go-w "$release.new"
     chown -R root:root "$release.new"
     mv -T "$release.new" "$release"
+    if selinuxenabled; then restorecon -RF "$release"; fi
 else
     cmp "$pkg/CHECKSUMS" "$release/CHECKSUMS" || block 'immutable release collision'
 fi

@@ -51,9 +51,9 @@
 
 ## 恢复开发
 
-1. 先核对当前代码、[原始要求](../单机证券日终对账平台_Codex生产级详细开发计划.md)、[验收记录](acceptance-results.md)与[未闭项](known-limitations.md)。工作区未能初始化 .git，完整提交另有 Git bundle。解包前先在 dist 目录运行 `sha256sum -c SHA256SUMS`，再到新目录执行 `git clone /绝对路径/dist/recon-ops.bundle recon-ops`。合成验收证据包另行解到仓库根目录，运行 `make acceptance-report` 核对。
-2. 在可监听 Unix 套接字的非 root 隔离环境，先复跑 `make test-db test-lease` 和 A07、A08。补真实进程故障与并发签收、更正测试。已有单用户记录不能覆盖这些断言。
-3. 依[安装手册](../runbooks/install.md)核对目标工具链与受信离线输入。执行 `make verify`、`make build-release`，再对无缓存专机运行 verify-offline、test-entry、test-e2e、qualify 和恢复演练。跟踪 [V01–V07](changes.md)，没有证据的项目不得改绿。
+1. 先核对当前 Git 历史、[原始要求](../单机证券日终对账平台_Codex生产级详细开发计划.md)、[验收记录](acceptance-results.md)和[未闭项](known-limitations.md)。交接包可先在 dist 目录执行 `sha256sum -c SHA256SUMS`，再到新目录执行 `git clone /绝对路径/dist/recon-ops.bundle recon-ops`。验收证据另行解到仓库根目录，运行 `make acceptance-report` 核对。
+2. 独立 PostgreSQL 服务的 A07、A08 及 HTTPS 真实浏览器流程已通过。按[复测命令](commands.md)重跑 `make test-db test-lease test-stack`。先核对下方最近的虚拟机安装和容量测量记录。
+3. 依[安装手册](../runbooks/install.md)核对目标工具链与受信离线输入。执行 `make verify`、`make build-release`，再对无缓存专机运行 verify-offline、test-entry、test-e2e、qualify 和恢复演练。跟踪 [V01–V07](changes.md)，缺证据的项目保持未通过。
 4. 正式范围启用前完成获批基准、连续五日业务复核、授权变更和独立交接。仅限工程复测时运行 `make verify-local test-fault handover-local`。
 
 - 2026-12-27 恢复项目内 Git 历史，复测独立 PostgreSQL 16.15 服务。make test-db、make acceptance CASE=A07、CASE=A08 均通过。并发审批与迟到签收得到 200、409、409。验收汇总 17 PASS、9 BLOCKED。开始准备断网包、JDK 17、浏览器及虚拟机，专用 Docker 禁用网桥和防火墙管理。
@@ -68,3 +68,4 @@
 - 2026-12-27 隔离虚机第一次预检拒绝 Btrfs 系统盘的匿名设备号，未创建实例。ops/check-volumes.sh 改为读取系统盘所有 Btrfs 成员设备并核对每个底层盘，普通盘使用未填充空格的设备号。复测七个标识和 195 个包签名通过。证据 cold1-storage-red.txt、cold1-storage-ok.txt 位于 results/full。
 - 2026-12-27 Chromium 159 经 HTTPS 实际上传 A、B，复核 DIFF，首版签收、分派，B 更正至 MATCHED，旧审批重放不改变当前版本，第二次签收成功。初始附加断言错误地从基础表读取消失状态，改为同时检查 case_work 当前视图和原始行、历史分派事件。复跑遇到 TIME_WAIT，使用带监听检查的端口预检。最终检查通过，11 个文件、256 行普通日志通过已知敏感值检查。见 results/full/browser-red1.txt、browser-red2.txt、browser-green1.txt。独立审查与断网机复测另记。
 - 2026-12-27 1.0.0-lab.2 在 Fedora 44 Cloud 的 DNF 事务检查暴露本地仓库未指定 Fedora GPG 密钥。增加目标发行版公钥路径后，实际 DNF 测试事务通过。两个第三方文件使用独立临时密钥环按名称限定签名方，未将其签名方授予系统全局。见 results/full/cold1-rpm-red.txt 和 cold1-rpm-ok.txt。K3s 在宿主 SELinux Enforcing 时显式启用容器策略。
+- 2026-12-27 P19–P21 在 1.0.0-lab.3 光盘完整安装系统包。systemd 执行卷检查时因 ISO 和默认 var_t 标签被拒。持久化专用标签后 SELinux 强制模式下 K3s 节点就绪，CoreDNS 和指标服务正常。见 results/full/cold1-guard-red.txt。冷启动基础镜像导入期间发生公网镜像仓库解析尝试，网络隔离阻断。已在发布配置中限制仓库到回环并关闭默认回退，下一轮空机复查。make test-deploy test-ops 通过，见 results/full/cold1-static.txt。本轮因安装中途介入不可签发 A18。

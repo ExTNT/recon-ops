@@ -1,0 +1,9 @@
+# Dedicated offline node. All runnable images come from verified local archives.
+# Block upstream pulls even while the bundled pause image is being imported.
+mirrors:
+  "docker.io":
+    endpoint:
+      - "https://127.0.0.1:1"
+  "*":
+    endpoint:
+      - "https://127.0.0.1:1"

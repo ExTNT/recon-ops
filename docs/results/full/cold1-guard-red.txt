@@ -1,0 +1,13 @@
+2026-12-27T08:42Z  1.0.0-lab.3  Fedora 44 Cloud  SELinux Enforcing
+DNF offline transaction finished, 45/45. PGDG and Rancher packages passed the private RPM keyring before DNF.
+k3s.service: Failed at step EXEC spawning /srv/recon/current/ops/volume-guard.sh: Permission denied
+k3s.service: Control process exited, code=exited, status=203/EXEC
+Installed file context inherited from optical media: system_u:object_r:iso9660_t:s0
+After default restorecon: system_u:object_r:var_t:s0
+Audit: denied { execute } comm="(volume-guard.)" name="volume-guard.sh" scontext=system_u:system_r:init_t:s0 tcontext=system_u:object_r:var_t:s0 tclass=file permissive=0
+Applying semanage import then restorecon to the immutable release changes the volume guard to bin_t.
+2026-12-27T08:44:36Z K3s server active, condition Ready on recon-cold1. Fedora remains Enforcing.
+2026-12-27T08:44:45Z Before archive import finished, sandbox attempted registry-1.docker.io; DNS unavailable on isolated network.
+2026-12-27T08:44:47Z Imported docker.io/rancher/mirrored-pause:3.10.2
+2026-12-27T08:45:39Z coredns and metrics-server both Running 1/1 with zero restarts.
+Laboratory intervention was required. This run does not qualify as uninterrupted installation.
