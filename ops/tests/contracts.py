@@ -175,6 +175,7 @@ class Operations(unittest.TestCase):
         a=release.source_manifest(ROOT)
         self.assertIn('  db/activation.sql\n',a)
         self.assertIn('  db/report-bindings.sql\n',a)
+        self.assertIn('  deploy/backup/sequences.sql\n',a)
         self.assertIn('  db/shadow.sql\n',a)
         self.assertIn('  portal/src/main/webapp/assets/portal.js\n',a)
         self.assertIn('  vendor/modules.txt\n',a)
@@ -198,6 +199,7 @@ class Operations(unittest.TestCase):
             src=(ROOT/'ops'/script).read_text()
             self.assertIn('set -euo pipefail',src)
             self.assertIn('db/report-bindings.sql',src)
+            self.assertIn('deploy/backup/sequences.sql',src)
             self.assertIn('point.py" bindings',src)
 
     def test_portal_staging(self):

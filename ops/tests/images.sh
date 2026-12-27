@@ -106,6 +106,7 @@ done
 [[ $(sql -c 'select reason from system_gate') == after_marker ]]
 [[ $(recovered <deploy/backup/assert.sql) == $'0\n0\n0\n0\n0\n0' ]]
 [[ $(recovered <deploy/backup/relationships.sql) == t ]]
+[[ $(recovered <deploy/backup/sequences.sql) == t ]]
 [[ $(recovered -c "select pg_is_in_recovery() and current_setting('transaction_read_only')='on' and current_setting('listen_addresses')=''") == t ]]
 identity=$(docker exec "$db" pgbackrest --stanza=recon --output=json info | python3 -B ops/point.py database-id '')
 [[ $(recovered -c 'select system_identifier from pg_control_system()') == "$identity" ]]

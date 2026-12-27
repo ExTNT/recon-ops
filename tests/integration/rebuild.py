@@ -92,7 +92,21 @@ def exercise(source, files, target, transfer, volumes):
     finally:
         change_digest(source, original_digest, 'postgres')
     print("Source export checked manifest against candidate content digest, not just file digests")
-    source.export(transfer, files, OLD, NEW, POINT, '1.0.0-test', 'PREP_TEST')
+    original_position = source.query("SELECT last_value FROM report_id_seq WHERE is_called")
+    assert original_position.isdecimal() and int(original_position)>1
+    try:
+        source.query("SELECT setval('report_id_seq',1,false)")
+        with blocked('sequence'):
+            source.export(damaged, files, OLD, NEW, POINT, '1.0.0-test', 'PREP_TEST')
+        assert not damaged.exists(), "would export a reused report ID"
+        # The next committed ID need not follow max(id). Maintain a gap
+        # such as one left by a transaction rollback on this disposable DB.
+        source.query("SELECT setval('report_id_seq',1000,true)")
+        source.export(transfer, files, OLD, NEW, POINT, '1.0.0-test', 'PREP_TEST')
+        assert source.query("SELECT last_value FROM report_id_seq WHERE is_called") == '1000'
+    finally:
+        source.query(f"SELECT setval('report_id_seq',{original_position},true)")
+    print("Rejected source ID collision before export and preserved the report sequence gap without consuming it")
     seal = checksum(transfer/'manifest.json')
     manifest=transfer/'manifest.json'
     original_manifest=manifest.read_bytes()
@@ -174,8 +188,33 @@ def exercise(source, files, target, transfer, volumes):
     assert target.query("SELECT count(*) FROM session WHERE revoked",'recon_rebuild')!='0'
     def alter(statement):
         target.query("BEGIN; SET LOCAL session_replication_role=replica; "+statement+"; COMMIT",'recon_rebuild')
+    # A sequence is outside the binary row stream. A rewound sequence
+    # must not reach a live writer even when every restored row matches.
+    def state(sequence):
+        value, called = target.query(f"SELECT last_value,is_called FROM public.{sequence}",
+                                     'recon_rebuild').split('|')
+        return f"SELECT setval('{sequence}',{int(value)},{'true' if called=='t' else 'false'})"
+    report_state = state("report_id_seq")
+    receipt_state = state("receipt_id_seq")
+    audit_state = state("audit_event_id_seq")
+    event_id = int(target.query("SELECT id FROM audit_event WHERE action='REBUILT'",'recon_rebuild'))
     missed=[]
     for name, change, revert in (
+        ('report sequence', "SELECT setval('report_id_seq',1,false)", report_state),
+        ('gap lost', "SELECT setval('report_id_seq',999,true)", report_state),
+        ('exhausted sequence', "SELECT setval('report_id_seq',9223372036854775807,true)", report_state),
+        ('wrong default', "ALTER TABLE report ALTER COLUMN id SET DEFAULT 1",
+         "ALTER TABLE report ALTER COLUMN id SET DEFAULT nextval('report_id_seq'::regclass)"),
+        ('wrong sequence owner', "ALTER SEQUENCE report_id_seq OWNED BY NONE",
+         "ALTER SEQUENCE report_id_seq OWNED BY report.id"),
+        ('unmapped sequence', "CREATE SEQUENCE extra_id_seq", "DROP SEQUENCE extra_id_seq"),
+        ('receipt is_called', "SELECT setval('receipt_id_seq',(SELECT max(id) FROM receipt),false)", receipt_state),
+        ('audit sequence', "SELECT setval('audit_event_id_seq',1,false)", audit_state),
+        ('sequence direction', "ALTER SEQUENCE receipt_id_seq INCREMENT BY -1",
+         "ALTER SEQUENCE receipt_id_seq INCREMENT BY 1"),
+        ('audit identity', f"UPDATE audit_event SET id={event_id+1} WHERE action='REBUILT'; "
+         f"SELECT setval('audit_event_id_seq',{event_id+1},true)",
+         f"UPDATE audit_event SET id={event_id} WHERE action='REBUILT'; "+audit_state),
         ('prior audit', "UPDATE audit_event SET detail=detail||jsonb_build_object('tampered',true) WHERE action<>'REBUILT'",
          "UPDATE audit_event SET detail=detail-'tampered' WHERE action<>'REBUILT'"),
         ('rebuild audit', "UPDATE audit_event SET detail=detail||jsonb_build_object('tampered',true) WHERE action='REBUILT'",
@@ -190,11 +229,20 @@ def exercise(source, files, target, transfer, volumes):
             target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
             missed.append(name)
         except SystemExit as e:
-            assert str(e).startswith('BLOCKED ') and any(s in str(e) for s in ('identity','rebuild audit','session','gate')),str(e)
+            assert str(e).startswith('BLOCKED ') and any(s in str(e) for s in ('identity','rebuild audit','session','gate','sequence')),str(e)
         finally:
             alter(revert)
     assert not missed, 'Rebound target accepted changed '+', '.join(missed)
     target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
+    assert (report_state, receipt_state, audit_state) == tuple(
+        state(name+"_id_seq") for name in ("report","receipt","audit_event"))
+    try:
+        alter(f"SELECT setval('audit_event_id_seq',{event_id+32},true)")
+        target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
+    finally:
+        alter(audit_state)
+    print("Rejected gap loss, exhausted, detached, untracked and misdirected allocators. Forward gaps permitted.")
+    print("Rebound target rejected sequence reuse, is_called loss, wrong increment and a substituted audit number")
     print("Rebound target rejected altered prior audit, new audit, revoked session expiry, gate version and boot identity")
     # Binary COPY precedes trigger installation. Validate damage to a staged
     # history independently, never altering any committed business records.

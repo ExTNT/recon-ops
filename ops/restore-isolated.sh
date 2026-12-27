@@ -69,6 +69,7 @@ done
 diff -u <(sha256sum "$RELEASE_ROOT"/db/migrations/*.sql | awk '{print $1}') <(query 'select checksum from schema_migration order by version')
 [[ $(query "$(cat "$RELEASE_ROOT/deploy/backup/assert.sql")") == $'0\n0\n0\n0\n0\n0' ]] || block 'inconsistent reports, receipts or unknown outcomes'
 [[ $(query "$(cat "$RELEASE_ROOT/deploy/backup/relationships.sql")") == t ]] || block 'inconsistent differences, approvals or deliveries'
+[[ $(query "$(cat "$RELEASE_ROOT/deploy/backup/sequences.sql")") == t ]] || block 'unsafe database sequence'
 # Matching a subset is insufficient. Require the exact same ordered file
 # references, including quarantined and not-yet-archived portal submissions.
 query "$(cat "$RELEASE_ROOT/deploy/backup/references.sql")" >"$dest/restored.refs"

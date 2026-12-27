@@ -6,6 +6,8 @@ sql="CREATE ROLE recon_app; CREATE ROLE recon_read; CREATE ROLE recon_backup; CR
 for path in files:
  sql+="BEGIN;\n"+pathlib.Path(path).read_text()+f"\nINSERT INTO schema_migration values({int(path.split('/')[-1][:3])},'test'); COMMIT;\n"
 from prepare import check
+positions = pathlib.Path("deploy/backup/sequences.sql").read_text().strip().removesuffix(";")
+sql+="DO $probe$ BEGIN IF (\n"+positions+"\n) IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'empty sequence check'; END IF; END $probe$;\n"
 sql+=check()
 sql+=pathlib.Path("tests/integration/constraints.sql").read_text()
 sql+="""DO $$BEGIN

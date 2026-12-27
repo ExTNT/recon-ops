@@ -126,6 +126,7 @@ class Database:
 
     def validate(self, db=None):
         self.migrations(db)
+        require(self.query(statement('sequences'),db) == 't', 'invalid sequence or next identifier')
         require(self.query(statement('assert'),db).splitlines() == ['0']*6 and
                 self.query(statement('relationships'),db) == 't', 'invalid publication or delivery state')
 
@@ -178,6 +179,8 @@ class Database:
               AND e.detail={rebind_detail(meta,digest)}
             """,db)
         require(re.fullmatch('[1-9][0-9]*',event),'rebuild audit or gate mismatch')
+        before,called=meta['sequences']['audit_event_id_seq'].split('|')
+        require(int(event)==int(before)+(called=='t'), 'rebuild audit identity mismatch')
         return int(event)
 
     def export(self, dest, files, old, new, point, version, change, build=None):
@@ -277,6 +280,14 @@ class Database:
     def confirm(self, meta, digest, change, db):
         self.validate(db)
         event=self.rebound_event(meta,digest,change,db)
+        # Preserve the high water mark even when earlier records were
+        # removed. Recovery may move a sequence forward past reserved IDs.
+        positions=self.sequences(meta['sequences'],db)
+        for name, previous in meta['sequences'].items():
+            old,old_called=previous.split('|')
+            new,called=positions[name].split('|')
+            floor=int(old)+(old_called=='t')+(name=='audit_event_id_seq')
+            require(int(new)+(called=='t')>=floor,'restored sequence moved backwards')
         self.check_identity(meta,db,rebuild_event=event)
         require(self.book(db) == meta['book'] and
                 sha(self.run(self.sql(statement('references'),db))) == meta['files']['references'],
