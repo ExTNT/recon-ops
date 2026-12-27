@@ -279,7 +279,12 @@ case "$stage" in
             [[ ! -e /etc/recon/output-owner ]]
             install -m0600 /etc/recon/instance /etc/recon/output-owner
         fi
-        for ((i=0;i<120;i++)); do
+        # Request the installed first backup after seed import. A calendar
+        # timer may be almost five minutes away on a newly installed host.
+        if [[ $stage == activate && ! -s /mnt/recon-backup/latest ]]; then
+            systemctl start --no-block recon-backup.service
+        fi
+        for ((i=0;i<450;i++)); do
             if [[ -s /mnt/recon-backup/latest && $(systemctl show recon-backup.service -p ActiveState --value) == inactive ]]; then
                 break
             fi
@@ -339,8 +344,52 @@ PY
         ;;
     logs)
         kn logs --all-containers -l 'app in (worker,dispatch,scan,api,db,portal)' --tail=-1 --prefix=true
-        cat /var/lib/recon/nginx/{access,error}.log
+        logs=/var/lib/recon/nginx
+        if [[ -d $logs/logs ]]; then logs=$logs/logs; fi
+        cat "$logs"/{access,error}.log
+        for file in "$logs"/*.log.*; do
+            [[ -f $file && ! -L $file ]] || continue
+            if [[ $file == *.gz ]]; then gzip -cd "$file"; else cat "$file"; fi
+        done
         journalctl -u recon-nginx -u recon-backup -u recon-recover -u recon-watchdog --no-pager
+        ;;
+    rotation)
+        # This destructive log rollover is restricted to the disposable TEST
+        # guest above, after its log privacy check and before shutdown.
+        [[ -f $RELEASE_ROOT/deploy/systemd/recon-logrotate.timer ]] || exit 0
+        [[ $(getenforce) == Enforcing && $(sql_read "select count(*) from scope where mode<>'TEST'") == 0 ]]
+        systemctl is-active --quiet recon-logrotate.timer
+        systemctl start recon-logrotate.service
+        [[ $(systemctl show recon-logrotate.service -p Result --value) == success ]]
+        logs=/var/lib/recon/nginx/logs
+        policy=/etc/logrotate.d/recon-nginx
+        cmp "$RELEASE_ROOT/deploy/nginx/logrotate" "$policy"
+        [[ $(stat -c %C "$logs") == *:httpd_log_t:* ]]
+        marker=rotation_$(cat /proc/sys/kernel/random/uuid)
+        probe(){
+            curl --noproxy '*' -fsS --max-time 12 --cacert /etc/recon/ca.crt \
+                -H "X-Request-ID: ${marker}_$1" -o /dev/null https://127.0.0.1:8443/ops/readyz
+        }
+        probe before
+        original=$(stat -c %i "$logs/access.log")
+        systemd-run --wait --collect --quiet --property=ProtectSystem=full \
+            --property=ProtectHome=yes --property=PrivateTmp=yes --property=RestrictAddressFamilies=AF_UNIX \
+            /usr/sbin/logrotate -f --wait-for-state-lock "$policy"
+        [[ $(stat -c %i "$logs/access.log.1") == "$original" &&
+           $(stat -c %i "$logs/access.log") != "$original" &&
+           $(stat -c '%a:%U:%G' "$logs/access.log") == 600:nginx:nginx &&
+           $(stat -c %C "$logs/access.log") == *:httpd_log_t:* ]]
+        for ((i=1;i<=24;i++)); do
+            probe "$i"
+            if grep -Fq " ${marker}_$i GET 200 200 " "$logs/access.log"; then break; fi
+            sleep 1
+        done
+        ((i<=24))
+        [[ $(grep -Fc " ${marker}_before GET 200 200 " "$logs/access.log.1") == 1 ]]
+        for ((n=1;n<=i;n++)); do
+            [[ $(grep -Fhc " ${marker}_$n GET 200 200 " "$logs/access.log"{,.1} | awk '{n+=$1} END {print n}' ) == 1 ]]
+        done
+        echo "Guest entry rotation verified. Enforcing, httpd_log_t, mode 0600, $((i+1)) TLS probes accounted for"
         ;;
     monitor)
         [[ $profile == standard ]]

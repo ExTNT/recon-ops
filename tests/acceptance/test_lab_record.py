@@ -33,6 +33,34 @@ class LabRecord(unittest.TestCase):
             with self.assertRaises(ValueError):
                 parse(lines+extra)
 
+    def test_log_rotation_witness_and_package_binding(self):
+        from tempfile import TemporaryDirectory
+        lines=(Path(__file__).parents[1]/'fixtures/lab/reboot.txt').read_text().splitlines()
+        statement='Guest entry rotation verified. Enforcing, httpd_log_t, mode 0600, 3 TLS probes accounted for'
+        def parse(events):
+            return lab_record.measured(events,'test-lab-reboot','compact','1.0.0-lab.12',None)
+        expected={'enforcing':True,'log_type':'httpd_log_t','mode':'0600','probes':3}
+        self.assertEqual(lab_record.safe_line(statement),statement)
+        with TemporaryDirectory() as d:
+            pkg=Path(d)
+            unit=pkg/'deploy/systemd/recon-logrotate.timer'
+            unit.parent.mkdir(parents=True)
+            lab_record.portal_observations(dict(observed=parse(lines)),pkg)
+            unit.touch()
+            with self.assertRaises(ValueError):
+                lab_record.portal_observations(dict(observed=parse(lines)),pkg)
+            where=lines.index(lab_record.FINAL)
+            valid=lines[:where]+[statement]+lines[where:]
+            record=parse(valid)
+            lab_record.portal_observations(dict(observed=record),pkg)
+            self.assertEqual(record['entry_rotation'],expected)
+            for bad in (statement+' raw',statement.replace('0600','0644'),statement.replace('3 TLS','1 TLS')):
+                with self.assertRaises(ValueError):
+                    parse(lines[:where]+[bad]+lines[where:])
+            for wrong in ([statement]+lines,lines+[statement],valid+[statement]):
+                with self.assertRaises(ValueError):
+                    parse(wrong)
+
     def test_no_success_without_business_and_terminal_evidence(self):
         for action in lab_record.ACTIONS:
             with self.assertRaises(ValueError):

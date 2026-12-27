@@ -1,0 +1,14 @@
+..F...
+======================================================================
+FAIL: test_log_rotation_witness_and_package_binding (test_lab_record.LabRecord.test_log_rotation_witness_and_package_binding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_lab_record.py", line 43, in test_log_rotation_witness_and_package_binding
+    self.assertEqual(lab_record.safe_line(statement),statement)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 'Guest entry rotation verified. Enforcing[48 chars] for'
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.010s
+
+FAILED (failures=1)

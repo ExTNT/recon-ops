@@ -40,6 +40,7 @@ PHASES=['Only loopback, no external route','Guest SSH host key matched, clock sy
         'Installed frozen. Bootstrap identities and complete change approval before activation.']
 CONNECTION='portal reached API and direct PostgreSQL connection was denied'
 HOME=r'portal JSP, six tabs and 5 WAR assets verified\. Home ([0-9]{1,8}\.[0-9]) ms, total ([0-9]{1,8}\.[0-9]) ms'
+ROTATED=r'Guest entry rotation verified\. Enforcing, httpd_log_t, mode 0600, ([0-9]{1,2}) TLS probes accounted for'
 LOGS=r'isolated log privacy checks passed for ([0-9]+) files, ([0-9]+) lines'
 RUNTIME=rf'runtime ({VERSION}) (frozen|prepared|active|observe) verified ([0-9]+) controllers, image IDs, volumes, policies, settings and local routing'
 REPORT=rf'([0-9-]{{10}}) per source ([0-9]+) different ([0-9]+) conserved ({HEX})'
@@ -63,7 +64,7 @@ FIXED=PHASES+[FINAL,LEDGER,MONITOR,CONNECTION,PRESSURE,HOLD,LIFT,ACCOUNT,REVOKED
              'first attempt, candidates, alerts, validated manifests QUEUED|FAILED|RESOURCE_LIMIT|0|1|2',
              'Verified schema, accounts, approvals, deliveries, audit, references, book and session revocation',
              'Replacement verified and frozen. Separate output ownership, review and activation required.']
-PATTERNS=[HOME,FORWARD,PREFIX,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
+PATTERNS=[HOME,ROTATED,FORWARD,PREFIX,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
           rf'ACTIVE {ID}',r'(?:k3s|containerd) [0-9]+ log lines, no external registry requests detected',
           r'[0-9-]{10}[|](?:LEASE_LOST|SUCCEEDED)[|][0-9]+[|][0-9]+[|][01]',
           rf'WITNESS recon_[0-9]{{8}}T[0-9]{{6}}Z {HEX} [0-9]+ [0-9]+ {HEX} {HEX}',
@@ -155,6 +156,11 @@ def measured(lines, action, profile, version, previous):
     check(first_activation,'initial writer activation missing')
     phases(lines,[first_activation[0][0],raw[0],CONNECTION,LEDGER,FINAL])
     out=dict(browser=json.loads(raw[0]),controllers=int(n),log_files=files,log_lines=count)
+    rotations=found(lines,ROTATED)
+    if rotations:
+        check(len(rotations)==1 and 2<=int(rotations[0][0])<=25,'missing or duplicated HTTPS probe')
+        phases(lines,[LEDGER,next(line for line in lines if re.fullmatch(ROTATED,line)),FINAL])
+        out['entry_rotation']=dict(enforcing=True,log_type='httpd_log_t',mode='0600',probes=int(rotations[0][0]))
     probes=[(float(home),float(total)) for home,total in found(lines,HOME)]
     if probes:
         check(len(probes)>=2 and all(0<home<=total for home,total in probes),'incomplete JSP and asset checks')
@@ -269,6 +275,8 @@ def verify_package(package,version,sha):
 
 
 def portal_observations(data, package):
+    if (package/'deploy/systemd/recon-logrotate.timer').is_file():
+        check('entry_rotation' in data['observed'],'missing guest log rotation check')
     if (package/'ops/portal_check.py').is_file():
         check(data['observed'].get('portal_probes',0)>=2,'missing portal content checks')
 
