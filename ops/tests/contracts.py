@@ -351,6 +351,21 @@ class Operations(unittest.TestCase):
                         fcntl.flock(stream,fcntl.LOCK_UN)
                     self.assertEqual(task.wait(timeout=5),0)
 
+    def test_evidence_approval(self):
+        x=dict(instance='new-node',backup='recon_20261227T101510Z',from_version='1.2.3',
+               to_version='1.2.3',operator='operatorA',reviewer='reviewerB',
+               change='CASE_01',scope_id='TEST01',hold_id='CASE_01',actions=['hold-evidence'])
+        for action,update in [('hold-evidence',{}),('release-evidence',dict(change='LIFT_1',actions=['release-evidence']))]:
+            approved=x|update
+            change.bind(approved,action,'1.2.3','production')
+            for bad in (dict(hold_id='CASE_02' if not update else 'LIFT_1'),dict(scope_id="unsafe'"),
+                        dict(hold_id=''),dict(operator='operator name'),dict(reviewer='OperatorA'),dict(actions=[action,'activate']),dict(change='../change')):
+                with self.subTest(action=action,params=bad), self.assertRaises((ValueError,SystemExit)):
+                    change.bind(approved|bad,action,'1.2.3','production')
+        result=subprocess.run([ROOT/'ops/evidence-hold.sh'],capture_output=True)
+        self.assertEqual(result.returncode,3)
+        self.assertIn(b'BLOCKED',result.stderr)
+
     def test_signed_replacement_review(self):
         with TemporaryDirectory() as tmp:
             root=Path(tmp)
@@ -364,12 +379,16 @@ class Operations(unittest.TestCase):
             record.write_text(json.dumps(metadata))
             subprocess.run(['openssl','dgst','-sha256','-sign',key,'-out',str(record)+'.sig',record],check=True)
             self.assertEqual(change.reviewed_transfer(record,'rebuild',pub),metadata)
+            bound=change.reviewed_transfer(record,'hold-evidence',pub)
+            self.assertEqual(bound['_verified_sha256'],hashlib.sha256(record.read_bytes()).hexdigest())
             review.write_bytes(b'different attachment')
             with self.assertRaisesRegex(ValueError,'wrong review'):
                 change.reviewed_transfer(record,'rebuild',pub)
             record.write_text(json.dumps(metadata)+' ')
             with self.assertRaisesRegex(SystemExit,'signature'):
                 change.reviewed_transfer(record,'prepare-rebuild',pub)
+            with self.assertRaisesRegex(SystemExit,'signature'):
+                change.reviewed_transfer(record,'release-evidence',pub)
 
     def test_rebuild_change(self):
         x=dict(instance='new-node', backup='recon_20261227T101510Z', from_version='1.2.3',

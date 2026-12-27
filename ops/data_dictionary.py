@@ -60,7 +60,9 @@ COPY (
     proc = subprocess.run(['postgres','--single','-j','-D',str(base),'-c','logging_collector=off','postgres'],
                           text=True, input=sql.replace('\n\n','\n')+'\n', capture_output=True, timeout=60)
     if proc.returncode or any(s in proc.stderr for s in ('ERROR:', 'FATAL:', 'PANIC:')) or not target.is_file():
-        raise SystemExit('dictionary migration failed '+proc.stderr[-900:])
+        diagnostics = [line for line in proc.stderr.splitlines() if
+                       any(mark in line for mark in ('ERROR:', 'FATAL:', 'PANIC:', 'DETAIL:', 'HINT:'))]
+        raise SystemExit('dictionary migration failed '+('\n'.join(diagnostics) or proc.stderr[-900:])[:3000])
     records = [json.loads(x) for x in target.read_text().splitlines()]
     return {t['name']: t for t in records}, inputs
 
@@ -120,6 +122,8 @@ GROUPS = {
         'role_grant': '按主体和范围即时核验的角色授权。',
         'session': '短期登录会话，仅保存令牌摘要。',
         'api_idempotency': '已提交的业务请求摘要、返回状态及首次结果。排除登录。',
+        'evidence_hold': '追加记录业务范围的调查保全及逐项解除，包含申请人、独立复核人和签名所覆盖的变更单摘要。',
+        'active_evidence_hold': '尚未解除的保全。存在任一记录时停止回收该范围过期的临时证据。',
         'audit_event': '身份、授权、业务及运维动作的脱敏审计记录。',
         'alert': '按业务对象去重的业务告警。确认与解除分开。',
         'recovery_point': '系统成功记录的备份点摘要索引，恢复还需核实实际介质。',
@@ -162,6 +166,8 @@ FIELDS = {
     'failures':'当前锁定周期累计登录失败次数', 'locked_until':'连续失败后的临时锁定截止时刻',
     'role':'该范围授予的角色', 'grant_change':'拟变更的账号、角色和启用标记', 'expires_at':'会话过期时刻',
     'revoked':'会话已被撤销', 'token_hash':'高熵会话令牌的 SHA-256 摘要',
+    'change_id':'独立签署的变更编号', 'operator_id':'变更发起人员标识', 'reviewer':'独立审核人标识',
+    'releases':'被本次解除的原保全编号，发起保全时为空', 'approval_sha256':'签署的变更记录字节摘要',
     'operation':'请求方法及应用路径', 'request_id':'请求跟踪号', 'response':'已提交操作的首次 JSON 响应',
     'status':'首次响应的 HTTP 状态码', 'detail':'脱敏的审计详情', 'code':'告警原因码',
     'object_key':'告警对应的业务对象键', 'last_seen':'最近一次检测到异常的时刻', 'closed_at':'告警解除时刻',

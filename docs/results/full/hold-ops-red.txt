@@ -1,0 +1,190 @@
+test_evidence_approval (__main__.Operations.test_evidence_approval) ...
+  test_evidence_approval (__main__.Operations.test_evidence_approval) (action='hold-evidence', params={'hold_id': 'CASE_02'}) ... FAIL
+  test_evidence_approval (__main__.Operations.test_evidence_approval) (action='hold-evidence', params={'scope_id': "unsafe'"}) ... FAIL
+  test_evidence_approval (__main__.Operations.test_evidence_approval) (action='hold-evidence', params={'hold_id': ''}) ... FAIL
+  test_evidence_approval (__main__.Operations.test_evidence_approval) (action='hold-evidence', params={'operator': 'operator name'}) ... FAIL
+  test_evidence_approval (__main__.Operations.test_evidence_approval) (action='hold-evidence', params={'operators': [], 'reviewer': 'OperatorA'}) ... FAIL
+  test_evidence_approval (__main__.Operations.test_evidence_approval) (action='hold-evidence', params={'actions': ['hold-evidence', 'activate']}) ... FAIL
+  test_evidence_approval (__main__.Operations.test_evidence_approval) (action='hold-evidence', params={'change': '../change'}) ... FAIL
+  test_evidence_approval (__main__.Operations.test_evidence_approval) (action='release-evidence', params={'hold_id': 'LIFT_1'}) ... FAIL
+  test_evidence_approval (__main__.Operations.test_evidence_approval) (action='release-evidence', params={'scope_id': "unsafe'"}) ... FAIL
+  test_evidence_approval (__main__.Operations.test_evidence_approval) (action='release-evidence', params={'hold_id': ''}) ... FAIL
+  test_evidence_approval (__main__.Operations.test_evidence_approval) (action='release-evidence', params={'operator': 'operator name'}) ... FAIL
+  test_evidence_approval (__main__.Operations.test_evidence_approval) (action='release-evidence', params={'operators': [], 'reviewer': 'OperatorA'}) ... FAIL
+  test_evidence_approval (__main__.Operations.test_evidence_approval) (action='release-evidence', params={'actions': ['release-evidence', 'activate']}) ... FAIL
+  test_evidence_approval (__main__.Operations.test_evidence_approval) (action='release-evidence', params={'change': '../change'}) ... FAIL
+test_evidence_approval (__main__.Operations.test_evidence_approval) ... ERROR
+test_signed_replacement_review (__main__.Operations.test_signed_replacement_review) ... ERROR
+
+======================================================================
+ERROR: test_evidence_approval (__main__.Operations.test_evidence_approval)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 366, in test_evidence_approval
+    result=subprocess.run([ROOT/'ops/evidence-hold.sh'],capture_output=True)
+  File "/usr/lib64/python3.14/subprocess.py", line 555, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.14/subprocess.py", line 1039, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.14/subprocess.py", line 1875, in _execute_child
+    self._posix_spawn(args, executable, env, restore_signals, close_fds,
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                      p2cread, p2cwrite,
+                      ^^^^^^^^^^^^^^^^^^
+                      c2pread, c2pwrite,
+                      ^^^^^^^^^^^^^^^^^^
+                      errread, errwrite)
+                      ^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.14/subprocess.py", line 1819, in _posix_spawn
+    self.pid = os.posix_spawn(executable, args, env, **kwargs)
+               ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'ops/evidence-hold.sh'
+
+======================================================================
+ERROR: test_signed_replacement_review (__main__.Operations.test_signed_replacement_review)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 384, in test_signed_replacement_review
+    self.assertEqual(bound['_verified_sha256'],hashlib.sha256(record.read_bytes()).hexdigest())
+                     ~~~~~^^^^^^^^^^^^^^^^^^^^
+KeyError: '_verified_sha256'
+
+======================================================================
+FAIL: test_evidence_approval (__main__.Operations.test_evidence_approval) (action='hold-evidence', params={'hold_id': 'CASE_02'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 364, in test_evidence_approval
+    with self.subTest(action=action,params=bad), self.assertRaises((ValueError,SystemExit)):
+                                                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'SystemExit'>) not raised
+
+======================================================================
+FAIL: test_evidence_approval (__main__.Operations.test_evidence_approval) (action='hold-evidence', params={'scope_id': "unsafe'"})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 364, in test_evidence_approval
+    with self.subTest(action=action,params=bad), self.assertRaises((ValueError,SystemExit)):
+                                                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'SystemExit'>) not raised
+
+======================================================================
+FAIL: test_evidence_approval (__main__.Operations.test_evidence_approval) (action='hold-evidence', params={'hold_id': ''})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 364, in test_evidence_approval
+    with self.subTest(action=action,params=bad), self.assertRaises((ValueError,SystemExit)):
+                                                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'SystemExit'>) not raised
+
+======================================================================
+FAIL: test_evidence_approval (__main__.Operations.test_evidence_approval) (action='hold-evidence', params={'operator': 'operator name'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 364, in test_evidence_approval
+    with self.subTest(action=action,params=bad), self.assertRaises((ValueError,SystemExit)):
+                                                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'SystemExit'>) not raised
+
+======================================================================
+FAIL: test_evidence_approval (__main__.Operations.test_evidence_approval) (action='hold-evidence', params={'operators': [], 'reviewer': 'OperatorA'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 364, in test_evidence_approval
+    with self.subTest(action=action,params=bad), self.assertRaises((ValueError,SystemExit)):
+                                                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'SystemExit'>) not raised
+
+======================================================================
+FAIL: test_evidence_approval (__main__.Operations.test_evidence_approval) (action='hold-evidence', params={'actions': ['hold-evidence', 'activate']})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 364, in test_evidence_approval
+    with self.subTest(action=action,params=bad), self.assertRaises((ValueError,SystemExit)):
+                                                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'SystemExit'>) not raised
+
+======================================================================
+FAIL: test_evidence_approval (__main__.Operations.test_evidence_approval) (action='hold-evidence', params={'change': '../change'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 364, in test_evidence_approval
+    with self.subTest(action=action,params=bad), self.assertRaises((ValueError,SystemExit)):
+                                                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'SystemExit'>) not raised
+
+======================================================================
+FAIL: test_evidence_approval (__main__.Operations.test_evidence_approval) (action='release-evidence', params={'hold_id': 'LIFT_1'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 364, in test_evidence_approval
+    with self.subTest(action=action,params=bad), self.assertRaises((ValueError,SystemExit)):
+                                                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'SystemExit'>) not raised
+
+======================================================================
+FAIL: test_evidence_approval (__main__.Operations.test_evidence_approval) (action='release-evidence', params={'scope_id': "unsafe'"})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 364, in test_evidence_approval
+    with self.subTest(action=action,params=bad), self.assertRaises((ValueError,SystemExit)):
+                                                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'SystemExit'>) not raised
+
+======================================================================
+FAIL: test_evidence_approval (__main__.Operations.test_evidence_approval) (action='release-evidence', params={'hold_id': ''})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 364, in test_evidence_approval
+    with self.subTest(action=action,params=bad), self.assertRaises((ValueError,SystemExit)):
+                                                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'SystemExit'>) not raised
+
+======================================================================
+FAIL: test_evidence_approval (__main__.Operations.test_evidence_approval) (action='release-evidence', params={'operator': 'operator name'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 364, in test_evidence_approval
+    with self.subTest(action=action,params=bad), self.assertRaises((ValueError,SystemExit)):
+                                                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'SystemExit'>) not raised
+
+======================================================================
+FAIL: test_evidence_approval (__main__.Operations.test_evidence_approval) (action='release-evidence', params={'operators': [], 'reviewer': 'OperatorA'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 364, in test_evidence_approval
+    with self.subTest(action=action,params=bad), self.assertRaises((ValueError,SystemExit)):
+                                                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'SystemExit'>) not raised
+
+======================================================================
+FAIL: test_evidence_approval (__main__.Operations.test_evidence_approval) (action='release-evidence', params={'actions': ['release-evidence', 'activate']})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 364, in test_evidence_approval
+    with self.subTest(action=action,params=bad), self.assertRaises((ValueError,SystemExit)):
+                                                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'SystemExit'>) not raised
+
+======================================================================
+FAIL: test_evidence_approval (__main__.Operations.test_evidence_approval) (action='release-evidence', params={'change': '../change'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 364, in test_evidence_approval
+    with self.subTest(action=action,params=bad), self.assertRaises((ValueError,SystemExit)):
+                                                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'SystemExit'>) not raised
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.023s
+
+FAILED (failures=14, errors=2)

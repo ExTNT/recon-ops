@@ -7,7 +7,8 @@ import re
 import stat
 import sys
 
-ACTIONS = {
+HOLDS = {'hold-evidence', 'release-evidence'}
+ACTIONS = HOLDS | {
     'activate', 'upgrade', 'rollback', 'drill', 'resume', 'restore', 'rotate', 'enroll',
     'qualify', 'prepare-rebuild', 'rebuild', 'freeze', 'review-day', 'review-outbox',
 }
@@ -48,6 +49,17 @@ def bind(x, action, installed, environment, restore_point=None):
         raise ValueError('test approval outside isolation')
     if not re.fullmatch(r'recon_[0-9]{8}T[0-9]{6}Z', x['backup']):
         raise ValueError('backup identity')
+    if action in HOLDS:
+        if __package__:
+            from .signed_record import reviewers
+        else:
+            from signed_record import reviewers
+        reviewers(x.get('operator'), x.get('reviewer'))
+        if (x.get('actions') != [action] or
+                not all(isinstance(x.get(key),str) and re.fullmatch(r'[A-Za-z0-9_-]{3,64}',x[key])
+                        for key in ('change','scope_id','hold_id')) or
+                (x['change'] == x['hold_id']) != (action == 'hold-evidence')):
+            raise ValueError('wrong hold target')
     if action in ('prepare-rebuild', 'rebuild'):
         if (x.get('actions') != [action] or x.get('old_writer_fenced') is not True
                 or not re.fullmatch(r'[A-Za-z0-9_-]{3,64}', x.get('source_instance', ''))
@@ -84,6 +96,8 @@ def reviewed_transfer(path, action, public_key):
     x = decode(raw)
     if not isinstance(x, dict):
         raise ValueError('invalid approval')
+    if action in HOLDS:
+        x['_verified_sha256'] = hashlib.sha256(raw).hexdigest()
     if action == 'rebuild':
         review = checked_file(Path(str(path)+'.review'), 4*1024*1024)
         if hashlib.sha256(review).hexdigest() != x.get('delivery_review_sha256'):
@@ -95,7 +109,7 @@ def main(path, instance, action, target, restore_point=None):
     s = path.lstat()
     if not stat.S_ISREG(s.st_mode) or s.st_uid != 0 or stat.S_IMODE(s.st_mode) != 0o600 or s.st_size > 65536:
         raise ValueError('approval file permissions or size')
-    if action in ('prepare-rebuild', 'rebuild'):
+    if action in HOLDS or action in ('prepare-rebuild', 'rebuild'):
         x = reviewed_transfer(path, action, Path('/etc/recon/incident-review.pub'))
     else:
         x = decode(path.read_bytes())
@@ -108,7 +122,7 @@ def main(path, instance, action, target, restore_point=None):
     bind(x, action, installed, environment, restore_point)
     # A safety freeze must remain possible when the repository is impaired.
     # The full chain and maximum point age are checked by check-backup.sh.
-    if action not in ('restore', 'prepare-rebuild', 'freeze', 'review-day', 'review-outbox'):
+    if action not in ('restore', 'prepare-rebuild', 'freeze', 'hold-evidence', 'review-day', 'review-outbox'):
         metadata = Path('/mnt/recon-backup/points') / x['backup'] / 'point.json'
         if metadata.resolve(strict=True) != metadata:
             raise ValueError('backup path')

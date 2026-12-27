@@ -52,11 +52,12 @@ wait_migration() {
     block "$job not complete within 1830s. Check the migration ledger and keep output frozen"
 }
 assert_instance() {
-    local id=$1
+    local id=$1 volumes=${2:-all}
+    [[ $volumes == all || $volumes == primary ]] || block "unexpected volume selection"
     require_root
     instance_id "$id"
     [[ ! -L /etc/recon && -s /etc/recon/instance && $(cat /etc/recon/instance) == "$id" ]] || block 'instance mismatch'
-    "$RELEASE_ROOT/ops/check-volumes.sh" "$id"
+    "$RELEASE_ROOT/ops/check-volumes.sh" "$id" "$volumes"
     [[ $(kc get ns recon -o jsonpath='{.metadata.uid}') == "$(cat /etc/recon/namespace-uid)" ]] || block 'cluster mismatch'
     [[ $(sql_read "select instance_id from system_gate") == "$id" ]] || block "database mismatch"
     [[ $(kn get configmap runtime -o jsonpath='{.data.RECON_INSTANCE}') == "$id" ]] || block 'runtime mismatch'

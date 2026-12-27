@@ -52,6 +52,8 @@ def fresh(target):
 
 
 def exercise(source, files, target, transfer, volumes):
+    request = "select record_evidence_hold('{}','TEST01','{}',{},'operatorA','reviewerB',repeat('{}',64))"
+    assert source.query(request.format(OLD,'DR_HOLD','null','a')) == 'HELD'
     source.export(transfer, files, OLD, NEW, POINT, '1.0.0-test', 'PREP_TEST')
     seal = checksum(transfer/'manifest.json')
     with blocked('digest'):
@@ -116,6 +118,12 @@ def exercise(source, files, target, transfer, volumes):
     assert target.query("set role recon_app; select nextval('audit_event_id_seq')>(select max(id) from audit_event)") == 't'
     with blocked('vacant'):
         target.vacant(NEW)
+    assert target.query("set role recon_app; select change_id from active_evidence_hold") == 'DR_HOLD'
+    assert target.query(request.format(NEW,'DR_RELEASE',"'DR_HOLD'",'b')) == 'RELEASED'
+    assert target.query("select count(*) from active_evidence_hold") == '0'
+    assert source.query("select change_id from active_evidence_hold") == 'DR_HOLD'
+    assert source.query(request.format(OLD,'DR_LIFT',"'DR_HOLD'",'c')) == 'RELEASED'
+    print('PASS active hold retained, independent releases on original and new instance')
     print('PASS two clusters,', len(meta['counts']), 'tables,',len(meta['sequences']),
           'sequences, ACL, session revocation, exact refs, two reports, two receipts, FK and audit continuity')
 

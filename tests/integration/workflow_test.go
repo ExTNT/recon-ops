@@ -724,6 +724,9 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	must(t, app.Cleanup(ctx, d, false))
 	_, e = os.Stat(expiredWork)
 	must(t, e)
+	if os.Getenv("RECON_TEST_SOCKET") != "" {
+		testEvidenceHolds(t, d, expiredWork)
+	}
 	must(t, app.Cleanup(ctx, d, true))
 	_, e = os.Stat(live)
 	must(t, e)

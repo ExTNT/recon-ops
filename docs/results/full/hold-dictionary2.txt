@@ -1,0 +1,3 @@
+bash ops/test-db.sh dictionary
+dictionary migration failed 2026-12-27 23:24:28.616 CST [536544] ERROR:  syntax error at or near "placing" at character 27312
+make: *** [Makefile:70: dictionary] Error 1

@@ -1,0 +1,56 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · rebuild
+CREATE DATABASE
+=== RUN   TestWorkflow
+    workflow_test.go:207: 20 real PostgreSQL claimants
+    workflow_test.go:254: worker PID 537696, takeover PID 537701
+    workflow_test.go:270: lease tokens 1 -> 2, stale progress and candidate rows 0
+    workflow_test.go:273: EVIDENCE A08
+2026/12/27 23:25:03 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=4
+    workflow_test.go:517: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:518: EVIDENCE A13
+    workflow_test.go:519: EVIDENCE A15
+waiting for server to start.... done
+server started
+waiting for server to shut down.... done
+server stopped
+PASS two clusters, 42 tables, 22 sequences, ACL, session revocation, exact refs, two reports, two receipts, FK and audit continuity
+    workflow_test.go:556: EVIDENCE A05
+    workflow_test.go:559: EVIDENCE A01
+    workflow_test.go:564: EVIDENCE A16
+    workflow_test.go:580: EVIDENCE A07
+2026/12/27 23:25:05 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=5 revision=3 build=integration error_code=RESOURCE_LIMIT elapsed_ms=0
+2026/12/27 23:25:05 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=6 revision=3 build=integration elapsed_ms=3
+    workflow_test.go:605: EVIDENCE A12
+    workflow_test.go:608: scratch quota 1 byte → 67108864 bytes; old current report and 3 source manifests retained
+    workflow_test.go:610: EVIDENCE A21
+2026/12/27 23:25:05 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=4 attempt_id=7 revision=4 build=integration elapsed_ms=4
+    workflow_test.go:649: EVIDENCE A02
+2026/12/27 23:25:05 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=5 attempt_id=8 revision=5 build=integration error_code=DUPLICATE_KEY elapsed_ms=0
+    workflow_test.go:659: EVIDENCE A04
+2026/12/27 23:25:05 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=6 attempt_id=9 revision=6 build=integration elapsed_ms=4
+    workflow_test.go:677: EVIDENCE A14
+    workflow_test.go:678: UNKNOWN prevented withdrawal without losing the delivery or pending request
+    workflow_test.go:678: unavailable report: bounded retry, UNKNOWN, premature restart rejected, recovery reused original outbox without a new receipt
+    workflow_test.go:691: recovery references verified and missing SENT outcome rejected
+    workflow_test.go:716: EVIDENCE A06
+attempt=1 apply=false
+attempt=1 apply=true
+    workflow_test.go:728: cleanup did not wait for the pending hold: <nil>
+--- FAIL: TestWorkflow (5.73s)
+FAIL
+FAIL	recon/tests/integration	5.738s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [ops.mk:53: test-rebuild] Error 1

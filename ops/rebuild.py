@@ -31,7 +31,7 @@ ORDERED = {
     'session': 'token_hash', 'approval': 'id', 'receipt': 'id',
     'audit_event': 'id', 'report': 'id', 'delivery': 'id',
     'day_control': 'scope_id,business_date', 'system_gate': 'singleton',
-    'config_version': 'id', 'outbox': 'id',
+    'config_version': 'id', 'outbox': 'id', 'evidence_hold': 'change_id',
 }
 KUBE = ('/usr/local/bin/k3s','kubectl','--kubeconfig=/etc/rancher/k3s/k3s.yaml',
         '--request-timeout=4h','-n','recon','exec','-i','db-0','--')

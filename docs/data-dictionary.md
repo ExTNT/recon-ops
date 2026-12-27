@@ -1,6 +1,6 @@
 # PostgreSQL 数据字典
 
-在 PostgreSQL 16 的空库执行 14 次迁移后读取系统目录。共 41 张表、3 个视图、315 个字段。
+在 PostgreSQL 16 的空库执行 15 次迁移后读取系统目录。共 42 张表、4 个视图、326 个字段。
 
 按范围授权，业务日按范围时区解释。时间戳保存绝对时刻。视图空值由来源和连接方式决定。编号字段的序列不承诺连续。
 
@@ -568,7 +568,7 @@
 |`action`|`text`|是|—|记录的业务动作或决定|
 |`digest`|`text`|是|—|对应内容的 SHA-256 摘要|
 |`version`|`bigint`|是|—|并发控制或审批绑定的对象版本|
-|`reviewer`|`text`|是|—|独立复核账号|
+|`reviewer`|`text`|是|—|独立审核人标识|
 |`reason`|`text`|是|—|操作依据或处置说明|
 |`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
 
@@ -829,6 +829,44 @@
 - 约束 `UNIQUE (actor, request_id)`
 - 约束 `PRIMARY KEY (actor, scope_id, operation, key)`
 
+### `evidence_hold`
+
+追加记录业务范围的调查保全及逐项解除，包含申请人、独立复核人和签名所覆盖的变更单摘要。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`change_id`|`text`|是|—|独立签署的变更编号|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`instance_id`|`text`|是|—|与主机卷标及数据库一致的实例号|
+|`releases`|`text`|否|—|被本次解除的原保全编号，发起保全时为空|
+|`operator_id`|`text`|是|—|变更发起人员标识|
+|`reviewer`|`text`|是|—|独立审核人标识|
+|`approval_sha256`|`text`|是|—|签署的变更记录字节摘要|
+|`created_at`|`timestamp with time zone`|是|`clock_timestamp()`|记录创建时刻|
+
+- 约束 `CHECK (approval_sha256 ~ '^[0-9a-f]{64}$'::text)`
+- 约束 `CHECK (change_id ~ '^[A-Za-z0-9_-]{3,64}$'::text)`
+- 约束 `CHECK (lower(reviewer) <> lower(operator_id))`
+- 约束 `CHECK (releases IS NULL OR releases <> change_id)`
+- 约束 `CHECK (operator_id ~ '^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$'::text)`
+- 约束 `PRIMARY KEY (change_id)`
+- 约束 `UNIQUE (releases)`
+- 约束 `CHECK (reviewer ~ '^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$'::text)`
+- 约束 `UNIQUE (scope_id, change_id)`
+- 约束 `FOREIGN KEY (scope_id) REFERENCES scope(id)`
+- 约束 `FOREIGN KEY (scope_id, releases) REFERENCES evidence_hold(scope_id, change_id)`
+- 触发器 `append_only`
+
+### `active_evidence_hold` 视图
+
+尚未解除的保全。存在任一记录时停止回收该范围过期的临时证据。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`change_id`|`text`|视来源|—|独立签署的变更编号|
+|`scope_id`|`text`|视来源|—|核对范围标识|
+|`created_at`|`timestamp with time zone`|视来源|—|记录创建时刻|
+
 ### `audit_event`
 
 身份、授权、业务及运维动作的脱敏审计记录。
@@ -900,3 +938,4 @@
 |[012_role_boundaries.sql](../db/migrations/012_role_boundaries.sql)|`16ace2f16d136a2e0989a2774f2117ad7a3a79b1c482d830393cb442902eb850`|
 |[013_principal_mode.sql](../db/migrations/013_principal_mode.sql)|`68e21f56c19490aeae98aa591318b29b941a1ce581f3ad3c999a620ea395a66f`|
 |[014_case_counts.sql](../db/migrations/014_case_counts.sql)|`39cde85a5fea93e2e62cf8d1c89da4005fa6edc093a206e32f4ebf1622465468`|
+|[015_evidence_hold.sql](../db/migrations/015_evidence_hold.sql)|`f58b8354ee0947a1d9bf7cdc31a73a09827ebf26bd88adf29bfe119848dba311`|
