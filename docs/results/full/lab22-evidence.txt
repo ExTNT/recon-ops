@@ -1,0 +1,14 @@
+release inventory, SBOM and image configuration digests verified
+验收索引已核对，共 95 次记录，按场景统计 {"BLOCKED": 9, "FAIL": 0, "NOT_RUN": 0, "PASS": 17}
+308f5f665ad7e9463730b7b266c404e8a65df396065539995bf005f7157ce76a recon-evidence-1.0.0-lab.22-fc3dababa0e2ee7d.tar.gz
+已核对所列发行清单和汇总一致性。现场凭据、原始附件和授权仍由独立复核方保管。
+release inventory, SBOM and image configuration digests verified
+验收索引已核对，共 95 次记录，按场景统计 {"BLOCKED": 9, "FAIL": 0, "NOT_RUN": 0, "PASS": 17}
+308f5f665ad7e9463730b7b266c404e8a65df396065539995bf005f7157ce76a recon-evidence-1.0.0-lab.22-fc3dababa0e2ee7d.tar.gz
+已核对所列发行清单和汇总一致性。现场凭据、原始附件和授权仍由独立复核方保管。
+history.json
+manifest.json
+registry.json
+report.json
+results.md
+verified version, exact review and release digests 1.0.0-lab.22 65e12ed3a34341b78100f5dea7e0f85e0ec4425160acda204bb4e056aef1b022
