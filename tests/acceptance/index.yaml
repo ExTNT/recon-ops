@@ -1,0 +1,354 @@
+[
+  {
+    "id": "A01",
+    "task_ids": [
+      "P07",
+      "P08"
+    ],
+    "environment": "postgres",
+    "runner": "make test-scan",
+    "scenario": "日历 · 休市与跨日",
+    "assertions": "休市日不催件。跨午夜补跑使用原业务日期，不能按系统当天归属。",
+    "evidence": "应到表、业务日和校验时钟",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A02",
+    "task_ids": [
+      "P06",
+      "P07",
+      "P08"
+    ],
+    "environment": "postgres",
+    "runner": "make test-scan",
+    "scenario": "日历 · 缺件与零成交",
+    "assertions": "过截止时间仅到一侧要发告警。只有核准的零成交清单可得到零笔结果。",
+    "evidence": "缺件告警、零成交声明",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A03",
+    "task_ids": [
+      "P04",
+      "P06"
+    ],
+    "environment": "postgres",
+    "runner": "make test-ingest",
+    "scenario": "接入 · 半文件与错版本",
+    "assertions": "未完成写入的文件不消费。清单版本、行数或摘要不符时隔离并记录原因。",
+    "evidence": "拒收码与隔离记录",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A04",
+    "task_ids": [
+      "P06",
+      "P10",
+      "P12"
+    ],
+    "environment": "postgres",
+    "runner": "make test-fault",
+    "scenario": "接入 · 重复与非法记录",
+    "assertions": "重复成交键、负金额和越界金额不得静默合并。批次失败时不发布结果。",
+    "evidence": "逻辑行号和原版指针",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A05",
+    "task_ids": [
+      "P04",
+      "P06",
+      "P13"
+    ],
+    "environment": "postgres",
+    "runner": "make test-publish",
+    "scenario": "接入 · 原件留存",
+    "assertions": "收到修正版后仍能定位旧版原件和清单，二者不可互相覆盖。",
+    "evidence": "两版归档摘要和引用",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A06",
+    "task_ids": [
+      "P07",
+      "P08",
+      "P22"
+    ],
+    "environment": "postgres",
+    "runner": "make test-scan",
+    "scenario": "调度 · 整点漏触发",
+    "assertions": "停止巡检后恢复，应到清单能找回漏跑任务。相同原因不反复通知。",
+    "evidence": "扫描水位与去重记录",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A07",
+    "task_ids": [
+      "P08",
+      "P09",
+      "P13"
+    ],
+    "environment": "postgres",
+    "runner": "make test-lease",
+    "scenario": "调度 · 并行补跑",
+    "assertions": "同批次同时自动触发和人工补跑，只能产生一个生效版本。",
+    "evidence": "并发请求及唯一结果查询",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A08",
+    "task_ids": [
+      "P09",
+      "P25"
+    ],
+    "environment": "postgres",
+    "runner": "make test-lease",
+    "scenario": "调度 · 旧执行回写",
+    "assertions": "模拟 Worker 超时再恢复。接管成功后旧租约持有者不能提交。",
+    "evidence": "两个连接的令牌和受影响行数",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A09",
+    "task_ids": [
+      "P10",
+      "P11",
+      "P12"
+    ],
+    "environment": "local",
+    "runner": "make test-core",
+    "scenario": "对账 · 完全一致与行序变化",
+    "assertions": "打乱一侧顺序，匹配笔数与金额均保持一致，差异总数为零。",
+    "evidence": "归并前后结果内容摘要",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A10",
+    "task_ids": [
+      "P11",
+      "P12"
+    ],
+    "environment": "local",
+    "runner": "make test-core",
+    "scenario": "对账 · 总额相等但逐笔不同",
+    "assertions": "构造等额相反两笔偏差。必须检出两条金额差异，不能仅按总额判平。",
+    "evidence": "第 1 节的预期与实测 JSON",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A11",
+    "task_ids": [
+      "P11",
+      "P12"
+    ],
+    "environment": "local",
+    "runner": "make test-core",
+    "scenario": "对账 · 单边与守恒",
+    "assertions": "两侧行数分别等于匹配、金额差与本方独有之和。分项金额差之和等于总额差。",
+    "evidence": "按币种和单位的控制表",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A12",
+    "task_ids": [
+      "P09",
+      "P13",
+      "P25"
+    ],
+    "environment": "postgres",
+    "runner": "make test-fault",
+    "scenario": "对账 · 途中异常退出",
+    "assertions": "中断后重试无残留半成品。异常退出时旧报告仍可读取。",
+    "evidence": "中断点与恢复前后查询",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A13",
+    "task_ids": [
+      "P13",
+      "P16"
+    ],
+    "environment": "postgres",
+    "runner": "make test-publish",
+    "scenario": "报告 · 候选与发布",
+    "assertions": "候选不替换有效结果。发布后仅有一份当前结果，旧版本可追溯。",
+    "evidence": "审批与指针切换事务",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A14",
+    "task_ids": [
+      "P13",
+      "P14",
+      "P18"
+    ],
+    "environment": "postgres",
+    "runner": "make test-cases",
+    "scenario": "报告 · 更正及处置",
+    "assertions": "更正输入产生新版本。差异原因、操作者、时间和原结果保留。",
+    "evidence": "修订链、差异事件、复核人",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A15",
+    "task_ids": [
+      "P15",
+      "P25"
+    ],
+    "environment": "postgres",
+    "runner": "make test-delivery",
+    "scenario": "回执 · 回执丢失与重复",
+    "assertions": "重试沿用送达标识。重复回执不会将同一版本再交付一次。",
+    "evidence": "投递键、签收与重试次数",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A16",
+    "task_ids": [
+      "P16",
+      "P17",
+      "P18"
+    ],
+    "environment": "postgres",
+    "runner": "make test-auth",
+    "scenario": "权限 · 访问限制",
+    "assertions": "只读角色不能补跑、发布或改权限。拒绝事件可追踪到具体账号。",
+    "evidence": "角色、范围、状态码与拒绝审计",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A17",
+    "task_ids": [
+      "P17",
+      "P18",
+      "P26"
+    ],
+    "environment": "operator",
+    "runner": "make test-auth",
+    "scenario": "权限 · 敏感数据",
+    "assertions": "核查门户、接口、下载与日志。令牌、口令及敏感原始记录不得进入普通日志。",
+    "evidence": "脱敏检查报告",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A18",
+    "task_ids": [
+      "P19",
+      "P20",
+      "P21"
+    ],
+    "environment": "operator",
+    "runner": "make verify-offline",
+    "scenario": "部署 · 本机离线安装",
+    "assertions": "离线安装后从本机访问 Nginx，应能通过 Tomcat 门户查询内网 API 数据。",
+    "evidence": "空缓存断网安装和浏览器记录",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A19",
+    "task_ids": [
+      "P05",
+      "P21",
+      "P29"
+    ],
+    "environment": "operator",
+    "runner": "make drill-cutover",
+    "scenario": "部署 · 迁移与应用回退",
+    "assertions": "升级后发现异常，恢复上一版本。核对库表兼容性、原报告和未完任务。",
+    "evidence": "升级前后版本及数据比对",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A20",
+    "task_ids": [
+      "P10",
+      "P12",
+      "P26"
+    ],
+    "environment": "operator",
+    "runner": "make qualify",
+    "scenario": "性能 · 整批峰值",
+    "assertions": "按容量测算页峰值输入压测，齐件至候选报告耗时达标，记录峰值内存与临盘。",
+    "evidence": "各轮时长、资源和守恒结果",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A21",
+    "task_ids": [
+      "P04",
+      "P22",
+      "P25"
+    ],
+    "environment": "postgres",
+    "runner": "make test-fault",
+    "scenario": "性能 · 磁盘不足",
+    "assertions": "限制临时区空间触发告警。保留原件与已发布结果，腾出空间后可恢复。",
+    "evidence": "容量曲线和释放后复测",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A22",
+    "task_ids": [
+      "P08",
+      "P09",
+      "P24"
+    ],
+    "environment": "operator",
+    "runner": "make drill-restore",
+    "scenario": "恢复 · 主机重启",
+    "assertions": "数据盘完好。恢复后校验读写、租约与补跑，耗时符合容量测算页目标。",
+    "evidence": "开机时间线及漏批验证",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A23",
+    "task_ids": [
+      "P23",
+      "P24"
+    ],
+    "environment": "operator",
+    "runner": "make drill-restore",
+    "scenario": "恢复 · 异盘重建",
+    "assertions": "具备离机全备和连续 WAL，验证恢复点及重建时间。无独立介质时标记受阻。",
+    "evidence": "物理介质、共同恢复点和计时",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A24",
+    "task_ids": [
+      "P27",
+      "P28"
+    ],
+    "environment": "operator",
+    "runner": "make shadow-verify",
+    "scenario": "切换 · 影子核对",
+    "assertions": "连续五个有效业务日均已核对。保存逐日差异说明，影子流程不向正式下游发送。",
+    "evidence": "五个连续有效日的人工复核",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A25",
+    "task_ids": [
+      "P21",
+      "P29"
+    ],
+    "environment": "operator",
+    "runner": "make drill-cutover",
+    "scenario": "切换 · 切换与回撤",
+    "assertions": "切换前核对输出归属，回撤后恢复原调度，逐批核对回执无遗漏、无重复。",
+    "evidence": "变更单、调度和回执对照",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "A26",
+    "task_ids": [
+      "P30"
+    ],
+    "environment": "operator",
+    "runner": "make handover-check",
+    "scenario": "交接 · 可操作性",
+    "assertions": "按手册独立复核版本、路径、备份、恢复与故障处置，未闭项有跟踪记录。",
+    "evidence": "独立操作记录与未关闭项",
+    "status": "NOT_RUN"
+  }
+]

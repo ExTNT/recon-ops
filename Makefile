@@ -1,0 +1,33 @@
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+VERSION ?= 1.0.0-rc.1
+ARCH ?= amd64
+PROFILE ?= compact
+export GOCACHE ?= $(CURDIR)/.local/go-cache
+export GOPATH ?= $(CURDIR)/.local/go
+export VERSION PROFILE ARCH
+-include ops.mk engine.mk portal.mk
+.PHONY: help verify build test-config test-storage test-calendar test-db test-ingest test-scan test-lease test-publish test-cases test-delivery test-api test-auth test-fault acceptance acceptance-report qualify source-package
+help:
+	@cat docs/commands.md
+build:
+	@mkdir -p bin
+	CGO_ENABLED=0 go build -trimpath -ldflags "-X main.version=$(VERSION)" -o bin/recon ./cmd/recon
+test-config test-storage test-calendar:
+	go test -count=1 ./internal/$(@:test-%=%)
+test-db test-ingest test-scan test-lease test-publish test-cases test-delivery test-api test-auth test-fault:
+	@bash ops/test-db.sh $(@:test-%=%)
+verify: test-config test-storage test-calendar test-contract test-core test-db test-ops
+	go test -race ./...
+	go vet ./...
+	@for f in ops/*.sh; do bash -n "$$f" && shellcheck -x "$$f" || exit 1; done
+	@if git rev-parse --git-dir >/dev/null 2>&1; then git diff --check; else echo 'Git 工作树不可用，跳过差异检查'; fi
+	$(MAKE) test-portal
+acceptance:
+	@python3 ops/acceptance.py "$(CASE)"
+acceptance-report:
+	@python3 ops/acceptance.py report
+source-package: build
+	bash ops/source-package.sh
+qualify: build
+	bash ops/qualify.sh

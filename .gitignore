@@ -1,0 +1,14 @@
+.git/
+.agents/
+.aws/
+.codex/
+.local/
+dist/
+bin/
+evidence/
+portal/target/
+*.log
+*.key
+*.pem
+.env
+__pycache__/
