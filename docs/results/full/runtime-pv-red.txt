@@ -1,0 +1,26 @@
+test_resolved_runtime (__main__.Operations.test_resolved_runtime) ...
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='NetworkPolicy', name='to-api') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='PersistentVolume', name='recon-backup') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='PersistentVolume', name='recon-work') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='PersistentVolumeClaim', name='reports') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='PersistentVolumeClaim', name='archive') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='ServiceAccount', name='recon') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='Deployment', name='api') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='Deployment', name='portal') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='Deployment', name='worker') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='Deployment', name='worker') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='Deployment', name='dispatch') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='NetworkPolicy', name='to-api') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='PersistentVolume', name='recon-backup') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='PersistentVolume', name='recon-work') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='PersistentVolumeClaim', name='reports') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='PersistentVolumeClaim', name='archive') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='ServiceAccount', name='recon') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='Deployment', name='api') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='Deployment', name='portal') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='Deployment', name='worker') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='Deployment', name='worker') ... FAIL
+  test_resolved_runtime (__main__.Operations.test_resolved_runtime) (kind='Deployment', name='dispatch') ... FAIL
+Ran 1 test in 0.595s
+
+FAILED (failures=22)

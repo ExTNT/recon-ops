@@ -132,6 +132,12 @@ class Operations(unittest.TestCase):
             for item in list(actual):
                 kind,name=runtime.identity(item)
                 spec=item.get("spec",{})
+                if kind in ('PersistentVolume','PersistentVolumeClaim'):
+                    item['status']={'phase':'Bound'}
+                    if kind=='PersistentVolumeClaim':
+                        item['metadata']['uid']='volume-'+name
+                    else:
+                        spec['claimRef']['uid']='volume-'+spec['claimRef']['name']
                 if kind=='Service':
                     spec.setdefault('clusterIP','10.43.0.5')
                     spec['type']='ClusterIP'
@@ -157,6 +163,30 @@ class Operations(unittest.TestCase):
                 ctrl=next(d for d in broken if runtime.identity(d)==(kind,name))
                 runtime.template(ctrl)['containers'][0]['image']+='-wrong'
                 with self.assertRaises(SystemExit):verify(broken)
+            for kind,name,damage in [
+                ("NetworkPolicy","to-api",lambda d:d['spec'].update(egress=[{}])),
+                ("PersistentVolume","recon-backup",lambda d:d['spec']['local'].update(path='/tmp')),
+                ("PersistentVolume","recon-work",lambda d:d['spec'].update(persistentVolumeReclaimPolicy="Delete")),
+                ("PersistentVolumeClaim","reports",lambda d:d["status"].update(phase='Pending')),
+                ("PersistentVolumeClaim","archive",lambda d:d["metadata"].update(uid='recreated')),
+                ("ServiceAccount","recon",lambda d:d.update(automountServiceAccountToken=True)),
+                ("Deployment","api",lambda d:runtime.template(d)['containers'][0]['volumeMounts'][-1].update(readOnly=False)),
+                ("Deployment","portal",lambda d:runtime.template(d)['containers'][0]['livenessProbe'].update(periodSeconds=99)),
+                ("Deployment","worker",lambda d:runtime.template(d)['containers'][0]['resources'].clear()),
+                ("Deployment","worker",lambda d:runtime.template(d)['volumes'].clear()),
+                ("Deployment","dispatch",lambda d:runtime.template(d).update(hostNetwork=True))
+            ]:
+                broken=deepcopy(actual)
+                obj=next(d for d in broken if runtime.identity(d)==(kind,name))
+                damage(obj)
+                with self.subTest(kind=kind,name=name), self.assertRaises(SystemExit):
+                    verify(broken)
+            defaults=deepcopy(actual)
+            ctrl=next(d for d in defaults if runtime.identity(d)==("Deployment","api"))
+            c=runtime.template(ctrl)['containers'][0]
+            c['livenessProbe'].setdefault('timeoutSeconds',1)
+            c['volumeMounts'][1].pop('readOnly',None)
+            self.assertEqual(verify(defaults),verify())
             broken=deepcopy(actual)
             next(d for d in broken if d['kind']=='Pod')['status']['containerStatuses'][0]['imageID']='sha256:'+'0'*64
             with self.assertRaises(SystemExit):verify(broken)

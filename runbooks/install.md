@@ -40,3 +40,7 @@ K3s 离线组件及版本参照 [离线安装](https://docs.k3s.io/installation/
 ## 数据库字符集
 
 本版空库初始化指定 UTF8 编码和 C 排序、字符分类，与逐字节归并和开发库保持一致。在 db-0 的 recon 库执行 `select datcollate,datctype,pg_encoding_to_char(encoding) from pg_database where datname=current_database()`，新库应为 C、C、UTF8。已存在数据库不执行 initdb。历史介质若使用其他区域设置，先在恢复机核实区域和排序库版本，评估索引与既有数据，禁止为改变排序清空卷。
+
+## 运行状态对照
+
+按本机已安装版本执行 `sudo python3 -B /srv/recon/current/ops/runtime.py observe`。程序从指定 K3s 配置读取控制器和运行 Pod，核对不可变镜像标识、资源、探针、卷源、挂载权限、服务映射、网络策略及 Nginx 配置。卷须 Bound，PV 本地目录、节点亲和、Retain 及实际声明 UID 要吻合。observe 只核实资源和当前副本，不判定是否已经放行。排空完成用 frozen，Worker 已就绪且定时器尚暂停用 prepared，已恢复调度用 active。放行业务前仍须核对数据库门禁、启动代号、唯一输出授权和实际访问测试。

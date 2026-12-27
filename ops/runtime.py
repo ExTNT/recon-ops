@@ -1,4 +1,5 @@
 """Validate resolved templates and running image identities, without reading Kubernetes Secrets."""
+from copy import deepcopy
 import json
 import os
 from pathlib import Path
@@ -25,13 +26,73 @@ def template(document):
     return spec["template"]["spec"]
 
 
+def probe(value):
+    if value is None:
+        return None
+    out = deepcopy(value)
+    for key, default in (("timeoutSeconds",1), ("periodSeconds",10), ("failureThreshold",3),
+                         ("successThreshold",1), ("initialDelaySeconds",0)):
+        out.setdefault(key,default)
+    if "httpGet" in out:
+        out["httpGet"].setdefault("scheme","HTTP")
+    return out
+
+
+def volume_list(volumes):
+    out = deepcopy(volumes)
+    for mount in out:
+        for source in ("configMap","secret"):
+            if source in mount:
+                mount[source].setdefault("defaultMode",0o644)
+    return out
+
+
+def mount_list(mounts):
+    return [{"readOnly":False,**m} for m in mounts]
+
+
+def policy(spec):
+    out = deepcopy(spec)
+    for direction in ("ingress","egress"):
+        for rule in out.get(direction,[]):
+            for port in rule.get("ports",[]):
+                port.setdefault("protocol","TCP")
+    return out
+
+
+def bindings(document, lookup):
+    kind, name = identity(document)
+    live = lookup.get((kind,name),{})
+    require(live.get("status",{}).get("phase") == "Bound" and
+            not live.get("metadata",{}).get("deletionTimestamp"), name+" not bound")
+    actual, expected = live["spec"], document["spec"]
+    require(actual.get("volumeMode","Filesystem")=="Filesystem", name+" volume mode")
+    for field, value in expected.items():
+        if field == "claimRef":
+            ref = actual.get("claimRef",{})
+            pvc = lookup.get(("PersistentVolumeClaim",value["name"]),{})
+            uid = pvc.get("metadata",{}).get("uid")
+            require(uid and ref.get("uid")==uid and all(ref.get(k)==v for k,v in value.items()),
+                    name+" claim identity")
+        else:
+            require(actual.get(field) == value, name+" "+field)
+
+
 def check_container(spec, target, name, pins):
     for key in ("automountServiceAccountToken", "serviceAccountName", "securityContext"):
         require(spec.get(key) == target[key], f"{name} {key}")
+    for flag in ("hostNetwork","hostPID","hostIPC","shareProcessNamespace"):
+        require(not spec.get(flag), name+" "+flag)
+    require(volume_list(spec.get("volumes",[]))==volume_list(target.get("volumes",[])), name+" volumes")
     require(len(spec["containers"]) == 1 and not spec.get("initContainers"), name+" containers")
     found, expected = spec["containers"][0], target["containers"][0]
     for key in ("name","image","imagePullPolicy","command","args","env","envFrom","securityContext"):
         require(found.get(key) == expected.get(key), f"{name} {key}")
+    require(found.get("resources",{})==expected.get("resources",{}), name+" resources")
+    require(mount_list(found.get("volumeMounts",[]))==mount_list(expected.get("volumeMounts",[])),
+            name+" volume mounts")
+    for field in ("livenessProbe","readinessProbe","startupProbe"):
+        require(probe(found.get(field))==probe(expected.get(field)), name+" "+field)
     require(found["image"] in pins, name+" missing image pin")
     return found["image"]
 
@@ -42,8 +103,17 @@ def verify(desired, actual, pins, phase, nginx, metrics_ip):
     deployed = {identity(d):d for d in actual if d["kind"] in CONTROLLERS}
     require(set(target) == set(deployed), "unexpected or missing controller")
     lookup = {identity(d):d for d in actual}
+    require({identity(d) for d in actual if d["kind"]=="NetworkPolicy"}==
+            {identity(d) for d in desired if d["kind"]=="NetworkPolicy"}, "unexpected network policies")
     for doc in desired:
         kind, name = identity(doc)
+        if kind in ("PersistentVolume","PersistentVolumeClaim"):
+            bindings(doc,lookup)
+        if kind == "ServiceAccount":
+            require(lookup.get((kind,name),{}).get("automountServiceAccountToken") is False,
+                    "automount disabled "+name)
+        if kind == "NetworkPolicy":
+            require(policy(lookup[kind,name]["spec"]) == policy(doc["spec"]), "network policy "+name)
         if kind == "ConfigMap":
             require(lookup.get((kind,name),{}).get("data") == doc["data"], "config map "+name)
         if kind == "Service":
@@ -97,11 +167,11 @@ def main(phase):
     desired = list(yaml.safe_load_all(subprocess.check_output(
         [sys.executable,ROOT/"ops/render.py",profile,node,instance,version],text=True,timeout=90)))
     raw = subprocess.check_output(["/usr/local/bin/k3s","kubectl","--kubeconfig=/etc/rancher/k3s/k3s.yaml",
-        "-n","recon","--request-timeout=45s","get","deployments,statefulsets,cronjobs,configmaps,services,pods",
+        "-n","recon","--request-timeout=45s","get","deployments,statefulsets,cronjobs,configmaps,services,pods,networkpolicies,pvc,pv,serviceaccounts",
         "-o","json"], timeout=60)
     count = verify(desired,json.loads(raw)["items"],json.loads((ROOT/"images.lock.json").read_text()),
                    phase,(HOST/"nginx.conf").read_text(),Path("/etc/recon-metrics-ip").read_text().strip())
-    print(f"runtime {version} {phase} verified {count} controllers, active image IDs, settings and local routing")
+    print(f"runtime {version} {phase} verified {count} controllers, image IDs, volumes, policies, settings and local routing")
 
 
 if __name__=="__main__":

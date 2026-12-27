@@ -1,0 +1,12 @@
+test_resolved_runtime (__main__.Operations.test_resolved_runtime) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.616s
+
+OK
+
+----------------------------------------------------------------------
+Ran 17 tests in 1.948s
+
+OK
+Verified 6 controllers, live container image IDs, config and routing for 1.0.0-lab.5 active

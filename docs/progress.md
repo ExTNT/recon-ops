@@ -83,3 +83,4 @@
 - 2026-12-27 P19–P23 lab.5 新建数据库 C、C、UTF8，容器执行全量备份和 WAL 位点暂停恢复通过。cold2 空缓存预检，DNF 完成，节点就绪。从空机启动至 09:33:54 UTC 的 K3s、containerd 日志中未检出外部仓库请求，回环源存在导入前重试。见 results/full/lab5-images.txt、cold2-network.txt。外层授时进程退出后已在原隔离网络命名空间重启，客机仍显示时钟同步。
 - 2026-12-27 P05、P08、P09、P25 模块数据库回归采用隔离 Unix 套接字及真实多连接 PostgreSQL，test-standalone 与 test-sql 保留单用户途径。make test-scan 通过，含 A07、A08，见 results/full/pg-scan-multi.txt。
 - 2026-12-27 P19–P23 冷机 Fedora 44、4 vCPU、8448 MiB、SELinux Enforcing、仅回环外层网络。1.0.0-lab.5 从 09:27:57 至 09:38:22 UTC 连续安装至冻结状态。195 个 RPM 已预先验证，DNF 提示的两个本地包已按独立签名方验证。安装器首次 HTTPS 探测拒连，随即重试成功。make test-entry 和 make verify-offline PROFILE=compact 均通过。八个 TEST 账号及一份全备已生成。见 results/full/cold2-init5.txt、cold2-verify5.txt。此记录仅为安装和读取核验，后续另记启动、重装、升级和恢复。
+- 2026-12-27 P04、P19、P21 运行核验新增卷绑定身份、只读权限、资源、网络策略、服务账号和探针检查。两种配置的 22 个漂移用例先失败，修正后 make test-ops 通过。以 cold2 冻结及已拉起各组件时的实时对象对照通过，见 results/full/runtime-pv-red.txt、runtime-pv.txt。此增强在后续发行版随包交付。
