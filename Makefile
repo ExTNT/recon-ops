@@ -108,6 +108,10 @@ test-forecast:
 	go test -count=1 -v ./internal/schedule
 	@bash ops/test-db.sh forecast
 
+.PHONY: test-input-progress
+test-input-progress:
+	@bash ops/test-db.sh input-progress
+
 .PHONY: test-release-check test-release-load
 test-release-check test-release-load:
 	@python3 -uB tests/bench/release_load.py launch $@ "$(RELEASE_DIR)"

@@ -101,6 +101,10 @@ func TestIngestDatabase(t *testing.T) {
 		return dir, a
 	}
 	dir, a := place("A", 1, "inbox")
+	require(t, os.Rename(dir+"/manifest.json", dir+"/manifest.json.part"))
+	scan()
+	count("pending_input where channel='inbox' and state='WAITING_MANIFEST'", 1)
+	require(t, os.Rename(dir+"/manifest.json.part", dir+"/manifest.json"))
 	// A crash leaves a durable archive before the first database registration.
 	key, e := Archive(d.C.Root+"/archive", dir, a)
 	require(t, e)
@@ -108,6 +112,7 @@ func TestIngestDatabase(t *testing.T) {
 	scan()
 	scan()
 	count("input_manifest where actor='recovery' and state='VALIDATED'", 1)
+	count("pending_input", 0)
 	previous := d.C.Root + "/archive/" + key + "/trades-001.csv"
 	before, e := reconcile.Digest(previous)
 	require(t, e)
@@ -115,6 +120,7 @@ func TestIngestDatabase(t *testing.T) {
 	place("A", 10, "inbox")
 	scan()
 	count("alert where code='MISSING_PREDECESSOR' and closed_at is null", 1)
+	count("pending_input where state='WAITING_PREDECESSOR' and source_version=10 and channel='inbox' and observed_parts=part_count", 1)
 	for n := 9; n >= 2; n-- {
 		channel := "inbox"
 		if n%2 == 0 {
@@ -128,6 +134,7 @@ func TestIngestDatabase(t *testing.T) {
 	count("ingest_cursor", 9)
 	count("input_manifest where actor='uploader'", 4)
 	count("alert where code='MISSING_PREDECESSOR' and closed_at is null", 0)
+	count("pending_input", 0)
 	// A missing part is not acknowledged. Reappearance must be discovered even
 	// when the manifest itself has not been touched.
 	b, _ := place("B", 1, "inbox")
@@ -135,10 +142,12 @@ func TestIngestDatabase(t *testing.T) {
 	scan()
 	incomplete := count("input_manifest where source='B'", 0)
 	alerts := count("alert where code='MISSING_PART' and closed_at is null", 1)
+	count("pending_input where state='WAITING_PARTS' and missing_parts=array[1] and observed_parts=0", 1)
 	require(t, os.Rename(b+"/trades-001.csv.part", b+"/trades-001.csv"))
 	scan()
 	count("input_manifest where source='B' and state='VALIDATED'", 1)
 	count("alert where code='MISSING_PART' and closed_at is null", 0)
+	count("pending_input", 0)
 	var stamp string
 	require(t, d.QueryRow(ctx, "select updated_at::text from ingest_cursor where source='B'").Scan(&stamp))
 	scan()

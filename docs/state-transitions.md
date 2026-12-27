@@ -31,6 +31,8 @@
 |---|---|---|---|
 |未预建 → EXPECTED|scan 根据获批日历逐日回扫至未来七天，按范围时区计算到达、交付时限|交易日生成 day_control 及双侧 expected_delivery，提交水位。休市只推进水位|MISSING_CALENDAR 停在缺口之前。只有一侧或缺片继续等待，逾期记录 MISSING 或 MISSING_PART|
 |无上传 → 已登记上传|对应 SOURCE_A 或 SOURCE_B 先传分片、后传清单，原始字节同步后登记|upload、接口审计，返回接收编号。同名同摘要沿用原登记|VERSION_CONFLICT 保留冲突证据并冻结当日，未传清单不触发核算|
+|未登记 → WAITING_MANIFEST 或 PENDING_SCAN|扫描看见已就绪的目录分片，或上传事务新增真实回执|pending_input 以范围、业务日、来源、来源版本和通道区分。清单总片数尚未知|忽略临时文件。上传重放不改新鲜度。已归档版本禁止追加新文件名，返回 VERSION_SEALED|
+|待收 → WAITING_PARTS 或 WAITING_PREDECESSOR|扫描解析清单并核对列明的分片，或归档核对发现缺前版|记录总数、已见分片数和有序的缺片编号。接入游标提交或孤儿登记成功后移除对应通道记录|不满足应到、入队或发布条件。逾期时告警标识首个缺号，补齐后需重新扫描|
 |EXPECTED 或待更正 → RECEIVED → VALIDATED|扫描器核实目录身份、分片、字节、摘要、计数和控制总额。更正明确引用前版|归档后在登记事务内写 input_manifest、input_file、应到项及扫描标记，记录 RECEIVED 和 VALIDATED。已登记归档不重复写入|缺前版报 MISSING_PREDECESSOR 并等待。半成品保留原状|
 |RECEIVED → QUARANTINED|扫描器发现非法清单、结构、计数、同版冲突或更正引用不符|保留归档，登记错误码、可定位的分片和逻辑行、告警与 QUARANTINED 审计|VERSION_CONFLICT、STALE_VERSION、INVALID_CORRECTION 等。不得用同版覆盖原件|
 |VALIDATED → QUARANTINED|Worker 归并时识别同侧重复键|标记对应 input_manifest、expected_delivery，尝试和批次失败，ATTEMPT_FAILED|DUPLICATE_KEY。由供方以新版本更正|

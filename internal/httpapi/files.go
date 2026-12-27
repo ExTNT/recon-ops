@@ -21,6 +21,8 @@ import (
 	"time"
 )
 
+var sealedUpload = pg.Problem{Status: http.StatusConflict, Code: "VERSION_SEALED"}
+
 type uploaded struct {
 	ingest.Identity
 	name, hash, temp, final string
@@ -74,57 +76,85 @@ func receive(d *pg.DB, r *http.Request) (uploaded, error) {
 	}
 	return f, e
 }
+func (f uploaded) conflict(ctx context.Context, t pgx.Tx) (pg.Object, error) {
+	if e := os.Link(f.temp, filepath.Join(filepath.Dir(f.temp), "conflict-"+f.hash)); e != nil && !os.IsExist(e) {
+		return nil, e
+	}
+	if e := storage.Sync(filepath.Dir(f.temp)); e != nil {
+		return nil, e
+	}
+	if _, e := t.Exec(ctx, `insert into day_control(scope_id,business_date) values($1,$2::text::date) on conflict do nothing`, f.Scope, f.Date); e != nil {
+		return nil, e
+	}
+	if e := pg.Alert(ctx, t, f.Scope, f.Date, "VERSION_CONFLICT", f.Side+strconv.Itoa(f.Version)+"/"+f.hash, true); e != nil {
+		return nil, e
+	}
+	return nil, pg.Conflict
+}
+
 func (f uploaded) register(ctx context.Context, t pgx.Tx, u string) (pg.Object, error) {
 	// The bytes are durable before this short transaction. A failed commit leaves
 	// an immutable name; a later identical submission can finish registration.
 	if _, e := t.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1,1))", filepath.Dir(f.final)); e != nil {
 		return nil, e
 	}
-	var foreign bool
-	if e := t.QueryRow(ctx, `select exists(select 1 from upload where scope_id=$1 and business_date=$2::text::date and source=$3 and source_version=$4 and actor<>$5)`, f.Scope, f.Date, f.Side, f.Version, u).Scan(&foreign); e != nil {
+	var foreign, complete bool
+	var recorded string
+	var parts int
+	if e := t.QueryRow(ctx, `select coalesce(bool_or(actor<>$5),false),
+        coalesce(max(digest) filter(where name=$6),''),count(*) filter(where name<>'manifest.json'),
+        exists(select from ingest_cursor where scope_id=$1 and business_date=$2::text::date
+            and source=$3 and source_version=$4 and channel='uploads')
+        from upload where scope_id=$1 and business_date=$2::text::date and source=$3 and source_version=$4`,
+		f.Scope, f.Date, f.Side, f.Version, u, f.name).Scan(&foreign, &recorded, &parts, &complete); e != nil {
 		return nil, e
 	}
 	if foreign {
 		return nil, pg.Forbidden
 	}
+	// Even after losing the directory entry, a durable receipt binds the
+	// original digest. Check before linking any file into a registered name.
+	if recorded != "" {
+		if recorded != f.hash {
+			return f.conflict(ctx, t)
+		}
+	} else {
+		if complete {
+			return nil, sealedUpload
+		}
+		if f.name != "manifest.json" && parts >= reconcile.MaxParts {
+			return nil, storage.ErrLimit
+		}
+	}
 	if e := os.Link(f.temp, f.final); e != nil {
 		if !os.IsExist(e) {
 			return nil, e
 		}
-		var existing string
-		e = t.QueryRow(ctx, `select digest from upload where scope_id=$1 and business_date=$2::text::date and source=$3 and source_version=$4 and name=$5`, f.Scope, f.Date, f.Side, f.Version, f.name).Scan(&existing)
-		if errors.Is(e, pgx.ErrNoRows) {
+		// Concurrent identical receipts have already been checked under
+		// the lock. For an observed file, recheck its identity before
+		// adopting a previous orphan or trusting a recorded digest.
+		if f.prior != nil || recorded == "" {
 			now, err := os.Lstat(f.final)
 			if err != nil || f.prior == nil || !os.SameFile(f.prior, now) || now.Size() != f.prior.Size() || !now.ModTime().Equal(f.prior.ModTime()) {
 				return nil, errors.New("upload changed while awaiting registration")
 			}
-			existing, e = f.priorDigest, nil
-		}
-		if e != nil {
-			return nil, e
-		}
-		if existing != f.hash {
-			if e = os.Link(f.temp, filepath.Join(filepath.Dir(f.temp), "conflict-"+f.hash)); e != nil && !os.IsExist(e) {
-				return nil, e
+			if f.priorDigest != f.hash {
+				return f.conflict(ctx, t)
 			}
-			if e = storage.Sync(filepath.Dir(f.temp)); e != nil {
-				return nil, e
-			}
-			if _, e = t.Exec(ctx, `insert into day_control(scope_id,business_date) values($1,$2::text::date) on conflict do nothing`, f.Scope, f.Date); e != nil {
-				return nil, e
-			}
-			if e = pg.Alert(ctx, t, f.Scope, f.Date, "VERSION_CONFLICT", f.Side+strconv.Itoa(f.Version)+"/"+f.hash, true); e != nil {
-				return nil, e
-			}
-			return nil, pg.Conflict
 		}
 	}
 	if e := storage.Sync(filepath.Dir(f.final)); e != nil {
 		return nil, e
 	}
 	args := []any{f.Scope, f.Date, f.Side, f.Version, f.name}
-	if _, e := t.Exec(ctx, `insert into upload(scope_id,business_date,source,source_version,name,actor,digest) values($1,$2::text::date,$3,$4,$5,$6,$7) on conflict do nothing`, append(args, u, f.hash)...); e != nil {
+	tag, e := t.Exec(ctx, `insert into upload(scope_id,business_date,source,source_version,name,actor,digest) values($1,$2::text::date,$3,$4,$5,$6,$7) on conflict do nothing`, append(args, u, f.hash)...)
+	if e != nil {
 		return nil, e
+	}
+	if tag.RowsAffected() == 1 {
+		if e := ingest.ObserveUpload(ctx, t, f.Identity); e != nil {
+			return nil, e
+		}
 	}
 	return pg.Get(ctx, t, `select id,name,digest,source_version,created_at from upload where scope_id=$1 and business_date=$2::text::date and source=$3 and source_version=$4 and name=$5`, args...)
 }

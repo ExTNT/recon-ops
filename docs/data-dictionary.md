@@ -1,6 +1,6 @@
 # PostgreSQL 数据字典
 
-在 PostgreSQL 16 的空库执行 20 次迁移后读取系统目录。共 45 张表、6 个视图、396 个字段。
+在 PostgreSQL 16 的空库执行 21 次迁移后读取系统目录。共 46 张表、6 个视图、408 个字段。
 
 按范围授权，业务日按范围时区解释。时间戳保存绝对时刻。视图空值由来源和连接方式决定。编号字段的序列不承诺连续。
 
@@ -194,6 +194,7 @@
 - 约束 `FOREIGN KEY (scope_id, source) REFERENCES source(scope_id, source)`
 - 约束 `CHECK (source_version > 0)`
 - 约束 `CHECK (stamp ~ '^[0-9a-f]{64}$'::text)`
+- 触发器 `finish_observation`
 
 ### `input_manifest`
 
@@ -302,6 +303,37 @@
 
 - 约束 `PRIMARY KEY (scope_id)`
 - 约束 `FOREIGN KEY (scope_id) REFERENCES scope(id)`
+
+### `pending_input`
+
+按来源、业务日、版本和通道保存待登记进度。接收和校验以正式收件记录为准。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('pending_input_id_seq'::regclass)`|本表或来源表的记录标识|
+|`scope_id`|`text`|是|—|核对范围标识|
+|`business_date`|`date`|是|—|按范围时区确定的业务日|
+|`source`|`text`|是|—|来源 A 或 B|
+|`source_version`|`integer`|是|—|供方文件修订号|
+|`channel`|`text`|是|—|本地投递目录或门户上传目录|
+|`state`|`text`|是|—|待交清单、待扫描、待齐分片或待补前版|
+|`observed_parts`|`integer`|是|—|上传已登记或扫描看到的就绪分片数|
+|`manifest_present`|`boolean`|是|—|已看到完成清单，尚不保证有效|
+|`part_count`|`integer`|否|—|完成清单声明的分片总数，尚未解析时为空|
+|`missing_parts`|`integer[]`|是|`'{}'::integer[]`|扫描发现的缺失分片编号，按序排列|
+|`observed_at`|`timestamp with time zone`|是|`clock_timestamp()`|数据库取样时刻|
+
+- 约束 `CHECK (channel = ANY (ARRAY['inbox'::text, 'uploads'::text]))`
+- 约束 `CHECK (manifest_present = (state <> 'WAITING_MANIFEST'::text))`
+- 约束 `CHECK (part_count IS NULL AND (state = ANY (ARRAY['WAITING_MANIFEST'::text, 'PENDING_SCAN'::text])) AND cardinality(missing_parts) = 0 OR part_count IS NOT NULL AND (state = ANY (ARRAY['WAITING_PARTS'::text, 'WAITING_PREDECESSOR'::text])) AND (observed_parts + cardinality(missing_parts)) = part_count AND valid_missing_parts(missing_parts, part_count) AND (state = 'WAITING_PARTS'::text) = (cardinality(missing_parts) > 0))`
+- 约束 `CHECK (observed_parts >= 0)`
+- 约束 `CHECK (part_count >= 1 AND part_count <= 1000)`
+- 约束 `PRIMARY KEY (id)`
+- 约束 `UNIQUE (scope_id, business_date, source, source_version, channel)`
+- 约束 `FOREIGN KEY (scope_id, source) REFERENCES source(scope_id, source)`
+- 约束 `CHECK (source_version > 0)`
+- 约束 `CHECK (state = ANY (ARRAY['WAITING_MANIFEST'::text, 'PENDING_SCAN'::text, 'WAITING_PARTS'::text, 'WAITING_PREDECESSOR'::text]))`
+- 附加索引 `CREATE INDEX pending_input_scope ON public.pending_input USING btree (scope_id, id DESC)`
 
 ### `day_control`
 
@@ -1111,3 +1143,4 @@
 |[018_case_transitions.sql](../db/migrations/018_case_transitions.sql)|`feb9b76752c76dd195ebb1c706fa98f669a4935f901e559afdf7d07396a96c5b`|
 |[019_alert_events.sql](../db/migrations/019_alert_events.sql)|`54424554fb50ad3754baeb45b475b4dddafa6596945f6344cf12c7f56bad774e`|
 |[020_batch_forecast.sql](../db/migrations/020_batch_forecast.sql)|`04578e055a2595771a25e8887f78d22fe932ff202b2c24c2d35a2100e7ac3cc9`|
+|[021_pending_inputs.sql](../db/migrations/021_pending_inputs.sql)|`10ce1f4aa4db7c8b27dc8a9d0f276024e022d29c97057d751fe69241f11e156c`|

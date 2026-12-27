@@ -2,6 +2,29 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {allowed, panels, compareTrades, details, route, candidateBody, receiptBody, uploadFiles, columns, badge, text, caseHistory} from "../main/webapp/assets/model.js";
 
+test("分片进度区分观察、声明和校验，归档显示来源版次与逐片摘要", async () => {
+    const {inputProgress,archiveDetails}=await import("../main/webapp/assets/model.js");
+    assert.equal(route("#files?view=pending-inputs").endpoint,"pending-inputs");
+    assert.equal(text("WAITING_PARTS","state"),"待补分片");
+    assert.equal(text("uploads","channel"),"门户上传");
+    assert.equal(text([2,5],"missing_parts"),"2、5");
+    assert.equal(text([],"missing_parts"),"—");
+    const pending={observed_parts:3,part_count:5};
+    assert.match(inputProgress(pending),/3 \/ 5.*<progress.*value="3".*max="5"/);
+    assert.doesNotMatch(inputProgress({observed_parts:1,part_count:null}),/<progress/);
+    assert.match(inputProgress({...pending,stale:true}),/待核实/);
+    const html=archiveDetails({id:13,source_version:2,state:"VALIDATED",manifest:{
+        corrects_version:1,zero_declared:false,parts:[{name:"<img src=x>",part_no:1,records:23,bytes:249,
+        sha256:"a".repeat(64)}]}},"Asia/Shanghai");
+    assert.doesNotMatch(html,/<img/);
+    assert.match(html,/更正前版本.*1/);
+    assert.match(html,/&lt;img src=x&gt;.*23.*249.*a{64}/s);
+    assert.doesNotMatch(html,/错误分片号|错误逻辑行/);
+    const failed=archiveDetails({error_code:"INVALID_RECORD",line:15,part_no:3});
+    assert.match(failed,/记录格式无效.*错误分片号.*3.*错误逻辑行.*15/);
+    assert.match(archiveDetails({state:"QUARANTINED",error_code:"INVALID_MANIFEST"}),/清单格式无效/);
+});
+
 test("批次按业务时区展示预计完工，区分暂无基准、预计超时和已逾期", () => {
     assert.equal(text("NO_HISTORY","forecast_state"),"暂无基准");
     assert.match(badge("AT_RISK","forecast_state"),/attention.*预计超时/);

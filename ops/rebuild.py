@@ -36,6 +36,7 @@ ORDERED = {
     'report_event': 'id', 'withdrawal': 'id', 'delivery_event': 'id',
     'download_attempt': 'start_event_id', 'control_total': 'attempt_id,unit',
     'alert':'id', 'alert_event':'id', 'batch_forecast':'batch_id',
+    'pending_input':'id',
 }
 KUBE = ('/usr/local/bin/k3s','kubectl','--kubeconfig=/etc/rancher/k3s/k3s.yaml',
         '--request-timeout=4h','-n','recon','exec','-i','db-0','--')

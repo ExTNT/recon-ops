@@ -43,6 +43,17 @@
       "scope_id": true
     }
   },
+  "GET /v1/pending-inputs": {
+    "roles": "",
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "business_date": false,
+      "state": false
+    }
+  },
   "GET /v1/batches": {
     "roles": "",
     "fields": "",

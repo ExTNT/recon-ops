@@ -25,8 +25,13 @@ const batchQuery = `select b.*,x.current_report_id,x.frozen,x.target_revision,a.
 const fileQuery = `select id,scope_id,business_date,source,source_version,state,error_code,part_no,line,actor,created_at,digest,manifest->'part_count' part_count,manifest from input_manifest`
 
 var lists = map[string]string{
-	"deliveries":            `select e.*,m.id manifest_id,m.source_version from expected_delivery e left join lateral(select id,source_version from input_manifest where scope_id=e.scope_id and business_date=e.business_date and source=e.source order by id desc limit 1)m on true where not e.retired`,
-	"files":                 fileQuery,
+	"deliveries": `select e.*,m.id manifest_id,m.source_version from expected_delivery e left join lateral(select id,source_version from input_manifest where scope_id=e.scope_id and business_date=e.business_date and source=e.source order by id desc limit 1)m on true where not e.retired`,
+	"files":      fileQuery,
+	"pending-inputs": `select p.*,p.observed_at not between statement_timestamp()-interval '5 minutes'
+        and statement_timestamp() as stale from pending_input p
+        where not exists(select from ingest_cursor i where i.scope_id=p.scope_id
+         and i.business_date=p.business_date and i.source=p.source
+         and i.source_version=p.source_version and i.channel=p.channel)`,
 	"batches":               batchQuery + "$9::text",
 	"batches/{id}/attempts": `select b.scope_id,b.business_date,a.* from attempt a join batch b on a.batch_id=b.id where b.id=$8`,
 	"reports":               `select r.*,b.revision,c.summary,c.summary->>'result' as result,c.digest,c.content_digest from report r join batch b on b.id=r.batch_id join candidate c on c.id=r.candidate_id`,

@@ -64,6 +64,10 @@ func register(ctx context.Context, d *pg.DB, a Identity, key, actor string, mark
 			if mark == nil {
 				return nil
 			}
+			if mark.Recovered {
+				_, err := t.Exec(ctx, "select retire_pending_input($1,$2)", key, mark.Channel)
+				return err
+			}
 			_, e := t.Exec(ctx, `insert into ingest_cursor(scope_id,business_date,source,source_version,channel,stamp,names,archive_key)
  values($1,$2::text::date,$3,$4,$5,$6,$7::jsonb,$8)
  on conflict(scope_id,business_date,source,source_version,channel) do update
@@ -87,6 +91,11 @@ func register(ctx context.Context, d *pg.DB, a Identity, key, actor string, mark
 		} else if a.Version < prev {
 			code = "STALE_VERSION"
 		} else if invalid == nil && m.CorrectsVersion > prev {
+			if mark != nil {
+				if e := a.recordObservation(ctx, t, mark.Channel, "WAITING_PREDECESSOR", m.PartCount, m.PartCount, nil); e != nil {
+					return e
+				}
+			}
 			return pg.Alert(ctx, t, a.Scope, a.Date, "MISSING_PREDECESSOR", a.Side+strconv.Itoa(a.Version), false)
 		} else if invalid == nil && m.CorrectsVersion != prev {
 			code = "INVALID_CORRECTION"

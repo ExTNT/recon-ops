@@ -237,7 +237,11 @@ func (p partition) scan(ctx context.Context, d *pg.DB, scope string) error {
 						}
 						continue
 					}
-					if e = register(ctx, d, a, key, actor, nil); e != nil {
+					origin := "inbox"
+					if uploaded {
+						origin = "uploads"
+					}
+					if e = register(ctx, d, a, key, actor, &cursor{Channel: origin, Recovered: true}); e != nil {
 						return e
 					}
 				}
@@ -260,12 +264,30 @@ func (p partition) receive(ctx context.Context, d *pg.DB, a Identity, channel st
 	if e != nil {
 		return a.alert(ctx, d, "UNSAFE_PATH", false)
 	}
-	if _, e = os.Lstat(src + "/manifest.json"); os.IsNotExist(e) {
-		return nil
+	_, manifestErr := os.Lstat(src + "/manifest.json")
+	if manifestErr != nil && !os.IsNotExist(manifestErr) {
+		return manifestErr
 	}
 	rule, e := authority(src, channel, p.mode)
 	if e != nil {
 		return a.alert(ctx, d, "SOURCE_PERMISSION", false)
+	}
+	if os.IsNotExist(manifestErr) {
+		// Portal progress comes from committed receipts, not orphan bytes.
+		if rule.uploads {
+			return nil
+		}
+		n, err := countReady(ctx, src, rule)
+		if err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			return a.alert(ctx, d, reconcile.Code(err), false)
+		}
+		if n == 0 {
+			return nil
+		}
+		return a.observe(ctx, d, channel, "WAITING_MANIFEST", n, 0, nil, 0, false)
 	}
 	for _, m := range p.markers {
 		if m.Version != a.Version || m.Channel != channel {
@@ -292,6 +314,9 @@ func (p partition) receive(ctx context.Context, d *pg.DB, a Identity, channel st
 	if e != nil {
 		var detail *reconcile.Error
 		if errors.As(e, &detail) && detail.Code == "MISSING_PART" {
+			if mark.PartCount > 0 && len(mark.Missing) > 0 {
+				return a.observe(ctx, d, channel, "WAITING_PARTS", mark.PartCount-len(mark.Missing), mark.PartCount, mark.Missing, len(receipts), p.late)
+			}
 			if p.late {
 				return a.alert(ctx, d, "MISSING_PART", false, "part="+strconv.Itoa(detail.PartNo))
 			}

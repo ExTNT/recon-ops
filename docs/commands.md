@@ -12,6 +12,7 @@
 |test-sql、test-standalone|非 root，PostgreSQL 16 命令、Python、Go|私有目录单用户 PostgreSQL 校验 DDL、SQL、角色、串行业务。RECON_RACE=1 开启竞态检测|
 |test-file-point|普通账号、PG16、Go、Python 3、rsync|真实 API 与 WAL 文件清点，核验隔离原件、待归档上传及冲突证据，验证缺失、同长篡改和恢复点后文件的边界|
 |test-input-versions|普通账号、PostgreSQL 16、Go|按两侧不同版本重走登记、审批、补跑、归并失败和后续更正。断言隔离版本不会触发回用旧文件|
+|test-input-progress|普通账号、PostgreSQL 16、Go|临时数据库和真实 HTTP 服务验证跨通道等待清单、多个缺片、扫描并发、已登记版本拒绝追加、遗失及损坏后的回执核对和冲突留证|
 |test-calendar-revision|普通账号、PostgreSQL 16、Go|隔离数据库实测半到件后日历临时休市、重新开市、单次入队、跨日时限、非法补跑日期和旧快照|
 |test-ingest、test-scan、test-publish、test-cases、test-delivery、test-api、test-auth|非 root，PG16、Go、C 编译器、Unix 套接字|按共同业务依赖重放独立多连接数据库链，模块用例见 tests/integration 与 internal/ingest|
 |test-alert-events|非 root，PG16、Go、C 编译器、Unix 套接字|创建隔离的 recon_alert_test 数据库，在真实 API 和两个并发巡检连接上验证告警认领、持续提醒、恢复、再次发生和独立审批|

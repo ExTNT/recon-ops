@@ -91,6 +91,12 @@ pre,.mono{font: .85rem/1.55 ui-monospace,"Liberation Mono",monospace;overflow-wr
 .row>*{min-width:0}
 label.check{display:flex;align-items:center;gap:.5rem}
 progress{width:100%;accent-color:var(--teal)}
+.input-progress{display:grid;gap:.28rem;min-width:6rem;white-space:nowrap}
+.input-progress progress{width:7rem;height:.6rem}
+.manifest-parts,.manifest-totals{list-style:none;padding:0}
+.manifest-parts li{padding:.7rem 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.manifest-parts code{display:block;margin-top:.45rem;font-size:.8rem;overflow-wrap:anywhere}
+.manifest-totals li{font-variant-numeric:tabular-nums;padding:.35rem 0}
 @media(max-width:850px){
 #workspace{display:block}aside{height:auto;position:static;display:grid;grid-template-columns:1fr auto;gap:1rem;padding:1rem}
 .account{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem}.account span{display:none}

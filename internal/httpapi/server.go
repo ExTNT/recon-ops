@@ -385,7 +385,11 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request, path string, op 
 		}
 		if path == "uploads" {
 			out, e = file.register(ctx, t, u)
-			if errors.Is(e, pg.Conflict) {
+			if errors.Is(e, sealedUpload) {
+				status = sealedUpload.Status
+				out = pg.Object{"code": sealedUpload.Code, "retryable": false, "message": "已完成登记的版本不能追加文件"}
+				e = nil
+			} else if errors.Is(e, pg.Conflict) {
 				status = 409
 				out = pg.Object{"code": "VERSION_CONFLICT", "retryable": false, "message": "同版本内容不同"}
 				e = nil

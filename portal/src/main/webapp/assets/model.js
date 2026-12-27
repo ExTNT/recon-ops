@@ -1,6 +1,6 @@
 export const panels = {
     home:     {dashboard:"值班概览",alerts:"告警队列"},
-    files:    {deliveries:"应到清单",files:"接收与归档"},
+    files:    {deliveries:"应到清单","pending-inputs":"分片进度",files:"接收与归档"},
     batches:  {batches:"批次记录","replay-requests":"补跑申请"},
     cases:    {cases:"差异单"},
     reports:  {reports:"正式与历史版",assignments:"我的领取",receipts:"我的回执",withdrawals:"撤回申请"},
@@ -37,16 +37,20 @@ export function link(page,view,params={}) {
     return "#" + page + "?" + new URLSearchParams({view,...params});
 }
 export const fields = {
+    observed_parts:"已见分片",manifest_present:"已见清单",missing_parts:"缺片编号",channel:"接入通道",
+    stale:"记录待核实",corrects_version:"更正前版本",zero_declared:"声明零成交",generated_at:"清单生成时间",
+    schema_version:"清单版本",totals:"分币种控制总额",part_progress:"分片进度",
+    manifest_digest:"清单摘要",error_part:"错误分片号",error_line:"错误逻辑行",
     id:"编号",scope_id:"核对范围",business_date:"业务日",source:"来源",source_version:"来源版本",
     file_type:"文件类型",state:"状态",status:"成交状态",due_at:"到件截止",deadline:"交付截止",digest:"制品摘要",
-    corrects_version:"更正版本",parts:"分片",part_count:"分片数",manifest_id:"清单编号",name:"文件名",
+    parts:"分片",part_count:"分片数",manifest_id:"清单编号",name:"文件名",
     sha256:"文件摘要",bytes:"字节",records:"笔数",part_no:"分片号",line:"逻辑行",error_code:"错误码",
     code:"原因码",object_key:"告警对象",severity:"级别",created_at:"创建时间",updated_at:"更新时间",
     acknowledged_at:"认领时间",last_reminded_at:"最近提醒",reminder_count:"提醒次数",recovered_at:"核实恢复",
     closed_at:"关闭时间",resolved_by:"恢复复核人",reviewable:"允许独立核查",
     actor:"操作人",action:"动作",detail:"详情",reason:"说明",reasons:"差异原因",assignee:"责任人",key:"成交键",
     a:"A 侧",b:"B 侧",attempt_id:"尝试编号",attempt_no:"尝试次数",lease_until:"租约截止",heartbeat_at:"最近心跳",
-    observed_at:"估算时间",input_rows:"双边输入行数",sample_count:"历史样本数",projected_at:"预计核算完成",
+    observed_at:"记录时间",input_rows:"双边输入行数",sample_count:"历史样本数",projected_at:"预计核算完成",
     beyond_window:"预计超过 30 天",forecast_state:"时限预警",
     fence_token:"防旧令牌",revision:"修订",batch_id:"批次编号",target_revision:"目标修订",candidate_id:"候选编号",
     snapshot_id:"快照编号",result:"核算结果",version:"控制版本",report_id:"报告编号",delivery_id:"领取编号",
@@ -61,9 +65,10 @@ export const fields = {
     alert_id:"告警编号",receipt_id:"回执编号",received_at:"接收时间",validated_at:"校验时间",published_at:"发布时间",
     scan_at:"最近扫描",disk_free_bytes:"磁盘剩余",backup_at:"备份登记",backup_point_at:"共同恢复点",backup_age_seconds:"恢复点距今（秒）",owner:"值班负责人",retention_days:"留存天数",grant_change:"授权变更",due:"结案截止",
     submitter:"提交人",rule_id:"规则编号",manifest:"清单",last_seen:"最近出现",
-    available_at:"可领取时间",progress:"已处理笔数",build:"构建版本",frozen:"已冻结"
+    available_at:"可领取时间",progress:"已写差异笔数",build:"构建版本",frozen:"已冻结"
 };
 const names = {EXPECTED:"应到",RECEIVED:"已接收",VALIDATED:"通过校验",QUARANTINED:"已隔离",
+    WAITING_MANIFEST:"待交清单",PENDING_SCAN:"待扫描",WAITING_PARTS:"待补分片",WAITING_PREDECESSOR:"待补前版",
     NO_HISTORY:"暂无基准",ON_TIME:"预计按时",AT_RISK:"预计超时",OUT_OF_WINDOW:"超出估算期",
     QUEUED:"已排队",RUNNING:"计算中",REVIEW_PENDING:"待复核",PUBLISHED:"已发布",FAILED:"失败",LEASE_LOST:"租约失效",
     CANCELLED:"已取消",REJECTED:"已退回",SUPERSEDED:"已替代",MATCHED:"完全相符",DIFF:"存在差异",CURRENT:"当前版",
@@ -79,6 +84,7 @@ const reasons = {
 const states = {
     alerts:["UNCLOSED","OPEN","ACKNOWLEDGED","CLOSED"],
     deliveries:["EXPECTING","LATE","DUE","EXPECTED","RECEIVED","VALIDATED","QUARANTINED"],
+    "pending-inputs":["WAITING_MANIFEST","PENDING_SCAN","WAITING_PARTS","WAITING_PREDECESSOR"],
     files:["RECEIVED","VALIDATED","QUARANTINED"],
     batches:["PROCESSING","QUEUED","RUNNING","REVIEW_PENDING","PUBLISHED","FAILED","CANCELLED","REJECTED","SUPERSEDED"],
     cases:["UNCLOSED","OPEN","ASSIGNED","SUBMITTED","CLOSED","REOPENED","DISAPPEARED"],
@@ -98,6 +104,7 @@ export function filterChoices(endpoint,field,selected) {
         esc(Object.hasOwn(labels,code)?labels[code]:code)+'</option>').join("");
 }
 export const columns = {
+    "pending-inputs":["business_date","source","source_version","channel","state","part_progress","manifest_present","missing_parts","observed_at"],
     deliveries:["business_date","source","file_type","state","arrival","deadline","due_at","source_version","manifest_id"],
     files:["id","business_date","source","source_version","state","part_count","digest","error_code","created_at"],
     batches:["id","business_date","revision","target_revision","state","forecast_state","projected_at","deadline","result","current_report_id","candidate_id",
@@ -141,6 +148,10 @@ const alertCodes = Object.freeze({
     MISSING:"缺少到件",MISSING_PART:"缺少分片",MISSING_PREDECESSOR:"缺少前一版本",
     MISSING_CALENDAR:"缺少批准日历",BATCH_OVERDUE:"批次逾期",OVERDUE:"签收逾期",
     BATCH_AT_RISK:"预计核算超时",
+    INVALID_MANIFEST:"清单格式无效",IDENTITY_MISMATCH:"清单与投递身份不符",BAD_LENGTH:"文件长度不符",
+    CONTROL_MISMATCH:"控制总额或笔数不符",INVALID_RECORD:"记录格式无效",STALE_VERSION:"来源版本过旧",
+    SOURCE_PERMISSION:"文件权限不符",UPLOAD_CONFLICT:"上传登记冲突",ARCHIVE_MISSING:"归档缺失",
+    ARCHIVE_INVALID:"归档校验失败",DUPLICATE_KEY:"同侧成交键重复",
     DOWNLOAD_UNKNOWN:"下载结果未知",ARTIFACT_UNAVAILABLE:"暂时无法读取报告",
     ARTIFACT_INVALID:"报告校验失败",SOURCE_CHANGED:"来源文件变化",UNSAFE_PATH:"路径不安全",
     VERSION_CONFLICT:"同版内容冲突",INVALID_CORRECTION:"更正引用无效",BAD_DIGEST:"摘要不符",
@@ -150,10 +161,12 @@ const alertCodes = Object.freeze({
 export function text(value,key="",zone="Asia/Shanghai") {
     if(value==null || value==="") return "—";
     if(typeof value==="boolean") return value ? "是" : "否";
+    if(key==="channel") return value==="inbox"?"目录投递":value==="uploads"?"门户上传":String(value);
+    if(key==="missing_parts" && Array.isArray(value)) return value.join("、") || "—";
     if(key==="reasons" && Array.isArray(value))
         return value.map(code=>Object.hasOwn(reasons,code)?reasons[code]:String(code)).join("、") || "—";
     if(typeof value==="object") return JSON.stringify(value,null,2);
-    if(key==="code" && Object.hasOwn(alertCodes,value)) return alertCodes[value]+"（"+value+"）";
+    if((key==="code" || key==="error_code") && Object.hasOwn(alertCodes,value)) return alertCodes[value]+"（"+value+"）";
     if(/(_at|_until)$/.test(key) || (["due","deadline","arrival","last_seen"].includes(key) && String(value).includes("T"))) return time(value,zone);
     if(["state","kind","mode","result","report_state","download_status","forecast_state"].includes(key) && Object.hasOwn(names,value)) return names[value];
     return String(value);
@@ -208,6 +221,36 @@ export function details(data,zone) {
     return '<dl class="details">'+Object.entries(data||{})
         .filter(([key])=>!["token","password","secret","api_token","password_hash"].includes(key.toLowerCase()))
         .map(([key,v])=>'<dt>'+esc(label(key))+'</dt><dd>'+esc(text(v,key,zone))+'</dd>').join("")+'</dl>';
+}
+export function inputProgress(row) {
+    const n=Number(row.observed_parts), total=row.part_count;
+    const caption=Number.isSafeInteger(total)&&total>0?
+        `<span>${esc(n)} / ${esc(total)}</span><progress aria-label="观察到的分片" value="${esc(n)}" max="${esc(total)}"></progress>`:
+        `<span>${esc(n)} 片 · 总数未知</span>`;
+    return `<div class="input-progress">${caption}${row.stale?'<small class="attention">记录待核实</small>':""}</div>`;
+}
+export function archiveDetails(row,zone) {
+    const {manifest}=row;
+    const parts=manifest?.parts;
+    const receipt={id:row.id,business_date:row.business_date,source:row.source,source_version:row.source_version,
+        state:row.state,actor:row.actor,created_at:row.created_at,manifest_digest:row.digest};
+    if(row.error_code) {
+        receipt.error_code=row.error_code;
+        if(row.part_no>0) receipt.error_part=row.part_no;
+        if(row.line>0) receipt.error_line=row.line;
+    }
+    const head=details(receipt,zone);
+    if(!Array.isArray(parts)||!parts.length) return head+'<p class="muted">无可用的清单分片。请按错误码核查原始投递。</p>';
+    const summary={schema_version:manifest.schema_version,generated_at:manifest.generated_at,part_count:manifest.part_count,
+        zero_declared:manifest.zero_declared,corrects_version:manifest.corrects_version||null};
+    const entries=parts.map(p=>`<li><div class="line"><strong>#${esc(p.part_no)} · ${esc(p.name)}</strong>
+        <span>${esc(p.records)} 笔 · ${esc(p.bytes)} 字节</span></div>
+        <code>SHA-256 ${esc(p.sha256)}</code></li>`).join("");
+    const totals=Array.isArray(manifest.totals)?manifest.totals.map(t=>
+        `<li>${esc(t.currency)} · ${esc(t.records)} 笔 · ${esc(t.amount_minor)} 最小货币单位</li>`).join(""):"";
+    return head+'<h3>清单声明</h3>'+details(summary,zone)+
+        (totals?`<ul class="manifest-totals">${totals}</ul>`:"")+
+        `<h3>清单分片（${parts.length}）</h3><ol class="manifest-parts">${entries}</ol>`;
 }
 export function compareTrades(a,b) {
     const keys = ["market","trade_id","sub_id","security_id","side","quantity","amount_minor","currency","status","part_no","line"];

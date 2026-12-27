@@ -1,5 +1,5 @@
 import {panels, roleNames, route, link, allowed, text, badge, time, esc, label, columns,
-    details, compareTrades, caseHistory, alertHistory, candidateBody, receiptBody, uploadFiles, unackedLabel, filterChoices, dutyStatus,
+    details, archiveDetails, inputProgress, compareTrades, caseHistory, alertHistory, candidateBody, receiptBody, uploadFiles, unackedLabel, filterChoices, dutyStatus,
     calendarMonth, calendarRange, changedDays, readCalendar, dayName, calendarCoverage} from "./model.js";
 
 const $ = id=>document.getElementById(id);
@@ -8,6 +8,8 @@ let csrf, user, scope, roles=[], zone="Asia/Shanghai", rows=[], active, serial=0
 const caseDrafts=new Map();
 const can = action=>allowed(roles,action);
 const errors = {
+    VERSION_SEALED:"此版已登记，无法追加文件。需更正时请提交完整的新版本。",
+    VERSION_CONFLICT:"同名文件内容冲突。已保留证据，请通知值班人员核查冻结状态。",
     DELIVERY_REVIEW_REQUIRED:"有未核清的投递或下载。请先核查传输和签收记录，再处理撤回或替代。",
     DOWNLOAD_REQUIRED:"请先下载报告再签收。",SESSION_REQUIRED:"会话过期，请重新登录。",CSRF_INVALID:"表单已失效，请刷新后重新登录。",
     LOGIN_THROTTLED:"登录次数过多，请稍后重试。",IDENTITY_FAILED:"身份校验失败，请核对账号和密码。",
@@ -201,12 +203,13 @@ function controls(endpoint,row,i) {
 }
 function table(endpoint,list,withActions=true) {
     if(!list?.length) return '<p class="empty">当前条件下没有记录</p>';
-    const keys=columns[endpoint].filter(k=>list.some(row=>row[k]!=null));
+    const keys=columns[endpoint].filter(k=>k==="part_progress"||list.some(row=>row[k]!=null));
     const head=keys.map(k=>`<th>${esc(label(k))}</th>`).join("");
     const items=list.map((row,i)=>{
         const cells=keys.map(k=>{
             const v=row[k];
             const cell='<td data-label="'+esc(label(k))+'">';
+            if(k==="part_progress") return cell+inputProgress(row)+"</td>";
             if(["state","kind","result","report_state","download_status","forecast_state"].includes(k)) return cell+badge(v,k)+"</td>";
             const display=esc(text(v,k,zone));
             const title=k==="reasons" && Array.isArray(v)?esc(v.join(", ")):display;
@@ -307,6 +310,7 @@ async function render(message="") {
         const first=filter.cursor?`<a class="btn" href="${esc(link(page,endpoint,{...filter,cursor:""}))}">回到首页</a>`:"";
         body.innerHTML=tabs+`<section class="panel"><div class="line"><h2>${panels[page][endpoint]}</h2>
             <div class="actions">${tools.join("")}</div></div>${filterBar(endpoint,filter)}
+            ${endpoint==="pending-inputs"?'<p class="muted">这里只列待登记的版本。分片数来自上传登记或目录扫描，未校验内容。总数以清单为准，登记后请查看“接收与归档”。</p>':""}
             ${table(endpoint,rows)}<div class="actions"><small>本页 ${rows.length} 条 · ${esc(zone)}</small>${first}${next}</div></section>`;
         $("filter").onsubmit=event=>{
             event.preventDefault();
@@ -786,6 +790,7 @@ async function operate(name,row) {
     case "approve":return approve(row);
     case "detail": {
         const data=["files","batches"].includes(active.endpoint)?await read(active.endpoint+"/"+row.id):row;
+        if(active.endpoint==="files")return open("接收与归档 · 详情",archiveDetails(data,zone));
         return open(panels[active.page][active.endpoint]+" · 详情",details(data,zone));
     }
     case "attempts": {

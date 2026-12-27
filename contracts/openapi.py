@@ -130,6 +130,16 @@ diff_fields = dict(key=string, kind=enum("D L R"), reasons=array(string),
                    a=nullable(ref("Trade")), b=nullable(ref("Trade")))
 models["File"] = obj({k: v for k, v in file_fields.items() if k != "manifest"}, closed=True)
 models["Batch"] = obj(batch_fields)
+models["PendingInput"] = obj(dict(
+    id=positive, scope_id=ident, business_date=date, source=source, source_version=source_version,
+    channel=enum("inbox uploads"),
+    state=enum("WAITING_MANIFEST PENDING_SCAN WAITING_PARTS WAITING_PREDECESSOR"),
+    observed_parts=count, manifest_present=boolean, part_count=nullable(positive),
+    missing_parts=array(positive, maxItems=1000), observed_at=timestamp, stale=boolean
+), closed=True)
+models["PendingInput"]["description"] = (
+    "只表示已登记上传或扫描观察到的就绪分片。未读到有效清单之前，分片总数为空。"
+    "缺失编号按清单顺序排列。超过五分钟或时间在未来的观察标有 stale。不能据此视为校验通过。")
 models["ExpectedDelivery"] = obj(dict(
     **dated, source=source, state=enum("EXPECTED RECEIVED VALIDATED QUARANTINED"), rule_id=positive,
     file_type={"const": "trades"}, arrival=timestamp, deadline=timestamp,
@@ -195,7 +205,7 @@ models["ReplayRequest"] = obj(dict(
     snapshot_id=positive, expected_current_report_id=count))
 
 pages = {
-    "deliveries": "ExpectedDelivery", "files": "File", "batches": "Batch",
+    "deliveries": "ExpectedDelivery", "files": "File", "pending-inputs": "PendingInput", "batches": "Batch",
     "batches/{id}/attempts": "Attempt", "reports": "Report", "alerts": "Alert", "alerts/{id}/events": "AlertEvent",
     "cases": "Case", "cases/{id}/events": "CaseEvent", "audit": "AuditEvent",
     "withdrawals": "Withdrawal", "replay-requests": "ReplayRequest",
@@ -350,7 +360,7 @@ def route(method, endpoint, roles="", fields="", state="按登录主体的有效
 route("POST", "sessions", "", "username password", "按账号及总频率限速，签发 30 分钟会话，口令和令牌不入幂等表。")
 route("GET", "me")
 route("DELETE", "sessions/current", state="撤销当前会话并留痕，失效会话再次请求返回 401。")
-for path in ("deliveries", "files", "files/{id}", "batches", "batches/{id}", "batches/{id}/attempts",
+for path in ("deliveries", "files", "files/{id}", "pending-inputs", "batches", "batches/{id}", "batches/{id}/attempts",
              "reports", "dashboard", "alerts", "alerts/{id}/events", "replay-requests", "withdrawals"):
     route("GET", path)
 for path, allowed in (

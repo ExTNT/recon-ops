@@ -378,13 +378,34 @@ def test_flow(browser, users):
     def upload(side, revision):
         page = login("SOURCE_" + side)
         nav(page, "files")
-        click(page, "upload")
-        form = page.locator("#operation")
-        form.locator("[name=business_date]").fill(DAY.isoformat())
-        form.locator("[name=source]").select_option(side)
-        form.locator("[name=source_version]").fill(str(revision))
-        form.locator("#parts").set_input_files(fixture(side, revision))
-        submit(page)
+        def send(files):
+            click(page, "upload")
+            form = page.locator("#operation")
+            form.locator("[name=business_date]").fill(DAY.isoformat())
+            form.locator("[name=source]").select_option(side)
+            form.locator("[name=source_version]").fill(str(revision))
+            form.locator("#parts").set_input_files(files)
+            submit(page)
+        files=fixture(side, revision)
+        if side=="A" and revision==1:
+            # Submit the CSV on its own. There is no completion list yet.
+            send(files[1:])
+            page.get_by_role("link",name="分片进度",exact=True).click()
+            pending=page.locator("#body tr").filter(has_text="待交清单")
+            pending.get_by_text("1 片 · 总数未知",exact=True).wait_for()
+            check(pending.count()==1,"待收进度重复")
+            before=pending.get_attribute("data-id")
+            inspect(page)
+            page.reload()
+            page.locator("#workspace").wait_for()
+            pending.get_by_text("1 片 · 总数未知",exact=True).wait_for()
+            check(pending.get_attribute("data-id")==before and not query(page,"files"),
+                  "未完成清单的分片丢失或被提前登记")
+            if directory:
+                page.screenshot(path=str(directory/"pending-input.png"),animations="disabled")
+            send(files[:1])
+        else:
+            send(files)
         logout(page)
 
     def approve_candidate(page, revision, result):
@@ -665,6 +686,23 @@ def test_flow(browser, users):
         reviewer.screenshot(path=str(directory/"alert-closed.png"),animations="disabled")
     reviewer.locator("#dismiss").click()
     print("HTTPS missing-side alert remained visible after acknowledgment and closed only after valid intake")
+    nav(reviewer,"files")
+    reviewer.get_by_role("link",name="接收与归档",exact=True).click()
+    archived=next(x for x in query(reviewer,"files") if x["source"]=="B" and x["source_version"]==2)
+    reviewer.locator(f'#body tr[data-id="{archived["id"]}"] [data-op=detail]').click()
+    part=reviewer.locator("#modal-body .manifest-parts li")
+    part.first.wait_for()
+    check(part.count()==1 and "trades-001.csv" in part.inner_text() and
+          hashlib.sha256((INPUT/"A"/"trades-001.csv").read_bytes()).hexdigest() in part.inner_text(),
+          "归档详情没有显示更正后的分片摘要")
+    check(reviewer.locator('#modal-body dt').filter(has_text="更正前版本").locator("xpath=following-sibling::dd[1]").inner_text()=="1",
+          "更正前版本错误")
+    if directory:
+        part.scroll_into_view_if_needed()
+        reviewer.screenshot(path=str(directory/"archive-parts.png"),animations="disabled")
+    reviewer.locator("#dismiss").click()
+    check(not query(reviewer,"pending-inputs"),"归档后仍有未登记分片")
+    print("HTTPS input progress survived reload, archive SHA-256 and superseded source version verified")
     logout(reviewer)
     second = collect(2, "MATCHED")
     check(second != first, "两次修订错误地复用同一报告")

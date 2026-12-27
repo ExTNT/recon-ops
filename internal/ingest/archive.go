@@ -18,11 +18,14 @@ type sourceFile struct {
 	Digest string
 }
 type cursor struct {
-	Channel string
-	Version int
-	Names   []string
-	Stamp   string
-	Key     string
+	Recovered bool
+	Channel   string
+	Version   int
+	Names     []string
+	Stamp     string
+	Key       string
+	PartCount int
+	Missing   []int
 }
 type copyReader struct {
 	ctx context.Context
@@ -123,9 +126,36 @@ func archive(ctx context.Context, base, src string, a Identity, p permission, re
 	if e != nil && reconcile.Code(e) != "INVALID_MANIFEST" {
 		return token, e
 	}
+	if e == nil {
+		// Inventory all declared parts before copying any large file. This
+		// pass can only defer work. Acceptance still requires a complete
+		// descriptor-based read, authority check, digest and final snapshot.
+		token.PartCount = m.PartCount
+		for _, part := range m.Parts {
+			if err := ctx.Err(); err != nil {
+				return token, err
+			}
+			info, err := os.Lstat(filepath.Join(src, part.Name))
+			_, registered := receipts[part.Name]
+			if os.IsNotExist(err) || (err == nil && p.uploads && !registered) {
+				token.Missing = append(token.Missing, part.PartNo)
+				continue
+			}
+			if err != nil {
+				return token, err
+			}
+			if _, err = p.fingerprint(part.Name, info); err != nil {
+				return token, err
+			}
+		}
+		if len(token.Missing) > 0 {
+			return token, &reconcile.Error{Code: "MISSING_PART", Source: a.Side, PartNo: token.Missing[0]}
+		}
+	}
 	for _, part := range m.Parts {
 		if e = copyOne(part.Name, reconcile.MaxPartBytes); e != nil {
 			if errors.Is(e, os.ErrNotExist) {
+				token.Missing = []int{part.PartNo}
 				return token, &reconcile.Error{Code: "MISSING_PART", Source: a.Side, PartNo: part.PartNo}
 			}
 			return token, e
