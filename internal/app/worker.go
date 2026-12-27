@@ -25,21 +25,24 @@ func Stage(ctx context.Context, d *pg.DB, l schedule.Lease, rows []reconcile.Dif
 		if _, e := l.Guard(ctx, d, t); e != nil {
 			return e
 		}
-		if _, e := t.Exec(ctx, `insert into stage_diff(attempt_id,key,kind,reasons,a,b)
- select $1,key,kind,reasons,a,b from jsonb_to_recordset($2::jsonb) x(key text,kind text,reasons text[],a jsonb,b jsonb)`, l.Attempt, payload); e != nil {
-			return e
-		}
-		if _, e := t.Exec(ctx, `insert into recon_case(scope_id,business_date,key,kind,reasons,due)
- select $1,$2::text::date,key,kind,reasons,(select deadline from batch where id=$4)
- from jsonb_to_recordset($3::jsonb) x(key text,kind text,reasons text[]) on conflict do nothing`, l.Scope, l.Date, payload, l.Batch); e != nil {
-			return e
-		}
-		if _, e := t.Exec(ctx, `insert into case_occurrence(case_id,attempt_id,key)
- select c.id,$1,c.key from jsonb_to_recordset($2::jsonb) x(key text,kind text,reasons text[]) join recon_case c using(key,kind,reasons)
- where c.scope_id=$3 and c.business_date=$4::text::date`, l.Attempt, payload, l.Scope, l.Date); e != nil {
-			return e
-		}
-		return pg.One(ctx, t, `update attempt set progress=progress+$2 where id=$1 and lease_until>clock_timestamp()`, l.Attempt, len(rows))
+		// Use the inserted IDs directly. Only recurring differences need to
+		// search the history. Returning all occurrence rows makes a partial
+		// segment an error even when a constraint is changed in a migration.
+		return pg.One(ctx, t, `with staged as (
+ insert into stage_diff(attempt_id,key,kind,reasons,a,b)
+ select $1,key,kind,reasons,a,b from jsonb_to_recordset($2::jsonb) x(key text,kind text,reasons text[],a jsonb,b jsonb)
+ returning key,kind,reasons
+), created as (
+ insert into recon_case(scope_id,business_date,key,kind,reasons,due)
+ select $3,$4::text::date,key,kind,reasons,(select deadline from batch where id=$5) from staged
+ on conflict (scope_id,business_date,key,kind,reasons) do nothing returning id,key
+), linked as (
+ insert into case_occurrence(case_id,attempt_id,key)
+ select coalesce(n.id,(select h.id from recon_case h where h.scope_id=$3 and h.business_date=$4::text::date
+ and h.key=s.key and h.kind=s.kind and h.reasons=s.reasons)),$1,s.key
+ from staged s left join created n using(key) returning case_id
+)
+ update attempt set progress=progress+$6 where id=$1 and (select count(*) from linked)=$6 and lease_until>clock_timestamp()`, l.Attempt, payload, l.Scope, l.Date, l.Batch, len(rows))
 	})
 }
 func Execute(ctx context.Context, d *pg.DB, l schedule.Lease) error {

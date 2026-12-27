@@ -42,7 +42,7 @@ func must(t *testing.T, e error) {
 }
 
 func TestMixedCandidate(t *testing.T) {
-	if os.Getenv("RECON_BENCH") != "isolated-mixed" {
+	if os.Getenv("RECON_BENCH") != "isolated-mixed" && os.Getenv("RECON_BENCH") != "isolated-all" {
 		t.Skip("opt in with RECON_BENCH=isolated-mixed")
 	}
 	if os.Geteuid() == 0 {
@@ -65,6 +65,11 @@ func TestMixedCandidate(t *testing.T) {
 			t.Fatal("need free temporary storage")
 		}
 	}
+	if os.Getenv("RECON_BENCH") == "isolated-all" {
+		if free, ok := storage.Space(work); !ok || free < 12<<30 {
+			t.Fatal("all differences require 12GiB free")
+		}
+	}
 	dir, e := os.MkdirTemp(work, "candidate-load-")
 	must(t, e)
 	defer os.RemoveAll(dir)
@@ -80,7 +85,11 @@ func TestMixedCandidate(t *testing.T) {
 }
 func round(t *testing.T, n int, private, generator string) {
 	ctx := t.Context()
-	data := "/tmp/recon-pg." + pg.Token()[:8]
+	parent, mode, expected, output := "/tmp", "mixed", int64(rows/100), "measurements.ndjson"
+	if os.Getenv("RECON_BENCH") == "isolated-all" {
+		parent, mode, expected, output = filepath.Dir(private), "all", rows, "full-stage.ndjson"
+	}
+	data := parent + "/recon-pg." + pg.Token()[:8]
 	must(t, os.Mkdir(data, 0700))
 	defer os.RemoveAll(data)
 	if out, e := exec.CommandContext(ctx, "initdb", "--no-locale", "-E", "UTF8", "-A", "trust", "-U", "recon_owner", "-D", data+"/data").CombinedOutput(); e != nil {
@@ -100,7 +109,7 @@ func round(t *testing.T, n int, private, generator string) {
 		})
 		must(t, os.RemoveAll(root))
 	}()
-	cfg := config.Runtime{Instance: "bench-" + pg.Token()[:10], Root: root, Pool: 1, Boot: "test-boot", Version: "bench-mixed", Chunk: 16 << 20, Disk: 8 << 30}
+	cfg := config.Runtime{Instance: "bench-" + pg.Token()[:10], Root: root, Pool: 1, Boot: "test-boot", Version: "bench-segment-" + mode, Chunk: 16 << 20, Disk: 8 << 30}
 	for _, area := range []string{"inbox", "uploads", "archive", "reports", "work"} {
 		path := filepath.Join(root, area)
 		must(t, os.Mkdir(path, 0700))
@@ -122,7 +131,7 @@ func round(t *testing.T, n int, private, generator string) {
 	execute("insert into config_version(scope_id,config,actor,version,reason,state) values($1,$2::jsonb,'operator',1,'synthetic load','APPROVED')", scope, pg.JSON(rule))
 	execute(`insert into rule_version(id,scope_id,config) select id,scope_id,config from config_version;
  update scope set rule_id=1;update system_gate set frozen=false`)
-	args := []string{"-input", root + "/generated", "-scope", scope, "-business-date", day, "-rows", strconv.Itoa(rows), "-parts", strconv.Itoa(parts), "-mode", "mixed"}
+	args := []string{"-input", root + "/generated", "-scope", scope, "-business-date", day, "-rows", strconv.Itoa(rows), "-parts", strconv.Itoa(parts), "-mode", mode}
 	if out, e := exec.CommandContext(ctx, generator, args...).CombinedOutput(); e != nil {
 		t.Fatal(e, string(out))
 	}
@@ -158,21 +167,34 @@ func round(t *testing.T, n int, private, generator string) {
 	must(t, d.QueryRow(ctx, "select pg_wal_lsn_diff(pg_current_wal_insert_lsn(),$1::text::pg_lsn)::bigint", lsn).Scan(&wal))
 	var staged, correct, candidates, files, normal int
 	must(t, d.QueryRow(ctx, `select count(*),count(*) filter(where kind='D' and reasons=array['AMOUNT_MINOR']::text[] and (b->>'amount_minor')::numeric-(a->>'amount_minor')::numeric=1),
-  (select count(*) from candidate),(select count(*) from input_file),(select count(*) from control_total where attempt_id=$1 and unit='CNY' and delta=-15000)
-  from stage_diff where attempt_id=$1`, attempt).Scan(&staged, &correct, &candidates, &files, &normal))
+  (select count(*) from candidate),(select count(*) from input_file),(select count(*) from control_total where attempt_id=$1 and unit='CNY' and delta=$2::bigint)
+  from stage_diff where attempt_id=$1`, attempt, -expected).Scan(&staged, &correct, &candidates, &files, &normal))
 	must(t, report.Verify(ctx, root+"/reports/"+artifact, digest))
-	if state != "REVIEW_PENDING" || s.Result != "DIFF" || !s.Conserved || s.CountA != rows || s.CountB != rows || s.Matched != rows-rows/100 || s.Different != rows/100 || s.OnlyA+s.OnlyB != 0 || s.TotalAMinor != "15749250000" || s.TotalBMinor != "15749265000" || staged != rows/100 || correct != staged || files != parts*2 || candidates != 1 || normal != 1 || wal <= 0 || metrics.pgMax == 0 || metrics.goMax == 0 || metrics.workMax == 0 {
+	if state != "REVIEW_PENDING" || s.Result != "DIFF" || !s.Conserved || s.CountA != rows || s.CountB != rows || s.Matched != rows-expected || s.Different != expected || s.OnlyA+s.OnlyB != 0 || s.TotalAMinor != "15749250000" || s.TotalBMinor != strconv.FormatInt(15749250000+expected, 10) || int64(staged) != expected || correct != staged || files != parts*2 || candidates != 1 || normal != 1 || wal <= 0 || metrics.pgMax == 0 || metrics.goMax == 0 || metrics.workMax == 0 {
 		t.Fatalf("unexpected result summary=%+v stage=%d correct=%d files=%d candidates=%d controls=%d wal=%d metrics=%+v", s, staged, correct, files, candidates, normal, wal, metrics)
 	}
 	var usage syscall.Rusage
 	must(t, syscall.Getrusage(syscall.RUSAGE_SELF, &usage))
-	m := map[string]any{"run": n, "started_at": start.UTC(), "go": runtime.Version(), "postgres": version, "environment": "postgres-standalone", "mode": "mixed", "parts_per_source": parts, "summary": s, "stage_count": staged, "candidate_state": state, "artifact_sha256": digest, "wal_bytes": wal,
+	m := map[string]any{"run": n, "started_at": start.UTC(), "go": runtime.Version(), "postgres": version, "environment": "postgres-standalone", "mode": mode, "build": cfg.Version, "parts_per_source": parts, "summary": s, "stage_count": staged, "candidate_state": state, "artifact_sha256": digest, "wal_bytes": wal,
 		"scan_ms": queued.Sub(start).Milliseconds(), "worker_ms": done.Sub(queued).Milliseconds(), "query_ms": found.Sub(done).Milliseconds(), "end_to_end_ms": found.Sub(start).Milliseconds(), "go_peak_rss_kib_sample": metrics.goMax, "postgres_peak_rss_kib_sample": metrics.pgMax, "work_peak_bytes_sample": metrics.workMax, "process_peak_rss_kib": usage.Maxrss, "samples": metrics.samples, "interval_ms": 25, "chunk_bytes": cfg.Chunk}
+	if mode == "all" {
+		var dbBytes int64
+		must(t, d.QueryRow(ctx, "select pg_database_size(current_database())").Scan(&dbBytes))
+		m["database_bytes"] = dbBytes
+		execute("analyze stage_diff;analyze case_occurrence;analyze recon_case;analyze candidate")
+		execute(`create temp table measured_plan(plan jsonb);
+ do $$declare result json; begin
+ execute $page$explain (analyze, buffers, format json) select key,kind,a,b,reasons from stage_diff where attempt_id=1 and key>'' order by key limit 51$page$ into result;
+ insert into measured_plan values(result::jsonb); end$$;`)
+		var plan map[string]any
+		must(t, d.QueryRow(ctx, "select plan->0 from measured_plan").Scan(&plan))
+		m["candidate_page_plan"] = plan
+	}
 	b, e := json.Marshal(m)
 	must(t, e)
 	t.Log(string(b))
 	// Append-only test evidence. Never overwrite evidence from an earlier run.
-	out, e := os.OpenFile("measurements.ndjson", os.O_CREATE|os.O_WRONLY|os.O_APPEND|syscall.O_NOFOLLOW, 0644)
+	out, e := os.OpenFile(output, os.O_CREATE|os.O_WRONLY|os.O_APPEND|syscall.O_NOFOLLOW, 0644)
 	must(t, e)
 	_, e = out.Write(append(b, '\n'))
 	must(t, e)

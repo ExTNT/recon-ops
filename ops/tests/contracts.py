@@ -94,7 +94,7 @@ class Operations(unittest.TestCase):
     def test_no_implicit_action(self):
         env={'PATH':os.environ['PATH']}
         for name in ('cutover','upgrade','bootstrap','rollback','verify-offline','restore-isolated','qualify',
-                     'shadow','compare-shadow','entry-check','check-backup'):
+                     'shadow','compare-shadow','entry-check','check-backup','review-outbox'):
             with self.subTest(name=name):
                 r=subprocess.run(['ops/'+name+'.sh'],capture_output=True,text=True,env=env)
                 self.assertEqual(r.returncode,3,r.stderr)
@@ -132,6 +132,84 @@ class Operations(unittest.TestCase):
         with self.assertRaises(ValueError): prepare(roster)
         people[1]['person']='alpha'
         with self.assertRaises(ValueError): prepare(roster)
+
+    def test_signed_outbox_review(self):
+        now=dt.datetime.now(dt.timezone.utc)
+        approval=dict(instance='sample',change='CH01',operator='duty',reviewer='review',reason='verified',
+                      backup='safe',from_version='V1',to_version='V1',approved=True,actions=['review-outbox'],
+                      scope_id='alpha',outbox_id=12,report_id=5,recipient='staff',tries=4,evidence='incident-25',
+                      decision='NO_DELIVERY',starts=(now-dt.timedelta(minutes=5)).isoformat(),
+                      expires=(now+dt.timedelta(minutes=5)).isoformat())
+        with TemporaryDirectory() as d:
+            key=Path(d)/'signer'
+            pub=Path(d)/'signer.pub'
+            record=Path(d)/'CH01.json'
+            subprocess.run(['openssl','genpkey','-algorithm','EC','-pkeyopt','ec_paramgen_curve:P-256','-out',key],check=True)
+            subprocess.run(['openssl','pkey','-in',key,'-pubout','-out',pub],check=True)
+            def verify(changes,corrupt=False):
+                record.write_text(json.dumps(approval|changes))
+                subprocess.run(['openssl','dgst','-sha256','-sign',key,'-out',str(record)+'.sig',record],check=True)
+                if corrupt: record.write_bytes(record.read_bytes()+b' ')
+                return subprocess.run(['bash','-c','source ops/review-outbox.sh; verified_outbox_fields "$@"',
+                    'verify',record,pub,'sample','alpha','12','5','staff','4','CH01','V1'],text=True,capture_output=True)
+            for decision in ('NO_DELIVERY','ALREADY_AVAILABLE'):
+                r=verify(dict(decision=decision))
+                self.assertEqual(r.returncode,0,r.stderr)
+                self.assertEqual(r.stdout.strip(),decision+' incident-25 duty review')
+            for invalid in (dict(outbox_id=1),dict(report_id=4),dict(tries=True),dict(tries=3),dict(recipient='other'),
+                            dict(scope_id='another'),dict(evidence=''),dict(decision='FORCE'),dict(reviewer='duty')):
+                self.assertIn('BLOCKED',verify(invalid).stderr)
+            self.assertIn('BLOCKED',verify({},True).stderr)
+
+    def test_outbox_existing_delivery(self):
+        # Test an already-received report separately from the full delivery workflow.
+        with TemporaryDirectory(prefix='recon-outbox-') as db:
+            subprocess.run(['initdb','--no-locale','-E','UTF8','-D',db,'-A','trust','-U','recon_owner'],
+                           check=True,capture_output=True)
+            def execute(sql,rejected=False):
+                r=subprocess.run(['postgres','--single','-j','-D',db,'-c','logging_collector=off','postgres'],
+                                 input=sql.rstrip()+'\n\n',capture_output=True,text=True,check=True)
+                if rejected:
+                    self.assertIn('violates check constraint "outbox_decision_',r.stderr)
+                else:
+                    self.assertNotIn('ERROR:',r.stderr,r.stderr[:900])
+                return r.stdout
+            setup='create role recon_app; create role recon_backup; create role recon_read; create table schema_migration(version int,checksum text);\n'
+            setup+='\n'.join(f.read_text() for f in sorted(Path('db/migrations').glob('*.sql')))
+            execute(setup+"""
+INSERT INTO system_gate(instance_id,boot_id) VALUES ('local','boot');
+INSERT INTO scope(id,mode,enabled) VALUES ('alpha','TEST',true);
+INSERT INTO source VALUES ('alpha','A'),('alpha','B');
+INSERT INTO config_version(scope_id,config,actor,reason,version) VALUES('alpha','{}','admin','initial',1);
+INSERT INTO rule_version(id,scope_id,config) VALUES(1,'alpha','{}');
+INSERT INTO input_manifest(scope_id,business_date,source,source_version,digest,archive_key,actor,state)
+ VALUES('alpha',current_date,'A',1,'a','a','sender','VALIDATED'),('alpha',current_date,'B',1,'b','b','sender','VALIDATED');
+INSERT INTO input_snapshot(scope_id,business_date,rule_id,a,b) VALUES('alpha',current_date,1,1,2);
+INSERT INTO day_control(scope_id,business_date,frozen) VALUES('alpha',current_date,true);
+INSERT INTO batch(scope_id,business_date,revision,snapshot_id,deadline,actor,reason,state)
+ VALUES('alpha',current_date,1,1,now(),'sender','reconcile','PUBLISHED');
+INSERT INTO attempt(batch_id,attempt_no,fence_token,state,lease_until,build) VALUES(1,1,1,'SUCCEEDED',now(),'test');
+INSERT INTO candidate(batch_id,attempt_id,artifact,digest,content_digest,summary,version,expected_current_report_id)
+ VALUES(1,1,'test','digest','content','{"conserved":true}',1,0);
+INSERT INTO report(scope_id,business_date,batch_id,candidate_id) VALUES('alpha',current_date,1,1);
+UPDATE day_control SET current_report_id=1;
+INSERT INTO outbox(report_id,recipient,state,tries) VALUES(1,'staff','UNKNOWN',4);
+INSERT INTO delivery(report_id,recipient,state,deadline) VALUES(1,'staff','FROZEN',now());
+""")
+            decision=Path('deploy/backup/review-outbox.sql').read_text()
+            for k,v in dict(instance='local',scope='alpha',outbox_id='1',report_id='1',recipient='staff',tries='4',
+                            change='CH01',decision='ALREADY_AVAILABLE',operator='duty',reviewer='review',evidence='ticket').items():
+                decision=decision.replace(":'"+k+"'","'"+v+"'")
+            execute(decision,True)
+            execute("UPDATE delivery SET state='ACKED'; INSERT INTO receipt(delivery_id) VALUES(1);")
+            execute(decision)
+            execute("UPDATE outbox SET state='UNKNOWN';")
+            execute(decision,True)
+            result=execute("""SELECT ((SELECT count(*) FROM receipt)=1 AND (SELECT count(*) FROM delivery)=1
+ AND (SELECT state FROM delivery)='ACKED' AND (SELECT state FROM outbox)='UNKNOWN'
+ AND (SELECT count(*) FROM audit_event WHERE action='OUTBOX_REVIEWED' AND detail->>'state'='SENT')=1
+ AND (SELECT frozen FROM day_control) AND (SELECT frozen FROM system_gate)) AS unchanged;""")
+            self.assertIn('unchanged = "t"',result)
 
     def test_syntax(self):
         for f in ROOT.glob('ops/**/*.py'): ast.parse(f.read_text())

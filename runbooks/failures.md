@@ -28,3 +28,22 @@ Worker 正常退出会清理本次排序目录。在挂载对应 work 卷的受�
 ### 下载中断
 
 按请求号与 delivery_id 比对 DOWNLOAD_STARTED 和 DOWNLOAD。只有前者或记录 DOWNLOAD_UNKNOWN 时，先核实接收人、本次网络结果、报告摘要和有效指针。完成事件只表示服务端已写完并刷新 ZIP。未收到完整文件且报告仍有效时，接收人可重新下载同一投递并核对后签收。禁止人工构造签收或重跑对账来补下载。出错时保留告警与复核意见。
+
+## 逐条核实 UNKNOWN 待发项
+
+1. 先执行已获批的整机冻结和排空。若冻结流程报告 unknown delivery，保持冻结，核对 CronJob 已挂起，scan、worker、dispatch 无活动 Pod 且无有效尝试。通过已核准的只读账号对照 outbox、当前报告、业务日、delivery、下载事件和 receipt，逐接收人查清实际去向。保留对方确认和排障底稿，禁止把客户资料、原文或口令写入变更记录。无法确认时保留 UNKNOWN。
+2. 每个对象使用一个新变更号。按 [变更手册](change.md) 准备 root 所有、0600 的 `/etc/recon/changes/变更号.json`，actions 包含 `review-outbox`。实例和目标版本必须与实机相同，operator 和 reviewer 是不同的人员编号。增加 scope_id、outbox_id、report_id、recipient、tries、evidence、decision。ID 和原尝试次数 outbox_id、report_id、tries 用 JSON 整数。evidence 填独立证据编号。人员与证据编号为 1–128 个字符，以英文或数字开头，其余可用英数、下划线、点、斜线或减号。独立复核人对完整原始字节执行 SHA-256 分离签名，把同名追加 .sig 的文件置于记录旁，验签使用受控公钥 `/etc/recon/incident-review.pub`。
+3. 确认实例、范围、待发编号、当前报告编号、接收人账号和旧尝试次数与签署数据完全一致。每次仅核实一项。执行下列命令。
+
+```bash
+ops/review-outbox.sh --apply "$ID" "$SCOPE" "$OUTBOX_ID" "$REPORT_ID" "$RECIPIENT" "$TRIES" "$CHANGE"
+```
+
+|decision|前提与结果|
+|---|---|
+|NO_DELIVERY|已核实从未送达，库中没有对应领取记录，范围、账号及其领取角色有效。原 outbox 回到 PENDING，保留原编号和 tries，允许后续正常调度。|
+|ALREADY_AVAILABLE|相同报告和接收人已有 AVAILABLE、OVERDUE 或 ACKED 的领取记录，签收记录与状态一致。只把原 outbox 改为 SENT。|
+
+事务核对当前报告仍有效且对应业务日冻结，拒绝其他结论、角色不符的重新排队、陈旧版本和已用批准。两条路径都不创建或改写领取、下载、回执记录，不发件，不解除任何冻结。核对审计 `OUTBOX_REVIEWED` 的 request_id、原对象、人员、证据号、结论和状态。响应丢失先按变更号查账。即使同一项后来再次转为 UNKNOWN，也不能复用原批准。
+
+所有未知项核实后，先查报告与归档完整性，按上面的单日冻结程序另行审批 `review-day`，最后执行获批的实例恢复或切换。报告已更替、撤回、记录矛盾或查不到独立证据时停在冻结状态，由业务负责人和 DBA 处理。

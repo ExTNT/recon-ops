@@ -34,7 +34,15 @@ var invalid = errors.New("unexpected standalone receiver output")
 
 func Open(ctx context.Context, dataDir string) (*pgxpool.Pool, error) {
 	real, err := filepath.EvalSymlinks(dataDir)
-	if err != nil || real != dataDir || !allowed.MatchString(real) {
+	// The opt-in all-differences benchmark keeps data and WAL off tmpfs.
+	// Restrict it to a fresh isolated directory below this checkout.
+	bench := false
+	if os.Getenv("RECON_BENCH") == "isolated-all" {
+		wd, e := os.Getwd()
+		prefix := filepath.Join(wd, "../../.local") + "/"
+		bench = e == nil && strings.HasSuffix(wd, "/tests/bench") && strings.HasPrefix(real, prefix) && allowed.MatchString("/tmp/"+strings.TrimPrefix(real, prefix))
+	}
+	if err != nil || real != dataDir || (!allowed.MatchString(real) && !bench) {
 		return nil, errors.New("isolated /tmp/recon-pg.XXXXXXXX/data required")
 	}
 	version, err := os.ReadFile(filepath.Join(real, "PG_VERSION"))

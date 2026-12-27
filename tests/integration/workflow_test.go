@@ -252,6 +252,7 @@ func TestWorkflow(t *testing.T) {
 	count(t, d, "case_work", 0)
 	api.chain(d, now)
 	api.extended(d, now)
+	api.publicationBoundary(d)
 	probes := http.NewServeMux()
 	metrics.Register(probes, d)
 	for _, p := range []string{"/healthz", "/readyz", "/metrics", "/version"} {
@@ -581,6 +582,7 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	count(t, d, "case_work where state='REOPENED'", 2)
 	count(t, d, "case_event", 3)
 	t.Log("EVIDENCE A14")
+	interruptedDispatch(t, d)
 	must(t, delivery.Dispatch(ctx, d))
 	must(t, delivery.Overdue(ctx, d))
 	c.call("OPS", "reports/3/withdrawals", M{"reason": "withdraw", "version": 1}, "", 200)
