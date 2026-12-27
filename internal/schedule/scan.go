@@ -126,7 +126,7 @@ func Queue(ctx context.Context, t pgx.Tx, x pg.Day, snap int64, actor, reason st
 		if _, e := t.Exec(ctx, `update batch set state='SUPERSEDED',version=version+1 where id=$1 and state in ('QUEUED','RUNNING','REVIEW_PENDING')`, id); e != nil {
 			return 0, e
 		}
-		if _, e := t.Exec(ctx, `update attempt set state='CANCELLED',finished_at=now() where batch_id=$1 and state='RUNNING'`, id); e != nil {
+		if _, e := t.Exec(ctx, `update attempt set state='CANCELLED',finished_at=clock_timestamp() where batch_id=$1 and state='RUNNING'`, id); e != nil {
 			return 0, e
 		}
 	}
@@ -134,8 +134,10 @@ func Queue(ctx context.Context, t pgx.Tx, x pg.Day, snap int64, actor, reason st
 		return 0, e
 	}
 	var id int64
-	e := t.QueryRow(ctx, `insert into batch(scope_id,business_date,revision,snapshot_id,actor,reason,deadline)
- select scope_id,business_date,$3,$4,$5,$6,deadline from expected_delivery where scope_id=$1 and business_date=$2::text::date and source='A' and not retired returning id`, x.Scope, x.Date, x.Revision+1, snap, actor, reason).Scan(&id)
+	e := t.QueryRow(ctx, `insert into batch(scope_id,business_date,revision,snapshot_id,actor,reason,deadline,created_at,available_at)
+ select scope_id,business_date,$3,$4,$5,$6,deadline,at_queue,at_queue
+ from expected_delivery cross join (select clock_timestamp() at_queue) queued
+ where scope_id=$1 and business_date=$2::text::date and source='A' and not retired returning id`, x.Scope, x.Date, x.Revision+1, snap, actor, reason).Scan(&id)
 	if e == nil {
 		e = pg.Audit(ctx, t, x.Scope, actor, pg.Token(), "QUEUED", pg.Object{"batch_id": id, "revision": x.Revision + 1, "snapshot_id": snap})
 	}

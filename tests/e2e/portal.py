@@ -4,6 +4,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import ssl
 import stat
@@ -63,6 +64,59 @@ def output_dir():
     return path
 
 
+def review_versions(page, tab, width, directory):
+    """Inspect both comparison paths with the read-only account."""
+    latest = page.locator("#body .list tbody tr").first
+    if tab == "batches":
+        text = latest.inner_text()
+        check(all(x in text for x in ("目标 R2", "A1 · B2", "当前 #", "第 1 次", "已完成",
+                                      "已写差异 0", "0 批", "首次等待")),
+              f"最新批次缺少排队、尝试或版本信息 {width}")
+        latest.locator("[data-op=attempts]").click()
+        history = page.locator("#attempts li[data-attempt]")
+        history.wait_for()
+        check(history.count() == 1 and all(x in history.inner_text() for x in
+              ("已完成", "领取前等待", "历时", "已写差异 0", "构建", "最近心跳", "租约截止")),
+              "计算尝试记录不完整")
+        check(not page.locator("dialog #operation").count() and
+              page.locator("dialog").evaluate("el=>el.scrollWidth<=el.clientWidth"),
+              f"只读尝试历史出现写入口或溢出 {width}")
+        if directory:
+            page.screenshot(path=str(directory / f"attempts-{width}.png"), animations="disabled")
+        page.locator("#dismiss").click()
+        page.locator("dialog").wait_for(state="hidden")
+    latest.locator("[data-op=compare]").click()
+    page.locator("#differences table").wait_for()
+    check(page.locator("#compare option").count() == 1 and
+          page.locator("#compare option").inner_text().startswith("R1 ·"),
+          f"同日比较选项有误 {tab}")
+    def values(key, changed):
+        line=page.locator(f'#differences tr[data-field="{key}"]')
+        check(line.count() == 1 and ("changed" in (line.get_attribute("class") or "")) == changed,
+              f"字段高亮错误 {tab} {key}")
+        return line.locator("pre").all_text_contents()
+    check(values("revision",True) == ["2","1"], "修订顺序错误")
+    check(values("result",True) == ["完全相符","存在差异"], "核算结果未变更")
+    if tab == "batches":
+        check(values("source_b_version",True) == ["2","1"] and
+              values("source_a_version",False) == ["1","1"], "对比未绑定原始批次快照")
+        digests=values("source_b_digest",True)
+        check(len(digests)==2 and len(set(digests))==2 and all(re.fullmatch(r"[a-f0-9]{64}",d) for d in digests),
+              "更正版清单摘要不符")
+        check(values("report_state",True)==["当前版","已替代"],"批次与报告状态混淆")
+    else:
+        check(values("different",True)==["0","2"] and values("matched",True)==["2","0"],
+              "正式版比较缺少守恒数据")
+    check(not page.locator("dialog #operation").count() and
+          page.locator("dialog").evaluate("el=>el.scrollWidth<=el.clientWidth") and
+          page.locator("#differences .scroller").evaluate("el=>el.scrollWidth<=el.clientWidth"),
+          f"比较窗口出现写入口或溢出 {tab} {width}")
+    if directory:
+        page.screenshot(path=str(directory / f"compare-{tab}-{width}.png"), animations="disabled")
+    page.locator("#dismiss").click()
+    page.locator("dialog").wait_for(state="hidden")
+
+
 def audit_views(page, directory, assigned, assignment):
     # Use the read-only account against data produced by the two published revisions.
     # The signed review of the site and the archive of operational logs are separate.
@@ -101,6 +155,8 @@ def audit_views(page, directory, assigned, assignment):
             check(not page.locator(",".join(f'[data-op="{op}"]' for op in forbidden)).count(),
                   "审计员可见写入操作 "+tab)
             check(not page.evaluate("localStorage.length || sessionStorage.length"), "浏览器存留业务数据")
+            if tab in ("batches","reports"):
+                review_versions(page,tab,width,directory)
             if tab == "cases":
                 page.locator(f'#body tr[data-id="{assigned["id"]}"] button[data-op=case]').click()
                 record=page.locator(f'#history li[data-event="{assignment["id"]}"]')

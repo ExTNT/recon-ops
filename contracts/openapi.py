@@ -112,7 +112,17 @@ versioned = dict(**dated, version=positive)
 file_fields = dict(**dated, source=source, source_version=source_version, state=file_state,
                    actor=string, digest=digest, manifest=nullable(free_object), part_count=nullable(count),
                    error_code=nullable(string), part_no=nullable(integer), line=nullable(integer))
+attempt_state = enum("RUNNING FAILED LEASE_LOST CANCELLED SUCCEEDED")
 batch_fields = dict(**versioned, revision=positive, target_revision=positive, snapshot_id=positive,
+                    snapshot_at=timestamp, rule_id=positive,
+                    source_a_id=positive, source_a_version=source_version, source_a_digest=digest,
+                    source_b_id=positive, source_b_version=source_version, source_b_digest=digest,
+                    scope_queued=dict(count, description="该范围全部业务日排队中的批次数。包含退避中的任务，与本页筛选无关。"),
+                    attempt_state=nullable(attempt_state), attempt_started_at=nullable(timestamp),
+                    heartbeat_at=nullable(timestamp), finished_at=nullable(timestamp), progress=nullable(count),
+                    last_failure_no=nullable(positive), last_failure_code=nullable(string),
+                    last_failure_at=nullable(timestamp),
+                    first_wait_ms=dict(nullable(count), description="从建批至首次领取的毫秒数。尚未领取且仍排队时计至本次查询。缺少时间或时钟倒退时为空。"),
                     state=batch, fence_token=count, deadline=timestamp, actor=string, reason=string,
                     frozen=boolean, current_report_id=nullable(positive), attempt_id=nullable(positive),
                     attempt_no=nullable(positive), lease_until=dict(nullable(timestamp),
@@ -122,7 +132,8 @@ batch_fields = dict(**versioned, revision=positive, target_revision=positive, sn
                     forecast_state=dict(nullable(enum("NO_HISTORY ON_TIME AT_RISK OUT_OF_WINDOW OVERDUE")),
                         description="相同构建及批次版本最近 150 秒的核算预测。无可用样本为 NO_HISTORY，超过 720 小时不返回具体时刻。待复核或已结束的批次无当前预测。"),
                     candidate_id=nullable(positive),
-                    report_id=nullable(positive), result=nullable(result), error_code=nullable(string))
+                    report_id=nullable(positive), report_state=nullable(report),
+                    result=nullable(result), error_code=nullable(string))
 models["Trade"] = obj(dict(
     market=string, trade_id=string, sub_id=string, security_id=string, side=string,
     quantity=string, amount_minor=string, currency=string, status=string, part_no=positive, line=positive))
@@ -146,7 +157,9 @@ models["ExpectedDelivery"] = obj(dict(
     manifest_id=nullable(positive), source_version=nullable(source_version)))
 models["Attempt"] = obj(dict(
     **dated, batch_id=positive, attempt_no=positive, fence_token=positive,
-    state=enum("RUNNING FAILED LEASE_LOST CANCELLED SUCCEEDED"), lease_until=timestamp,
+    state=attempt_state, lease_until=timestamp,
+    wait_ms=dict(nullable(count), description="从建批或上次尝试结束至本次领取。含退避和人工等待。"),
+    elapsed_ms=dict(nullable(count), description="从领取到本次尝试结束或查询时的毫秒数。时间缺失或倒退时为空。"),
     heartbeat_at=timestamp, progress=count, build=string, finished_at=nullable(timestamp),
     error_code=nullable(string)))
 models["Candidate"] = answer(

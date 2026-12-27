@@ -2218,6 +2218,159 @@
                       "format": "int64",
                       "minimum": 1
                     },
+                    "snapshot_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "rule_id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "source_a_id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "source_a_version": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    },
+                    "source_a_digest": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "source_b_id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "source_b_version": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    },
+                    "source_b_digest": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "scope_queued": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0,
+                      "description": "该范围全部业务日排队中的批次数。包含退避中的任务，与本页筛选无关。"
+                    },
+                    "attempt_state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "RUNNING",
+                            "FAILED",
+                            "LEASE_LOST",
+                            "CANCELLED",
+                            "SUCCEEDED"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "attempt_started_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "heartbeat_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "finished_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "progress": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "format": "int64",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "last_failure_no": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "format": "int64",
+                          "minimum": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "last_failure_code": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "last_failure_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "first_wait_ms": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "format": "int64",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "从建批至首次领取的毫秒数。尚未领取且仍排队时计至本次查询。缺少时间或时钟倒退时为空。"
+                    },
                     "state": {
                       "type": "string",
                       "enum": [
@@ -2395,6 +2548,21 @@
                         }
                       ]
                     },
+                    "report_state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "CURRENT",
+                            "SUPERSEDED",
+                            "WITHDRAWN"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "result": {
                       "anyOf": [
                         {
@@ -2430,6 +2598,24 @@
                     "revision",
                     "target_revision",
                     "snapshot_id",
+                    "snapshot_at",
+                    "rule_id",
+                    "source_a_id",
+                    "source_a_version",
+                    "source_a_digest",
+                    "source_b_id",
+                    "source_b_version",
+                    "source_b_digest",
+                    "scope_queued",
+                    "attempt_state",
+                    "attempt_started_at",
+                    "heartbeat_at",
+                    "finished_at",
+                    "progress",
+                    "last_failure_no",
+                    "last_failure_code",
+                    "last_failure_at",
+                    "first_wait_ms",
                     "state",
                     "fence_token",
                     "deadline",
@@ -2448,6 +2634,7 @@
                     "forecast_state",
                     "candidate_id",
                     "report_id",
+                    "report_state",
                     "result",
                     "error_code"
                   ]
@@ -11787,6 +11974,159 @@
             "format": "int64",
             "minimum": 1
           },
+          "snapshot_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rule_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "source_a_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "source_a_version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "source_a_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "source_b_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "source_b_version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "source_b_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "scope_queued": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "该范围全部业务日排队中的批次数。包含退避中的任务，与本页筛选无关。"
+          },
+          "attempt_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "RUNNING",
+                  "FAILED",
+                  "LEASE_LOST",
+                  "CANCELLED",
+                  "SUCCEEDED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attempt_started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heartbeat_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_failure_no": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_failure_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "first_wait_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "从建批至首次领取的毫秒数。尚未领取且仍排队时计至本次查询。缺少时间或时钟倒退时为空。"
+          },
           "state": {
             "type": "string",
             "enum": [
@@ -11964,6 +12304,21 @@
               }
             ]
           },
+          "report_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "CURRENT",
+                  "SUPERSEDED",
+                  "WITHDRAWN"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "result": {
             "anyOf": [
               {
@@ -11998,6 +12353,24 @@
           "revision",
           "target_revision",
           "snapshot_id",
+          "snapshot_at",
+          "rule_id",
+          "source_a_id",
+          "source_a_version",
+          "source_a_digest",
+          "source_b_id",
+          "source_b_version",
+          "source_b_digest",
+          "scope_queued",
+          "attempt_state",
+          "attempt_started_at",
+          "heartbeat_at",
+          "finished_at",
+          "progress",
+          "last_failure_no",
+          "last_failure_code",
+          "last_failure_at",
+          "first_wait_ms",
           "state",
           "fence_token",
           "deadline",
@@ -12016,6 +12389,7 @@
           "forecast_state",
           "candidate_id",
           "report_id",
+          "report_state",
           "result",
           "error_code"
         ]
@@ -12262,6 +12636,32 @@
             "type": "string",
             "format": "date-time"
           },
+          "wait_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "从建批或上次尝试结束至本次领取。含退避和人工等待。"
+          },
+          "elapsed_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "从领取到本次尝试结束或查询时的毫秒数。时间缺失或倒退时为空。"
+          },
           "heartbeat_at": {
             "type": "string",
             "format": "date-time"
@@ -12306,6 +12706,8 @@
           "fence_token",
           "state",
           "lease_until",
+          "wait_ms",
+          "elapsed_ms",
           "heartbeat_at",
           "progress",
           "build",

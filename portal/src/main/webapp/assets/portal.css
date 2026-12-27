@@ -97,6 +97,26 @@ progress{width:100%;accent-color:var(--teal)}
 .manifest-parts li{padding:.7rem 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .manifest-parts code{display:block;margin-top:.45rem;font-size:.8rem;overflow-wrap:anywhere}
 .manifest-totals li{font-variant-numeric:tabular-nums;padding:.35rem 0}
+.batch-cell{display:flex;flex-direction:column;align-items:flex-start;gap:.32rem;font-variant-numeric:tabular-nums}
+.batch-cell small{font-size:.79rem;line-height:1.4}
+.batch-cell small.attention{padding:.1rem .25rem;border-radius:4px}
+.batch-list td .actions{max-width:9rem;flex-wrap:wrap}
+#version-page{min-width:0}
+#version-page .line{margin-bottom:.9rem}
+#differences table{table-layout:fixed}
+#differences td,#differences th{white-space:normal;overflow-wrap:anywhere}
+#differences td:first-child,#differences th:first-child{width:24%}
+#attempts .details{gap:.3rem 1rem}
+@media(min-width:641px){
+.batch-list td,.batch-list th{padding:.8rem .65rem}
+.batch-list .actions{min-width:6rem}
+.batch-cell small{max-width:11rem;overflow-wrap:anywhere;white-space:normal}
+}
+@media(max-width:640px){
+.batch-list td .actions{max-width:none}
+#differences td,#differences th{padding:.45rem .3rem;font-size:.82rem}
+#differences pre{font-size:.76rem}
+}
 @media(max-width:850px){
 #workspace{display:block}aside{height:auto;position:static;display:grid;grid-template-columns:1fr auto;gap:1rem;padding:1rem}
 .account{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem}.account span{display:none}

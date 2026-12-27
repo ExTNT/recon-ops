@@ -49,7 +49,12 @@ export const fields = {
     acknowledged_at:"认领时间",last_reminded_at:"最近提醒",reminder_count:"提醒次数",recovered_at:"核实恢复",
     closed_at:"关闭时间",resolved_by:"恢复复核人",reviewable:"允许独立核查",
     actor:"操作人",action:"动作",detail:"详情",reason:"说明",reasons:"差异原因",assignee:"责任人",key:"成交键",
-    a:"A 侧",b:"B 侧",attempt_id:"尝试编号",attempt_no:"尝试次数",lease_until:"租约截止",heartbeat_at:"最近心跳",
+    a:"A 侧",b:"B 侧",attempt_id:"尝试编号",attempt_no:"尝试序号",lease_until:"租约截止",heartbeat_at:"最近心跳",
+    scope_queued:"范围排队",attempt_started_at:"本次领取",attempt_state:"尝试状态",snapshot_at:"快照时间",
+    source_a_id:"A 侧清单",source_a_version:"A 侧版本",source_a_digest:"A 侧清单摘要",
+    source_b_id:"B 侧清单",source_b_version:"B 侧版本",source_b_digest:"B 侧清单摘要",
+    last_failure_no:"上次失败序号",last_failure_code:"上次失败原因",last_failure_at:"上次失败时间",
+    first_wait_ms:"首次等待",wait_ms:"领取前等待",elapsed_ms:"尝试历时",
     observed_at:"记录时间",input_rows:"双边输入行数",sample_count:"历史样本数",projected_at:"预计核算完成",
     beyond_window:"预计超过 30 天",forecast_state:"时限预警",
     fence_token:"防旧令牌",revision:"修订",batch_id:"批次编号",target_revision:"目标修订",candidate_id:"候选编号",
@@ -107,9 +112,7 @@ export const columns = {
     "pending-inputs":["business_date","source","source_version","channel","state","part_progress","manifest_present","missing_parts","observed_at"],
     deliveries:["business_date","source","file_type","state","arrival","deadline","due_at","source_version","manifest_id"],
     files:["id","business_date","source","source_version","state","part_count","digest","error_code","created_at"],
-    batches:["id","business_date","revision","target_revision","state","forecast_state","projected_at","deadline","result","current_report_id","candidate_id",
-        "attempt_no","lease_until","error_code","created_at"],
-    attempts:["id","attempt_no","state","started_at","created_at","heartbeat_at","lease_until","finished_at","error_code"],
+    batches:["business_date","revision","state","current_report_id","attempt_no","scope_queued","deadline","lease_until"],
     "replay-requests":["id","business_date","mode","state","snapshot_id","actor","submitted_by","reason","created_at"],
     reports:["id","business_date","revision","state","result","digest","created_at"],
     cases:["id","business_date","key","kind","reasons","state","assignee","due_at","due","version"],
@@ -161,14 +164,15 @@ const alertCodes = Object.freeze({
 export function text(value,key="",zone="Asia/Shanghai") {
     if(value==null || value==="") return "—";
     if(typeof value==="boolean") return value ? "是" : "否";
+    if(["first_wait_ms","elapsed_ms","wait_ms"].includes(key)) return duration(value);
     if(key==="channel") return value==="inbox"?"目录投递":value==="uploads"?"门户上传":String(value);
     if(key==="missing_parts" && Array.isArray(value)) return value.join("、") || "—";
     if(key==="reasons" && Array.isArray(value))
         return value.map(code=>Object.hasOwn(reasons,code)?reasons[code]:String(code)).join("、") || "—";
     if(typeof value==="object") return JSON.stringify(value,null,2);
-    if((key==="code" || key==="error_code") && Object.hasOwn(alertCodes,value)) return alertCodes[value]+"（"+value+"）";
+    if(["code","error_code","last_failure_code"].includes(key) && Object.hasOwn(alertCodes,value)) return alertCodes[value]+"（"+value+"）";
     if(/(_at|_until)$/.test(key) || (["due","deadline","arrival","last_seen"].includes(key) && String(value).includes("T"))) return time(value,zone);
-    if(["state","kind","mode","result","report_state","download_status","forecast_state"].includes(key) && Object.hasOwn(names,value)) return names[value];
+    if(["state","kind","mode","result","report_state","download_status","forecast_state","attempt_state"].includes(key) && Object.hasOwn(names,value)) return names[value];
     return String(value);
 }
 export function badge(value,key="state") {
@@ -251,6 +255,77 @@ export function archiveDetails(row,zone) {
     return head+'<h3>清单声明</h3>'+details(summary,zone)+
         (totals?`<ul class="manifest-totals">${totals}</ul>`:"")+
         `<h3>清单分片（${parts.length}）</h3><ol class="manifest-parts">${entries}</ol>`;
+}
+export function duration(ms) {
+    if(!Number.isSafeInteger(ms)||ms<0) return "—";
+    if(ms<1000) return ms+" 毫秒";
+    const h=Math.floor(ms/3600000), m=Math.floor(ms/60000)%60;
+    return (h?h+" 小时 ":"")+(m||h?m+" 分 ":"")+ms%60000/1000+" 秒";
+}
+export function batchCell(row,key,zone) {
+    const val=k=>esc(text(row[k],k,zone));
+    const small=(value,style="")=>`<small class="${style}">${value}</small>`;
+    let html;
+    switch(key) {
+    case "business_date":
+        html=val(key)+small("批次 #"+val("id"));
+        break;
+    case "revision":
+        html=`<strong>R${val("revision")}</strong>`+small("目标 R"+val("target_revision"))+
+            small("A"+val("source_a_version")+" · B"+val("source_b_version"));
+        break;
+    case "state":
+        html=badge(row.state)+(row.result?small(val("result")):"")+(row.frozen?small("业务日冻结","bad"):"");
+        break;
+    case "current_report_id":
+        html=row.current_report_id?"当前 #"+val(key):"无当前版";
+        if(row.report_id) html+=small("本版 #"+val("report_id")+" · "+val("report_state"));
+        if(row.candidate_id) html+=small("候选 #"+val("candidate_id"));
+        break;
+    case "attempt_no":
+        html=row.attempt_no?`第 ${val(key)} 次 · ${val("attempt_state")}`+small("已写差异 "+val("progress")):"尚未领取";
+        if(row.last_failure_no) html+=small(`上次失败 #${val("last_failure_no")} · ${val("last_failure_code")}`,"attention");
+        break;
+    case "scope_queued":
+        html=val(key)+" 批"+small("首次等待 "+val("first_wait_ms"));
+        if(row.state==="QUEUED"&&row.attempt_no) html+=small("可重试 "+val("available_at"));
+        break;
+    case "deadline":
+        html=val(key)+(row.forecast_state?small(badge(row.forecast_state,"forecast_state")):"")+
+            (row.projected_at?small("预计核算完成 "+val("projected_at")):"");
+        break;
+    case "lease_until":
+        html=val(key)+(row.lease_until?small("心跳 "+val("heartbeat_at")):"");
+        break;
+    default: return val(key);
+    }
+    return `<div class="batch-cell">${html}</div>`;
+}
+export function attemptHistory(items,zone) {
+    if(!items.length) return '<p class="empty">尚没有领取记录</p>';
+    const entries=items.map(a=>{
+        const v=key=>esc(text(a[key],key,zone));
+        const timings={created_at:a.created_at,heartbeat_at:a.heartbeat_at,lease_until:a.lease_until,finished_at:a.finished_at};
+        return `<li data-attempt="${v("id")}">
+            <div class="event-change"><strong>第 ${v("attempt_no")} 次 · ${badge(a.state)}</strong>
+            <small>尝试 #${v("id")} · 构建 ${v("build")}</small></div>
+            <p>领取前等待 ${v("wait_ms")} · 历时 ${v("elapsed_ms")} · 已写差异 ${v("progress")}</p>
+            ${a.error_code?'<p class="bad">'+v("error_code")+'</p>':""}
+            ${details(timings,zone)}</li>`;
+    }).join("");
+    return `<ol class="event-history" aria-label="尝试时间线">${entries}</ol>`;
+}
+export function revisionRows(row,items) {
+    return items.filter(item=>item.id!==row.id&&item.scope_id===row.scope_id&&item.business_date===row.business_date);
+}
+export function revisionFields(endpoint,row) {
+    const pick=(obj,keys)=>Object.fromEntries(keys.map(key=>[key,obj?.[key]]));
+    if(endpoint==="batches")return pick(row,["revision","id","state","snapshot_id","rule_id","source_a_version","source_b_version",
+        "result","candidate_id","report_id","report_state","attempt_no","attempt_state","last_failure_code",
+        "created_at","deadline","source_a_id","source_a_digest","source_b_id","source_b_digest"]);
+    if(endpoint==="reports")return {...pick(row,["revision","id","state","digest","content_digest"]),
+        ...pick(row.summary,["result","conserved","count_a","count_b","different","matched","only_a","only_b","total_a_minor","total_b_minor"])};
+    throw Error("当前对象不支持对比");
 }
 export function compareTrades(a,b) {
     const keys = ["market","trade_id","sub_id","security_id","side","quantity","amount_minor","currency","status","part_no","line"];

@@ -2,6 +2,37 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {allowed, panels, compareTrades, details, route, candidateBody, receiptBody, uploadFiles, columns, badge, text, caseHistory} from "../main/webapp/assets/model.js";
 
+test("批次同屏区分目标、原始来源、当前报告和上一轮失败，耗时来自服务端",async ()=>{
+    const {batchCell,attemptHistory,duration,revisionFields,revisionRows}=await import("../main/webapp/assets/model.js");
+    assert.equal(duration(0),"0 毫秒");
+    assert.equal(duration(287),"287 毫秒");
+    assert.equal(duration(61002),"1 分 1.002 秒");
+    assert.equal(duration(7212000),"2 小时 0 分 12 秒");
+    assert.equal(duration(null),"—");
+    assert.equal(duration(-1),"—");
+    const row={id:4,scope_id:"X",business_date:"2026-12-18",revision:3,target_revision:4,
+        current_report_id:1,report_id:1,source_a_version:4,source_b_version:8,scope_queued:7,
+        attempt_no:2,attempt_state:"RUNNING",progress:34,last_failure_no:1,last_failure_code:"<lease>",first_wait_ms:287};
+    assert.match(batchCell(row,"revision"),/R3.*目标 R4/);
+    assert.match(batchCell(row,"revision"),/A4 · B8/);
+    assert.match(batchCell(row,"attempt_no"),/第 2 次.*计算中.*已写差异 34/s);
+    assert.match(batchCell(row,"attempt_no"),/上次失败.*&lt;lease&gt;/s);
+    assert.doesNotMatch(batchCell(row,"attempt_no"),/<lease>|34%/);
+    assert.match(batchCell(row,"current_report_id"),/当前 #1/);
+    assert.match(batchCell(row,"scope_queued"),/7 批.*287 毫秒/);
+    const history=attemptHistory([{id:3,attempt_no:2,build:"a<b",state:"SUCCEEDED",progress:34,elapsed_ms:107,wait_ms:23}],"UTC");
+    assert.match(history,/第 2 次.*a&lt;b.*23 毫秒.*107 毫秒.*已写差异 34/s);
+    assert.doesNotMatch(history,/a<b|34%/);
+    assert.match(attemptHistory([], "UTC"),/没有领取记录/);
+    const base={...row,id:3,revision:2,artifact:"private",summary:{different:2},source_b_digest:"b".repeat(64)};
+    const values=[base,row,{...row,id:7,scope_id:"Y"},{...row,id:8,business_date:"2026-12-17"}];
+    assert.deepEqual(revisionRows(row,values),[base]);
+    assert.equal(revisionFields("batches",base).source_b_digest,base.source_b_digest);
+    assert.equal(revisionFields("batches",base).different,undefined);
+    assert.equal(revisionFields("reports",base).different,2);
+    for(const path of ["batches","reports"]) assert.equal(revisionFields(path,base).artifact,undefined);
+});
+
 test("分片进度区分观察、声明和校验，归档显示来源版次与逐片摘要", async () => {
     const {inputProgress,archiveDetails}=await import("../main/webapp/assets/model.js");
     assert.equal(route("#files?view=pending-inputs").endpoint,"pending-inputs");

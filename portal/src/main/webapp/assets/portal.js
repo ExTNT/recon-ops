@@ -1,4 +1,5 @@
 import {panels, roleNames, route, link, allowed, text, badge, time, esc, label, columns,
+    batchCell, attemptHistory, revisionRows, revisionFields,
     details, archiveDetails, inputProgress, compareTrades, caseHistory, alertHistory, candidateBody, receiptBody, uploadFiles, unackedLabel, filterChoices, dutyStatus,
     calendarMonth, calendarRange, changedDays, readCalendar, dayName, calendarCoverage} from "./model.js";
 
@@ -163,7 +164,12 @@ $("refresh").onclick=()=>render();
 window.onhashchange=()=>render();
 $("dismiss").onclick=()=>modal.close();
 modal.oncancel=event=>{if($("dismiss").disabled) event.preventDefault();};
-modal.onclose=()=>{ $("modal-body").replaceChildren(); $("modal-error").replaceChildren(); };
+modal.onclose=()=>{
+    if(!modal.open) {
+        $("modal-body").replaceChildren();
+        $("modal-error").replaceChildren();
+    }
+};
 function open(title,html) {
     $("modal-title").textContent=title;
     $("modal-body").innerHTML=html;
@@ -179,6 +185,7 @@ function controls(endpoint,row,i) {
     const button=(op,title,cls="")=>actions.push(action(op,title,i,cls));
     if(endpoint==="batches") {
         button("attempts","尝试");
+        button("compare","版本对比");
         if(row.state==="REVIEW_PENDING" && row.candidate_id && can("approve")) button("candidate","复核候选");
         if(["QUEUED","RUNNING","REVIEW_PENDING"].includes(row.state) && can("cancel")) button("cancel","取消","danger");
     }
@@ -203,12 +210,15 @@ function controls(endpoint,row,i) {
 }
 function table(endpoint,list,withActions=true) {
     if(!list?.length) return '<p class="empty">当前条件下没有记录</p>';
-    const keys=columns[endpoint].filter(k=>k==="part_progress"||list.some(row=>row[k]!=null));
-    const head=keys.map(k=>`<th>${esc(label(k))}</th>`).join("");
+    const batches=endpoint==="batches";
+    const keys=columns[endpoint].filter(k=>k==="part_progress"||(batches&&k!=="lease_until")||list.some(row=>row[k]!=null));
+    const heading=k=>batches&&k==="attempt_no"?"最近尝试":batches&&k==="current_report_id"?"报告与候选":label(k);
+    const head=keys.map(k=>`<th>${esc(heading(k))}</th>`).join("");
     const items=list.map((row,i)=>{
         const cells=keys.map(k=>{
             const v=row[k];
-            const cell='<td data-label="'+esc(label(k))+'">';
+            const cell='<td data-label="'+esc(heading(k))+'">';
+            if(batches) return cell+batchCell(row,k,zone)+"</td>";
             if(k==="part_progress") return cell+inputProgress(row)+"</td>";
             if(["state","kind","result","report_state","download_status","forecast_state"].includes(k)) return cell+badge(v,k)+"</td>";
             const display=esc(text(v,k,zone));
@@ -217,7 +227,7 @@ function table(endpoint,list,withActions=true) {
         }).join("");
         return `<tr data-id="${Number(row.id??row.delivery_id)}">${withActions?"<td>"+controls(endpoint,row,i)+"</td>":""}${cells}</tr>`;
     }).join("");
-    return `<div class="scroller list" tabindex="0" role="region" aria-label="${esc(panels[active.page]?.[endpoint] || "记录明细")}"><table><thead><tr>${withActions?"<th>操作</th>":""}${head}</tr></thead><tbody>${items}</tbody></table></div>`;
+    return `<div class="scroller list${batches?" batch-list":""}" tabindex="0" role="region" aria-label="${esc(panels[active.page]?.[endpoint] || "记录明细")}"><table><thead><tr>${withActions?"<th>操作</th>":""}${head}</tr></thead><tbody>${items}</tbody></table></div>`;
 }
 function filterBar(endpoint,f) {
     const date=endpoint==="config-versions"?"":`<label>${endpoint==="audit"?"操作日期":"业务日"}<input name="business_date" type="date" value="${esc(f.business_date)}"></label>`;
@@ -510,28 +520,61 @@ function receipt(row) {
         '<label class="check"><input type="checkbox" required>已下载并核对上述业务日和报告版本</label>',
         "确认签收",async()=>posted(await write("receipts",receiptBody(row))));
 }
-async function compare(row) {
-    const versions=await read("reports",{business_date:row.business_date,limit:100});
-    const available=(versions.items||[]).filter(r=>r.id!==row.id && r.business_date===row.business_date);
-    if(!available.length) return open("版本对比","<p>同一业务日尚无其他可比版本。</p>");
-    const options=available.map((v,i)=>`<option value="${i}">修订 ${esc(v.revision)} · 报告 ${esc(v.id)}</option>`).join("");
-    open("版本对比 · "+row.business_date,
-        `<label>对比版本<select id="compare">${options}</select></label><div id="differences"></div>`);
-    const selector=$("compare");
-    selector.onchange=()=>{
-        const other=available[Number(selector.value)];
-        const keys=["revision","id","state","digest","content_digest"];
-        $("differences").innerHTML=compareFields({...Object.fromEntries(keys.map(k=>[k,row[k]])),...row.summary},
-            {...Object.fromEntries(keys.map(k=>[k,other[k]])),...other.summary},"所选报告","对比报告");
-    };
-    selector.onchange();
+async function compare(row,endpoint) {
+    const type=endpoint==="batches"?"批次":"报告";
+    const load=cursor=>read(endpoint,{business_date:row.business_date,limit:25,cursor});
+    const initial=await load("");
+    const selected=initial.items.find(r=>r.id===row.id)||
+        (endpoint==="batches"?await read("batches/"+row.id):row);
+    const cursors=[""];
+    open(type+"版本对比 · "+selected.business_date,
+        `<p class="muted">所选${type} #${esc(selected.id)} · R${esc(selected.revision)}。只比较同一业务日的${type}。</p>
+        <div id="version-page"></div>`);
+    const target=$("version-page");
+    function draw(page){
+        const available=revisionRows(selected,page.items);
+        const options=available.map((v,i)=>`<option value="${i}">R${esc(v.revision)} · ${type} #${esc(v.id)}</option>`).join("");
+        target.innerHTML=`<div class="line">${options?'<label>对比版本<select id="compare">'+options+'</select></label>':""}
+            <div class="actions">
+            ${cursors.length>1?'<button id="newer" type="button">上一页</button>':""}
+            ${page.next_cursor?'<button id="older" type="button">下一页</button>':""}
+            </div></div><div id="differences"></div>`;
+        const move=async forward=>{
+            const buttons=target.querySelectorAll("button");
+            buttons.forEach(button=>button.disabled=true);
+            try{
+                const cursor=forward?page.next_cursor:cursors[cursors.length-2];
+                const data=await load(cursor);
+                if(!target.isConnected) return;
+                if(forward) cursors.push(cursor); else cursors.pop();
+                $("modal-error").replaceChildren();
+                draw(data);
+            }catch(error){
+                if(target.isConnected) blocked(error,$("modal-error"));
+            }finally{ buttons.forEach(button=>button.disabled=false); }
+        };
+        if($("newer")) $("newer").onclick=()=>move(false);
+        if($("older")) $("older").onclick=()=>move(true);
+        const selector=$("compare");
+        if(!selector){
+            $("differences").textContent=cursors.length>1?"本页无其他可比版本，请查看上一页。":"同一业务日尚无其他可比版本。";
+            return;
+        }
+        selector.onchange=()=>{
+            const other=available[Number(selector.value)];
+            $("differences").innerHTML=compareFields(revisionFields(endpoint,selected),revisionFields(endpoint,other),
+                "所选 R"+esc(selected.revision),"对比 R"+esc(other.revision));
+        };
+        selector.onchange();
+    }
+    draw(initial);
 }
 function compareFields(a,b,first,second) {
     const keys=[...new Set([...Object.keys(a||{}),...Object.keys(b||{})])];
     return `<div class="scroller"><table><thead><tr><th>字段</th><th>${first}</th><th>${second}</th></tr></thead><tbody>`+
         keys.map(key=>{
             const old=text(a?.[key],key,zone),next=text(b?.[key],key,zone);
-            return `<tr ${old===next?"":'class="changed"'}><td>${esc(label(key))}</td>
+        return `<tr data-field="${esc(key)}" ${old===next?"":'class="changed"'}><td>${esc(label(key))}</td>
                 <td><pre>${esc(old)}</pre></td><td><pre>${esc(next)}</pre></td></tr>`;
         }).join("")+"</tbody></table></div>";
 }
@@ -786,7 +829,7 @@ async function operate(name,row) {
     case "case":return caseView(row);
     case "receipt":return receipt(row);
     case "candidate":return candidate(row);
-    case "compare":return compare(row);
+    case "compare":return compare(row,active.endpoint);
     case "approve":return approve(row);
     case "detail": {
         const data=["files","batches"].includes(active.endpoint)?await read(active.endpoint+"/"+row.id):row;
@@ -795,9 +838,15 @@ async function operate(name,row) {
     }
     case "attempts": {
         const path=`batches/${row.id}/attempts`;
-        const data=await read(path);
-        open("批次 "+row.id+" · 尝试时间线",'<div id="attempts"></div>');
-        return paged("attempts",path,data,items=>table("attempts",items,false));
+        const [current,data]=await Promise.all([read("batches/"+row.id),read(path)]);
+        if(current.attempt_id!==(data.items[0]?.id??null)||current.attempt_state!==(data.items[0]?.state??null))
+            throw Error("查询期间尝试状态已变化，请重新查看。");
+        const summary={business_date:current.business_date,revision:current.revision,snapshot_at:current.snapshot_at,
+            scheduled_at:current.created_at,first_wait_ms:current.first_wait_ms,deadline:current.deadline};
+        if(current.state==="QUEUED"&&current.attempt_no) summary.next_attempt_at=current.available_at;
+        open("批次 "+row.id+" · 尝试时间线",details(summary,zone)+
+            '<p class="muted">按领取顺序倒排。等待含退避，差异笔数只统计已写入的差异。历史租约截止仅供核查。</p><div id="attempts"></div>');
+        return paged("attempts",path,data,items=>attemptHistory(items,zone));
     }
     case "alertHistory": {
         const path=`alerts/${row.id}/events`;

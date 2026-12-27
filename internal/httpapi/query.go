@@ -9,19 +9,52 @@ import (
 	"strconv"
 )
 
+// Compare each revision against its immutable inputs. Never substitute the
+// latest deliveries for an older snapshot. Scope backlog is independent of
+// pagination and date filters, and does not include another tenant's jobs.
 const batchQuery = `select b.*,x.current_report_id,x.frozen,x.target_revision,a.id attempt_id,a.attempt_no,
+ snap.rule_id,snap.created_at snapshot_at,
+ ma.id source_a_id,ma.source_version source_a_version,ma.digest source_a_digest,
+ mb.id source_b_id,mb.source_version source_b_version,mb.digest source_b_digest,
+ (select count(*) from batch q where q.scope_id=$1 and q.state='QUEUED') scope_queued,
+ a.state attempt_state,a.created_at attempt_started_at,a.heartbeat_at,a.finished_at,a.progress,
+ failed.attempt_no last_failure_no,coalesce(failed.error_code,failed.state) last_failure_code,
+ failed.finished_at last_failure_at,
+ case when initial.created_at>=b.created_at then floor(extract(epoch from initial.created_at-b.created_at)*1000)::bigint
+      when initial.id is null and b.state='QUEUED' and statement_timestamp()>=b.created_at
+        then floor(extract(epoch from statement_timestamp()-b.created_at)*1000)::bigint end first_wait_ms,
  case when b.state='RUNNING' and a.state='RUNNING' and not x.frozen and b.revision=x.target_revision
            and a.lease_until>statement_timestamp() then a.lease_until end as lease_until,
- c.id candidate_id,c.summary->>'result' as result,r.id report_id,
+ c.id candidate_id,c.summary->>'result' as result,r.id report_id,r.state report_state,
  f.observed_at,f.input_rows,f.sample_count,f.projected_at,f.beyond_window,f.status as forecast_state
  from batch b join day_control x using(scope_id,business_date)
+ join input_snapshot snap on snap.id=b.snapshot_id and snap.scope_id=b.scope_id and snap.business_date=b.business_date
+ join input_manifest ma on ma.id=snap.a and ma.scope_id=b.scope_id and ma.business_date=b.business_date and ma.source='A'
+ join input_manifest mb on mb.id=snap.b and mb.scope_id=b.scope_id and mb.business_date=b.business_date and mb.source='B'
  left join attempt a on a.batch_id=b.id and a.fence_token=b.fence_token
+ left join attempt initial on initial.batch_id=b.id and initial.attempt_no=1
+ left join lateral(select h.attempt_no,h.state,h.error_code,h.finished_at from attempt h
+     where h.batch_id=b.id and h.state in ('FAILED','LEASE_LOST') order by h.attempt_no desc limit 1) failed on true
  left join candidate c on c.attempt_id=a.id left join report r on r.candidate_id=c.id
  left join batch_forecast f on f.batch_id=b.id and f.batch_version=b.version
     and b.state in ('QUEUED','RUNNING') and not x.frozen and b.revision=x.target_revision
     and f.observed_at between statement_timestamp()-interval '150 seconds' and statement_timestamp()
     and exists(select from scope s where s.id=b.scope_id and s.enabled)
     and f.build=`
+
+// Join the prior attempt before keyset pagination. Never report the full
+// time since batch creation as the delay for each later retry. A negative
+// interval after a clock correction is unknown, not a successful zero.
+const attemptQuery = `select b.scope_id,b.business_date,a.*,
+ case when a.finished_at>=a.created_at then floor(extract(epoch from a.finished_at-a.created_at)*1000)::bigint
+      when a.state='RUNNING' and statement_timestamp()>=a.created_at
+        then floor(extract(epoch from statement_timestamp()-a.created_at)*1000)::bigint end elapsed_ms,
+ case when a.attempt_no=1 and a.created_at>=b.created_at then floor(extract(epoch from a.created_at-b.created_at)*1000)::bigint
+      when a.attempt_no>1 and a.created_at>=prev.finished_at then floor(extract(epoch from a.created_at-prev.finished_at)*1000)::bigint end wait_ms
+ from attempt a join batch b on a.batch_id=b.id
+ left join attempt prev on prev.batch_id=b.id and prev.attempt_no=a.attempt_no-1
+ where b.id=$8`
+
 const fileQuery = `select id,scope_id,business_date,source,source_version,state,error_code,part_no,line,actor,created_at,digest,manifest->'part_count' part_count,manifest from input_manifest`
 
 var lists = map[string]string{
@@ -33,7 +66,7 @@ var lists = map[string]string{
          and i.business_date=p.business_date and i.source=p.source
          and i.source_version=p.source_version and i.channel=p.channel)`,
 	"batches":               batchQuery + "$9::text",
-	"batches/{id}/attempts": `select b.scope_id,b.business_date,a.* from attempt a join batch b on a.batch_id=b.id where b.id=$8`,
+	"batches/{id}/attempts": attemptQuery,
 	"reports":               `select r.*,b.revision,c.summary,c.summary->>'result' as result,c.digest,c.content_digest from report r join batch b on b.id=r.batch_id join candidate c on c.id=r.candidate_id`,
 	"cases":                 "select * from case_work",
 	"cases/{id}/events": `select c.scope_id,c.business_date,e.*,

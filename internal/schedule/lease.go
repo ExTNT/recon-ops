@@ -54,8 +54,12 @@ func Claim(ctx context.Context, d *pg.DB) (Lease, error) {
 		if _, e = t.Exec(ctx, `update attempt set state='LEASE_LOST',finished_at=clock_timestamp() where batch_id=$1 and state='RUNNING' and lease_until<=clock_timestamp()`, l.Batch); e != nil {
 			return e
 		}
-		if e = t.QueryRow(ctx, `insert into attempt(batch_id,attempt_no,fence_token,state,lease_until,build)
- values($1,$2::bigint,$2,'RUNNING',clock_timestamp()+interval '90 seconds',$3) returning id`, l.Batch, l.Token, d.C.Version).Scan(&l.Attempt); e != nil {
+		// The transaction may have waited for the queue lock or just closed
+		// an expired attempt. now() would predate that work. Capture the
+		// actual grant once for the start, heartbeat and lease deadline.
+		if e = t.QueryRow(ctx, `insert into attempt(batch_id,attempt_no,fence_token,state,created_at,heartbeat_at,lease_until,build)
+ select $1,$2::bigint,$2,'RUNNING',at_grant,at_grant,at_grant+interval '90 seconds',$3
+ from (select clock_timestamp() at_grant) grant_time returning id`, l.Batch, l.Token, d.C.Version).Scan(&l.Attempt); e != nil {
 			return e
 		}
 		return pg.Audit(ctx, t, l.Scope, "worker", pg.Token(), "CLAIM", pg.Object{"attempt": l.Attempt, "batch": l.Batch, "token": l.Token})
@@ -105,7 +109,7 @@ func (l Lease) Fail(ctx context.Context, d *pg.DB, code string, detail *reconcil
 		if e := pg.One(ctx, t, `update attempt set state='FAILED',finished_at=clock_timestamp(),error_code=$2 where id=$1 and lease_until>clock_timestamp()`, l.Attempt, code); e != nil {
 			return e
 		}
-		if e := pg.One(ctx, t, `update batch set state=$2,error_code=$3,version=version+1,available_at=now()+make_interval(secs=>$4) where id=$1`, l.Batch, state, code, float64(delay)); e != nil {
+		if e := pg.One(ctx, t, `update batch set state=$2,error_code=$3,version=version+1,available_at=clock_timestamp()+make_interval(secs=>$4) where id=$1`, l.Batch, state, code, float64(delay)); e != nil {
 			return e
 		}
 		if code == "DUPLICATE_KEY" && detail != nil {

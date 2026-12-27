@@ -103,6 +103,10 @@ test-history:
 test-alert-events:
 	@bash ops/test-db.sh alert-events
 
+.PHONY: test-batch-trace
+test-batch-trace:
+	@bash ops/test-db.sh batch-trace
+
 .PHONY: test-forecast
 test-forecast:
 	go test -count=1 -v ./internal/schedule
