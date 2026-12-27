@@ -1,0 +1,15 @@
+test_qualification_sampling (__main__.Operations.test_qualification_sampling) ... ERROR
+
+======================================================================
+ERROR: test_qualification_sampling (__main__.Operations.test_qualification_sampling)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/turing/Code/recon-ops/ops/tests/contracts.py", line 436, in test_qualification_sampling
+    self.assertEqual(qualify.work_bytes(root),payload.stat().st_blocks*512)
+                     ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'qualify' has no attribute 'work_bytes'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)

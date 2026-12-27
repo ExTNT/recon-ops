@@ -1,34 +1,41 @@
 # 单机日终对账验收报告
 
-版本 1.0.0-rc.1　·　2026-12-27　·　开发机 Fedora 44 WSL2 amd64　·　仅合成数据
+候选版本 1.0.0-rc.1　·　2026-12-27　·　Fedora 44 amd64　·　仅合成数据
 
-|判定层级|结论|边界|
+|判定对象|结论|证据范围|
 |---|---|---|
-|工程实现|已交付可编译源码、工程组件和运行手册，完整发行构建受阻|P01–P30 的文件、命令、结果和缺项见[开发记录](progress.md)。正式工具链构建和现场演练待完成。|
-|目标主机部署|BLOCKED|未指定专用主机，没有执行实际首装、升级、重启、异盘恢复或正式投递。|
-|生产准入|BLOCKED|11 项验收缺证，V01–V07 均未完成现场闭环，未取得业务及运维签字。保持正式范围停用。|
+|工程实现|已完成应用、部署及运维脚本，具备单机断网安装能力|[P01–P30 台账](progress.md)给出各项文件、验证和待办。P27–P30 的现场工作仍开放。|
+|目标主机部署|BLOCKED|已在独立、无外网的 Fedora 44 虚拟机实装 compact，未指定生产主机。standard 已验证渲染，未测其容量。|
+|生产准入|BLOCKED|9 项验收尚待现场证据或复核。缺少独立物理备份介质、连续五日业务对照、正式变更和交接授权。正式范围保持停用。|
 
 ## 验收结果
 
-**15 个 PASS，11 个 BLOCKED，0 个 FAIL，0 个 NOT_RUN。** 统计对象是 A01–A26 最近一次运行。历史研发失败和严格构建失败均保留，不能用单项汇总代替完整验证。逐条环境、运行号见[自动生成记录](acceptance-results.md)，逐条命令与断言见[验收索引](../tests/acceptance/index.yaml)，原始执行顺序见[运行日志](results/acceptance-final.txt)。
+**17 个 PASS，9 个 BLOCKED，0 个 FAIL，0 个 NOT_RUN。** 统计取 [A01–A26 最新运行](acceptance-results.md)。每个场景的命令及断言见[验收索引](../tests/acceptance/index.yaml)。开发故障和修复前的结果另外保留。表中的 BLOCKED 指正式验收条件未满足，下列隔离演练和多连接实测可供复核。
 
-|场景|状态|依据和边界|
+|场景|状态|实际结果与剩余条件|
 |---|---|---|
-|A01–A06|PASS|PostgreSQL 16 临时单用户库。休市、跨日、缺件、零成交、分片、非法与重复键、历史原件、停机 100 天后的补建和告警去重。|
-|A07、A08|BLOCKED|[数据库监听失败](results/verify.txt)。串行实测过期、接管和旧令牌拒绝。仍需两个后端、20 个领取者及扫描和人工补跑重合。|
-|A09–A11|PASS|本机编译程序与正式引擎。乱序、抵消、单边、跨币种与分证券守恒，见[引擎用例](results/local-final.txt)。|
-|A12–A16|PASS|真实单用户库及 Go HTTP 处理器。故障重试、审批、更正、旧意见与回执保留、权限及拒绝审计。断开下载后的首次签收被拒绝，完成后可独立签收。|
-|A17–A20|BLOCKED|分别缺人工脱敏检查、空缓存断网安装及浏览器链路、上一发行版本和目标主机完整压测。|
-|A21|PASS|业务临盘配额限为 1 字节触发 RESOURCE_LIMIT 和告警。恢复到 64 MiB 后同批新尝试成功，原件和当前报告仍在。没有填满主机磁盘。|
-|A22–A26|BLOCKED|依次缺重启计时、异盘恢复、五个连续有效日独立对照、获批切换回撤和独立交接。具体入口见[未闭事项](known-limitations.md)。|
+|A01–A06|PASS|真实 PostgreSQL 16，休市、跨日、缺件、零成交、分片、非法与重复键、历史原件、停机 100 天后的补建和告警去重。|
+|A07、A08|PASS|[独立 PostgreSQL 服务](results/full/pg-service-1.txt)上运行双扫描、人工补跑和 20 个竞争者，验证失租接管、旧令牌拒绝及单次生效。|
+|A09–A11|PASS|编译程序和对账引擎覆盖乱序、抵消、单边、币种及证券守恒，见[用例](results/local-final.txt)。|
+|A12–A16|PASS|真实单用户数据库及 Go HTTP 处理器，覆盖故障重试、审批、更正、意见与回执保留、权限及拒绝审计。中断下载后的首次签收被拒绝。|
+|A17|BLOCKED|[门户及日志采样](results/full/cold2-privacy.txt)通过，安全复核人尚未核对目标环境的接口、日志和下载路径。|
+|A18|BLOCKED|[空机断网安装及浏览器流转](lab-validation.md)通过，目标主机的信任链、发行摘要与独立复核记录待补。|
+|A19|BLOCKED|隔离环境 lab.5 与 lab.6 双向切换保留业务账与待审批记录。未提供上一个正式包或其数据副本。见[V01、V02](changes.md)。|
+|A20|BLOCKED|[原生 HTTPS 五批测量](../tests/bench/README.md)已有完整记录。专用主机的压测、容量核准待办。|
+|A21|PASS|临盘配额为 1 字节触发 RESOURCE_LIMIT 和告警。恢复到 64 MiB 后同批新尝试成功，保留原件和当前报告。|
+|A22|BLOCKED|[原盘客机重启](results/full/cold2-reboot.txt)从发起到恢复读写并完成补跑核验 352 秒，待目标主机复核。|
+|A23|BLOCKED|[空机恢复](lab-validation.md)两次验证相同 WAL 点、14 个文件引用和账目。底层仍为同一物理设备。未晋升为写入者，无正式 RPO 或 RTO 结论。|
+|A24|BLOCKED|缺双方确认的口径、授权的独立基准及连续五个有效业务日的人工对照。容量日期不能计入。|
+|A25|BLOCKED|[V06 测试范围排空及恢复](results/full/cold2-cutover.txt)用时 133 秒，V07 尚无获批窗口及输出归属。|
+|A26|BLOCKED|交接清单可检查，缺正式两批观察、独立值班员操作记录和签字。|
 
-现场核对只生成待办清单。索引中的 NOT_RUN 是新环境的初值。受控证据目录独立存放，按运行号保留 result.json、命令、输入或源码摘要、断言及证据摘要。make acceptance-report 检查通过记录的执行、复核及附件完整性。不得把人工勾选或脚本预检替代现场签收。
+现场项执行 `make acceptance CASE=…` 只生成核对清单。`make acceptance-report` 按运行号核实命令、实际结果、复核及证据摘要。受控日志单独保存。复核所需材料及责任人见[限制清单](known-limitations.md)。
 
 ## 关键业务结果
 
 1. 用编译产物执行下列命令。[实测 JSON](results/A10.json) 中 A、B 各 2 笔，合计均为 30000 分。T001/01 相差 −1000 分，T002/01 相差 +1000 分。结果 DIFF，匹配 0，差异 2，单边均 0，守恒通过，退出 0。输入错误、资源限制、被破坏的排序块分别返回 2、3、4。
 2. [数据库工作流](../tests/integration/workflow_test.go) 创建隔离目录及数据库，执行全量迁移、独立账号初始化、规则提交与复核、原件归档、扫描与领取。首版经独立批准后可下载签收。仅上传 B 更正数据时不排新批，完成清单后生成修订 2。审批前指针仍为 1，审批后修订 2 为 MATCHED。重放旧审批未改回 1。旧差异及回执保留，差异消失和复发均可追溯。
-3. [故障回归](results/fault-final.txt) 另测了排序和分段输出时终止子进程、重试隔离、发布指针切换事务在提交前强制回滚、重复回执、撤回、跨版本迁移失败回滚及摘要漂移。下载事件过早入库的问题见[失败记录](results/download-red.txt)和[修复复测](results/download.txt)。[恢复回归](results/recovery-2.txt)另验证发件连续四次无法读取制品后转 UNKNOWN，错误核实和提前解冻被拒绝，复核后仅原队列项继续。尚需现场断电、旧进程复活、更正签收并发及实际网络中断验证。
+3. [故障回归](results/fault-final.txt) 另测了排序和分段输出时终止子进程、重试隔离、发布指针切换事务在提交前强制回滚、重复回执、撤回、跨版本迁移失败回滚及摘要漂移。下载事件过早入库的问题见[失败记录](results/download-red.txt)和[修复复测](results/download.txt)。[恢复回归](results/recovery-2.txt)另验证发件连续四次无法读取制品后转 UNKNOWN，错误核实和提前解冻被拒绝，复核后仅原队列项继续。[并发服务复测](results/full/pg-service-1.txt)已覆盖失租回写及更正签收竞争。另已修复 [UNKNOWN 发件允许撤回](results/full/unknown-withdrawal-green.txt)导致人工核实入口丢失的问题。未对生产主机断电。
 
 ```bash
 make build
@@ -40,16 +47,14 @@ make acceptance-report
 
 ## 工具链与部署证据
 
-- [开发机盘点](host-inventory.md)及[运行边界](operations-boundary.md)。Go 依赖已 vendor。单用户测试通过私有进程流驱动真实 PostgreSQL 16.15，生产程序使用 pgx。协议、并发和监听边界见[决策记录](decisions/001-single-host.md)。
-- [make verify-local](results/local-final.txt)、[开启竞态检测的数据库链](results/race-final.txt)、[make test-fault](results/fault-final.txt)通过。覆盖 SQL 迁移 001–012、角色、约束、临时库、合约、Go 竞态及 vet、ShellCheck、37 个 compact 资源、41 个 standard 资源、告警和备份脚本。内部脚本指出 TCP 未能绑定，入口验收单独受阻。
-- [工程 WAR](results/portal-final.txt)由 OpenJDK 25 编译器使用 Java 17 目标构建。六组脚本测试、38 条网关映射和内存容器检查通过。Tomcat 10.1 及隔离浏览器尚未验证。
-- [make verify](results/verify.txt)在启动独立 PostgreSQL 服务时退出非零。[正式构建与现场入口](results/blocked.txt)按缺项拒绝执行。make handover-local 只验证文档存在，[独立签收](results/handover.txt)仍受阻。
-- 完整发行包须按[安装手册](../runbooks/install.md)从受信离线依赖生成。当前工程包内有 Go 源码、Java 工程、静态程序、Go OCI 镜像、开发 WAR、SQL、清单、脚本、测试、手册、物料摘要和逐项校验和。工程包没有正式 version 标记，不能执行首装。[工程包解包验证](results/components.txt)复跑了清单校验、A10、禁用下载的 Go 重建比对、迁移及业务链。
+- 见[环境盘点](host-inventory.md)及[运行边界](operations-boundary.md)。PostgreSQL 16.15 同时验证串行和独立监听服务，集群数据库为 16.16。正式应用通过 pgx 访问数据库。
+- 通过 [make verify](results/full/verify-1.txt)、[竞态检查](results/race-final.txt)和[故障回归](results/fault-final.txt)。覆盖 001–012 迁移、角色约束、Go 测试与 vet、门户构建、ShellCheck、compact 37 项和 standard 41 项资源渲染、告警及备份。
+- 使用 JDK 17、Maven 3.9.11 和锁定的依赖构建 WAR。已在 [Nginx → Tomcat 10.1 → Go → PostgreSQL](results/full/browser-green1.txt) 和 [K3s 离线安装](results/full/cold2-e2e5.txt)上各自验证真实浏览器操作。
+- [离线重建](results/full/lab8-airgap.txt)使用全新目录、空 Go 缓存及 238 件 Maven 工件，recon、recon-load 和 ops.war 字节相同。整包镜像、压缩文件和固定输入各按发布摘要校验。实测构建号、先后次序和失败原因见[隔离验证](lab-validation.md)。
+- 工程组件包供源码验证，首装使用完整的 recon-ops 发行包及[安装手册](../runbooks/install.md)。目标方仍需独立核准软件来源、包摘要、配置与物理设备。
 
 ## 性能与后续
 
-三轮纯核算每轮两侧共 300 万行、12 片、150 万处差异，耗时 9.274、9.224、9.322 秒，最慢轮 321789 行/秒。见[原始测量](../tests/perf/six-parts.ndjson)。另在单用户临时库执行三轮 1% 差异链路，每轮落库 15000 条差异，齐件至候选可查分别 9.173、9.072、9.093 秒。最慢轮扫描 1965 毫秒、Worker 7207 毫秒，WAL 增量 27034744 字节。
+在开发机执行三轮峰值[纯核算](../tests/perf/six-parts.ndjson)，每轮 A、B 合计 300 万行共 12 片、150 万处差异。最慢 9.322 秒。直接触发扫描的[单用户数据库全差异链](../tests/bench/full-stage.ndjson)最慢 78.227 秒。两者均不含实际定时等待。
 
-**全差异写库**　当前分段写入实现三轮齐件至候选可查分别为 78.227、77.890、76.993 秒，每轮实际写入 150 万条差异。最慢为第 1 轮，扫描和排队 2020 毫秒，Worker 76206 毫秒。三轮均通过守恒检查。见[逐轮资源与执行计划](../tests/bench/full-stage.ndjson)。
-
-详见[测量方法与分项记录](../tests/bench/README.md)。开发机测试直接触发扫描，不含定时等待、容器开销、目标机并发与真实连续归档。A20 仍需隔离机运行 make qualify。关闭顺序及责任人见[限制清单](known-limitations.md)、[变更演练记录](changes.md)和[交接手册](../runbooks/handover.md)。
+第二组[独立服务压测](../tests/bench/service-20261227T091657Z.ndjson)使用定时扫描与 HTTPS 入口。三轮峰值齐件至候选最慢 177.637 秒，Worker 最慢 60.879 秒，均满足开发机指标。末两批有换出。每轮的资源、WAL、查询计划和保护结果见[测量记录](../tests/bench/README.md)。不同环境的计时分别保留。后续按[变更演练](changes.md)和[交接手册](../runbooks/handover.md)关闭剩余项目。

@@ -2,7 +2,7 @@
 
 系统核对 A、B 两侧独立导出的成交明细。逐笔识别同键差异和单边记录，分币种及证券检查守恒。经独立复核后才发布，领取和签收分别留痕。更正使用新修订，历史报告与回执保留。系统没有写回上游、交易或资金操作接口。
 
-**交付状态**　工程组件版 1.0.0-rc.1。开发环境已经执行真实 PostgreSQL 16 串行核对流程。生产准入关闭，完整断网发行包仍需构建机和隔离机验证。请先阅读 [验收报告](docs/acceptance.md)、[限制与跟进](docs/known-limitations.md) 及 [工单台账](docs/progress.md)。
+**交付状态**　候选版本 1.0.0-rc.1。Fedora 44 空白客机已完成 K3s 断网安装、浏览器双修订签收、升级、回退及原盘重启，[实测记录](docs/lab-validation.md)列明各次构建和恢复范围。尚未在指定生产机部署，正式范围保持停用。请先阅读 [验收报告](docs/acceptance.md)、[限制与跟进](docs/known-limitations.md) 及 [工单台账](docs/progress.md)。
 
 ## 本地复现
 
@@ -26,11 +26,11 @@ make acceptance CASE=A10
 make acceptance-report
 ```
 
-`make verify-local` 增加 Go 竞态、静态检查、门户脚本、运维回归。完整验证 `make verify` 还需本地套接字、JDK 17、Maven 及其依赖。完整浏览器测试仅对明确标记的隔离机执行。命令、权限和产物见 [命令说明](docs/commands.md)。
+`make verify-local` 增加 Go 竞态、静态检查、门户脚本、运维回归。完整验证 `make verify` 还需本地套接字、JDK 17、Maven 及其依赖。`make test-stack` 在私有临时目录执行 HTTPS 浏览器链，已安装系统的 `make test-e2e` 仅对明确标记的隔离机执行。命令、权限和产物见 [命令说明](docs/commands.md)。
 
 ## 安装与使用
 
-1. 按[安装手册](runbooks/install.md)核对受信发行输入，在专用构建机执行 `make build-release VERSION=1.0.0-rc.1 ARCH=amd64`。缺少校验清单、镜像、K3s 离线组件或依赖时构建中止。工程组件档无法直接执行首装。
+1. 先通过独立渠道核对发行摘要，再在专用主机解开 `recon-ops-1.0.0-rc.1-linux-amd64.tar.gz`，从解包目录执行 `sha256sum -c CHECKSUMS`。按[安装手册](runbooks/install.md)准备证书、授时、卷和变更记录。只有重新制作发行介质时才需要构建机。
 2. 完整发行包在单台 Fedora 44 amd64 主机上离线安装。先执行 `ops/install.sh` 只读预检，确认实例、独立介质、空数据目录和证书后才可显式初始化。禁止在已有集群上运行首装。首次安装保持调度、Worker 和发件关闭。
 3. 通过[身份手册](docs/rbac.md)交接独立凭据。访问本机 `https://127.0.0.1:8443/ops/`，由管理员录入版本化配置、另一位复核人批准。未经确认的正式范围停用。合成固件只供 TEST 范围使用。参照[门户手册](docs/portal.md)和[状态迁移](docs/state-transitions.md)操作。
 4. 故障处置按[告警](runbooks/alerts.md)、[失败定位](runbooks/failures.md)、[备份](runbooks/backup.md)、[恢复](runbooks/recovery.md)执行。变更前核对[影子运行](docs/shadow/baseline.md)、[切换](runbooks/change.md)、[回退](runbooks/rollback.md)和[交接](runbooks/handover.md)。
@@ -45,6 +45,6 @@ make acceptance-report
 
 ## 交付物校验
 
-交付目录 dist 包含工程组件包、完整 Git 历史和独立的合成测试证据。先在该目录执行 `sha256sum -c SHA256SUMS`。在空目录执行 `git clone /绝对路径/dist/recon-ops.bundle recon-ops` 可取回提交历史。测试证据可解压到新克隆的源码根目录，再运行 `make acceptance-report`。历史证据和复测将在不同运行号下保留。
+交付目录 dist 区分可安装的 recon-ops 发行包、含源码的 recon-components 工程包、离线 Maven 依赖、Git 历史与合成测试证据。先在该目录执行 `sha256sum -c SHA256SUMS`。在空目录执行 `git clone /绝对路径/dist/recon-ops.bundle recon-ops` 可取回提交历史。测试证据可解压到新克隆的源码根目录，再运行 `make acceptance-report`。历史证据和复测将在不同运行号下保留。
 
 将工程包及同名 .sha256 放在源码树的 dist 目录，运行 `make verify-components`。脚本在独立临时目录检查完整清单、镜像、WAR 和 A10 结果，以禁用下载的 Go 工具链重建静态程序并比对字节，再运行真实 PostgreSQL 16 串行工作流。仅运行来自受信来源的包，交付摘要须经独立渠道核对。

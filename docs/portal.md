@@ -38,7 +38,7 @@ export E2E_CONFIG="$HOME/recon-e2e-private/e2e.json"
 
 `make test-portal-local` 允许通过已校验的本地依赖检查代码。设置 `RECON_JAVA` 为包含 jdk.compiler 与目标 Java 17 平台符号的 Java 可执行文件，`SERVLET_JAR` 为 Jakarta Servlet API，`GSON_JAR` 为 Gson 2.13.2，`JUNIT_JAR` 为 JUnit 4。所有路径使用绝对路径。可选择将 `JETTY_TEST_LIB` 指向包含 Jetty 12.1 的 ee11-servlet、server、http、io、session、util、Servlet 6.1 和 slf4j-api 的本地目录，额外执行内存连接器上的容器拒绝测试。测试类不进入 WAR。此构建只供工程核查，发布仍需 Maven、目标 Tomcat 及浏览器复测。
 
-2026-12-27 开发机首次编译因缺少 Gateway 被测试拦截。页面模型测试首次运行因缺少 model.js 失败。补齐实现后，OpenJDK 25 编译器按 `--release 17` 与缓存的 Jakarta Servlet 6.1 API、Gson 2.13.2 完成编译与打包，GatewayTest 与五组页面测试通过。Jetty 12.1.8 本地连接器验证了路径拒绝、伪造身份头、未授权下载、CSRF 和登录请求类型。Maven 和目标 Tomcat 缺失，Fedora 下载源解析失败，TCP 监听受限。正式构建、JSP 在 Tomcat 10.1 的运行及 A18 浏览器链路仍为 BLOCKED。
+2026-12-27 开发机首次编译因缺少 Gateway 被测试拦截。页面模型测试首次运行因缺少 model.js 失败。补齐实现后，OpenJDK 25 编译器按 `--release 17` 与缓存的 Jakarta Servlet 6.1 API、Gson 2.13.2 完成编译与打包，GatewayTest 与五组页面测试通过。Jetty 12.1.8 本地连接器验证了路径拒绝、伪造身份头、未授权下载、CSRF 和登录请求类型。早期下载和 TCP 限制已解除。后续以 JDK 17 和锁定的 Maven 依赖完成正式构建，在 Nginx、Tomcat 10.1、Go、PostgreSQL 实例上通过[原生浏览器链路](results/full/browser-green1.txt)和[断网客机双修订](results/full/cold2-e2e5.txt)。A18 的独立现场复核单列。
 
 补充回归中，登录响应的嵌套权限对象最初未过滤额外字段，新增的 `safeSessionResponse` 断言失败。修复后只向浏览器返回用户名、请求号、授权范围和角色。已将 `contracts/operations.json` 的 38 项路由及反向方法检查纳入 GatewayTest，复核页可按游标展开候选逐笔差异。对比版本冲突时，同一登录会话当前页面内保留差异处置草稿，退出登录会清除草稿。脚本经 `bash -n`、ShellCheck 和 XML 格式检查，开发 WAR 的完整性及 Java 17 类版本 61 通过核查。隔离配置生成测试验证文件权限为 0600，错误实例、缺少 Playwright 和缺少目标参数时均停止执行。
 

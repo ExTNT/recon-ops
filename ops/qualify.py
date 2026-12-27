@@ -5,6 +5,7 @@ import math
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -19,12 +20,16 @@ ROOT=Path('/srv/recon')
 PLAN=[(1000000,'skew')]+[(1500000,'all')]*3+[(2000000,'mixed')]
 
 
-def command(*args):
-    return subprocess.check_output(args,text=True,timeout=120).strip()
+def command(*args, timeout=120):
+    return subprocess.check_output(args,text=True,timeout=timeout).strip()
 
 
-def query(sql):
-    return command(*K,'exec','db-0','--','psql','-XAtq','-U','postgres','-d','recon','-v','ON_ERROR_STOP=1','-c',sql)
+def query(sql, *, verify=False):
+    # A post-run full JSONB comparison reads up to 1.5M persisted rows.
+    # It starts only after the candidate timestamp and metrics are sealed.
+    args=K if not verify else K[:-1]+['--request-timeout=300s']
+    return command(*args,'exec','db-0','--','psql','-XAtq','-U','postgres','-d','recon',
+                   '-v','ON_ERROR_STOP=1','-c',sql,timeout=330 if verify else 120)
 
 
 
@@ -135,6 +140,40 @@ def disk_counters():
     return r,w
 
 
+def work_bytes(directory, parent=None):
+    # Sort runs disappear during merge. Ignore only vanished entries and
+    # never follow a link while sampling as the host administrator.
+    size=0
+    fd=os.open(directory,os.O_DIRECTORY|os.O_RDONLY|os.O_NOFOLLOW,dir_fd=parent)
+    try:
+        with os.scandir(fd) as files:
+            for entry in files:
+                try:
+                    info=entry.stat(follow_symlinks=False)
+                    if stat.S_ISREG(info.st_mode):
+                        size+=info.st_blocks*512
+                    elif stat.S_ISDIR(info.st_mode):
+                        size+=work_bytes(entry.name,fd)
+                except FileNotFoundError:
+                    continue
+    finally:
+        os.close(fd)
+    return size
+
+
+def percentile95(samples):
+    require(samples and all(math.isfinite(x) and x>0 for x in samples),'invalid portal time')
+    return sorted(samples)[math.ceil(len(samples)*0.95)-1]
+
+
+def portal_time(path):
+    status,seconds=command('curl','--noproxy','*','-fsS','--max-time','10',
+                           '--cacert','/etc/recon/ca.crt','-o','/dev/null',
+                           '-w','%{http_code} %{time_total}','https://127.0.0.1:8443/ops/'+path).split()
+    require(status=='200','unexpected portal response')
+    return float(seconds)
+
+
 def sample():
     memory=0
     for proc in Path('/proc').glob('[0-9]*/cmdline'):
@@ -144,10 +183,8 @@ def sample():
                 memory=max(memory,int(re.search(r'VmHWM:\s*(\d+)',status)[1])*1024)
         except (PermissionError,FileNotFoundError,ProcessLookupError):
             pass
-    temp=int(command('du','-sB1',ROOT/'work').split()[0])
-    portal=command('curl','--noproxy','*','-fsS','--max-time','10','--cacert','/etc/recon/ca.crt','-o','/dev/null',
-                   '-w','%{time_total}','https://127.0.0.1:8443/ops/readyz')
-    return memory,temp,float(portal)
+    return memory,work_bytes(ROOT/'work'),portal_time('readyz'),portal_time('')
+
 
 
 def check_measurements(result):
@@ -240,11 +277,15 @@ def run(scope, day, rows, mode, output, generator):
         require(re.fullmatch('[A-F0-9]+/[A-F0-9]+',lsn),'unexpected LSN')
         # Host-side timestamp immediately before the atomic final manifest publication.
         start,mono=publish_input(stage,dest)
-    mem=temp=portal=longest=0
+    mem=temp=longest=0
+    readiness=[]
+    pages=[]
     while time.monotonic_ns()-mono < 2400*10**9:
-        stat=sample()
+        rss,scratch,ready,page=sample()
+        readiness.append(ready)
+        pages.append(page)
         swapping.observe(time.monotonic(),vm_counters())
-        mem,temp,portal=[max(a,b) for a,b in zip([mem,temp,portal],stat)]
+        mem,temp=max(mem,rss),max(temp,scratch)
         row=query(f"""select b.state,extract(epoch from b.created_at),extract(epoch from a.created_at),
               extract(epoch from a.finished_at),c.artifact,c.digest,a.id,c.summary
               from batch b left join attempt a on a.batch_id=b.id left join candidate c on c.attempt_id=a.id
@@ -266,7 +307,7 @@ def run(scope, day, rows, mode, output, generator):
     wal=int(query(f"select pg_wal_lsn_diff(pg_current_wal_lsn(),'{lsn}')::bigint"))
     verify_refs(ROOT,['reports|'+key+'|'+digest])
     stats=json.loads(summary)
-    plan=validate_storage(query,where,attempt,stats,rows,mode)
+    plan=validate_storage(lambda sql: query(sql,verify=True),where,attempt,stats,rows,mode)
     worker=float(finished)-float(started)
     # Use the attempt's recorded finish for worker time. The time of the
     # first successful read includes the candidate commit and polling.
@@ -275,7 +316,9 @@ def run(scope, day, rows, mode, output, generator):
     record=dict(day=day,mode=mode,rows_per_source=rows,ready_at_epoch_ns=start,worker_seconds=worker,
                 end_to_end_seconds=candidate,candidate_observed_epoch_ns=observed,scan_and_validate_seconds=float(queued)-start/1e9,
                 queue_seconds=float(started)-float(queued),rows_per_second=2*rows/worker,
-                rss_bytes=mem,work_bytes_peak=temp,portal_ready_seconds_max=portal,wal_bytes=wal,
+                rss_bytes=mem,work_bytes_peak=temp,portal_ready_seconds_max=max(readiness),wal_bytes=wal,
+                portal_ready_ms_p95=1000*percentile95(readiness),portal_page_ms_p95=1000*percentile95(pages),
+                portal_samples=len(pages),portal_page_seconds_max=max(pages),
                 read_bytes_per_second=(read-read0)/candidate,write_bytes_per_second=(write-write0)/candidate,
                 longest_active_query_sample_seconds=longest,slowest_app_statement=longest_completed,
                 system_vm_deltas=counters,max_swap_streak_seconds=swapping.longest,

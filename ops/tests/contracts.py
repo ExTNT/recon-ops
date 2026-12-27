@@ -420,6 +420,30 @@ class Operations(unittest.TestCase):
                     dict(rss_bytes=0),dict(system_vm_deltas={'oom_kill':1})):
             with self.assertRaises(SystemExit): qualify.check_measurements(runs[1]|bad)
 
+    def test_qualification_sampling(self):
+        with TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            root=base/'work'
+            root.mkdir()
+            (root/'nested').mkdir()
+            payload=root/'nested'/'part'
+            payload.write_bytes(b'x'*12345)
+            other=base/'outside'
+            other.write_bytes(b'y'*4096)
+            (root/'link').symlink_to(other)
+            (root/'broken').symlink_to(base/'missing')
+            (root/'cycle').symlink_to(root,target_is_directory=True)
+            self.assertEqual(qualify.work_bytes(root),payload.stat().st_blocks*512)
+            payload.unlink()
+            self.assertEqual(qualify.work_bytes(root),0)
+            with self.assertRaises(FileNotFoundError):
+                qualify.work_bytes(root/'missing')
+        self.assertEqual(qualify.percentile95([1,2,3,4]),4)
+        self.assertEqual(qualify.percentile95([20]+list(range(1,20))),19)
+        for bad in ([],[float('nan')],[0],[-1]):
+            with self.assertRaises(SystemExit):
+                qualify.percentile95(bad)
+
     def test_qualification_swap_samples(self):
         first=dict(pswpin=88, pswpout=27, oom_kill=0)
         monitor=qualify.SwapMonitor(3,first)

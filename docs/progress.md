@@ -1,14 +1,14 @@
 # 开发与续做记录
 
-工程组件 1.0.0-rc.1，2026-12-27。VERIFIED 仅表示该任务的本地验证通过。IMPLEMENTED 表示实现已入库，仍有测试或现场证据待补。BLOCKED 表示关键交付或现场任务依赖外部条件。正式准入见[验收报告](acceptance.md)，重入先复测失败项。证据路径相对 docs/。
+工程候选 1.0.0-rc.1，2026-12-27。VERIFIED 仅表示该任务的本地验证通过。IMPLEMENTED 表示实现已入库，仍有测试或现场证据待补。BLOCKED 表示关键交付或现场任务依赖外部条件。正式准入见[验收报告](acceptance.md)，重入先复测失败项。证据路径相对 docs/。
 
 |编号|任务|状态|主要文件|命令|结果与证据|阻塞与下一步|
 |---|---|---|---|---|---|---|
 |P01|单机基础|VERIFIED|`Makefile`、`go.mod`、`ops/preflight.sh`、`docs/host-inventory.md`|`make doctor`|开发可用，禁止准入，见 results/doctor.txt|实机重新盘点|
 |P02|业务约定|VERIFIED|`contracts/manifest.schema.json`、`contracts/trades-v1.md`、`tests/fixtures/`、`internal/domain/`|`make test-contract`|字段、摘要及非法输入通过，见 results/local-final.txt|双方批准真实业务口径|
 |P03|运行边界|VERIFIED|`configs/schema/`、`docs/operations-boundary.md`、`internal/config/`|`make test-config`|配置和范围隔离通过，见 results/local-final.txt|真实范围待确认|
-|P04|持久化|IMPLEMENTED|`deploy/storage/`、`ops/check-volumes.sh`、`internal/storage/`|`make test-storage`|实例标记、路径和配额通过，见 results/local-final.txt|客机七个独立文件系统和容器重启已验证，物理隔离见 A23|
-|P05|数据库迁移|IMPLEMENTED|`db/migrations/`、`internal/store/pg/`、`cmd/recon/main.go`|`make test-db`|12 次迁移、漂移保护、前缀升级回滚通过，见 results/fault-final.txt|多连接已通过，真实上版仍待提供|
+|P04|持久化|VERIFIED|`deploy/storage/`、`ops/check-volumes.sh`、`internal/storage/`|`make test-storage`|实例标记、路径和配额通过，见 results/local-final.txt|客机七个独立文件系统和容器重启已验证，物理隔离见 A23|
+|P05|数据库迁移|VERIFIED|`db/migrations/`、`internal/store/pg/`、`cmd/recon/main.go`|`make test-db`|12 次迁移、漂移保护、前缀升级回滚通过，见 results/fault-final.txt|已测两版兼容回退，见 lab-validation.md。正式上版待提供|
 |P06|同机接入|VERIFIED|`internal/ingest/`、`internal/ingest/database_test.go`|`make test-ingest`|A02–05 接入及原件留存，见 acceptance-results.md|复核正式来源的 UID 和目录|
 |P07|交易日历|VERIFIED|`internal/calendar/`、`tests/fixtures/calendar/`|`make test-calendar`|跨日、休市、缺日历和长停机通过，见 results/download.txt|真实日历须签批|
 |P08|调度与巡检|VERIFIED|`internal/schedule/scan.go`、`internal/store/pg/db.go`、`cmd/recon/main.go`|`make test-scan`|A01、A06 及 A07 双扫描与补跑通过，见 results/full/pg-service-1.txt|现场验证定时任务|
@@ -16,9 +16,9 @@
 |P10|文件处理|VERIFIED|`internal/reconcile/parser.go`、`internal/reconcile/sort.go`、`internal/reconcile/merge.go`、`cmd/recon/check.go`|`make test-parser`|极小块、重复、乱序、容量，见 results/local-final.txt|实机按 A20 复测|
 |P11|逐笔对账|VERIFIED|`internal/reconcile/match.go`、`internal/reconcile/diff.go`、`tests/golden/`|`make test-match`|交叉对比和抵消样本，见 results/A10.json|实机按 A20 复测|
 |P12|守恒校验|VERIFIED|`internal/reconcile/control.go`、`internal/reconcile/summary.go`|`make test-core`|守恒注入、编译程序退出 4，见 results/fault-final.txt|实机按 A20 复测|
-|P13|报告版本|IMPLEMENTED|`internal/report/`、`internal/publish/`、`tests/integration/workflow_test.go`|`make test-publish`|指针切换、重放、撤回通过，见 results/download.txt|并发审批已通过，待故障断电|
+|P13|报告版本|VERIFIED|`internal/report/`、`internal/publish/`、`tests/integration/workflow_test.go`|`make test-publish`|指针切换、重放、撤回通过，见 results/download.txt|已测审批故障回滚、并发、断续与重启，见 lab-validation.md。未物理断电|
 |P14|差异处置|VERIFIED|`internal/cases/`、`db/migrations/008_case_visibility.sql`|`make test-cases`|消失、复发、事件和陈旧版本通过，见 results/download.txt|浏览器分派、更正与消失历史已测，见 results/full/cold2-published.txt|
-|P15|回执管理|IMPLEMENTED|`internal/delivery/`、`internal/app/service.go`|`make test-delivery`|签收重放与下载中断通过，见 results/download.txt|并发更正与签收已测，见 results/full/pg-service-1.txt|
+|P15|回执管理|VERIFIED|`internal/delivery/`、`internal/app/service.go`|`make test-delivery`|签收重放与下载中断通过，见 results/download.txt|并发更正与签收已测，见 results/full/pg-service-1.txt|
 |P16|Go API|VERIFIED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|Go 处理器、幂等与契约测试，见 results/local-final.txt|实际 HTTPS 链通过，见 results/full/browser-green1.txt|
 |P17|身份权限|IMPLEMENTED|`internal/auth/`、`internal/store/pg/db.go`、`docs/rbac.md`、`tests/security/`|`make test-auth`|只读拒绝、自审、撤权和审计通过，见 results/download.txt|A17 待独立脱敏审查|
 |P18|运维门户|VERIFIED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发 WAR 及脚本通过，见 results/portal-final.txt|断网 Chromium 双修订通过，见 results/full/cold2-e2e5.txt|
@@ -53,7 +53,7 @@
 
 1. 先核对当前 Git 历史、[原始要求](../单机证券日终对账平台_Codex生产级详细开发计划.md)、[验收记录](acceptance-results.md)和[未闭项](known-limitations.md)。交接包可先在 dist 目录执行 `sha256sum -c SHA256SUMS`，再到新目录执行 `git clone /绝对路径/dist/recon-ops.bundle recon-ops`。验收证据另行解到仓库根目录，运行 `make acceptance-report` 核对。
 2. 独立 PostgreSQL 服务的 A07、A08 及 HTTPS 真实浏览器流程已通过。按[复测命令](commands.md)重跑 `make test-db test-lease test-stack`。先核对下方最近的虚拟机安装和容量测量记录。
-3. 依[安装手册](../runbooks/install.md)核对目标工具链与受信离线输入。执行 `make verify`、`make build-release`，再对无缓存专机运行 verify-offline、test-entry、test-e2e、qualify 和恢复演练。跟踪 [V01–V07](changes.md)，缺证据的项目保持未通过。
+3. 依[安装手册](../runbooks/install.md)核对目标工具链与受信离线输入。优先对已交付版本执行 `make verify`、`make reproduce`，改动源码须另取新版本构建。再对无缓存专机运行 verify-offline、test-entry、test-e2e、qualify 和恢复演练。跟踪 [V01–V07](changes.md)，缺证据的项目保持未通过。
 4. 正式范围启用前完成获批基准、连续五日业务复核、授权变更和独立交接。仅限工程复测时运行 `make verify-local test-fault handover-local`。
 
 - 2026-12-27 恢复项目内 Git 历史，复测独立 PostgreSQL 16.15 服务。make test-db、make acceptance CASE=A07、CASE=A08 均通过。并发审批与迟到签收得到 200、409、409。验收汇总 17 PASS、9 BLOCKED。开始准备断网包、JDK 17、浏览器及虚拟机，专用 Docker 禁用网桥和防火墙管理。
@@ -103,3 +103,4 @@
 - 2026-12-27 P05、P19、P21、P29 隔离 V02 从 lab.6 回到 lab.5，用时 309 秒完成冻结替换。恢复调度后旧门户可读新版未批准申请，28 行账目和申请行摘要前后一致。见 lab-validation.md、results/full/cold2-rollback5.txt、cold2-oldinventory5.txt。两份只读盘点通过，源虚拟机已安全关机。
 - 2026-12-27 P13、P15、P18、P24 复现发件连续四次失败后可撤回并丢失 UNKNOWN 复核入口的问题。改为当日报告锁内拒绝撤回或替代，返回 DELIVERY_REVIEW_REQUIRED，保持申请与当前指针。核实后重新审批，原签收保留，每个接收对象追加相应事件，未签收旧记录冻结并关闭逾期提醒。make test-standalone test-portal-js test-delivery 通过，见 results/full/unknown-withdrawal-{red,green}.txt。
 - 2026-12-27 P23–P25 新建隔离客机 dr1，从只读副本重建源端 lab.6。首次受阻于系统 pgBackRest 目录仅 UID 26 可读。保持系统权限不变，另用专用暂存区重试，命名点和 28 行账目摘要一致。源码修复改为工作卷内私有配置、临时与暂存目录，用真实卷复核通过。新增流式校验密钥、数据库系统标识及候选、差异、审批、送达与回执关联，真实 PostgreSQL 验证错误发件状态拒绝。见 lab-validation.md、results/full/dr1-*.txt、dr-{config,secrets,relations}-red.txt、restore-matrix.txt。make test-ops test-images test-db 通过。仍缺独立物理介质，未执行正式晋升。
+- 2026-12-27 P26、P30 核对早期工具缺失与后续补测记录，验收汇总更新到 17 PASS、9 BLOCKED。隔离机负载测量区分 HTML 首页与 readyz 的 P95，临盘统计不跟随链接并容忍排序块并发消失。全库差异复核在计时结束后执行，未更改 600 秒、5000 行/秒和 900 秒判据。采样等 5 项回归通过，见 results/full/qualification-sampling-{red,green}.txt。
