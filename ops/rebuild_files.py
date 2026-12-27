@@ -1,4 +1,5 @@
 """Sealed, reference-selected files for a replacement node. No cluster files are imported."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,9 +10,11 @@ import stat
 if __package__:
     from .point import verify_refs, HEX, DAY_DIR, PART_NAME
     from .release import checksum, require
+    from .signed_record import record
 else:
     from point import verify_refs, HEX, DAY_DIR, PART_NAME
     from release import checksum, require
+    from signed_record import record
 
 AREAS = ('archive', 'reports', 'uploads')
 ID = r'[A-Za-z0-9_-]{3,64}'
@@ -75,10 +78,18 @@ def inventory(root):
 
 def read_transfer(root, new, version, digest):
     manifest = root/'manifest.json'
-    require(root.resolve(strict=True) == root and manifest.is_file() and not manifest.is_symlink()
-            and checksum(manifest) == digest, 'transfer digest')
-    meta = json.loads(manifest.read_bytes())
-    require(meta['format'] == 1 and meta['new'] == new and re.fullmatch(ID,new)
+    require(root.resolve(strict=True) == root and manifest.is_file() and not manifest.is_symlink(),
+            'transfer digest path')
+    # Parse the exact bytes covered by the independent transfer approval.
+    raw=manifest.read_bytes()
+    require(hashlib.sha256(raw).hexdigest()==digest, 'transfer digest')
+    meta=record(raw)
+    require(type(meta.get('format')) is int and meta['format'] == 2 and
+            type(meta.get('gate_version')) is int and
+            0 < meta['gate_version'] < 2**63-1 and
+            isinstance(meta.get('revoked_sessions_sha256'),str) and
+            re.fullmatch(HEX,meta.get('revoked_sessions_sha256','')), 'transfer format or rebind evidence')
+    require(meta['new'] == new and re.fullmatch(ID,new)
             and re.fullmatch(ID,meta['old']) and meta['old'] != new, 'transfer target')
     require(meta['version'] == version, 'transfer version')
     require(re.fullmatch(POINT,meta['point']) and re.fullmatch(ID,meta['prepared_by'])

@@ -65,6 +65,14 @@ def literal(value):
     return "'"+value+"'"
 
 
+def rebind_detail(meta, digest, boot=None):
+    expected = 'g.boot_id' if boot is None else literal(boot)
+    return f"""jsonb_build_object('from_instance',{literal(meta['old'])},
+        'to_instance',{literal(meta['new'])},'point',{literal(meta['point'])},
+        'source_database',{literal(meta['database'])},
+        'transfer_sha256',{literal(digest)},'boot',{expected})"""
+
+
 class Database:
     def __init__(self, prefix, user='postgres', name='recon'):
         self.prefix, self.user, self.name = prefix,user,name
@@ -135,15 +143,42 @@ class Database:
         require(self.query('SELECT count(*) FROM candidate',db)==str(checked),
                 'report binding count')
 
-    def check_identity(self, meta, db, rebound=False):
+    def copy_digest(self, command):
+        with subprocess.Popen([*self.prefix,*command],stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as p:
+            observed = hashlib.file_digest(p.stdout,'sha256').hexdigest()
+            require(p.wait()==0, 'identity check failed')
+            return observed
+
+    def check_identity(self, meta, db, rebuild_event=None):
         for name in ORDERED:
-            if rebound and name in ('audit_event','session','system_gate'):
-                continue
-            with subprocess.Popen([*self.prefix,*self.binary(name,db)],stdin=subprocess.DEVNULL,
-                                  stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as p:
-                observed = hashlib.file_digest(p.stdout,'sha256').hexdigest()
-                require(p.wait() == 0 and observed == meta['files']['data/'+name+'.bin'],
-                        'identity or evidence mismatch')
+            cmd=self.binary(name,db)
+            expected=meta['files']['data/'+name+'.bin']
+            if rebuild_event is not None:
+                # Only one new audit event, one gate mutation and the
+                # revocations are permitted. Check all historical rows.
+                if name=='system_gate':
+                    continue  # All columns checked by rebound_event.
+                if name=='session':
+                    expected=meta['revoked_sessions_sha256']
+                if name=='audit_event':
+                    cmd=self.sql(f'COPY (SELECT * FROM public.audit_event WHERE id<>{int(rebuild_event)} '
+                                 'ORDER BY id) TO STDOUT (FORMAT binary)',db)
+            require(self.copy_digest(cmd)==expected,'identity or evidence mismatch')
+
+    def rebound_event(self,meta,digest,change,db):
+        # A resume must not substitute a different source, point or boot
+        # for the original rebind. Bind the event to the whole gate row.
+        event=self.query(f"""
+            SELECT e.id FROM public.audit_event e CROSS JOIN public.system_gate g
+            WHERE g.singleton AND g.frozen AND g.reason='REBUILT'
+              AND g.instance_id={literal(meta['new'])} AND g.version={int(meta['gate_version'])+1}
+              AND g.boot_id<>'' AND e.scope_id IS NULL AND e.actor='system'
+              AND e.action='REBUILT' AND e.request_id={literal(change)}
+              AND e.detail={rebind_detail(meta,digest)}
+            """,db)
+        require(re.fullmatch('[1-9][0-9]*',event),'rebuild audit or gate mismatch')
+        return int(event)
 
     def export(self, dest, files, old, new, point, version, change, build=None):
         require(new != old and all(re.fullmatch(ID,i) for i in (new,old,change))
@@ -160,7 +195,11 @@ class Database:
         for name in tables:
             with (dest/'data'/(name+'.bin')).open('xb') as f:
                 self.run(self.binary(name),out=f)
-        meta = dict(format=1,build=build,old=old,new=new,point=point,version=version,prepared_by=change,
+        revoked=self.copy_digest(self.sql('COPY (SELECT token_hash,username,expires_at,true AS revoked '
+            'FROM public.session ORDER BY token_hash) TO STDOUT (FORMAT binary)'))
+        meta = dict(format=2,build=build,old=old,new=new,point=point,version=version,prepared_by=change,
+                    gate_version=int(self.query('SELECT version FROM system_gate')),
+                    revoked_sessions_sha256=revoked,
                     database=self.query('select system_identifier from pg_control_system()'),
                     layout=layout,counts=self.counts(tables),sequences=self.sequences(seq),
                     book=self.book(),files=inventory(dest))
@@ -230,26 +269,20 @@ class Database:
           UPDATE system_gate SET instance_id={literal(meta['new'])},boot_id={literal(boot)},
             reason='REBUILT',frozen=true,version=version+1;
           INSERT INTO audit_event(actor,request_id,action,detail)
-            VALUES('system',{literal(change)},'REBUILT',jsonb_build_object(
-              'from_instance',{literal(meta['old'])},'to_instance',{literal(meta['new'])},
-              'point',{literal(meta['point'])},'source_database',{literal(meta['database'])},
-              'transfer_sha256',{literal(digest)},'boot',{literal(boot)}));
+            VALUES('system',{literal(change)},'REBUILT',{rebind_detail(meta,digest,boot)});
           COMMIT""",STAGE)
         self.query('ANALYZE',STAGE)
         self.confirm(meta,digest,change,STAGE)
 
     def confirm(self, meta, digest, change, db):
         self.validate(db)
-        self.check_identity(meta,db,rebound=True)
+        event=self.rebound_event(meta,digest,change,db)
+        self.check_identity(meta,db,rebuild_event=event)
         require(self.book(db) == meta['book'] and
                 sha(self.run(self.sql(statement('references'),db))) == meta['files']['references'],
                 'unmatched book or files')
-        require(self.query('select instance_id,frozen,reason from system_gate',db)
-                == meta['new']+'|t|REBUILT' and
-                self.query('select count(*) from session where not revoked',db) == '0' and
-                self.query("select count(*) from audit_event where action='REBUILT' and request_id="+
-                           literal(change)+" and detail->>'transfer_sha256'="+literal(digest),db) == '1',
-                'rebuild audit or session mismatch')
+        require(self.query('select count(*) from session where not revoked',db) == '0',
+                'non-revoked session after rebuild')
 
     def switch(self, new):
         self.vacant(new)

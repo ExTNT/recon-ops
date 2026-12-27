@@ -94,6 +94,22 @@ def exercise(source, files, target, transfer, volumes):
     print("Source export checked manifest against candidate content digest, not just file digests")
     source.export(transfer, files, OLD, NEW, POINT, '1.0.0-test', 'PREP_TEST')
     seal = checksum(transfer/'manifest.json')
+    manifest=transfer/'manifest.json'
+    original_manifest=manifest.read_bytes()
+    original=json.loads(original_manifest)
+    assert original['format']==2
+    try:
+        for value in (dict(original,format=1),dict(original,gate_version=True),
+                      dict(original,revoked_sessions_sha256='short')):
+            manifest.write_text(json.dumps(value))
+            with blocked('transfer format'):
+                rebuild.read_transfer(transfer, NEW, '1.0.0-test', checksum(manifest))
+        manifest.write_bytes(b'{"gate_version":1,'+original_manifest[1:])
+        with blocked('duplicate'):
+            rebuild.read_transfer(transfer, NEW, '1.0.0-test', checksum(manifest))
+    finally:
+        manifest.write_bytes(original_manifest)
+    print("Rejected mismatched transfer format, missing session evidence, nonnumeric gate and duplicate fields")
     with blocked('digest'):
         rebuild.read_transfer(transfer, NEW, '1.0.0-test', '0'*64)
     with blocked('target'):
@@ -153,6 +169,33 @@ def exercise(source, files, target, transfer, volumes):
     change_rows("a-'altered'")
     target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
     print('Full binary comparison of',len(meta['counts']),'tables blocked altered candidate digest and difference payloads')
+    # Simulate interruption after rebinding but before final switch. The
+    # approved mutations do not authorize unrelated changes in these tables.
+    assert target.query("SELECT count(*) FROM session WHERE revoked",'recon_rebuild')!='0'
+    def alter(statement):
+        target.query("BEGIN; SET LOCAL session_replication_role=replica; "+statement+"; COMMIT",'recon_rebuild')
+    missed=[]
+    for name, change, revert in (
+        ('prior audit', "UPDATE audit_event SET detail=detail||jsonb_build_object('tampered',true) WHERE action<>'REBUILT'",
+         "UPDATE audit_event SET detail=detail-'tampered' WHERE action<>'REBUILT'"),
+        ('rebuild audit', "UPDATE audit_event SET detail=detail||jsonb_build_object('tampered',true) WHERE action='REBUILT'",
+         "UPDATE audit_event SET detail=detail-'tampered' WHERE action='REBUILT'"),
+        ('expiry of revoked session', "UPDATE session SET expires_at=expires_at+interval '1 minute'",
+         "UPDATE session SET expires_at=expires_at-interval '1 minute'"),
+        ('gate version', "UPDATE system_gate SET version=version+1", "UPDATE system_gate SET version=version-1"),
+        ('boot identity', "UPDATE system_gate SET boot_id='other-boot'", "UPDATE system_gate SET boot_id='test-boot2'"),
+    ):
+        alter(change)
+        try:
+            target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
+            missed.append(name)
+        except SystemExit as e:
+            assert str(e).startswith('BLOCKED ') and any(s in str(e) for s in ('identity','rebuild audit','session','gate')),str(e)
+        finally:
+            alter(revert)
+    assert not missed, 'Rebound target accepted changed '+', '.join(missed)
+    target.confirm(meta,seal,'TEST_REBUILD','recon_rebuild')
+    print("Rebound target rejected altered prior audit, new audit, revoked session expiry, gate version and boot identity")
     # Binary COPY precedes trigger installation. Validate damage to a staged
     # history independently, never altering any committed business records.
     relationships = rebuild.statement('relationships')
