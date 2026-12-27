@@ -76,17 +76,21 @@ source /srv/recon/current/ops/common.sh
 # caller's preflight and the operation. Retry only the documented refusal
 # from lock_instance(), before a change can have any side effect.
 change_when_free() (
-    local output result attempt
+    local output result attempt remaining deadline=$((SECONDS + 1200))
     output=$(mktemp /run/recon-lab-lock.XXXXXXXX)
     trap 'unlink "$output"' EXIT
-    for attempt in 1 2 3; do
-        flock -w 420 /run/recon-ops.lock true
+    for attempt in 1 2 3 4 5; do
+        remaining=$((deadline - SECONDS))
+        if (( remaining <= 0 )) || ! flock -w "$remaining" /run/recon-ops.lock true; then
+            echo 'BLOCKED unable to acquire maintenance lock within lab wait budget' >&2
+            return 3
+        fi
         if "$@" >"$output" 2>&1; then cat "$output"; return 0; else result=$?; fi
         cat "$output" >&2
         if [[ $result != 3 || $(tail -n1 "$output") != 'BLOCKED another operation in progress' ]]; then
             return "$result"
         fi
-        echo "Waiting for active maintenance after contention $attempt"
+        if (( attempt < 5 )); then echo "Waiting for active maintenance after contention $attempt"; fi
     done
     return 3
 )
