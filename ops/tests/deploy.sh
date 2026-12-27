@@ -45,3 +45,9 @@ for side in ('A','B'):
     assert m['source']==side and m['parts'][0]['sha256']==hashlib.sha256((folder/'trades-001.csv').read_bytes()).hexdigest()
 print('release E2E entry, inventory and offset fixtures OK')
 PY
+cp -a docs runbooks ops deploy db contracts configs README.md "$pkg/"
+python3 -B ops/installed_docs.py "$pkg" --stage
+python3 -B ops/installed_docs.py "$pkg"
+[[ ! -e $pkg/tests/integration/recovery_test.go && ! -e $pkg/tests/e2e/e2e.json ]]
+printf '\n[unapproved](../outside-notes.log)\n' >>"$pkg/docs/progress.md"
+if python3 -B ops/installed_docs.py "$pkg" --stage 2>/dev/null; then exit 1; fi

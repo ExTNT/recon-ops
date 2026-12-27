@@ -1,0 +1,28 @@
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+only isolated TEST scope, worker and CronJob in original state before cluster interruption
+89f164d11b7dd2161a598f65b266a345e448e15267ff709fce8b1ca044cc1f47
+Sun Dec 27 10:17:08 UTC 2026
+ActiveState=inactive
+Sun Dec 27 10:17:14 UTC 2026
+ActiveState=active
+Sun Dec 27 10:17:40 UTC 2026
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+portal healthz OK
+portal readyz OK
+{"code": "K3S_DOWN", "event": "OPEN", "time": 1798366632}
+{"code": "K3S_DOWN", "event": "RECOVERED", "opened": 1798366632, "time": 1798366677}
+{"code": "K3S_DOWN", "event": "CLOSED", "time": 1798366677}
+89f164d11b7dd2161a598f65b266a345e448e15267ff709fce8b1ca044cc1f47
+Sun Dec 27 10:18:00 UTC 2026

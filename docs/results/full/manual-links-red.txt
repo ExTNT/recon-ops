@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "ops/installed_docs.py", line 48, in <module>
+    collect(Path(sys.argv[1]), Path(__file__).resolve().parents[1] if sys.argv[2:]==["--stage"] else None)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ops/installed_docs.py", line 40, in collect
+    raise ValueError("unavailable offline link " + str(rel))
+ValueError: unavailable offline link 单机证券日终对账平台_Codex生产级详细开发计划.md

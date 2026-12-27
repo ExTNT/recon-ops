@@ -25,7 +25,7 @@
 |P19|单节点 K3s|IMPLEMENTED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见 results/local-final.txt|已实际部署，待 Pod 重建与启动恢复|
 |P20|入口联调|VERIFIED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|入口 TLS、API 正向探针、数据库负向探针通过，见 results/full/cold2-verify5.txt|Service 重建及告警通过，见 results/full/cold2-service.txt|
 |P21|离线发布|IMPLEMENTED|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|空机全程离线安装，见 results/full/cold2-init5.txt|重复安装已通过，待升级、回退与交接包|
-|P22|监控|IMPLEMENTED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`runbooks/alerts.md`|`make test-alerts`|主机巡检中断和恢复测试，见 results/local-final.txt|待停集群和真实告警演练|
+|P22|监控|VERIFIED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`runbooks/alerts.md`|`make test-alerts`|主机巡检中断和恢复测试，见 results/local-final.txt|停扫、停 Worker、停 K3s 及恢复已实测，见 lab-validation.md|
 |P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`|WAL 切换、清单及损坏检测，见 results/local-final.txt|A23 待异盘与完整制品链，容器内 WAL 恢复已通过|
 |P24|重启恢复|IMPLEMENTED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore`|启动核对和复核 SQL 通过，见 results/local-final.txt|原盘完整重启耗时 352 秒，见 lab-validation.md，A23 待异盘|
 |P25|故障测试|IMPLEMENTED|`tests/fault/`、`runbooks/failures.md`|`make test-fault`|中断、错误、重试与容量回归通过，见 results/fault-final.txt|已实测并发、进程中断和整机重启，见 lab-validation.md。未物理断电|
@@ -92,3 +92,5 @@
 - 2026-12-27 P03、P16、P27–P29 新增 db/activation.sql 和发布前核验状态绑定。审批锁与放行锁串行，实际独立 PostgreSQL 阻塞关系验证了旧状态被拒、复查后可放行。正式范围从禁用到启用须在冻结期复核。影子证据使用签名核验的原文，识别相同公钥及人员，严格核对台账列、日历及生产映射。make test-db、make test-standalone、make test-ops 与真实浏览器测试通过，见 results/full/activation-db.txt、activation-ops.txt、gate-{red,stack}.txt 以及 shadow-binding-{red,green}.txt。无真实签署材料，A24 未通过。
 - 2026-12-27 P30 补充签名交接记录的字段、版本和时间验证。新增 deploy/backup/handover.sql，将两批生产发布与送达、签收逐项关联。以真实浏览器生成的两份 TEST 报告验证，拒绝重复、误当生产、错误版本、签收前登记。见 results/full/handover-stack.txt、handover-ops.txt。make handover-local 和运维测试通过，A26 保持受阻。
 - 2026-12-27 P30 原人工验收 PASS 只检查复核人字段。新增对 result.json 已签署字节、不同人员、外部可信公钥及完整附件的核验。缺独立签名和签后篡改均拒绝。六个验收生成器测试通过，见 results/full/acceptance-signed-{red,green}.txt。汇总保持 17 PASS、9 BLOCKED。
+- 2026-12-27 P22 独立执行三次中断，分别核查真实积压、扫描间隔和 K3s 主机状态。QUEUE_STALLED、扫描超时和 K3S_DOWN 均有打开、恢复和关闭记录，见 lab-validation.md。
+- 2026-12-27 P21、P30 初查 lab.6 的离线文档有 11 个相对链接在部署包外。新增 ops/installed_docs.py 递归检查，只补入引用的公开材料。遗漏的抵消样例已补齐，未批准文件引用拒绝。make test-deploy 通过，见 results/full/manual-links-red.txt、manual-golden-red.txt 和 manual-links-green.txt。

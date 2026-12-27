@@ -1,0 +1,27 @@
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+Sun Dec 27 10:13:32 UTC 2026
+cronjob.batch/scan patched
+Job inventory after suspension
+scan-29972754   Failed     0/1   18m   18m
+scan-29972756   Failed     0/1   17m   17m
+scan-29972770   Complete   1/1   11s   3m39s
+scan-29972772   Complete   1/1   10s   99s
+TEST01|2027-01-03|2026-12-27 10:12:06.076278+00
+2
+TEST01|2027-01-03|2026-12-27 10:12:06.076278+00|260
+Sun Dec 27 10:16:26 UTC 2026
+cronjob.batch/scan patched
+TEST01|2027-01-03|2026-12-27 10:16:35.467324+00
+PUBLISHED|2
+REVIEW_PENDING|3
+2
+{"code": "recon_scan_age_seconds", "event": "OPEN", "time": 1798366581}
+{"code": "recon_scan_age_seconds", "event": "RECOVERED", "opened": 1798366581, "time": 1798366603}
+{"code": "recon_scan_age_seconds", "event": "CLOSED", "time": 1798366603}
+Sun Dec 27 10:16:43 UTC 2026

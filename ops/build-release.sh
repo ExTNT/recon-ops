@@ -28,6 +28,7 @@ mkdir "$tmp/pkg" "$tmp/images"
 pkg=$(realpath "$tmp/pkg")
 cp -a ops deploy db docs runbooks contracts configs README.md "$pkg/"
 stage_e2e "$pkg"
+python3 -B ops/installed_docs.py "$pkg" --stage
 find "$pkg" -name __pycache__ -type d -prune -exec rm -rf '{}' +
 cp -a "$inputs"/{SHA256SUMS,images.json,k3s,k3s-airgap-images-amd64.tar.zst,install.sh,rpms,deb} "$pkg/"
 # Downloads commonly arrive as mode 0644. Store executable permissions in the tarball.

@@ -1,0 +1,35 @@
+release raw 1.0.0-lab.5.iso
+inbox raw inbox.raw
+uploads raw uploads.raw
+archive raw archive.raw
+reports raw reports.raw
+work raw work.raw
+pgdata raw pgdata.raw
+backup raw backup.raw
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+2026-12-21 A 2000 93eff9709e6231a6db6a23740e38212fb0b464978b035cb291759407e0d13e13
+2026-12-21 B 2000 107a226c04dcb5229d44202f38c8cd8d3656773d6baee80708bf8dd46aa447bd
+Sun Dec 27 10:00:10 UTC 2026
+deployment.apps/worker scaled
+pod/worker-5594855d77-xdmnn condition met
+Worker stopped. Extra day delivered 2026-12-27T10:00:19Z
+Sun Dec 27 10:02:11 UTC 2026
+QUEUED
+{"actor": "QA_EXERCISE", "code": "QUEUE_STALLED", "event": "ACK", "time": 1798366377}
+Sun Dec 27 10:12:57 UTC 2026
+deployment.apps/worker scaled
+Waiting for deployment "worker" rollout to finish: 0 of 1 updated replicas are available...
+deployment "worker" successfully rolled out
+2026-12-21|REVIEW_PENDING|1980|20|true
+ACKED|2
+2
+{"code": "QUEUE_STALLED", "event": "OPEN", "time": 1798366374}
+{"code": "QUEUE_STALLED", "event": "RECOVERED", "opened": 1798366374, "time": 1798366395}
+{"code": "QUEUE_STALLED", "event": "CLOSED", "time": 1798366395}
+Sun Dec 27 10:13:15 UTC 2026

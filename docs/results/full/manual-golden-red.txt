@@ -1,0 +1,12 @@
+compact 37 resources checked
+standard 41 resources checked
+python3 tests/e2e/portal.py
+release E2E entry, inventory and offset fixtures OK
+Traceback (most recent call last):
+  File "ops/installed_docs.py", line 48, in <module>
+    collect(Path(sys.argv[1]), Path(__file__).resolve().parents[1] if sys.argv[2:]==["--stage"] else None)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ops/installed_docs.py", line 33, in collect
+    raise ValueError("missing unapproved package link " + str(rel))
+ValueError: missing unapproved package link tests/golden/offset.json
+make: *** [ops.mk:8: test-deploy] Error 1
