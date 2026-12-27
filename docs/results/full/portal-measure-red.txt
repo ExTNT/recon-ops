@@ -1,0 +1,23 @@
+..E....
+======================================================================
+ERROR: test_first_login_timings_include_full_browser_and_do_not_drop_failed_probes (test_lab_record.LabRecord.test_first_login_timings_include_full_browser_and_do_not_drop_failed_probes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_lab_record.py", line 74, in test_first_login_timings_include_full_browser_and_do_not_drop_failed_probes
+    out=parse([entry,login,entry])
+  File "tests/acceptance/test_lab_record.py", line 72, in parse
+    return lab_record.measured(events[:where]+seq+events[where:],
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                               'test-lab-reboot','compact','1.0.0-lab.12',None)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ops/lab_record.py", line 138, in measured
+    check(0<len(lines)<=512 and all(line and safe_line(line)==line for line in lines),'unsafe or missing observations')
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ops/lab_record.py", line 78, in check
+    raise ValueError(reason)
+ValueError: unsafe or missing observations
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.015s
+
+FAILED (errors=1)

@@ -1,5 +1,7 @@
 """Verify the actual local JSP and every browser asset against the installed WAR."""
 from http.client import HTTPSConnection, HTTPException
+from http.cookies import SimpleCookie, CookieError
+import json
 from pathlib import Path
 import re
 import ssl
@@ -36,8 +38,63 @@ def check_home(raw):
         raise ValueError("login form, navigation or assets missing")
 
 
+def _private(headers):
+    return 'no-store' in (x.strip().lower() for x in headers.get('Cache-Control','').split(','))
+
+
+def anonymous_session(status, headers, raw):
+    cookie=SimpleCookie()
+    try:
+        cookie.load(headers.get('Set-Cookie',''))
+    except CookieError:
+        raise ValueError("unexpected anonymous cookie") from None
+    item=cookie.get('RECONSESSION')
+    if (status!=204 or raw or not _private(headers) or item is None or len(cookie)!=1
+            or not item['secure'] or not item['httponly'] or item['samesite'].lower()!='strict'
+            or item['path']!='/ops/' or item['domain'] or item['expires'] or item['max-age']
+            or not re.fullmatch(r'[a-zA-Z0-9._-]{16,192}',item.value)
+            or not re.fullmatch(r'[0-9a-f]{64}',headers.get('X-CSRF-Token',''))):
+        raise ValueError("unexpected anonymous session state")
+    return 'RECONSESSION='+item.value
+
+
+def anonymous_denied(status, headers, raw):
+    key=headers.get('X-Request-ID','')
+    if (status!=401 or not _private(headers) or 'Set-Cookie' in headers
+            or not re.fullmatch(r'[a-zA-Z0-9_-]{8,100}',key)
+            or json.loads(raw)!={'code':'SESSION_REQUIRED','request_id':key}):
+        raise ValueError("unexpected anonymous identity response")
+
+
+def verify_session(tls):
+    """Read the same unauthenticated handshake as a new browser. Keep no session."""
+    start=monotonic()
+    cookie=None
+    for path in ('csrf','me'):
+        client=HTTPSConnection('127.0.0.1',8443,timeout=20,context=tls)
+        try:
+            headers={'Connection':'close'}
+            if cookie:
+                headers['Cookie']=cookie
+            client.request('GET','/ops/gateway/'+path,headers=headers)
+            response=client.getresponse()
+            raw=response.read(4097)
+            if len(raw)>4096 or any(len(response.headers.get_all(k,[]))>1
+                                     for k in ('Set-Cookie','X-CSRF-Token','X-Request-ID')):
+                raise ValueError("unexpected anonymous response")
+            if path=='csrf':
+                cookie=anonymous_session(response.status,response.headers,raw)
+                initialized=monotonic()
+            else:
+                anonymous_denied(response.status,response.headers,raw)
+        finally:
+            client.close()
+    print(f'portal anonymous session and identity denial verified. '
+          f'Init {(initialized-start)*1000:.1f} ms, denial {(monotonic()-initialized)*1000:.1f} ms')
+
+
 def verify(war_path, ca_file):
-    # Fixed loopback target, no cookies, HTTP proxy, authentication or redirects.
+    # Read static resources without a cookie, proxy, authentication or redirects.
     # Recreate the connection per read since the reverse proxy may close idle sockets.
     tls = ssl.create_default_context(cafile=str(ca_file))
     began = monotonic()
@@ -69,6 +126,8 @@ def verify(war_path, ca_file):
             check_asset(war, name, fetch('assets/'+name,types))
     print(f'portal JSP, six tabs and {len(ASSETS)} WAR assets verified. '
           f'Home {(first-began)*1000:.1f} ms, total {(monotonic()-began)*1000:.1f} ms')
+
+    verify_session(tls)
 
 
 if __name__ == '__main__':

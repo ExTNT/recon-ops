@@ -20,6 +20,28 @@ DAY = dt.date.fromisoformat("2026-12-18")
 ROLES = ("ADMIN", "OPS", "HANDLER", "REVIEWER", "SOURCE_A", "SOURCE_B", "RECIPIENT", "AUDITOR")
 
 
+class LoginProbe:
+    """Only stage, HTTP status and monotonic elapsed time may reach the console."""
+
+    def __init__(self):
+        self.started = time.monotonic()
+        self.events = []
+
+    def elapsed(self):
+        return round((time.monotonic() - self.started)*1000)
+
+    def response(self,url,status):
+        if type(status) is not int or not 100 <= status <= 599 or len(self.events)>=8:
+            return
+        for operation in ("csrf","me","sessions"):
+            if url==BASE+"gateway/"+operation:
+                self.events.append((operation,status,self.elapsed()))
+                return
+
+    def summary(self):
+        return ", ".join(f"{op} {status} at {elapsed} ms" for op,status,elapsed in self.events)
+
+
 def block(reason):
     sys.exit("BLOCKED: " + reason)
 
@@ -162,6 +184,7 @@ def test_flow(browser, users):
     observed = {"gateway_json":0, "report_parts":0, "cookie_checks":0}
 
     directory = output_dir()
+    starts = []
 
     def login(role):
         context = browser.new_context(accept_downloads=True, locale="zh-CN")
@@ -171,7 +194,10 @@ def test_flow(browser, users):
         page.on("request", lambda r: security.append("检测到外部请求") if not r.url.startswith(BASE) else None)
         page.on("pageerror", lambda _: security.append("页面脚本异常"))
 
+        probe=LoginProbe()
+
         def guard(response):
+            probe.response(response.url,response.status)
             if not response.url.startswith(BASE+"gateway/"):
                 return
             if "no-store" not in response.headers.get("cache-control",""):
@@ -202,12 +228,25 @@ def test_flow(browser, users):
 
         page.on("response", guard)
         page.on("requestfinished", inspect)
-        page.goto(BASE)
-        page.locator("input[name=username]").fill(users[role]["username"])
-        page.locator("input[name=password]").fill(users[role]["password"])
-        page.locator("#login button").click()
-        page.locator("#workspace").wait_for()
-        page.get_by_text(users[role]["username"], exact=True).first.wait_for()
+        stage="navigation"
+        try:
+            page.goto(BASE)
+            stage="form"
+            page.locator("input[name=username]").fill(users[role]["username"])
+            page.locator("input[name=password]").fill(users[role]["password"])
+            stage="submit"
+            page.locator("#login button").click()
+            stage="workspace"
+            page.locator("#workspace").wait_for()
+            stage="identity"
+            page.get_by_text(users[role]["username"], exact=True).first.wait_for()
+        except Exception as exc:
+            raise AssertionError(f"Browser login {len(starts)+1} failed at {stage}, "
+                                 f"{type(exc).__name__} after {probe.elapsed()} ms. "
+                                 f"Response timings {probe.summary()}") from None
+        check(any(op=="sessions" and status==200 for op,status,_ in probe.events),
+              "缺少成功的登录响应")
+        starts.append(probe.elapsed())
         cookies = [c for c in context.cookies() if c["name"] == "RECONSESSION"]
         check(len(cookies) == 1 and cookies[0]["secure"] and cookies[0]["httpOnly"]
               and cookies[0]["sameSite"] == "Strict", "门户会话 Cookie 属性不完整")
@@ -466,6 +505,7 @@ def test_flow(browser, users):
         # Additional checks only in the disposable local test process.
         from local_privacy import verify
         observed.update(verify(users,secrets))
+    print(f"Browser logins {len(starts)}, first {starts[0]} ms, slowest {max(starts)} ms")
     print(json.dumps({"revisions": 2, "receipts": 2, "first": "DIFF", "second": "MATCHED",
                       "audited_views": views, "privacy": observed, "stale_approval_guarded": True, "resumed": bool(resume), "browser": browser.version}))
 

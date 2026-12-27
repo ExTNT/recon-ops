@@ -61,6 +61,41 @@ class LabRecord(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     parse(wrong)
 
+    def test_first_login_timings_include_full_browser_and_do_not_drop_failed_probes(self):
+        entry='portal anonymous session and identity denial verified. Init 17.5 ms, denial 88.4 ms'
+        login='Browser logins 12, first 450 ms, slowest 982 ms'
+        events=(Path(__file__).parents[1]/'fixtures/lab/reboot.txt').read_text().splitlines()
+        where=next(i for i,line in enumerate(events) if line.startswith('{"revisions":'))
+        count=json.loads(events[where])['privacy']['cookie_checks']
+        login=login.replace('logins 12','logins '+str(count))
+        def parse(seq):
+            return lab_record.measured(events[:where]+seq+events[where:],
+                                       'test-lab-reboot','compact','1.0.0-lab.12',None)
+        out=parse([entry,login,entry])
+        self.assertEqual(out['authentication']['sessions'],count)
+        self.assertEqual(out['authentication']['slowest_ms'],982)
+        self.assertEqual(out['gateway']['max_identity_denial_ms'],88.4)
+        for invalid in ([entry+' extra'],[entry.replace('17.5','0.0')],
+                        [login.replace('982','15')],[login,login],
+                        [login.replace('logins '+str(count),'logins 1')]):
+            with self.assertRaises(ValueError):
+                parse(invalid)
+        self.assertIsNone(lab_record.safe_line('Browser login 4 failed user=private'))
+        self.assertIsNone(lab_record.safe_line('Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.120 0.109 private'))
+        self.assertIsNotNone(lab_record.safe_line('Guest method, entry and upstream status, elapsed and upstream seconds GET 200 200 0.120 0.109'))
+
+    def test_failure_timings_cannot_appear_in_a_passing_record(self):
+        lines=(Path(__file__).parents[1]/'fixtures/lab/reboot.txt').read_text().splitlines()
+        events=['FAIL: Browser login 2 failed at workspace, TimeoutError after 21340 ms. '
+                'Response timings csrf 204 at 1 ms, me 401 at 202 ms, sessions 504 at 20501 ms',
+                'Guest login, denial, configuration, reports, receipts|2|1|0|0|0',
+                'Guest method, entry and upstream status, elapsed and upstream seconds GET 401 401 0.120 0.109']
+        for event in events:
+            self.assertEqual(lab_record.safe_line(event),event)
+            self.assertIsNone(lab_record.safe_line(event+" sensitive"))
+            with self.assertRaises(ValueError):
+                lab_record.measured(lines+[event],'test-lab-reboot','compact','1.0.0-lab.12',None)
+
     def test_no_success_without_business_and_terminal_evidence(self):
         for action in lab_record.ACTIONS:
             with self.assertRaises(ValueError):

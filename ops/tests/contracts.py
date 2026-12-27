@@ -350,6 +350,32 @@ class Operations(unittest.TestCase):
                 else:
                     with self.assertRaises(SystemExit): release.config_digest(image,'approved')
 
+    def test_anonymous_portal_readiness(self):
+        import portal_check
+        cookie="RECONSESSION="+"1"*32+"; Secure; HttpOnly; Path=/ops/; SameSite=Strict"
+        headers={"Set-Cookie":cookie,"X-CSRF-Token":"2"*64,"Cache-Control":"no-store"}
+        self.assertEqual(portal_check.anonymous_session(204,headers,b""),cookie.split(';')[0])
+        for bad in ('HttpOnly','Secure','SameSite=Strict','Path=/ops/','RECONSESSION='):
+            with self.assertRaises(ValueError):
+                portal_check.anonymous_session(204,headers|{"Set-Cookie":cookie.replace(bad,'')},b"")
+        for key in headers:
+            with self.assertRaises(ValueError):
+                portal_check.anonymous_session(204,headers|{key:''},b"")
+        with self.assertRaises(ValueError):
+            portal_check.anonymous_session(200,headers,b"")
+        with self.assertRaises(ValueError):
+            portal_check.anonymous_session(204,headers,b"nonempty")
+        base=dict(code="SESSION_REQUIRED",request_id="request_id_1")
+        deny={"Cache-Control":"no-store","X-Request-ID":base["request_id"]}
+        portal_check.anonymous_denied(401,deny,json.dumps(base).encode())
+        for bad in (base|{"token":"no"},base|{"code":"OTHER"},base|{"request_id":"unknown"}):
+            with self.assertRaises(ValueError):
+                portal_check.anonymous_denied(401,deny,json.dumps(bad).encode())
+        with self.assertRaises(ValueError):
+            portal_check.anonymous_denied(200,deny,json.dumps(base).encode())
+        with self.assertRaises(ValueError):
+            portal_check.anonymous_denied(401,deny|{"Set-Cookie":cookie},json.dumps(base).encode())
+
     def test_warm_portal_and_asset_validation(self):
         import portal_check
         from xml.etree import ElementTree

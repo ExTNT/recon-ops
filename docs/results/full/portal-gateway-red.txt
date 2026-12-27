@@ -1,0 +1,39 @@
+test_only_record_allowlisted_events_and_non_sensitive_status (test_views.LoginTimings.test_only_record_allowlisted_events_and_non_sensitive_status) ... ERROR
+test_summary_cannot_include_later_business_requests (test_views.LoginTimings.test_summary_cannot_include_later_business_requests) ... ERROR
+test_private_directory_only (test_views.ScreenshotTests.test_private_directory_only) ... ok
+
+======================================================================
+ERROR: test_only_record_allowlisted_events_and_non_sensitive_status (test_views.LoginTimings.test_only_record_allowlisted_events_and_non_sensitive_status)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/e2e/test_views.py", line 29, in test_only_record_allowlisted_events_and_non_sensitive_status
+    from portal import LoginProbe, BASE
+ImportError: cannot import name 'LoginProbe' from 'portal' (tests/e2e/portal.py)
+
+======================================================================
+ERROR: test_summary_cannot_include_later_business_requests (test_views.LoginTimings.test_summary_cannot_include_later_business_requests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/e2e/test_views.py", line 47, in test_summary_cannot_include_later_business_requests
+    from portal import LoginProbe, BASE
+ImportError: cannot import name 'LoginProbe' from 'portal' (tests/e2e/portal.py)
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+FAILED (errors=2)
+test_anonymous_portal_readiness (__main__.Operations.test_anonymous_portal_readiness) ... ERROR
+
+======================================================================
+ERROR: test_anonymous_portal_readiness (__main__.Operations.test_anonymous_portal_readiness)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 357, in test_anonymous_portal_readiness
+    self.assertEqual(portal_check.anonymous_session(204,headers,b""),cookie.split(';')[0])
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'portal_check' has no attribute 'anonymous_session'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.010s
+
+FAILED (errors=1)
