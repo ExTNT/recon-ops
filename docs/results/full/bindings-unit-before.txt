@@ -1,0 +1,14 @@
+# recon/internal/report [recon/internal/report.test]
+internal/report/report_test.go:73:14: undefined: Binding
+internal/report/report_test.go:77:45: undefined: Binding
+internal/report/report_test.go:78:29: undefined: Binding
+internal/report/report_test.go:79:29: undefined: Binding
+internal/report/report_test.go:80:29: undefined: Binding
+internal/report/report_test.go:81:29: undefined: Binding
+internal/report/report_test.go:82:29: undefined: Binding
+internal/report/report_test.go:83:29: undefined: Binding
+internal/report/report_test.go:84:29: undefined: Binding
+internal/report/report_test.go:85:29: undefined: Binding
+internal/report/report_test.go:85:29: too many errors
+FAIL	recon/internal/report [build failed]
+FAIL

@@ -1,0 +1,30 @@
+=== RUN   TestBoundBundle
+=== RUN   TestBoundBundle/path
+=== RUN   TestBoundBundle/date
+=== RUN   TestBoundBundle/revision
+=== RUN   TestBoundBundle/snapshot
+=== RUN   TestBoundBundle/build
+=== RUN   TestBoundBundle/rule
+=== RUN   TestBoundBundle/first_source
+=== RUN   TestBoundBundle/content_digest
+=== RUN   TestBoundBundle/scope
+=== RUN   TestBoundBundle/attempt
+=== RUN   TestBoundBundle/second_source
+=== RUN   TestBoundBundle/summary
+=== RUN   TestBoundBundle/controls
+--- PASS: TestBoundBundle (0.00s)
+    --- PASS: TestBoundBundle/path (0.00s)
+    --- PASS: TestBoundBundle/date (0.00s)
+    --- PASS: TestBoundBundle/revision (0.00s)
+    --- PASS: TestBoundBundle/snapshot (0.00s)
+    --- PASS: TestBoundBundle/build (0.00s)
+    --- PASS: TestBoundBundle/rule (0.00s)
+    --- PASS: TestBoundBundle/first_source (0.00s)
+    --- PASS: TestBoundBundle/content_digest (0.00s)
+    --- PASS: TestBoundBundle/scope (0.00s)
+    --- PASS: TestBoundBundle/attempt (0.00s)
+    --- PASS: TestBoundBundle/second_source (0.00s)
+    --- PASS: TestBoundBundle/summary (0.00s)
+    --- PASS: TestBoundBundle/controls (0.00s)
+PASS
+ok  	recon/internal/report	0.005s
