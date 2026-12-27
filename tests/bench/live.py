@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 TOP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOP/'ops'))
-from qualify import (check_result, disk_counters, perf_catalog, reset_statements,
+from qualify import (SwapMonitor, check_result, disk_counters, perf_catalog, reset_statements,
                      slowest_statement, validate_storage, verify_overload, vm_counters)
 from point import verify_refs
 from release import require
@@ -116,6 +116,7 @@ def one(root, worker, browser, day, n, mode, errors):
         lsn = sql("SELECT pg_current_wal_insert_lsn()")
         require(re.fullmatch(r'[0-9A-F]+/[0-9A-F]+',lsn), "WAL position")
         initial = vm_counters()
+        swapping = SwapMonitor(time.monotonic(), initial)
         read0, write0 = disk_counters()
         start = time.time_ns()
         mono = time.monotonic_ns()
@@ -128,6 +129,7 @@ def one(root, worker, browser, day, n, mode, errors):
         require(not errors, "scheduled scanner failed")
         memory, high, size = take_sample(worker,root)
         peak, hwm, scratch = max(peak,memory), max(hwm,high), max(scratch,size)
+        swapping.observe(time.monotonic(), vm_counters())
         samples += 1
         t = time.monotonic_ns()
         matches = browser.get(f"batches?scope_id={SCOPE}&business_date={day}")['items']
@@ -145,7 +147,9 @@ def one(root, worker, browser, day, n, mode, errors):
     else:
         raise RuntimeError("no candidate after 1800 seconds")
     read, write = disk_counters()
-    counters = {key: value-initial[key] for key,value in vm_counters().items()}
+    final = vm_counters()
+    swapping.observe(time.monotonic(), final)
+    counters = {key: value-initial[key] for key,value in final.items()}
     worst = slowest_statement(sql)
     fields = sql(f"""SELECT extract(epoch from b.created_at),extract(epoch from a.created_at),
                  extract(epoch from c.created_at),c.artifact,c.digest,c.attempt_id,
@@ -169,6 +173,7 @@ def one(root, worker, browser, day, n, mode, errors):
                   portal_ms_p95=sorted(portal_ms)[int(len(portal_ms)*0.95)],
                   read_bytes_per_second=(read-read0)/elapsed, write_bytes_per_second=(write-write0)/elapsed,
                   rejected_disk_budget_exit=rejected,system_vm_deltas=counters,
+                  max_swap_streak_seconds=swapping.longest,
                   slowest_app_statement=worst,
                   candidate_page_plan=plan,**stats)
     check_result(result)

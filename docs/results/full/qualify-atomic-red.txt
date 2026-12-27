@@ -1,0 +1,35 @@
+test_capacity (__main__.Operations.test_capacity) ... FAIL
+test_qualification_swap_samples (__main__.Operations.test_qualification_swap_samples) ... ERROR
+test_qualification_staging (__main__.Operations.test_qualification_staging) ... ERROR
+
+======================================================================
+ERROR: test_qualification_swap_samples (__main__.Operations.test_qualification_swap_samples)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 239, in test_qualification_swap_samples
+    monitor=qualify.SwapMonitor(3,first)
+            ^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'qualify' has no attribute 'SwapMonitor'
+
+======================================================================
+ERROR: test_qualification_staging (__main__.Operations.test_qualification_staging)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 260, in test_qualification_staging
+    qualify.publish_input(stage,dest)
+    ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'qualify' has no attribute 'publish_input'
+
+======================================================================
+FAIL: test_capacity (__main__.Operations.test_capacity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "ops/tests/contracts.py", line 231, in test_capacity
+    with self.assertRaises(SystemExit):qualify.check_result(ok|wrong)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: SystemExit not raised
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.040s
+
+FAILED (failures=1, errors=2)

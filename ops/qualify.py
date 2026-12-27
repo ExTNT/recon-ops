@@ -63,6 +63,39 @@ def vm_counters():
     return {key:int(fields[key]) for key in ('oom_kill','pswpin','pswpout')}
 
 
+class SwapMonitor:
+    """Track uninterrupted swap activity between consecutive host samples."""
+    def __init__(self, when, counters):
+        self.start=self.last=when
+        self.previous=counters
+        self.longest=0
+
+    def observe(self, when, counters):
+        require(when>=self.last and all(counters[k]>=self.previous[k] for k in self.previous),
+                'non-monotonic memory samples')
+        if any(counters[k]>self.previous[k] for k in ('pswpin','pswpout')):
+            self.longest=max(self.longest,when-self.start)
+        else:
+            self.start=when
+        self.last=when
+        self.previous=counters
+
+
+def sync_directory(path):
+    fd=os.open(path, os.O_DIRECTORY|os.O_NOFOLLOW)
+    try: os.fsync(fd)
+    finally: os.close(fd)
+
+
+def publish_input(stage,dest):
+    require(not dest.is_symlink() and not dest.exists(),'fresh inbox required')
+    start=time.time_ns()
+    monotonic=time.monotonic_ns()
+    stage.rename(dest)
+    sync_directory(dest.parent)
+    return start,monotonic
+
+
 def verify_overload(engine,scope,day,data,work):
     """Use the same generated files for the rejected and recovered run."""
     out=subprocess.run([engine,'check','--scope',scope,'--business-date',day,'--input',data,
@@ -121,6 +154,7 @@ def check_result(result):
     require(result['different']==expected and result['matched']==n-expected and result['conserved'] and result['rss_bytes']>0, 'unexpected results or missing resource sample')
     require(result['work_bytes_peak']>0 and result['wal_bytes']>0 and result['system_vm_deltas']['oom_kill']==0,
             'missing measurements or OOM')
+    require(0<=result['max_swap_streak_seconds']<30, 'sustained swapping')
     require(result['slowest_app_statement']['calls']>0 and result['slowest_app_statement']['max_ms']>0, 'missing statistics')
     if n==2000000:
         require(result.get('rejected_disk_budget_exit')==3,'missing overload protection')
@@ -134,9 +168,12 @@ def run(scope, day, rows, mode, output, generator):
     require(not dest.exists() and not dest.is_symlink() and dest.parent.resolve()==dest.parent,'fresh inbox required')
     require(query('select count(*) from input_manifest where '+where)=='0','existing data')
     require(query('select count(*) from expected_delivery where '+where)=='2','missing expected day')
-    dest.mkdir(mode=0o755,parents=True)
-    os.chmod(dest.parent,0o755)
-    os.chmod(dest,0o755)
+    if not dest.parent.exists():
+        dest.parent.mkdir(mode=0o755)
+        dest.parent.chmod(0o755)
+    parent=dest.parent.lstat()
+    require(dest.parent.is_dir() and parent.st_uid==0 and not parent.st_mode&0o022,
+            'insecure qualification root')
     with tempfile.TemporaryDirectory(dir=ROOT/'inbox') as tmp:
         data=Path(tmp)/'files'
         subprocess.run([generator,'-input',data,'-scope',scope,'-business-date',day,'-rows',str(rows),
@@ -145,8 +182,11 @@ def run(scope, day, rows, mode, output, generator):
         if rows==2000000:
             rejected=verify_overload(ROOT/'current/recon',scope,day,data,ROOT/'work')
             require(query("select count(*) from batch where "+where)=='0','rejection produced batch')
+        stage=Path(tmp)/'prepared'
+        stage.mkdir()
+        stage.chmod(0o755)
         for side in ['A','B']:
-            d=dest/side
+            d=stage/side
             d.mkdir()
             d.chmod(0o755)
             (data/side).chmod(0o750)
@@ -154,25 +194,27 @@ def run(scope, day, rows, mode, output, generator):
             for p in (data/side).iterdir():
                 os.chown(p,0,10001)
                 p.chmod(0o440)
-            fd=os.open(data/side, os.O_DIRECTORY)
-            try: os.fsync(fd)
-            finally: os.close(fd)
-        (data/'A').rename(dest/'A/1')
+            sync_directory(data/side)
+            (data/side).rename(d/'1')
+            sync_directory(d)
+        # Files created by host root do not inherit the scanner's MCS level.
+        if subprocess.run(['selinuxenabled']).returncode==0:
+            for directory in (dest.parent,stage):
+                command('chcon',*(['-R'] if directory==stage else []),
+                        '--reference='+str(ROOT/'inbox'),directory)
+        sync_directory(stage)
         reset_statements(query)
         initial=vm_counters()
+        swapping=SwapMonitor(time.monotonic(),initial)
         read0,write0=disk_counters()
         lsn=query('select pg_current_wal_lsn()')
         require(re.fullmatch('[A-F0-9]+/[A-F0-9]+',lsn),'unexpected LSN')
         # Host-side timestamp immediately before the atomic final manifest publication.
-        start=time.time_ns()
-        mono=time.monotonic_ns()
-        (data/'B').rename(dest/'B/1')
-        fd=os.open(dest/'B', os.O_DIRECTORY)
-        try: os.fsync(fd)
-        finally: os.close(fd)
+        start,mono=publish_input(stage,dest)
     mem=temp=portal=longest=0
     while time.monotonic_ns()-mono < 2400*10**9:
         stat=sample()
+        swapping.observe(time.monotonic(),vm_counters())
         mem,temp,portal=[max(a,b) for a,b in zip([mem,temp,portal],stat)]
         row=query(f"""select b.state,extract(epoch from b.created_at),extract(epoch from a.created_at),
               extract(epoch from c.created_at),c.artifact,c.digest,a.id,c.summary
@@ -187,7 +229,9 @@ def run(scope, day, rows, mode, output, generator):
             if state=='REVIEW_PENDING': break
         time.sleep(2)
     else: raise SystemExit('candidate timeout')
-    counters={key:value-initial[key] for key,value in vm_counters().items()}
+    final=vm_counters()
+    swapping.observe(time.monotonic(),final)
+    counters={key:value-initial[key] for key,value in final.items()}
     read,write=disk_counters()
     longest_completed=slowest_statement(query)
     wal=int(query(f"select pg_wal_lsn_diff(pg_current_wal_lsn(),'{lsn}')::bigint"))
@@ -205,7 +249,8 @@ def run(scope, day, rows, mode, output, generator):
                 rss_bytes=mem,work_bytes_peak=temp,portal_ready_seconds_max=portal,wal_bytes=wal,
                 read_bytes_per_second=(read-read0)/candidate,write_bytes_per_second=(write-write0)/candidate,
                 longest_active_query_sample_seconds=longest,slowest_app_statement=longest_completed,
-                system_vm_deltas=counters,candidate_page_plan=plan,rejected_disk_budget_exit=rejected,**stats)
+                system_vm_deltas=counters,max_swap_streak_seconds=swapping.longest,
+                candidate_page_plan=plan,rejected_disk_budget_exit=rejected,**stats)
     (output/(day+'.json')).write_text(json.dumps(record,indent=2)+'\n')
     check_result(record)
     return record

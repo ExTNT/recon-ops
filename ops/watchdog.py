@@ -22,7 +22,7 @@ def observe(metrics, now, state):
     return issues
 
 
-def events(state, now, problems, acknowledge=None):
+def events(state, now, problems, acknowledge=None, boot_id=None):
     current=state.setdefault('current',{})
     if acknowledge:
         code,person=acknowledge
@@ -30,8 +30,14 @@ def events(state, now, problems, acknowledge=None):
         current[code].update(actor=person,ack=now)
         yield dict(event='ACK',actor=person,code=code,time=now)
         return
-    if 'last' in state and now-state['last']>150:
-        yield dict(event='GAP',start=state['last'],time=now)
+    if 'last' in state:
+        elapsed=now-state['last']
+        changed=boot_id is not None and state.get('boot_id',boot_id)!=boot_id
+        if changed or elapsed<0 or elapsed>150:
+            reason='BOOT' if changed else 'CLOCK' if elapsed<0 else 'DELAY'
+            yield dict(event='GAP',reason=reason,start=state['last'],time=now)
+    if boot_id is not None:
+        state['boot_id']=boot_id
     state['last']=now
     for code in sorted(set(problems)):
         if code not in current:
@@ -64,7 +70,8 @@ def main():
             problems+=observe(metrics,now,state)
         else:
             problems+= [i for i in state.get('current',{}) if i.startswith(('recon_','MISSING_','QUEUE_'))]
-        action=events(state,now,problems)
+        boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+        action=events(state,now,problems,boot_id=boot_id)
     for e in action:
         print(json.dumps(e,sort_keys=True), flush=True)
     tmp=root/'next.json'

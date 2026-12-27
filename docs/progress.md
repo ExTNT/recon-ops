@@ -17,14 +17,14 @@
 |P11|逐笔对账|VERIFIED|`internal/reconcile/match.go`、`internal/reconcile/diff.go`、`tests/golden/`|`make test-match`|交叉对比和抵消样本，见 results/A10.json|实机按 A20 复测|
 |P12|守恒校验|VERIFIED|`internal/reconcile/control.go`、`internal/reconcile/summary.go`|`make test-core`|守恒注入、编译程序退出 4，见 results/fault-final.txt|实机按 A20 复测|
 |P13|报告版本|IMPLEMENTED|`internal/report/`、`internal/publish/`、`tests/integration/workflow_test.go`|`make test-publish`|指针切换、重放、撤回通过，见 results/download.txt|并发审批已通过，待故障断电|
-|P14|差异处置|VERIFIED|`internal/cases/`、`db/migrations/008_case_visibility.sql`|`make test-cases`|消失、复发、事件和陈旧版本通过，见 results/download.txt|浏览器工作台复测|
+|P14|差异处置|VERIFIED|`internal/cases/`、`db/migrations/008_case_visibility.sql`|`make test-cases`|消失、复发、事件和陈旧版本通过，见 results/download.txt|浏览器分派、更正与消失历史已测，见 results/full/cold2-published.txt|
 |P15|回执管理|IMPLEMENTED|`internal/delivery/`、`internal/app/service.go`|`make test-delivery`|签收重放与下载中断通过，见 results/download.txt|并发更正与签收已测，见 results/full/pg-service-1.txt|
 |P16|Go API|VERIFIED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|Go 处理器、幂等与契约测试，见 results/local-final.txt|实际 HTTPS 链通过，见 results/full/browser-green1.txt|
 |P17|身份权限|IMPLEMENTED|`internal/auth/`、`internal/store/pg/db.go`、`docs/rbac.md`、`tests/security/`|`make test-auth`|只读拒绝、自审、撤权和审计通过，见 results/download.txt|A17 待独立脱敏审查|
-|P18|运维门户|VERIFIED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发 WAR 及脚本通过，见 results/portal-final.txt|Chromium 双修订通过，待 A18 断网机复测|
+|P18|运维门户|VERIFIED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发 WAR 及脚本通过，见 results/portal-final.txt|断网 Chromium 双修订通过，见 results/full/cold2-e2e5.txt|
 |P19|单节点 K3s|IMPLEMENTED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见 results/local-final.txt|已实际部署，待 Pod 重建与启动恢复|
-|P20|入口联调|IMPLEMENTED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|入口 TLS、API 正向探针、数据库负向探针通过，见 results/full/cold2-verify5.txt|HTTPS 及浏览器已通过，A18 待验证|
-|P21|离线发布|IMPLEMENTED|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|空机全程离线安装，见 results/full/cold2-init5.txt|待重复安装、升级、回退与交接包|
+|P20|入口联调|IMPLEMENTED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|入口 TLS、API 正向探针、数据库负向探针通过，见 results/full/cold2-verify5.txt|待重建 Service 并核对代理与告警|
+|P21|离线发布|IMPLEMENTED|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|空机全程离线安装，见 results/full/cold2-init5.txt|重复安装已通过，待升级、回退与交接包|
 |P22|监控|IMPLEMENTED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`runbooks/alerts.md`|`make test-alerts`|主机巡检中断和恢复测试，见 results/local-final.txt|待停集群和真实告警演练|
 |P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`|WAL 切换、清单及损坏检测，见 results/local-final.txt|A23 待异盘与完整制品链，容器内 WAL 恢复已通过|
 |P24|重启恢复|IMPLEMENTED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore`|启动核对和复核 SQL 通过，见 results/local-final.txt|A22、A23 待真实计时|
@@ -87,3 +87,4 @@
 - 2026-12-27 P13–P18、P21 cold2 的 lab.5 已从冻结激活，仅 TEST01。真实 HTTPS、Chromium 159 双修订与双签收通过，原差异工单保留，两次发布，仅一份当前版。汇合 461 行受控日志的敏感样本检查通过。见 results/full/cold2-e2e5.txt、cold2-published.txt、cold2-privacy.txt。演练账号和变更记录均为隔离测试专用，不构成签收批准。
 - 2026-12-27 P23–P24 备份 SQLite 除结构外比对最新有效的 recon 命名空间 UID。错误 UID 拒绝回归与只读校验通过，实际 K3s 快照也通过。见 results/full/cluster-id-red.txt、cluster-id-green.txt。恢复端处理 Fedora GID 999 已分配给其他组的情形，使用独立的无登录账号和同名主组。完整恢复另记。
 - 2026-12-27 P21 重复安装 lab.5 前后受控快照一致，耗时 51 秒，见 results/full/cold2-reinstall5.txt。以 df8d897 构建 lab.6，镜像内 WAL 命名点恢复通过，见 results/full/lab6-images.txt。下一步在与 lab.5 相同的受控实例核验升级与回退。
+- 2026-12-27 P22、P24、P26 实际重启观察到启动间隔可能短于 150 秒。补充按启动代号、计时延迟和时钟回拨分别记录 GAP。uptime 时间字段改名为 kernel_started，避免误当作可用时间。make test-alerts、make test-ops 通过，见 results/full/watchdog-boot-{red,green}.txt、test-ops-reboot.txt。隔离压测保持定时备份工作，独占压测锁。两侧文件按完整业务日原子提交，匹配 SELinux 共享卷标签。抽样换页持续 30 秒时阻断通过。新增测试见 results/full/qualify-atomic-{red,green}.txt，完整负载需再跑。

@@ -10,7 +10,16 @@ instance_id "$scope"
 assert_instance "$instance"
 [[ $(cat /etc/recon/environment) == isolated ]] || block 'not isolated'
 require_change "$change" "$instance" qualify "$(cat /etc/recon/installed)"
-lock_instance
+# Keep the scheduled backup path live during the long qualification. Block
+# upgrades and other qualification runs, including invocations with other IDs.
+exec 9>/run/recon-ops.lock
+flock -n -s 9 || block 'maintenance active'
+exec 8>/run/recon-qualify.lock
+flock -n 8 || block 'another qualification active'
+[[ $(realpath -e /srv/recon/current) == "$RELEASE_ROOT" && $(cat /etc/recon/installed) == "$(cat "$RELEASE_ROOT/version")" ]] || block 'release changed'
+require_change "$change" "$instance" qualify "$(cat /etc/recon/installed)"
+[[ $(timedatectl show -p NTPSynchronized --value) == yes ]] || block 'clock'
+[[ $(sql_read "select not frozen and boot_id='$(cat /proc/sys/kernel/random/boot_id)' from system_gate") == t ]] || block 'inactive writer'
 [[ $(sql_admin "select count(*) from scope where mode<>'TEST' or id<>'$scope' or not enabled") == 0 &&
    $(sql_admin "select count(*) from scope where id='$scope' and mode='TEST'") == 1 &&
    $(sql_admin "select count(*) from role_grant where role='RECIPIENT'") == 0 ]] || block 'one enabled TEST scope with dispatch disabled required'

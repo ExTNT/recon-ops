@@ -222,16 +222,46 @@ class Operations(unittest.TestCase):
         self.assertEqual((raw['required_local_bytes'],raw['catch_up_seconds']),(300,11))
         ok=dict(rows_per_source=1500000,mode='all',different=1500000,matched=0,conserved=True,
                 rss_bytes=1,worker_seconds=600,end_to_end_seconds=900,rows_per_second=5000,
-                work_bytes_peak=1,wal_bytes=1,system_vm_deltas={'oom_kill':0},
+                work_bytes_peak=1,wal_bytes=1,system_vm_deltas={'oom_kill':0},max_swap_streak_seconds=0,
                 slowest_app_statement={'calls':1,'max_ms':1})
         qualify.check_result(ok)
         for wrong in (dict(rows_per_second=4999),dict(worker_seconds=601),dict(conserved=False),dict(end_to_end_seconds=901),
-                      dict(wal_bytes=0),dict(work_bytes_peak=0),dict(system_vm_deltas={'oom_kill':1})):
+                      dict(wal_bytes=0),dict(work_bytes_peak=0),dict(system_vm_deltas={'oom_kill':1}),
+                      dict(max_swap_streak_seconds=30),dict(max_swap_streak_seconds=-1)):
             with self.assertRaises(SystemExit):qualify.check_result(ok|wrong)
 
         overload=ok|dict(rows_per_source=2000000,different=20000,matched=1980000,mode='mixed')
         with self.assertRaises(SystemExit):qualify.check_result(overload)
         qualify.check_result(overload|dict(rejected_disk_budget_exit=3))
+
+    def test_qualification_swap_samples(self):
+        first=dict(pswpin=88, pswpout=27, oom_kill=0)
+        monitor=qualify.SwapMonitor(3,first)
+        for when, pages in ((6,30),(16,32),(20,32),(27,36),(37,38),(52,40)):
+            monitor.observe(when,first|dict(pswpout=pages))
+        self.assertEqual(monitor.longest,32)
+        monitor.observe(55,first|dict(pswpout=40))
+        monitor.observe(57,first|dict(pswpout=40,pswpin=89))
+        self.assertEqual(monitor.longest,32)
+        with self.assertRaises(SystemExit):
+            monitor.observe(58,first)
+
+    def test_qualification_staging(self):
+        # An interrupted generator must not expose a partial day.
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            stage=root/'prepared'
+            dest=root/'TEST01'/'2026-12-18'
+            for side in ('A','B'):
+                (stage/side/'1').mkdir(parents=True)
+                (stage/side/'1'/'manifest.json').write_text(side)
+            dest.parent.mkdir()
+            self.assertFalse(dest.exists())
+            qualify.publish_input(stage,dest)
+            self.assertTrue(all((dest/s/'1'/'manifest.json').read_text()==s for s in ('A','B')))
+            stage.mkdir()
+            with self.assertRaises(SystemExit): qualify.publish_input(stage,dest)
+            self.assertTrue(stage.is_dir())
 
     def test_no_implicit_action(self):
         env={'PATH':os.environ['PATH']}
