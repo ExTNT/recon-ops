@@ -51,3 +51,16 @@ class LabRecord(unittest.TestCase):
             replay(lines+[next(line for line in lines if 'Catch-up' in line)])
         with self.assertRaises(ValueError):
             lab_record.measured(lines,'test-lab-reboot','standard','1.0.0-lab.12',None)
+
+    def test_early_release_cannot_replace_current_privacy_checks(self):
+        lines=(Path(__file__).parents[1]/'fixtures/lab/reboot.txt').read_text().splitlines()
+        where=next(i for i,row in enumerate(lines) if row.startswith('{"revisions"'))
+        older=json.loads(lines[where])
+        del older['privacy']
+        lines[where]=lab_record.safe_line(json.dumps(older))
+        self.assertNotIn('privacy',json.loads(lines[where]))
+        self.assertIsNone(lab_record.safe_line(json.dumps(older|{'users':['private']})))
+        for command in ['test-lab','test-lab-reboot']:
+            with self.assertRaisesRegex(ValueError,'privacy counts'):
+                lab_record.measured(lines,command,'compact','1.0.0-lab.12',None)
+        self.assertFalse(lab_record.ACTIONS['test-lab-migrate'])

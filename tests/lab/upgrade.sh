@@ -9,11 +9,17 @@ id=$1 version=$2 stage=$3
    $(cat /etc/recon/installed) == "$version" && $(cat /etc/recon/output-owner) == "$id" ]]
 operation=$5 target=$6 change=$7
 case "$operation-$change" in
-    upgrade-QA_UPGRADE|upgrade-QA_REAPPLY|rollback-QA_ROLLBACK|activate-QA_OPEN_NEXT|activate-QA_BACK|activate-QA_RETURN|drill-QA_CUTOVER) ;;
+    upgrade-QA_FORWARD|activate-QA_MIGRATED|upgrade-QA_UPGRADE|upgrade-QA_REAPPLY|rollback-QA_ROLLBACK|activate-QA_OPEN_NEXT|activate-QA_BACK|activate-QA_RETURN|drill-QA_CUTOVER) ;;
     *) exit 3 ;;
 esac
 release_id "$target"
 base=/root/lab-input/prior-inventory
+if [[ $change == QA_UPGRADE || $change == QA_FORWARD ]]; then
+    [[ ! -e $base && ! -e $base.count ]]
+    sql_read 'select count(*) from schema_migration' >"$base.count"
+fi
+count=$(cat "$base.count")
+[[ $count =~ ^[1-9][0-9]*$ ]]
 snapshot(){
     {
         sql_admin "select system_identifier from pg_control_system();
@@ -27,14 +33,14 @@ snapshot(){
             select id,attempt_id,artifact,digest,content_digest from candidate order by id;
             select id,report_id,recipient,state from delivery order by id;
             select * from receipt order by id;
-            select version,checksum from schema_migration order by version"
+            select version,checksum from schema_migration order by version limit $count"
         sql_admin "$(cat "$RELEASE_ROOT/deploy/backup/book.sql")"
         kn get pvc -o jsonpath='{.items[*].metadata.uid}'
         kn get secret application migration database -o jsonpath='{.items[*].metadata.uid}'
         sha256sum /etc/recon/{instance,volumes,profile,ca.crt,portal.crt,portal.key,credentials/*}
     } | sha256sum
 }
-if [[ $change == QA_UPGRADE ]]; then
+if [[ $change == QA_UPGRADE || $change == QA_FORWARD ]]; then
     [[ ! -e $base && $(lsblk -nro TYPE /dev/disk/by-label/RECON_NEXT) == rom ]]
     install -d -m0700 /media/recon-next
     mount -t iso9660 -o ro,nodev,nosuid /dev/disk/by-label/RECON_NEXT /media/recon-next
@@ -79,9 +85,22 @@ if [[ $operation == upgrade || $operation == rollback ]]; then
        $(sql_read 'select frozen from system_gate') == t &&
        $(kn get cronjob scan -o jsonpath='{.spec.suspend}') == true ]]
     cmp "$journal/before" "$journal/after"
-    cmp "$journal/existing-schema" "$journal/target-schema"
     sql_read 'select checksum from schema_migration order by version' | cmp "$journal/target-schema" -
-    echo "Verified unchanged migration ledger $(wc -l <"$journal/target-schema")"
+    if [[ $change == QA_FORWARD ]]; then
+        new_count=$(wc -l <"$journal/target-schema")
+        [[ $new_count -gt $count && $new_count -ge 15 && $(wc -l <"$journal/existing-schema") == "$count" ]]
+        head -n "$count" "$journal/target-schema" | cmp "$journal/existing-schema" -
+        [[ $(sql_admin "select count(*) from principal where provision_mode is distinct from 'TEST'") == 0 &&
+           $(sql_admin "select count(*) from day_control d left join checked_day_cases c using(scope_id,business_date)
+               where d.published_cases<>coalesce(c.published_cases,0) or d.closed_cases<>coalesce(c.closed_cases,0)") == 0 &&
+           $(sql_admin "select count(*) from attempt a left join checked_attempt_cases c on a.id=c.attempt_id
+               where a.new_cases<>coalesce(c.new_cases,0)") == 0 &&
+           $(sql_read 'select count(*) from active_evidence_hold') == 0 ]]
+        echo "Verified migration prefix $count through $new_count and backfilled history"
+    else
+        cmp "$journal/existing-schema" "$journal/target-schema"
+        echo "Verified unchanged migration ledger $(wc -l <"$journal/target-schema")"
+    fi
 else
     [[ $target == "$version" ]]
     change_when_free "$RELEASE_ROOT/ops/cutover.sh" "--$operation" "$id" "$change"

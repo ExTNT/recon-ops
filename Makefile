@@ -84,11 +84,11 @@ test-shadow:
 test-enrollment:
 	@bash ops/test-db.sh enrollment
 
-.PHONY: test-lab test-lab-media test-lab-reboot test-lab-rebuild test-lab-upgrade
+.PHONY: test-lab test-lab-media test-lab-reboot test-lab-rebuild test-lab-upgrade test-lab-migrate
 RECON_LAB_PREVIOUS ?=
 RECON_LAB_SCRATCH ?= $(HOME)
 RECON_LAB_RELEASE ?= $(CURDIR)/dist/recon-ops-$(VERSION)-linux-amd64
-test-lab test-lab-media test-lab-reboot test-lab-rebuild test-lab-upgrade:
+test-lab test-lab-media test-lab-reboot test-lab-rebuild test-lab-upgrade test-lab-migrate:
 	@python3 -B ops/lab_record.py "$(VERSION)" "$(RECON_LAB_BASE)" "$(RECON_LAB_RELEASE)" "$(RECON_LAB_SCRATCH)" "$@" "$(PROFILE)" "$(RECON_LAB_PREVIOUS)"
 
 .PHONY: test-history

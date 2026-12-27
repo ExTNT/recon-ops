@@ -214,6 +214,10 @@ if [[ $stage == reopen ]]; then
     stage=activate
 fi
 case "$stage" in
+    enroll|rotate|revoked)
+        # shellcheck source=/dev/null
+        source /root/lab-input/accounts.sh
+        ;;
     change)
         # shellcheck source=/dev/null
         source /root/lab-input/upgrade.sh
@@ -302,6 +306,9 @@ PY
         fi
         ;;
     verify)
+        if [[ -f /media/recon-next/recon-ops-$version-linux-amd64/version ]]; then
+            release=/media/recon-next/recon-ops-$version-linux-amd64
+        fi
         date -u
         [[ $(sql_admin "select count(*) from receipt") == 2 ]]
         [[ $(sql_admin "select count(*) from report where state='CURRENT'") == 1 ]]

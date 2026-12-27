@@ -223,7 +223,8 @@ def send_inputs(instance, bootstrap=True):
     shutil.copyfile(LAB/"pressure.py", "pressure.py")
     shutil.copyfile(TOP/"ops/tests/monitoring.py", "monitoring.py")
     shutil.copyfile(LAB/"upgrade.sh","upgrade.sh")
-    paths = ["tls", "pressure.py", "monitoring.py", "upgrade.sh"]
+    shutil.copyfile(LAB/"accounts.sh","accounts.sh")
+    paths = ["tls", "pressure.py", "monitoring.py", "upgrade.sh", "accounts.sh"]
     if bootstrap:
         paths.append("seed/bootstrap.json")
     data = sp.check_output(["tar", "-cf", "-", *paths])
@@ -278,6 +279,9 @@ def exercise(instance, version, pkg, disks, action, profile, next_version=None):
             recovery_test(instance, guest, lambda: wait_boot(vm, instance, True), tunnel, log)
             log("Checking work disk watermark and automatic retry")
             guest("pressure")
+        if action == "test-lab-migrate":
+            from upgrade import migrate
+            guest = migrate(instance,version,next_version,profile)
         if action == "test-lab-upgrade":
             from upgrade import cycle
             guest = cycle(instance,version,next_version,profile)
@@ -292,19 +296,22 @@ def exercise(instance, version, pkg, disks, action, profile, next_version=None):
 
 def main(mode, version, image, release, scratch, action, profile, previous_dir):
     os.umask(0o077)
-    require(action in {"test-lab", "test-lab-media", "test-lab-reboot", "test-lab-rebuild", "test-lab-upgrade"}, "action")
+    require(action in {"test-lab", "test-lab-media", "test-lab-reboot", "test-lab-rebuild", "test-lab-upgrade", "test-lab-migrate"}, "action")
     require(mode in {"check", "isolated"}, "mode")
     base = Path(image).absolute()
     pkg, parent = Path(release).resolve(), Path(scratch).resolve()
     layout = check_files(version, base, pkg, parent, profile)
     next_version, next_package = None, None
-    if action == "test-lab-upgrade":
+    if action in ("test-lab-upgrade","test-lab-migrate"):
         from upgrade import compatible
         require(previous_dir,"set RECON_LAB_PREVIOUS to a compatible prior release")
         prior = Path(previous_dir).resolve(strict=True)
         prior_version = (prior/"version").read_text().strip()
         require(layout == check_files(prior_version,base,prior,parent,profile), "different volume layout")
-        compatible(prior,pkg)
+        compatible(prior,pkg,forward=action=="test-lab-migrate")
+        if action=="test-lab-migrate":
+            require(shutil.which("age") and (pkg/"db/migrations/015_evidence_hold.sql").is_file(),
+                    "age and a target release with migration 015 required")
         next_version, next_package = version,pkg
         version, pkg = prior_version, prior
     if action == "test-lab-rebuild":

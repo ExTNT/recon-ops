@@ -1,4 +1,4 @@
-"""Offline application rollback on a fresh synthetic database with unchanged migrations."""
+"""Forward-only migrations and schema-preserving application rollback in TEST."""
 import hashlib
 import json
 from pathlib import Path
@@ -6,13 +6,18 @@ from pathlib import Path
 from run import require, guest_command, log, run, tunnel
 
 
-def compatible(old, new):
+def compatible(old, new, forward=False):
     def schema(pkg):
         return [(p.name,hashlib.sha256(p.read_bytes()).hexdigest())
                 for p in sorted((pkg/'db/migrations').glob('*.sql'))]
     require((old/'version').read_text().strip() != (new/'version').read_text().strip(),
             "two different release identities required")
-    require(schema(old) and schema(old)==schema(new), "a rollback must not discard or change a migration")
+    before, after = schema(old), schema(new)
+    require(before and before==after[:len(before)], "a release must not discard or change a migration")
+    if forward:
+        require(len(before)<len(after),"forward exercise requires an additional migration")
+    else:
+        require(before==after,"rollback requires identical schema")
 
 
 def change_media(pkg):
@@ -49,6 +54,21 @@ def pending(instance, submit):
         digest=hashlib.sha256(json.dumps([rows,receipts],sort_keys=True).encode()).hexdigest()
         log("HTTPS independent REVIEWER and RECIPIENT read one PENDING replay and two receipts",digest)
         return digest
+
+
+def migrate(instance,version,next_version,profile):
+    from accounts import check_account
+    original=pending(instance,True)
+    guest_command(instance,version,profile)("change","upgrade",next_version,"QA_FORWARD")
+    guest=guest_command(instance,next_version,profile)
+    guest("change","activate",next_version,"QA_MIGRATED")
+    require(original==pending(instance,False),"migration changed pending request or receipts")
+    check_account(instance,guest)
+    require(original==pending(instance,False),"access change altered pending request or receipts")
+    guest("verify")
+    log("PASS forward-only TEST migration",version,next_version,
+        "published cases, roles, encrypted enrollment, password rotation, revocation and receipts verified")
+    return guest
 
 
 def cycle(instance,version,next_version,profile):

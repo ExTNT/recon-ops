@@ -39,7 +39,7 @@
 |test-e2e|Playwright、Chromium、受信 CA、E2E_CONFIG 和 E2E_INSTANCE|在合成 TEST01 实例写入业务、下载与签收。禁止生产运行|
 |test-rebuild|普通用户、PostgreSQL 16、Go、Python|两个私有 Unix 套接字和全新数据库集群，验证双修订账目、文件、旧会话吊销、授权、拒绝占用库及篡改传输。纳入 verify|
 |test-history|普通用户、PostgreSQL 16、工程 .local 至少 8 GiB 可用|在独立 Unix 套接字准备第 012 版约 150 万条已发布差异及未发布、失租和关闭记录，实测迁移、计数回填和重跑|
-|test-lab-media、test-lab、test-lab-reboot、test-lab-rebuild、test-lab-upgrade|工程包、独立命名空间、可信 PHC、标准云镜像与 QEMU|[制盘、空机实装、重启、三机替代重建及双版本回退复测](../tests/lab/README.md)，可加 `PROFILE=standard` 验证监控故障及恢复，所有写入限一次性虚拟机及私有临时目录|
+|test-lab-media、test-lab、test-lab-reboot、test-lab-rebuild、test-lab-upgrade、test-lab-migrate|工程包、独立命名空间、可信 PHC、标准云镜像与 QEMU|[制盘、空机实装、重启、三机替代重建及双版本回退复测](../tests/lab/README.md)，可加 `PROFILE=standard` 验证监控故障及恢复，所有写入限一次性虚拟机及私有临时目录|
 |qualify|专用隔离机 root、TEST 范围、五个空业务日、已批准压测变更|按[容量手册](../runbooks/alerts.md)向隔离 inbox 写入多档负载，输出 /var/lib/recon/qualify 下的逐日计时、资源及 peaks.json|
 |review-qualification|只读权限、QUALIFY_DIR 证据目录和 RELEASE_DIR 可信解压目录|离线复核五批时钟、实测采样、控制表与最慢轮。拒绝缺失或超限，详见[容量手册](../runbooks/alerts.md)|
 |drill-restore、drill-cutover|专用隔离机、有效变更，默认只预检。写入须设置 RECON_DRILL_APPLY、RECON_DRILL_CHANGE 和 RECON_ISOLATED_INSTANCE|按[恢复手册](../runbooks/recovery.md)指定源、备份点和密钥，或按[变更手册](../runbooks/change.md)进行 TEST 停发再启用|

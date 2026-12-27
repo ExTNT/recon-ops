@@ -1,0 +1,12 @@
+2026-12-27T15:41:58+00:00 Fedora 44 Generic x86_64 28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f
+release inventory, SBOM and image configuration digests verified
+2026-12-27T15:42:00+00:00 Fedora 44 Generic x86_64 28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f
+release inventory, SBOM and image configuration digests verified
+2026-12-27T15:42:02+00:00 Fedora 44 Generic x86_64 28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f
+release inventory, SBOM and image configuration digests verified
+compact 37 resources checked
+standard 41 resources checked
+python3 tests/e2e/portal.py
+release E2E entry, inventory and offset fixtures OK
+29 offline pages and 405 relative links verified
+29 offline pages and 405 relative links verified

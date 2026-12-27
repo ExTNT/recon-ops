@@ -20,7 +20,9 @@ else:
 
 ROOT=Path(__file__).resolve().parents[1]
 ACTIONS={'test-lab':('A18',), 'test-lab-reboot':('A18','A21','A22'),
-         'test-lab-rebuild':('A18','A23'), 'test-lab-upgrade':('A18','A19','A25')}
+         'test-lab-rebuild':('A18','A23'), 'test-lab-upgrade':('A18','A19','A25'),
+         'test-lab-migrate':()}
+TWO_PACKAGES={'test-lab-upgrade','test-lab-migrate'}
 HEX=r'[0-9a-f]{64}'
 ID=r'lab_check_[0-9a-f]{12}'
 VERSION=r'[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?'
@@ -42,6 +44,11 @@ RUNTIME=rf'runtime ({VERSION}) (frozen|prepared|active|observe) verified ([0-9]+
 REPORT=rf'([0-9-]{{10}}) per source ([0-9]+) different ([0-9]+) conserved ({HEX})'
 ROLLBACK=rf'PASS (QA_[A-Z_]+) ({VERSION}) to ({VERSION})\. Ledger, delivery, identities and credentials unchanged\. ({HEX})'
 REPLAY=rf'HTTPS independent REVIEWER and RECIPIENT read one PENDING replay and two receipts ({HEX})'
+PREFIX=r'Verified migration prefix ([0-9]+) through ([0-9]+) and backfilled history'
+FORWARD=(rf'PASS forward-only TEST migration ({VERSION}) ({VERSION}) '
+         'published cases, roles, encrypted enrollment, password rotation, revocation and receipts verified')
+REVOKED='Two account audit actions, no temporary secrets, live sessions or grants, two receipts'
+ACCOUNT='HTTPS denial before grant, independent approval, rotation, old session and final grant revocation verified'
 CYCLE=rf'PASS TEST release cycle ({VERSION}) ({VERSION}) ({VERSION}) ({VERSION}) '+DRAIN
 TRANSFER=(r'PASS three TEST guests, frozen replacement, independent new backup, two batches, two historical receipts\. '
           r'Source point age ([0-9]+) s, elapsed through final shutdown ([0-9.]+) s\. Guest storage shares one host\.')
@@ -49,13 +56,13 @@ RESERVATION=r'(initial|reserved|released) epoch ([0-9]+) work bytes ([0-9]+) ava
 TIMES=['SSH and synchronized clock','Business read/write reactivated','Catch-up and historical receipts verified']
 HOLD='Source TEST preservation recorded exactly once'
 LIFT='Replacement TEST preservation verified and independently released while frozen'
-FIXED=PHASES+[FINAL,LEDGER,MONITOR,CONNECTION,PRESSURE,HOLD,LIFT,
+FIXED=PHASES+[FINAL,LEDGER,MONITOR,CONNECTION,PRESSURE,HOLD,LIFT,ACCOUNT,REVOKED,
              'Sending reboot request to isolated guest','abrupt stop limited to the one TEST worker inside QEMU',
              '1|FAILED|||','2|SUCCEEDED|MATCHED|1200|true',
              'first attempt, candidates, alerts, validated manifests QUEUED|FAILED|RESOURCE_LIMIT|0|1|2',
              'Verified schema, accounts, approvals, deliveries, audit, references, book and session revocation',
              'Replacement verified and frozen. Separate output ownership, review and activation required.']
-PATTERNS=[RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
+PATTERNS=[FORWARD,PREFIX,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
           rf'ACTIVE {ID}',r'(?:k3s|containerd) [0-9]+ log lines, no external registry requests detected',
           r'[0-9-]{10}[|](?:LEASE_LOST|SUCCEEDED)[|][0-9]+[|][0-9]+[|][01]',
           rf'WITNESS recon_[0-9]{{8}}T[0-9]{{6}}Z {HEX} [0-9]+ [0-9]+ {HEX} {HEX}',
@@ -72,12 +79,20 @@ def check(condition, reason):
 def browser(raw):
     try:
         data=record(raw.encode())
-        counts={k:data['privacy'][k] for k in ('gateway_json','cookie_checks','report_parts')}
         expected={'revisions':2,'receipts':2,'first':'DIFF','second':'MATCHED',
                   'audited_views':12,'stale_approval_guarded':True,'resumed':False}
         if not (all(type(data[k]) is type(v) and data[k]==v for k,v in expected.items())
                 and re.fullmatch(r'[0-9]+(?:[.][0-9]+){1,3}',data['browser'])
-                and all(type(v) is int and 0<v<10000000 for v in counts.values())
+                ):
+            return None
+        if 'privacy' not in data:
+            # Older browser runners did not emit response counters. This
+            # format can only seed a forward migration and never A17/A18.
+            if set(data)!=set(expected)|{'browser'}:
+                return None
+            return json.dumps(dict(expected,browser=data['browser']),separators=(',',':'))
+        counts={k:data['privacy'][k] for k in ('gateway_json','cookie_checks','report_parts')}
+        if not (all(type(v) is int and 0<v<10000000 for v in counts.values())
                 and counts['cookie_checks']>=8 and counts['report_parts']==8):
             return None
         return json.dumps(dict(expected,privacy=counts,browser=data['browser']),separators=(',',':'))
@@ -119,14 +134,17 @@ def measured(lines, action, profile, version, previous):
     check(action in ACTIONS and profile in ('compact','standard') and re.fullmatch(VERSION,version),
           'unsupported guest identity')
     check(0<len(lines)<=512 and all(line and safe_line(line)==line for line in lines),'unsafe or missing observations')
-    check(action=='test-lab-upgrade' or previous is None,'unexpected previous version')
+    check(action in TWO_PACKAGES or previous is None,'unexpected previous version')
+    if action in TWO_PACKAGES:
+        check(previous and re.fullmatch(VERSION,previous) and previous!=version,'two versions required')
     phases(lines,PHASES)
-    source=previous if action=='test-lab-upgrade' else version
+    source=previous if action in TWO_PACKAGES else version
     n='6' if profile=='compact' else '8'
     snapshots=found(lines,RUNTIME)
     check(all((source,phase,n) in snapshots for phase in ('frozen','active','observe')), 'runtime not checked')
     raw=[x for x in lines if x.startswith('{"revisions":')]
     check(len(raw)==1,'browser result missing')
+    check('privacy' in json.loads(raw[0]) or action=='test-lab-migrate','browser privacy counts required')
     files,count=map(int,one(lines,LOGS))
     check(files>0 and count>0,'missing log sample')
     for service in ('k3s','containerd'):
@@ -166,8 +184,21 @@ def measured(lines, action, profile, version, previous):
               and all(abs(float(s[4])-pct[i])<=0.001 for i,s in enumerate(space)), 'watermark')
         out.update(host_seconds=times[0],write_seconds=times[1],catchup_seconds=times[2],
                    interrupted_rows=int(lost[0]),work_available_percent=[round(p,3) for p in pct])
+    if action=='test-lab-migrate':
+        first,last=map(int,one(lines,PREFIX))
+        check(0<first<last and last>=15 and one(lines,FORWARD)==(previous,version),'invalid forward migration')
+        check(all((version,phase,n) in snapshots for phase in ('active','observe')),'missing new runtime')
+        pairs=found(lines,ROLLBACK)
+        check([p[:3] for p in pairs]==[('QA_FORWARD',previous,version),('QA_MIGRATED',version,version)] and
+              len({p[3] for p in pairs})==1,'migration changed ledger or credentials')
+        keys=found(lines,REPLAY)
+        check(len(keys)==3 and len(set(keys))==1,'pending replay or receipt changed')
+        read=next(line for line in lines if re.fullmatch(REPLAY,line))
+        phases(lines,[LEDGER,read,next(line for line in lines if re.fullmatch(PREFIX,line)),read,
+                      REVOKED,ACCOUNT,read,CONNECTION,next(line for line in lines if re.fullmatch(FORWARD,line)),FINAL])
+        out.update(ledger=pairs[0][3],pending=keys[0][0],schema_before=first,schema_after=last,
+                   session_revoked=True)
     if action=='test-lab-upgrade':
-        check(previous and re.fullmatch(VERSION,previous) and previous!=version,'two versions required')
         pairs=found(lines,ROLLBACK)
         check([p[0] for p in pairs]==['QA_UPGRADE','QA_OPEN_NEXT','QA_ROLLBACK','QA_BACK','QA_REAPPLY',
               'QA_RETURN','QA_CUTOVER'] and len({p[3] for p in pairs})==1,'release ledger changed')
@@ -208,7 +239,7 @@ def validate(data):
     check(action in ACTIONS and command=='make '+action,'unknown guest command')
     check(all(re.fullmatch(HEX,data[k]) for k in ('harness_sha256','release_sha256','transcript_sha256')),
           'digest missing')
-    if action=='test-lab-upgrade':
+    if action in TWO_PACKAGES:
         check(re.fullmatch(HEX,data['prior_sha256']) and data['prior_sha256']!=data['release_sha256'],
               'previous release missing')
     else:
@@ -241,7 +272,7 @@ def proof_for(case,path):
         target=Path(os.getenv('RECON_LAB_RELEASE') or
                     ROOT/'dist'/('recon-ops-'+data['version']+'-linux-amd64')).resolve()
         verify_package(target,data['version'],data['release_sha256'])
-        if action=='test-lab-upgrade':
+        if action in TWO_PACKAGES:
             prior=Path(os.getenv('RECON_LAB_PREVIOUS') or
                        ROOT/'dist'/('recon-ops-'+data['previous']+'-linux-amd64')).resolve()
             verify_package(prior,data['previous'],data['prior_sha256'])
@@ -282,7 +313,7 @@ def launch(argv):
     try:
         package=Path(release).resolve()
         data['release_sha256']=checksum(package/'CHECKSUMS')
-        if action=='test-lab-upgrade':
+        if action in TWO_PACKAGES:
             check(prior,'provide RECON_LAB_PREVIOUS')
             older=Path(prior).resolve()
             before=(older/'version').read_text().strip()
@@ -300,7 +331,7 @@ def launch(argv):
         data.update(transcript_sha256=transcript.hexdigest(),elapsed_ms=int((time.monotonic()-t0)*1000))
         if data['exit_code']==0:
             check(checksum(package/'CHECKSUMS')==data['release_sha256'],'changed release')
-            if action=='test-lab-upgrade':
+            if action in TWO_PACKAGES:
                 check(checksum(older/'CHECKSUMS')==data['prior_sha256'],'changed prior release')
             data['observed']=measured(data['events'],action,profile,version,data['previous'])
             validate(dict(data,status='PASS'))
@@ -326,5 +357,5 @@ def launch(argv):
 
 if __name__=='__main__':
     if len(sys.argv)!=8:
-        raise SystemExit('Use make test-lab, test-lab-reboot, test-lab-upgrade or test-lab-rebuild')
+        raise SystemExit('Use make test-lab, test-lab-reboot, test-lab-upgrade, test-lab-migrate or test-lab-rebuild')
     raise SystemExit(launch(sys.argv[1:]))
