@@ -374,6 +374,16 @@ func (c client) chain(d *pg.DB, now time.Time) {
 		c.call("RECIPIENT", "receipts", b, "", 409)
 		get("RECIPIENT", "assignments")
 		if n == 1 {
+			head := httptest.NewRequest(http.MethodHead, "/v1/reports/1/download?scope_id="+scope, nil)
+			head.Header.Set("Authorization", "Bearer "+c.tokens["RECIPIENT"])
+			probe := httptest.NewRecorder()
+			c.h.ServeHTTP(probe, head)
+			count(t, d, "delivery_event where action in ('DOWNLOAD','DOWNLOAD_UNKNOWN')", 0)
+			count(t, d, "audit_event where action='DOWNLOAD_STARTED'", 0)
+			if probe.Code != http.StatusMethodNotAllowed || probe.Header().Get("Allow") != "GET" {
+				t.Fatalf("metadata request must not read a delivery, got %d", probe.Code)
+			}
+			c.call("RECIPIENT", "receipts", b, "", 409)
 			r := httptest.NewRequest("GET", "/v1/reports/1/download?scope_id="+scope, nil)
 			r.Header.Set("Authorization", "Bearer "+c.tokens["RECIPIENT"])
 			c.h.ServeHTTP(interruptedDownload{httptest.NewRecorder()}, r)

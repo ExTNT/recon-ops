@@ -159,6 +159,13 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request, path string, op 
 		}
 		respond(w, req, p.Status, pg.Object{"code": p.Code, "message": http.StatusText(p.Status), "retryable": p.Status == 503})
 	}
+	// ServeMux also matches HEAD against a GET route. A header-only
+	// request cannot be a delivery and must never record a download.
+	if r.Method == http.MethodHead && path == "reports/{id}/download" {
+		w.Header().Set("Allow", http.MethodGet)
+		fail(pg.Problem{Status: http.StatusMethodNotAllowed, Code: "METHOD_NOT_ALLOWED"})
+		return
+	}
 	if path == "sessions" {
 		if !s.loginAllowed() {
 			fail(pg.Problem{Status: 429, Code: "LOGIN_THROTTLED"})

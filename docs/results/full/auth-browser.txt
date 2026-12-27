@@ -1,0 +1,9 @@
+waiting for server to start.... done
+server started
+stale activation rejected, rechecked scope state activated
+{"revisions": 2, "receipts": 2, "first": "DIFF", "second": "MATCHED", "audited_views": 12, "stale_approval_guarded": true, "resumed": false, "browser": "159.0.8154.112"}
+PostgreSQL reports, receipts, current, downloads, disappeared cases, original assignments, assignment events = 2|2|1|2|2|1|1
+Handover SQL checked both deliveries and rejected duplicate, wrong mode, wrong version and premature records
+isolated log privacy checks passed for 11 files, 289 lines
+waiting for server to shut down.... done
+server stopped

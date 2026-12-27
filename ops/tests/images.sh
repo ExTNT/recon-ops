@@ -35,7 +35,7 @@ for role in ['OWNER','APP']:
 PY
 flags=(--pull never --cap-drop ALL --security-opt no-new-privileges --read-only)
 instance=img_${d##*.}
-db=$(docker run -d "${flags[@]}" --network none --env-file "$d/db" -e "RECON_INSTANCE=$instance" \
+db=$(docker run -d "${flags[@]}" --network none --add-host api:127.0.0.1 --add-host alertmanager:127.0.0.1 --env-file "$d/db" -e "RECON_INSTANCE=$instance" \
     --tmpfs /tmp:uid=999,gid=999,mode=0700,size=512m --tmpfs /var/run/postgresql:uid=999,gid=999,mode=0700 \
     --tmpfs /srv/recon/pgdata:uid=999,gid=999,mode=0700,size=512m --tmpfs /mnt/recon-backup:uid=999,gid=999,mode=0700,size=512m \
     --entrypoint /bin/bash "$db_image" -ec '
@@ -61,6 +61,9 @@ for opt in --init ''; do
 done
 docker exec "$db" psql -Xq -U postgres -d recon -v ON_ERROR_STOP=1 -c "CREATE SCHEMA recon_perf AUTHORIZATION postgres; CREATE EXTENSION pg_stat_statements WITH SCHEMA recon_perf"
 docker exec "$db" psql -XAtq -U postgres -d recon -v ON_ERROR_STOP=1 -c "SELECT count(*)>0 FROM recon_perf.pg_stat_statements" | grep -Fx t
+if [[ ${RECON_TEST_MONITORING:-} == 1 ]]; then
+    python3 -B ops/tests/monitoring.py "$db" "$base" "$version" "$instance" "$d/APP"
+fi
 api=$(docker run -d "${flags[@]}" -e "RECON_INSTANCE=$instance" -e RECON_ADDR=127.0.0.1:18081 --env-file "$d/APP" "$api_image" api)
 ids=("$api" "${ids[@]}")
 portal=$(docker run -d "${flags[@]}" --tmpfs /tmp --tmpfs /usr/local/tomcat/logs --tmpfs /usr/local/tomcat/work \

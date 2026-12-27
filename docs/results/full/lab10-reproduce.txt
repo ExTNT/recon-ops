@@ -1,0 +1,5 @@
+89d9f59d70bd9d13713cd5e1fe6d3f4606a6d32ebcc145dc7d4ca2e35834f8e7  recon
+5d283807ec478100aa22e1a6d2979b9c12d27f6a9768d68889b5836f815e2a3e  recon-load
+ec46f340c30b6f9863c8e5fc6a15197a938519eee4d7a011013d21b69062fbb2  ops.war
+f6f0fb30adc3fd015ad5ea6485599335ec57e2a726e3374da98790052ca0098b  SOURCE.sha256
+PASS 1.0.0-lab.10 offline rebuild. Both Go binaries and the WAR are byte-identical.

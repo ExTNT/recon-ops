@@ -44,3 +44,6 @@ test-images:
 .PHONY: maven-cache
 maven-cache:
 	@ops/maven-cache.sh
+.PHONY: test-monitoring
+test-monitoring:
+	@RECON_TEST_MONITORING=1 ops/tests/images.sh "$(VERSION)"
