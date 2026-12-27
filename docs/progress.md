@@ -21,9 +21,9 @@
 |P15|回执管理|IMPLEMENTED|`internal/delivery/`、`internal/app/service.go`|`make test-delivery`|签收重放与下载中断通过，见 results/download.txt|并发更正与签收已测，见 results/full/pg-service-1.txt|
 |P16|Go API|IMPLEMENTED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|Go 处理器、幂等与契约测试，见 results/local-final.txt|待实际 HTTP 监听与全链|
 |P17|身份权限|IMPLEMENTED|`internal/auth/`、`internal/store/pg/db.go`、`docs/rbac.md`、`tests/security/`|`make test-auth`|只读拒绝、自审、撤权和审计通过，见 results/download.txt|A17 待独立脱敏审查|
-|P18|运维门户|IMPLEMENTED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发 WAR 及脚本通过，见 results/portal-final.txt|目标 Maven、Tomcat 和 A18 浏览器受阻|
+|P18|运维门户|IMPLEMENTED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发 WAR 及脚本通过，见 results/portal-final.txt|Maven 与 Tomcat 已就绪，A18 浏览器待验证|
 |P19|单节点 K3s|IMPLEMENTED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见 results/local-final.txt|待 K3s 真实部署及重建|
-|P20|入口联调|IMPLEMENTED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|语法、证书与代理路径核对，见 results/blocked.txt|TCP 监听及 A18 受阻|
+|P20|入口联调|IMPLEMENTED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|语法、证书与代理路径核对，见 results/blocked.txt|HTTPS 就绪探测已通过，A18 待验证|
 |P21|离线发布|IN_PROGRESS|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|解包重建见 results/components.txt，正式构建见 results/blocked.txt|需离线输入、JDK17、Maven、容器及隔离机|
 |P22|监控|IMPLEMENTED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`runbooks/alerts.md`|`make test-alerts`|主机巡检中断和恢复测试，见 results/local-final.txt|待停集群和真实告警演练|
 |P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`|WAL 切换、清单及损坏检测，见 results/local-final.txt|A23 待异盘及备份链|
@@ -57,3 +57,5 @@
 4. 正式范围启用前完成获批基准、连续五日业务复核、授权变更和独立交接。仅限工程复测时运行 `make verify-local test-fault handover-local`。
 
 - 2026-12-27 恢复项目内 Git 历史，复测独立 PostgreSQL 16.15 服务。make test-db、make acceptance CASE=A07、CASE=A08 均通过。并发审批与迟到签收得到 200、409、409。验收汇总 17 PASS、9 BLOCKED。开始准备断网包、JDK 17、浏览器及虚拟机，专用 Docker 禁用网桥和防火墙管理。
+
+- 2026-12-27 更新 go.mod、go.sum 和 vendor。Go 1.26.12 编译，pgx 5.14.1、x/crypto 0.62.0，go mod verify、make test-db、make test-fault、go test -race 和 go vet 通过，见 results/full/dependencies.txt。临时预取缓存使用系统 JRE 25 时报 release version 17 not supported，切换为已验证的 Temurin 17.0.21.1 后 Maven 3.9.11 实际离线 clean verify 构建 WAR 通过，见 results/full/maven.txt。Tomcat 10.1.63 与本机 Nginx HTTPS 就绪，浏览器运行时尚未就绪，见 results/full/stack-initial.txt。

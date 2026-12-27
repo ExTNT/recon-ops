@@ -1,0 +1,266 @@
+CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-X main.version=1.0.0-rc.1" -o bin/recon ./cmd/recon
+go test -count=1 ./internal/config
+ok  	recon/internal/config	0.002s
+go test -count=1 ./internal/storage
+ok  	recon/internal/storage	0.002s
+go test -count=1 ./internal/calendar
+ok  	recon/internal/calendar	0.002s
+go test -count=1 ./internal/domain ./internal/reconcile -run 'TestContract|TestAmount'
+ok  	recon/internal/domain	0.002s
+ok  	recon/internal/reconcile	0.004s
+go test -count=1 -v ./internal/domain ./internal/reconcile ./internal/report ./tests/perf
+=== RUN   TestAmount
+--- PASS: TestAmount (0.00s)
+PASS
+ok  	recon/internal/domain	0.002s
+=== RUN   TestInvariantInjection
+--- PASS: TestInvariantInjection (0.00s)
+=== RUN   TestParserManifestMismatch
+--- PASS: TestParserManifestMismatch (0.00s)
+=== RUN   TestParserOverflow
+--- PASS: TestParserOverflow (0.00s)
+=== RUN   TestSortScratchIntegrity
+--- PASS: TestSortScratchIntegrity (0.00s)
+=== RUN   TestOffset
+    match_test.go:55: OBSERVED A10 {"result":"DIFF","count_a":2,"count_b":2,"matched":0,"different":2,"only_a":0,"only_b":0,"total_a_minor":"30000","total_b_minor":"30000","conserved":true,"differences":[{"key":"TEST01/2026-12-18/XTEST/T001/01","kind":"D","reasons":["AMOUNT_MINOR"],"a":{"market":"XTEST","trade_id":"T001","sub_id":"01","security_id":"000001","side":"BUY","quantity":"100","amount_minor":"10000","currency":"CNY","status":"FILLED","part_no":1,"line":2},"b":{"market":"XTEST","trade_id":"T001","sub_id":"01","security_id":"000001","side":"BUY","quantity":"100","amount_minor":"11000","currency":"CNY","status":"FILLED","part_no":1,"line":2},"delta_minor":"-1000"},{"key":"TEST01/2026-12-18/XTEST/T002/01","kind":"D","reasons":["AMOUNT_MINOR"],"a":{"market":"XTEST","trade_id":"T002","sub_id":"01","security_id":"000001","side":"BUY","quantity":"100","amount_minor":"20000","currency":"CNY","status":"FILLED","part_no":1,"line":3},"b":{"market":"XTEST","trade_id":"T002","sub_id":"01","security_id":"000001","side":"BUY","quantity":"100","amount_minor":"19000","currency":"CNY","status":"FILLED","part_no":1,"line":3},"delta_minor":"1000"}]}
+--- PASS: TestOffset (0.00s)
+=== RUN   TestSort
+--- PASS: TestSort (0.11s)
+=== RUN   TestMatch
+    match_test.go:116: OBSERVED A11 {"controls":[{"kind":"AMOUNT","key":"CNY","unit":"MINOR","a":"375","b":"253","diff_a":"375","diff_b":"253","delta":"122"},{"kind":"AMOUNT","key":"USD","unit":"MINOR","a":"0","b":"1","diff_a":"0","diff_b":"1","delta":"-1"},{"kind":"QUANTITY","key":"000001","unit":"UNIT","a":"30","b":"20","diff_a":"30","diff_b":"20","delta":"10"},{"kind":"QUANTITY","key":"000002","unit":"UNIT","a":"0","b":"12","diff_a":"0","diff_b":"12","delta":"-12"}],"summary":{"result":"DIFF","count_a":3,"count_b":3,"matched":0,"different":2,"only_a":1,"only_b":1,"conserved":true}}
+--- PASS: TestMatch (0.00s)
+=== RUN   TestMatchZero
+--- PASS: TestMatchZero (0.00s)
+=== RUN   TestReference
+--- PASS: TestReference (0.03s)
+=== RUN   TestContract
+--- PASS: TestContract (0.00s)
+=== RUN   TestContractManifest
+=== RUN   TestContractManifest/null
+=== RUN   TestContractManifest/correction
+=== RUN   TestContractManifest/traversal
+=== RUN   TestContractManifest/part
+=== RUN   TestContractManifest/required
+=== RUN   TestContractManifest/date_time
+=== RUN   TestContractManifest/schema
+=== RUN   TestContractManifest/unexpected
+=== RUN   TestContractManifest/case
+=== RUN   TestContractManifest/calendar
+=== RUN   TestContractManifest/nested
+=== RUN   TestContractManifest/amount
+=== RUN   TestContractManifest/duplicates
+--- PASS: TestContractManifest (0.00s)
+    --- PASS: TestContractManifest/null (0.00s)
+    --- PASS: TestContractManifest/correction (0.00s)
+    --- PASS: TestContractManifest/traversal (0.00s)
+    --- PASS: TestContractManifest/part (0.00s)
+    --- PASS: TestContractManifest/required (0.00s)
+    --- PASS: TestContractManifest/date_time (0.00s)
+    --- PASS: TestContractManifest/schema (0.00s)
+    --- PASS: TestContractManifest/unexpected (0.00s)
+    --- PASS: TestContractManifest/case (0.00s)
+    --- PASS: TestContractManifest/calendar (0.00s)
+    --- PASS: TestContractManifest/nested (0.00s)
+    --- PASS: TestContractManifest/amount (0.00s)
+    --- PASS: TestContractManifest/duplicates (0.00s)
+=== RUN   TestParser
+=== RUN   TestParser/overflow
+=== RUN   TestParser/bad_header
+=== RUN   TestParser/long
+=== RUN   TestParser/date
+=== RUN   TestParser/negative
+=== RUN   TestParser/coding
+=== RUN   TestParser/formula
+=== RUN   TestParser/short
+=== RUN   TestParser/bom
+=== RUN   TestParser/crlf
+=== RUN   TestParser/precision
+=== RUN   TestParser/zero_qty
+=== RUN   TestParser/reversal
+=== RUN   TestParser/line
+--- PASS: TestParser (0.00s)
+    --- PASS: TestParser/overflow (0.00s)
+    --- PASS: TestParser/bad_header (0.00s)
+    --- PASS: TestParser/long (0.00s)
+    --- PASS: TestParser/date (0.00s)
+    --- PASS: TestParser/negative (0.00s)
+    --- PASS: TestParser/coding (0.00s)
+    --- PASS: TestParser/formula (0.00s)
+    --- PASS: TestParser/short (0.00s)
+    --- PASS: TestParser/bom (0.00s)
+    --- PASS: TestParser/crlf (0.00s)
+    --- PASS: TestParser/precision (0.00s)
+    --- PASS: TestParser/zero_qty (0.00s)
+    --- PASS: TestParser/reversal (0.00s)
+    --- PASS: TestParser/line (0.00s)
+=== RUN   TestParserSymlink
+--- PASS: TestParserSymlink (0.00s)
+=== RUN   TestContractSchema
+--- PASS: TestContractSchema (0.00s)
+PASS
+ok  	recon/internal/reconcile	0.154s
+=== RUN   TestBundlePinsAllFiles
+--- PASS: TestBundlePinsAllFiles (0.00s)
+=== RUN   TestReorderedMatched
+    reorder_test.go:69: OBSERVED A09 {"content_digests":["aab9a8b808e830a975d3a08d369c2abf0b0d744b2a1dd98402244ae67c01f8d4","aab9a8b808e830a975d3a08d369c2abf0b0d744b2a1dd98402244ae67c01f8d4"],"runs":[{"result":"MATCHED","count_a":2,"count_b":2,"matched":2,"different":0,"only_a":0,"only_b":0,"total_a_minor":"30000","total_b_minor":"30000","conserved":true},{"result":"MATCHED","count_a":2,"count_b":2,"matched":2,"different":0,"only_a":0,"only_b":0,"total_a_minor":"30000","total_b_minor":"30000","conserved":true}]}
+--- PASS: TestReorderedMatched (0.00s)
+=== RUN   TestReport
+--- PASS: TestReport (0.00s)
+=== RUN   TestNoPartial
+--- PASS: TestNoPartial (0.00s)
+PASS
+ok  	recon/internal/report	0.011s
+=== RUN   TestGenerate
+--- PASS: TestGenerate (0.01s)
+PASS
+ok  	recon/tests/perf	0.015s
+waiting for server to start.... done
+server started
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+=== RUN   TestUpgrade
+    upgrade_test.go:17: requires independent recovery instance
+--- SKIP: TestUpgrade (0.00s)
+=== RUN   TestWorkflow
+    workflow_test.go:182: 20 real PostgreSQL claimants
+    workflow_test.go:229: worker PID 287721, takeover PID 287723
+    workflow_test.go:245: lease tokens 1 -> 2, stale progress and candidate rows 0
+    workflow_test.go:248: EVIDENCE A08
+2026/12/27 16:17:19 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=5
+    workflow_test.go:429: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:430: EVIDENCE A13
+    workflow_test.go:431: EVIDENCE A15
+    workflow_test.go:468: EVIDENCE A05
+    workflow_test.go:471: EVIDENCE A01
+    workflow_test.go:476: EVIDENCE A16
+    workflow_test.go:492: EVIDENCE A07
+2026/12/27 16:17:19 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=5 revision=3 build=integration error_code=RESOURCE_LIMIT elapsed_ms=1
+2026/12/27 16:17:19 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=6 revision=3 build=integration elapsed_ms=4
+    workflow_test.go:517: EVIDENCE A12
+    workflow_test.go:520: scratch quota 1 byte → 67108864 bytes; old current report and 3 source manifests retained
+    workflow_test.go:522: EVIDENCE A21
+2026/12/27 16:17:19 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=4 attempt_id=7 revision=4 build=integration elapsed_ms=5
+    workflow_test.go:561: EVIDENCE A02
+2026/12/27 16:17:19 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=5 attempt_id=8 revision=5 build=integration error_code=DUPLICATE_KEY elapsed_ms=1
+    workflow_test.go:571: EVIDENCE A04
+2026/12/27 16:17:19 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=6 attempt_id=9 revision=6 build=integration elapsed_ms=7
+    workflow_test.go:584: EVIDENCE A14
+    workflow_test.go:585: unavailable report: bounded retry, UNKNOWN, premature restart rejected, recovery reused original outbox without a new receipt
+    workflow_test.go:617: EVIDENCE A06
+attempt=1 apply=false
+attempt=1 apply=true
+2026/12/27 16:17:19 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=7 attempt_id=10 revision=7 build=integration elapsed_ms=6
+2026/12/27 16:17:19 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=8 attempt_id=11 revision=8 build=integration elapsed_ms=6
+    recovery_test.go:158: aborted publication preserved previous report, approvals and outbox
+    recovery_test.go:204: two approval responses and late receipt response [409 200 200]
+--- PASS: TestWorkflow (35.41s)
+PASS
+ok  	recon/tests/integration	36.423s
+=== RUN   TestCompiledInvariantExit
+    cli_test.go:112: compiled check returned 4 on corrupted sorted bytes, then 0 on the same original inputs
+--- PASS: TestCompiledInvariantExit (3.25s)
+=== RUN   TestCrashHelper
+    engine_test.go:33: invoked by TestInterrupt only
+--- SKIP: TestCrashHelper (0.00s)
+=== RUN   TestInterrupt
+=== RUN   TestInterrupt/sort
+=== RUN   TestInterrupt/stage
+--- PASS: TestInterrupt (0.04s)
+    --- PASS: TestInterrupt/sort (0.02s)
+    --- PASS: TestInterrupt/stage (0.02s)
+=== RUN   TestDiskQuota
+--- PASS: TestDiskQuota (0.01s)
+PASS
+ok  	recon/tests/fault	4.303s
+=== RUN   TestSessionEntropy
+--- PASS: TestSessionEntropy (0.00s)
+=== RUN   TestRequestsRejectUnknownFields
+--- PASS: TestRequestsRejectUnknownFields (0.00s)
+PASS
+ok  	recon/tests/security	1.015s
+waiting for server to shut down.... done
+server stopped
+bash ops/test-db.sh sql
+PostgreSQL 16 standalone schema, grants and constraints PASS 12
+=== RUN   TestUpgrade
+--- PASS: TestUpgrade (0.07s)
+PASS
+ok  	recon/tests/integration	0.074s
+go test -count=1 -v ./tests/fault
+=== RUN   TestCompiledInvariantExit
+    cli_test.go:112: compiled check returned 4 on corrupted sorted bytes, then 0 on the same original inputs
+--- PASS: TestCompiledInvariantExit (0.96s)
+=== RUN   TestCrashHelper
+    engine_test.go:33: invoked by TestInterrupt only
+--- SKIP: TestCrashHelper (0.00s)
+=== RUN   TestInterrupt
+=== RUN   TestInterrupt/sort
+=== RUN   TestInterrupt/stage
+--- PASS: TestInterrupt (0.02s)
+    --- PASS: TestInterrupt/sort (0.01s)
+    --- PASS: TestInterrupt/stage (0.01s)
+=== RUN   TestDiskQuota
+--- PASS: TestDiskQuota (0.00s)
+PASS
+ok  	recon/tests/fault	0.979s
+PostgreSQL 16 standalone · serial transactions only
+=== RUN   TestUpgrade
+    upgrade_test.go:17: requires independent recovery instance
+--- SKIP: TestUpgrade (0.00s)
+=== RUN   TestWorkflow
+2026/12/27 16:17:28 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=2 attempt_id=3 revision=2 build=integration elapsed_ms=2
+    workflow_test.go:429: revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs
+    workflow_test.go:430: EVIDENCE A13
+    workflow_test.go:431: EVIDENCE A15
+    workflow_test.go:468: EVIDENCE A05
+    workflow_test.go:471: EVIDENCE A01
+    workflow_test.go:476: EVIDENCE A16
+2026/12/27 16:17:28 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=5 revision=3 build=integration error_code=RESOURCE_LIMIT elapsed_ms=0
+2026/12/27 16:17:28 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=3 attempt_id=6 revision=3 build=integration elapsed_ms=3
+    workflow_test.go:517: EVIDENCE A12
+    workflow_test.go:520: scratch quota 1 byte → 67108864 bytes; old current report and 3 source manifests retained
+    workflow_test.go:522: EVIDENCE A21
+2026/12/27 16:17:28 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=4 attempt_id=7 revision=4 build=integration elapsed_ms=4
+    workflow_test.go:561: EVIDENCE A02
+2026/12/27 16:17:29 ERROR worker_failed scope_id=TEST01 business_date=2026-12-18 batch_id=5 attempt_id=8 revision=5 build=integration error_code=DUPLICATE_KEY elapsed_ms=0
+    workflow_test.go:571: EVIDENCE A04
+2026/12/27 16:17:29 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=6 attempt_id=9 revision=6 build=integration elapsed_ms=4
+    workflow_test.go:584: EVIDENCE A14
+    workflow_test.go:585: unavailable report: bounded retry, UNKNOWN, premature restart rejected, recovery reused original outbox without a new receipt
+    workflow_test.go:617: EVIDENCE A06
+attempt=1 apply=false
+attempt=1 apply=true
+2026/12/27 16:17:29 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=7 attempt_id=10 revision=7 build=integration elapsed_ms=4
+2026/12/27 16:17:29 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=8 attempt_id=11 revision=8 build=integration elapsed_ms=4
+    recovery_test.go:158: aborted publication preserved previous report, approvals and outbox
+    recovery_test.go:204: two approval responses and late receipt response [200 409 409]
+--- PASS: TestWorkflow (3.38s)
+PASS
+ok  	recon/tests/integration	3.384s
+?   	recon/cmd/recon	[no test files]
+?   	recon/contracts	[no test files]
+?   	recon/db	[no test files]
+?   	recon/internal/app	[no test files]
+?   	recon/internal/auth	[no test files]
+ok  	recon/internal/calendar	1.014s
+?   	recon/internal/cases	[no test files]
+ok  	recon/internal/config	1.014s
+?   	recon/internal/delivery	[no test files]
+ok  	recon/internal/domain	1.009s
+?   	recon/internal/httpapi	[no test files]
+ok  	recon/internal/ingest	1.624s
+?   	recon/internal/metrics	[no test files]
+?   	recon/internal/publish	[no test files]
+ok  	recon/internal/reconcile	1.385s
+ok  	recon/internal/report	1.032s
+?   	recon/internal/schedule	[no test files]
+ok  	recon/internal/storage	1.012s
+?   	recon/internal/store/pg	[no test files]
+ok  	recon/tests/bench	1.014s
+ok  	recon/tests/contract	1.018s
+ok  	recon/tests/fault	2.254s
+ok  	recon/tests/integration	1.013s
+ok  	recon/tests/perf	1.078s
+ok  	recon/tests/security	1.036s
+ok  	recon/tests/standalone	1.015s
