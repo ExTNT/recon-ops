@@ -1,0 +1,9 @@
+#9 unpacking to localhost/recon/portal:1.0.0-lab.20 0.1s done
+#9 DONE 0.9s
+release inventory, SBOM and image configuration digests verified
+0902abdef36e0dd8db7fa4150e3ff4dd3a314a5c280b4d7ec65d65effffed5c7  dist/recon-ops-1.0.0-lab.20-linux-amd64.tar.gz
+1.0.0-lab.20 media ready
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+{"boot_id":"81d8e141-5c1e-40ac-90f2-153b49e08d1c","frozen":true,"instance_id":"test-replacement","reason":"REBUILT","singleton":true,"version":2}
+PASS image startup, repeated migrations, JSP, portal readiness, metrics, full backup, WAL retrieval, PITR recon_20261227T174217Z, independent SQL assertions

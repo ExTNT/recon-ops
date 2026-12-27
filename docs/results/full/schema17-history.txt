@@ -1,0 +1,24 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · history
+CREATE DATABASE
+=== RUN   TestLegacyCaseHistory
+    history_test.go:51: schema 012, 1500001 published identities, load 36.579458112s
+    history_test.go:55: migration to 017 in 3.305997353s
+    history_test.go:77: Pre-016 backup registration preserved, unknown WAL marker left unknown
+    history_test.go:83: Pre-017 downloads preserved. 5 deliveries, 17 events, 2 receipts. Unpaired start, unknown and post-ack unknown await review.
+    history_test.go:84: history preserved, first appearances 2,1500000,1,1 closed 1, unapproved invisible, repeat migration OK
+--- PASS: TestLegacyCaseHistory (41.09s)
+PASS
+ok  	recon/tests/integration	41.095s
+waiting for server to shut down..... done
+server stopped
