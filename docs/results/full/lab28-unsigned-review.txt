@@ -1,0 +1,19 @@
+Sun Dec 27 23:30:15 UTC 2026
+A17 NOT_RUN review blank, private, expected release and source
+A18 NOT_RUN review blank, private, expected release and source
+A19 NOT_RUN review blank, private, expected release and source
+A20 NOT_RUN review blank, private, expected release and source
+A22 NOT_RUN review blank, private, expected release and source
+A23 NOT_RUN review blank, private, expected release and source
+A24 NOT_RUN review blank, private, expected release and source
+A25 NOT_RUN review blank, private, expected release and source
+A26 NOT_RUN review blank, private, expected release and source
+A17 acceptance-import rejected: 缺少普通文件
+A10 acceptance-form rejected: 仅适用于人工复核项
+A99 acceptance-form rejected: 请指定 CASE
+A17 acceptance-form rejected: FileExistsError
+A19 acceptance-form rejected: 工程和验收台账以外
+A17 acceptance-form rejected: 工程和验收台账以外
+A19 acceptance-form rejected: build source mismatch
+PASS nine unsigned NOT_RUN records, seven refusals, unchanged execution ledger
+Sun Dec 27 23:30:40 UTC 2026

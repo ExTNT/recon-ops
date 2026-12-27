@@ -1,0 +1,6 @@
+Sun Dec 27 23:29:56 UTC 2026
+Traceback (most recent call last):
+  File "<stdin>", line 30, in <module>
+  File "<stdin>", line 22, in attempt
+TypeError: source_digest() missing 1 required positional argument: 'local'
+Sun Dec 27 23:30:00 UTC 2026
