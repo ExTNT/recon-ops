@@ -1,0 +1,31 @@
+ M ops/lifecycle.sh
+ M ops/runtime.py
+ M ops/tests/contracts.py
+ M runbooks/change.md
+ M tests/acceptance/test_native_qualification.py
+ M tests/bench/README.md
+ M tests/bench/cluster.py
+ M tests/bench/native_cluster.py
+?? ops/workloads.py
+release inventory, SBOM and image configuration digests verified
+Using a private directory under the account home to shorten K3s socket paths
+Private loopback-only service. Host forwarding unchanged.
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+2026-12-27T21:25:57+00:00 verified localhost/recon/engine:1.0.0-lab.25 sha256:f047fe05800f7bae11b79006bde1c615948c2ee528ca778afba4559ee65d2012
+2026-12-27T21:26:04+00:00 verified localhost/recon/db:1.0.0-lab.25 sha256:73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d
+2026-12-27T21:26:10+00:00 verified localhost/recon/portal:1.0.0-lab.25 sha256:9d06bebb8fcb427dab7dc3cf51cbf0fefddca0eb68c9079f68cbdf303ea1e89c
+2026-12-27T21:26:38+00:00 completed job.batch/migrate-1-0-0-lab-25
+2026-12-27T21:26:42+00:00 completed job.batch/maintenance-freeze-b9tjb
+2026-12-27T21:27:04+00:00 completed job.batch/maintenance-bootstrap-svl84
+2026-12-27T21:27:14+00:00 TEST drain READY, suspended scan Job with zero Pods WAIT, removed TEST Job READY
+2026-12-27T21:27:25+00:00 completed job.batch/maintenance-open-226gd
+2026-12-27T21:27:25+00:00 TEST writer active, database 16.16 (Debian 16.16-1.pgdg12+1)
+2026-12-27T21:27:31+00:00 Private cluster limits {"kubelet": "v1.34.13+k3s1", "node_limits": {"cpus": 4, "max_bytes": 8589934592, "swap_max_bytes": 0}, "workloads": {"api": {"cpus": 2, "image": "sha256:f047fe05800f7bae11b79006bde1c615948c2ee528ca778afba4559ee65d2012", "max_bytes": 536870912, "swap_max_bytes": 0, "uid": 10001}, "db": {"cpus": 2, "image": "sha256:73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d", "max_bytes": 1610612736, "swap_max_bytes": 0, "uid": 999}, "dispatch": {"cpus": 2, "image": "sha256:f047fe05800f7bae11b79006bde1c615948c2ee528ca778afba4559ee65d2012", "max_bytes": 268435456, "swap_max_bytes": 0, "uid": 10001}, "portal": {"cpus": 2, "image": "sha256:9d06bebb8fcb427dab7dc3cf51cbf0fefddca0eb68c9079f68cbdf303ea1e89c", "max_bytes": 805306368, "swap_max_bytes": 0, "uid": 10001}, "worker": {"cpus": 2, "image": "sha256:f047fe05800f7bae11b79006bde1c615948c2ee528ca778afba4559ee65d2012", "max_bytes": 1610612736, "swap_max_bytes": 0, "uid": 10001}}}
+2026-12-27T21:27:31+00:00 Verified runtime images, TLS via Nginx and ClusterIP, approved calendar, 10 expected deliveries, backup and worker RSS 12836864
+2026-12-27T21:27:37+00:00 completed job.batch/maintenance-freeze-t885x
+2026-12-27T21:27:45+00:00 completed job.batch/db-state
+2026-12-27T21:27:45+00:00 Scan schedule removed, writers frozen, clients stopped, read-only pg_controldata confirmed shut down
+Temporary service result success
+Stopped and removed temporary TEST cluster.
