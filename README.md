@@ -1,0 +1,50 @@
+# 单机证券日终对账平台
+
+系统核对 A、B 两侧独立导出的成交明细。逐笔识别同键差异和单边记录，分币种及证券检查守恒。经独立复核后才发布，领取和签收分别留痕。更正使用新修订，历史报告与回执保留。系统没有写回上游、交易或资金操作接口。
+
+**交付状态**　工程组件版 1.0.0-rc.1。开发环境已经执行真实 PostgreSQL 16 串行核对流程。生产准入关闭，完整断网发行包仍需构建机和隔离机验证。请先阅读 [验收报告](docs/acceptance.md)、[限制与跟进](docs/known-limitations.md) 及 [工单台账](docs/progress.md)。
+
+## 本地复现
+
+Linux amd64，Go 1.25 以上，发布锁定版本见 [版本约束](deploy/versions.lock)。Go 依赖已随源码放在 vendor 目录，可离线编译。只读检查、解析和核算不需要集群。
+
+```bash
+make help
+make doctor
+make test-contract test-core build
+bin/recon check --scope TEST01 --business-date 2026-12-18 --input tests/fixtures/offset
+```
+
+两边各两笔，金额总计均为 30000 分。预期输出 DIFF、两条金额差异、守恒通过，程序退出 0。金额、数量和明细编号在系统边界按字符串传递。查看真实输入时优先使用 `--summary-only`，不要将交易明细写进普通日志。
+
+单用户集成测试需普通用户、PostgreSQL 16、Go 和 Python。测试创建私有临时目录，结束后只回收本次实例。
+
+```bash
+make test-sql test-standalone
+make test-fault
+make acceptance CASE=A10
+make acceptance-report
+```
+
+`make verify-local` 增加 Go 竞态、静态检查、门户脚本、运维回归。完整验证 `make verify` 还需本地套接字、JDK 17、Maven 及其依赖。完整浏览器测试仅对明确标记的隔离机执行。命令、权限和产物见 [命令说明](docs/commands.md)。
+
+## 安装与使用
+
+1. 按[安装手册](runbooks/install.md)核对受信发行输入，在专用构建机执行 `make build-release VERSION=1.0.0-rc.1 ARCH=amd64`。缺少校验清单、镜像、K3s 离线组件或依赖时构建中止。工程组件档无法直接执行首装。
+2. 完整发行包在单台 Fedora 44 amd64 主机上离线安装。先执行 `ops/install.sh` 只读预检，确认实例、独立介质、空数据目录和证书后才可显式初始化。禁止在已有集群上运行首装。首次安装保持调度、Worker 和发件关闭。
+3. 通过[身份手册](docs/rbac.md)交接独立凭据。访问本机 `https://127.0.0.1:8443/ops/`，由管理员录入版本化配置、另一位复核人批准。未经确认的正式范围停用。合成固件只供 TEST 范围使用。参照[门户手册](docs/portal.md)和[状态迁移](docs/state-transitions.md)操作。
+4. 故障处置按[告警](runbooks/alerts.md)、[失败定位](runbooks/failures.md)、[备份](runbooks/backup.md)、[恢复](runbooks/recovery.md)执行。变更前核对[影子运行](docs/shadow/baseline.md)、[切换](runbooks/change.md)、[回退](runbooks/rollback.md)和[交接](runbooks/handover.md)。
+
+## 工程导航
+
+- [输入协议](contracts/trades-v1.md)、[清单约束](contracts/manifest.schema.json)、[内部 API](contracts/openapi.yaml)、[引擎测试](docs/engine.md)
+- [运行边界](docs/operations-boundary.md)、[结构决策](docs/decisions/001-single-host.md)、[开发机盘点](docs/host-inventory.md)
+- [验收索引](tests/acceptance/index.yaml)、[自动汇总](docs/acceptance-results.md)、[变更演练记录](docs/changes.md)
+
+仓库只放合成输入及脱敏记录。任何正式口令、私钥和客户数据都不得打入源码、镜像或 Git 历史。
+
+## 交付物校验
+
+交付目录 dist 包含工程组件包、完整 Git 历史和独立的合成测试证据。先在该目录执行 `sha256sum -c SHA256SUMS`。在空目录执行 `git clone /绝对路径/dist/recon-ops.bundle recon-ops` 可取回提交历史。测试证据可解压到新克隆的源码根目录，再运行 `make acceptance-report`。历史证据和复测将在不同运行号下保留。
+
+将工程包及同名 .sha256 放在源码树的 dist 目录，运行 `make verify-components`。脚本在独立临时目录检查完整清单、镜像、WAR 和 A10 结果，以禁用下载的 Go 工具链重建静态程序并比对字节，再运行真实 PostgreSQL 16 串行工作流。仅运行来自受信来源的包，交付摘要须经独立渠道核对。

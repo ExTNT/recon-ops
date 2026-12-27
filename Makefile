@@ -51,3 +51,7 @@ test-sql:
 .PHONY: test-standalone
 test-standalone:
 	bash ops/test-db.sh standalone
+
+.PHONY: verify-components
+verify-components:
+	bash ops/verify-components.sh
