@@ -24,10 +24,10 @@
 |A20|BLOCKED|[非特权 K3s 五批](../tests/bench/README.md)达标，三轮峰值中最慢 187.142 秒。[K3s 纯软件仿真](results/full/cold3-peaks.json)三轮峰值均 FAIL。专用主机实测与容量批准仍待完成。|
 |A21|PASS|临盘配额 1 字节时触发 RESOURCE_LIMIT 和告警，恢复到 64 MiB 后同批成功。另在[隔离 K3s](../tests/fixtures/lab/reboot.txt)将临盘可用比例压至 13%，恢复后自动重试成功。|
 |A22|BLOCKED|[原盘首次演练](results/full/cold2-reboot.txt)用时 352 秒。[lab.12 复测](../tests/fixtures/lab/reboot.txt)303.46 秒恢复读写，349.75 秒完成追补及回执核验。待目标主机复核。|
-|A23|BLOCKED|[空机恢复](lab-validation.md)两次验证相同 WAL 点、14 个文件引用和账目。底层仍为同一物理设备。未晋升为写入者，无正式 RPO 或 RTO 结论。|
+|A23|BLOCKED|[lab.21 三机重建](results/full/lab21-rebuild.json)关闭源机后 2224.40 秒内完成只读回放、新库接管、两批核算和关机，停机时共同点距当时 65 秒。宿主物理介质共享，无正式 RPO 或 RTO 结论。|
 |A24|BLOCKED|[五个合成日的核对及冻结目标配置](results/full/shadow-technical-run1.txt)通过。缺双方确认的口径、授权的独立基准及连续五个有效业务日的人工对照。|
 |A25|BLOCKED|[V06 测试范围排空及恢复](results/full/cold2-cutover.txt)用时 133 秒，V07 尚无获批窗口及输出归属。|
-|A26|BLOCKED|[26 份交接文件及两次 TEST 签收](results/full/shadow-technical-run1.txt)已检查。缺正式两批观察、独立值班员操作记录和签字。|
+|A26|BLOCKED|[27 份交接文件及两次 TEST 签收](results/full/handover-a26.txt)已检查。[签名与清单错配测试](results/full/handover-bind3.txt)通过。缺正式两批观察、独立值班员操作记录和签字。|
 
 现场项执行 `make acceptance CASE=…` 生成核对清单，A17 还会执行隔离服务脱敏复测。`make acceptance-report` 按运行号核实命令、实际结果、复核及证据摘要。受控日志单独保存。复核所需材料及责任人见[限制清单](known-limitations.md)。
 

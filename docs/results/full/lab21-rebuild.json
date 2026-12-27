@@ -1,0 +1,85 @@
+{
+  "command": "make test-lab-rebuild",
+  "elapsed_ms": 3722015,
+  "environment": "isolated-guest",
+  "exit_code": 0,
+  "harness_sha256": "bb368690e0b9d6bb2c9892475f5e7011acd14aab0d59ba3cdb8d56300667ddf0",
+  "measurement_sha256": "a5d6052ac0d86918f61aa9dcf7d99afc802a1cb632825046503fd173f5a32775",
+  "observed": {
+    "authentication": {
+      "first_ms": 1611,
+      "first_submit_ms": 1225,
+      "sessions": 12,
+      "slowest_ms": 1611,
+      "slowest_submit_ms": 1225
+    },
+    "backup_markers": [
+      {
+        "change": "QA_ACTIVATE",
+        "registration_lag_seconds": 46,
+        "version": "1.0.0-lab.21",
+        "wal_epoch": 1798400917
+      },
+      {
+        "change": "QA_REPLACEMENT",
+        "registration_lag_seconds": 27,
+        "version": "1.0.0-lab.21",
+        "wal_epoch": 1798403441
+      }
+    ],
+    "book": "555d7412a4065cccbdaf0ad7924a151d4b9255adc9d1af54f97e4f9f9a596a7f",
+    "browser": {
+      "audited_views": 12,
+      "browser": "159.0.8154.112",
+      "first": "DIFF",
+      "privacy": {
+        "cookie_checks": 12,
+        "gateway_json": 190,
+        "receipt_reloads": 2,
+        "report_parts": 8
+      },
+      "receipts": 2,
+      "resumed": false,
+      "revisions": 2,
+      "second": "MATCHED",
+      "stale_approval_guarded": true
+    },
+    "candidate_digests": [
+      "40e8cddc5540965ad1a59e692cae3cd23dd49735fd323a10d5f545b85ac59905",
+      "11b4d56c41a0df47961c8c7705eebd0510554b8101da5c67422d83045cb6ad47"
+    ],
+    "controllers": 6,
+    "elapsed_seconds": 2224.4,
+    "entry_rotation": {
+      "enforcing": true,
+      "log_type": "httpd_log_t",
+      "mode": "0600",
+      "probes": 2
+    },
+    "gateway": {
+      "max_identity_denial_ms": 1570.5,
+      "max_init_ms": 79.0,
+      "samples": 10
+    },
+    "log_files": 1,
+    "log_lines": 542,
+    "max_home_ms": 112.3,
+    "max_portal_assets_ms": 468.4,
+    "point_age_seconds": 65,
+    "portal_probes": 10,
+    "preservation_released": true,
+    "replacement_point": "recon_20261227T202740Z",
+    "shared_host": true,
+    "source_point": "recon_20261227T195827Z"
+  },
+  "previous": null,
+  "prior_sha256": null,
+  "profile": "compact",
+  "release_sha256": "13724f214b1e14d60ec2332be5a0602f7d296115026273448c22abc608743163",
+  "started_at": "2026-12-27T19:34:37.960311+00:00",
+  "status": "PASS",
+  "technical_only": true,
+  "transcript_sha256": "562b9225937c6ecc0bc1bed500014405d011630f1453d72c4d419d14073bcd95",
+  "validated_events": 94,
+  "version": "1.0.0-lab.21"
+}

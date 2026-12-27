@@ -1,0 +1,12 @@
+test-lab-rebuild 2026-12-27T19:34:37.960311+00:00 3722015 13724f214b1e14d60ec2332be5a0602f7d296115026273448c22abc608743163
+A18 隔离客机实测 PASS make test-lab-rebuild 1.0.0-lab.21 现场复核待办
+A18 BLOCKED  evidence/20261227T203651.968767Z-bcc1dbc3/A18/result.json
+需复核断网空机安装、重装和完整发行包的浏览器记录
+make: *** [Makefile:47: acceptance] Error 3
+evidence/20261227T203651.968767Z-bcc1dbc3/A18/result.json BLOCKED PASS
+A23 隔离客机实测 PASS make test-lab-rebuild 1.0.0-lab.21 现场复核待办
+A23 BLOCKED  evidence/20261227T203654.066517Z-421e37e5/A23/result.json
+需独立介质、连续 WAL 和异盘恢复证据
+make: *** [Makefile:47: acceptance] Error 3
+evidence/20261227T203654.066517Z-421e37e5/A23/result.json BLOCKED PASS
+NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9

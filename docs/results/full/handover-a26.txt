@@ -1,0 +1,7 @@
+A26 隔离技术实测 PASS 独立复核待办
+A26 BLOCKED  evidence/20261227T203614.712111Z-dc900c37/A26/result.json
+需另一位值班人员按手册独立演练并签收
+make: *** [Makefile:47: acceptance] Error 3
+evidence/20261227T203614.712111Z-dc900c37/A26/result.json BLOCKED PASS
+{'synthetic': True, 'test_batches': 2, 'duplicate': 1, 'wrong_version': 0, 'wrong_mode': 0, 'premature': 0, 'document_count': 27}
+NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9

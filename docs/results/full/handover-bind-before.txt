@@ -1,0 +1,34 @@
+handover files present 26 inventory 72acfed708c4d08336c5c8a10e9b2c87ea518628259c2f5420d7fcc153fd83e2
+test_handover_record (__main__.Operations.test_handover_record) ... FAIL
+
+======================================================================
+FAIL: test_handover_record (__main__.Operations.test_handover_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/transfer-test/ops/tests/contracts.py", line 141, in test_handover_record
+    with self.assertRaises(SystemExit):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: SystemExit not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+FAILED (failures=1)
+E
+======================================================================
+ERROR: test_handover_observation_is_strictly_test_only (tests.acceptance.test_technical.Technical.test_handover_observation_is_strictly_test_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/transfer-test/tests/acceptance/test_technical.py", line 71, in test_handover_observation_is_strictly_test_only
+    filtered = technical.handover(data)
+  File ".local/transfer-test/ops/technical.py", line 72, in handover
+    return synthetic(data,dict(synthetic=True,test_batches=2,duplicate=1,wrong_version=0,
+                               wrong_mode=0,premature=0,document_count=26))
+  File ".local/transfer-test/ops/technical.py", line 61, in synthetic
+    raise ValueError("合成数据核对不完整")
+ValueError: 合成数据核对不完整
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+FAILED (errors=1)
