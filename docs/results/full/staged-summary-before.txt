@@ -1,0 +1,7 @@
+compact 37 resources checked
+standard 41 resources checked
+python3 tests/e2e/portal.py
+Traceback (most recent call last):
+  File "<stdin>", line 8, in <module>
+AssertionError
+make: *** [ops.mk:8: test-deploy] Error 1

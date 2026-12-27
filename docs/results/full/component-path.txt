@@ -1,0 +1,4 @@
+Compare module reports from the same executable at different staging paths
+recon: go1.26.12-X:nodwarf5
+recon: go1.26.12-X:nodwarf5
+PASS identical reports at both paths and identical to deployment module inventory

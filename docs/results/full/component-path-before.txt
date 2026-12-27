@@ -1,0 +1,4 @@
+Compare module reports from the same executable at different staging paths
+scratch/one/recon: go1.26.12-X:nodwarf5
+scratch/two/recon: go1.26.12-X:nodwarf5
+FAIL identical binary, different go-modules.txt heading because the build path changed

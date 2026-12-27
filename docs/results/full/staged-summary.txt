@@ -1,0 +1,9 @@
+compact 37 resources checked
+standard 41 resources checked
+python3 tests/e2e/portal.py
+release E2E entry, exact inventory and four synthetic source manifests OK
+30 offline pages and 811 relative links verified
+30 offline pages and 811 relative links verified
+Public fixture replay from deployment package A09 OK
+Public fixture replay from deployment package A10 OK
+Public fixture replay from deployment package A11 OK
