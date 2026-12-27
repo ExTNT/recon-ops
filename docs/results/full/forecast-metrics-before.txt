@@ -1,0 +1,41 @@
+Traceback (most recent call last):
+  File "<stdin>", line 16, in <module>
+AssertionError
+make: *** [ops.mk:15: test-alerts] Error 1
+go test -count=1 -v ./internal/schedule
+=== RUN   TestEstimateQueue
+--- PASS: TestEstimateQueue (0.00s)
+=== RUN   TestProjectionBoundary
+--- PASS: TestProjectionBoundary (0.00s)
+PASS
+ok  	recon/internal/schedule	0.003s
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · forecast
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestBatchForecast
+2026/12/28 03:02:08 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=8
+    forecast_test.go:86: wrong or sensitive deadline metrics 200 recon_scan_age_seconds 0
+        recon_queue_depth 1
+        recon_expired_leases 0
+        recon_overdue_receipts 0
+        recon_open_alerts 1
+
+--- FAIL: TestBatchForecast (1.38s)
+FAIL
+FAIL	recon/tests/integration	1.385s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:109: test-forecast] Error 1
