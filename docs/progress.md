@@ -33,7 +33,7 @@
 |P27|开始影子运行|BLOCKED|`ops/shadow.sh`、`docs/shadow/baseline.md`|`make shadow-check`|已实现影子验证与签名核对，见 results/blocked.txt|缺获批基准和首日独立证据|
 |P28|影子核对|BLOCKED|`ops/compare-shadow.sh`、`docs/shadow/ledger.csv`|`make shadow-verify`|已实现五日核验入口，见 results/blocked.txt|A24 缺五个连续有效日|
 |P29|切换与回退|BLOCKED|`ops/cutover.sh`、`runbooks/change.md`、`runbooks/rollback.md`|`make drill-cutover`|冻结、切换与回退脚本已实现，见 results/blocked.txt|V06 已在隔离环境排空恢复，A25 待正式业务口径和独立授权|
-|P30|交接|IMPLEMENTED|`README.md`、`runbooks/handover.md`、`ops/evidence_bundle.py`、`docs/acceptance.md`|`make handover-check`、`make evidence-package`|验收索引本地往返与 44 项验收程序测试，见 results/full/evidence-ready.txt|A26 待两批观察与独立签收|
+|P30|交接|IMPLEMENTED|`README.md`、`runbooks/handover.md`、`ops/evidence_bundle.py`、`ops/delivery.py`、`docs/acceptance.md`|`make handover-check`、`make delivery-package`、`make verify-delivery`|7 项交接和 45 项验收程序测试，见 results/full/delivery-check.txt|A26 待两批观察与独立签收|
 
 ## 执行日志
 
@@ -219,3 +219,4 @@
 - P23、P24、P25，900348c [重绑后重新检查](results/full/rebind-before.txt)原来漏掉五种改动。初版[漏查原数据库编号导致正常重建受阻](results/full/rebind1.txt)，写入与校验改为共用完整审计字段，随后[五项变更全部被拒](results/full/rebind2.txt)。另留[重复字段曾被接受](results/full/rebind-format-before.txt)及[双库、46 项运维和 19 项空机工具复测](results/full/rebind-final.txt)。移交清单格式升级到 2，验证和解析同一份已批准字节。重绑后只允许新建一条与新旧实例、数据库、恢复点、门禁和变更单一致的审计。原有审计原样保留，门禁版本仅递增一次，会话仅改变吊销标志。原版介质仍需按原版流程处理自身移交包。未改动 SQL 迁移。
 - 2026-12-28（北京时间）P19、P21、P23、P25、P30，20e4f5d 的 [make test-rebuild verify-local](results/full/rebind-merge.txt) 与 [lab.23 构建](results/full/media-lab23.txt)通过。归档 937283938 字节，SHA-256 为 `b62feae22e8bbb2c59d63c4aa778c2e0178f6456937e2971b95f5271fdd23e65`。[镜像复测](results/full/images-1.0.0-lab.23.txt)在隔离回环验证重复迁移、门户、全备、WAL、PITR recon_20261227T201412Z 和格式 2 替代库重绑。[证据索引](results/full/lab23-evidence.txt)覆盖 95 次历史运行，仍有 9 项等待现场条件或独立复核。
 - [工程包验包](results/full/lab23-repro.txt)核验 1316 个文件和 A10，首次继续执行断网重编时原临时网络已退出。[新建无路由的网络命名空间重试](results/full/lab23-repro2.txt)，仅有关闭的回环接口，空主目录、空 Go 缓存、238 个锁定 Maven 依赖。29 页离线手册的 738 条相对链接通过检查。两个 Go 文件和 WAR 逐字节相同。该证据覆盖构建，K3s 安装按对应客机记录另计。
+- P21、P30，367cb95 新增 `make delivery-package` 与 `make verify-delivery`，并纠正首页的脱敏索引重读步骤。[交接检查](../runbooks/receive.md)核对当前与回退包、工程源码、物料清单、Maven 锁定依赖、当前分支可达 Git 历史、验收索引和独立可读汇总。工程包中未提交的额外文件、文件内容或可执行位不符均阻断交接。[原索引改名未被拒绝](results/full/delivery-name-before.txt)，修复后[7 项交接与 45 项验收程序全部通过](results/full/delivery-check.txt)。[实包拆检](results/full/delivery-prior.txt)使用 lab.23、lab.22，22 份迁移逐个匹配，当前包与工程制品相同，238 个 Maven 文件均符合锁定清单。待用包含装配工具的后续发行包验证交接全流程。

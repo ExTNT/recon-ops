@@ -1,0 +1,8 @@
+release inventory, SBOM and image configuration digests verified
+29 offline pages and 738 relative links verified
+release inventory, SBOM and image configuration digests verified
+29 offline pages and 727 relative links verified
+Verified current and prior 1.0.0-lab.23 1.0.0-lab.22 migrations 22
+29 offline pages and 738 relative links verified
+Engineering archive and deployment artifacts agree; source files 1308
+Pinned Maven file set 238

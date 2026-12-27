@@ -1,0 +1,14 @@
+...F...
+======================================================================
+FAIL: test_offline_handout_and_archive_must_match (tests.acceptance.test_evidence_bundle.EvidenceBundle.test_offline_handout_and_archive_must_match)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_evidence_bundle.py", line 74, in test_offline_handout_and_archive_must_match
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.041s
+
+FAILED (failures=1)
