@@ -3,23 +3,25 @@ import re
 import yaml
 job=yaml.safe_load(sys.stdin)
 action=sys.argv[1]
-if action not in ('freeze','open','status','bootstrap','rotate'):
+if action not in ('freeze','open','status','bootstrap','enroll','rotate'):
     raise SystemExit(2)
 job['metadata'].pop('name')
 job['metadata']['generateName']='maintenance-'+action+'-'
 job['spec'].update(backoffLimit=0,ttlSecondsAfterFinished=86400)
 pod=job['spec']['template']['spec']
 container=pod['containers'][0]
-if action in ('bootstrap','rotate'):
+if action in ('bootstrap','enroll','rotate'):
+    if len(sys.argv)!=(4 if action=='rotate' else 3) or not re.fullmatch('maintenance-'+action+'-[a-f0-9]{32}',sys.argv[2]):
+        raise SystemExit('BLOCKED one-time secret required')
     pod['securityContext']['fsGroup']=10001
-    pod['volumes'].append({'name':'accounts','secret':{'secretName':action,'defaultMode':0o440}})
+    pod['volumes'].append({'name':'accounts','secret':{'secretName':sys.argv[2],'defaultMode':0o440}})
     container['volumeMounts'].append(dict(name='accounts',mountPath='/accounts',readOnly=True))
     if action=='rotate':
-        if not re.fullmatch('[a-zA-Z0-9_-]{3,64}',sys.argv[2]):
+        if not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]{2,63}',sys.argv[3]):
             raise SystemExit(2)
-        container['args']=['rotate',sys.argv[2],'/accounts/password']
+        container['args']=['rotate',sys.argv[3],'/accounts/password']
     else:
-        container['args']=['bootstrap','--config','/accounts/bootstrap.json']
+        container['args']=[action,'--config','/accounts/'+action+'.json']
 else:
     container['args']=['gate',action]
     if action=='open':

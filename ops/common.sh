@@ -44,9 +44,10 @@ activation_snapshot() {
     printf '%s\n' "$state"
 }
 maintenance() {
-    local job
-    job=$(python3 "$RELEASE_ROOT/ops/render.py" compact recon-node "$1" "$(cat "$RELEASE_ROOT/version")" --stage migration |
-          python3 "$RELEASE_ROOT/ops/maintenance.py" "$2" "${3:-}" | kn create -f - -o name)
+    local job id=$1
+    shift
+    job=$(python3 "$RELEASE_ROOT/ops/render.py" compact recon-node "$id" "$(cat "$RELEASE_ROOT/version")" --stage migration |
+          python3 "$RELEASE_ROOT/ops/maintenance.py" "$@" | kn create -f - -o name)
     echo "$job"
     if ! kn wait --for=condition=complete --timeout=80s "$job"; then
         echo "inspect $job manually before retry" >&2
@@ -54,6 +55,18 @@ maintenance() {
     fi
     kn logs "$job"
 }
+# A stalled pod must never be able to mount the next person's credentials.
+# The subshell confines the cleanup trap to this specific maintenance job.
+credential_job() (
+    local id=$1 operation=$2 key=$3 input=$4 secret suffix
+    shift 4
+    [[ $operation =~ ^(bootstrap|enroll|rotate)$ ]] || block 'account operation'
+    suffix=$(openssl rand -hex 16)
+    secret=maintenance-$operation-$suffix
+    kn create secret generic "$secret" --from-file="$key=$input"
+    trap 'kn delete secret "$secret" --ignore-not-found' EXIT
+    maintenance "$id" "$operation" "$secret" "$@"
+)
 import_images() {
     local dir=$1 tag expected actual f
     for f in "$dir"/{engine,db,portal,prometheus,alertmanager}.tar; do

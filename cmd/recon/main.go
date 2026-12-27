@@ -23,7 +23,7 @@ var version = "dev"
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "recon check|version|migrate|bootstrap|rotate|gate|cleanup|api|worker|scan|dispatch")
+		fmt.Fprintln(os.Stderr, "recon check|version|migrate|bootstrap|enroll|rotate|gate|cleanup|api|worker|scan|dispatch")
 		os.Exit(2)
 	}
 	if os.Args[1] == "check" {
@@ -93,7 +93,7 @@ func run(ctx context.Context, args []string) error {
 			return pg.Invalid
 		}
 		return app.Serve(ctx, d, args[0])
-	case "bootstrap", "rotate":
+	case "bootstrap", "enroll", "rotate":
 		if len(args) != 3 {
 			return pg.Invalid
 		}
@@ -107,6 +107,9 @@ func run(ctx context.Context, args []string) error {
 		}
 		if args[0] == "bootstrap" && args[1] == "--config" {
 			return auth.Bootstrap(ctx, d, b)
+		}
+		if args[0] == "enroll" && args[1] == "--config" {
+			return auth.Enroll(ctx, d, b)
 		}
 		if args[0] == "rotate" {
 			return auth.Rotate(ctx, d, args[1], strings.TrimSpace(string(b)))

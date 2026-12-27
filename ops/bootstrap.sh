@@ -13,6 +13,4 @@ c=json.load(open(sys.argv[1]))
 if c['mode']=='SHADOW' and any('RECIPIENT' in u['roles'] for u in c['users']):
     raise SystemExit('BLOCKED shadow must not have recipients')
 PYCODE
-kn create secret generic bootstrap --from-file=bootstrap.json="$3"
-trap 'kn delete secret bootstrap --ignore-not-found' EXIT
-maintenance "$2" bootstrap
+credential_job "$2" bootstrap bootstrap.json "$3"

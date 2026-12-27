@@ -42,9 +42,22 @@ func TestUpgrade(t *testing.T) {
 	count(t, &d, "schema_migration", 7)
 	count(t, &d, "audit_event where request_id='preserved'", 1)
 	exec("alter table recovery_point rename to occupied_name")
+	exec(`insert into scope(id,mode) values('AAA','TEST'),('BBB','SHADOW');
+          insert into principal(username,person,hash) values('legacy_a','legacy_a','x'),('legacy_b','legacy_b','x'),('unknown','unknown','x');
+          insert into role_grant values('legacy_a','AAA','ADMIN');
+          insert into config_version(scope_id,grant_change,reason,actor,version,state)
+          values ('BBB','{"username":"legacy_b","role":"OPS","enabled":false}','removed','system',1,'APPROVED'),
+                 ('AAA','{"username":"unknown","role":"OPS","enabled":true}','draft','system',1,'PENDING')`)
+	if d.Migrate(ctx, false) == nil {
+		t.Fatal("guessed account mode from an unapproved draft")
+	}
+	count(t, &d, "schema_migration", 7)
+	count(t, &d, "information_schema.columns where table_name='principal' and column_name='provision_mode'", 0)
+	exec("insert into role_grant values('unknown','AAA','AUDITOR')")
 	must(t, d.Migrate(ctx, false))
 	must(t, d.Migrate(ctx, false))
 	must(t, d.Ready(ctx))
+	count(t, &d, "principal where (username='legacy_b' and provision_mode='SHADOW') or (username in ('legacy_a','unknown') and provision_mode='TEST')", 3)
 	count(t, &d, "audit_event where request_id='preserved'", 1)
 	exec("update schema_migration set checksum='invalid' where version=7")
 	if d.Ready(ctx) == nil || d.Migrate(ctx, false) == nil {

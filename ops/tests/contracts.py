@@ -476,7 +476,7 @@ class Operations(unittest.TestCase):
 
     def test_no_implicit_action(self):
         env={'PATH':os.environ['PATH']}
-        for name in ('cutover','upgrade','bootstrap','rollback','verify-offline','restore-isolated','qualify',
+        for name in ('cutover','upgrade','bootstrap','enroll','rotate','rollback','verify-offline','restore-isolated','qualify',
                      'shadow','compare-shadow','entry-check','check-backup','review-outbox'):
             with self.subTest(name=name):
                 r=subprocess.run(['ops/'+name+'.sh'],capture_output=True,text=True,env=env)
@@ -494,15 +494,24 @@ class Operations(unittest.TestCase):
                 self.assertTrue(filecmp.cmp(f,new/f.relative_to(ROOT),shallow=False),str(f))
         raw=subprocess.check_output([sys.executable,'ops/render.py','standard','node01','01234','1.2.3','--stage','migration','--upgrade'])
         self.assertEqual(yaml.safe_load(raw)['spec']['template']['spec']['containers'][0]['args'],['migrate'])
-        for action in ['status','open','freeze','bootstrap']:
+        for action in ['status','open','freeze','bootstrap','rotate','enroll']:
             extra=['a'*64] if action=='open' else []
+            if action in ('bootstrap','rotate','enroll'):
+                secret='maintenance-'+action+'-'+'1'*32
+                extra=[secret]+(['member'] if action=='rotate' else [])
+                for invalid in ([],[action],['reused'],['maintenance-'+action+'-'+'b'*31]):
+                    self.assertNotEqual(subprocess.run([sys.executable,'ops/maintenance.py',action,*invalid],
+                        input=raw,capture_output=True).returncode,0)
             if action=='open':
                 for invalid in ([],['false'],['F'*64]):
                     self.assertNotEqual(subprocess.run([sys.executable,'ops/maintenance.py',action,*invalid],
                         input=raw,capture_output=True).returncode,0)
             result=subprocess.run([sys.executable,'ops/maintenance.py',action,*extra],input=raw,capture_output=True,check=True)
             pod=yaml.safe_load(result.stdout)['spec']['template']['spec']
-            if action=='bootstrap':
+            if action in ('bootstrap','rotate','enroll'):
+                self.assertEqual(pod['volumes'][-1]['secret']['secretName'],secret)
+                self.assertEqual(pod['containers'][0]['args'],['rotate','member','/accounts/password'] if action=='rotate'
+                                 else [action,'--config','/accounts/'+action+'.json'])
                 self.assertEqual(pod['securityContext']['fsGroup'],10001)
                 self.assertEqual(pod['volumes'][-1]['secret']['defaultMode']&7,0)
             else: self.assertEqual(pod['containers'][0]['args'],['gate',action,*extra])
@@ -520,6 +529,16 @@ class Operations(unittest.TestCase):
         with self.assertRaises(ValueError): prepare(roster)
         people[1]['person']='alpha'
         with self.assertRaises(ValueError): prepare(roster)
+
+    def test_enrollment_roster(self):
+        prepare=runpy.run_path('ops/issue-accounts.py')['prepare']
+        user=dict(username='new_staff',person='employee_11',roles=[],age_recipient='age1'+'a'*58)
+        roster=dict(mode='TEST',scope_id='acceptance',users=[user])
+        self.assertEqual(prepare(roster,enroll=True)['users'][0]['roles'],[])
+        with self.assertRaises(ValueError):prepare(roster)
+        for bad in ([],[user,user|{'username':'alternate'}],[user|{'roles':['OPS']}],
+                    [user|{'person':'_bad'}],[user|{'username':'--staff'}]):
+            with self.assertRaises(ValueError):prepare(roster|{'users':bad},enroll=True)
 
     def test_signed_outbox_review(self):
         now=dt.datetime.now(dt.timezone.utc)

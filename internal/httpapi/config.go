@@ -37,7 +37,7 @@ func policy(ctx context.Context, t pgx.Tx, u string, b body, id int64) (pg.Objec
 				return nil, pg.Invalid
 			}
 			var ok bool
-			if e := t.QueryRow(ctx, `select exists(select 1 from principal where username=$1) and $2::text in ('ADMIN','REVIEWER','OPS','HANDLER','SOURCE_A','SOURCE_B','RECIPIENT','AUDITOR')`, b.Grant.Username, b.Grant.Role).Scan(&ok); e != nil {
+			if e := t.QueryRow(ctx, `select exists(select 1 from principal where username=$1 and provision_mode=$3) and $2::text in ('ADMIN','REVIEWER','OPS','HANDLER','SOURCE_A','SOURCE_B','RECIPIENT','AUDITOR')`, b.Grant.Username, b.Grant.Role, mode).Scan(&ok); e != nil {
 				return nil, e
 			}
 			if !ok || mode == "SHADOW" && b.Grant.Role == "RECIPIENT" {
@@ -81,6 +81,12 @@ func policy(ctx context.Context, t pgx.Tx, u string, b body, id int64) (pg.Objec
 		}
 	} else if g != nil {
 		if e := auth.Independent(ctx, t, u, g.Username); e != nil {
+			return nil, e
+		}
+		// Serialize grant changes and session revocation with login and
+		// credential rotation, including removal of the final grant.
+		var locked string
+		if e := t.QueryRow(ctx, "select username from principal where username=$1 for update", g.Username).Scan(&locked); e != nil {
 			return nil, e
 		}
 		q := "delete from role_grant where username=$1 and scope_id=$2 and role=$3"

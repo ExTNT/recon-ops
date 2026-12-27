@@ -1,0 +1,15 @@
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+secret/bootstrap created
+job.batch/maintenance-bootstrap-rgfvd
+job.batch/maintenance-bootstrap-rgfvd condition met
+{"time":"2026-12-27T11:18:48.341121216Z","level":"WARN","msg":"database_connect_pending","attempt":1,"version":"1.0.0-lab.8"}
+secret "bootstrap" deleted from recon namespace
+7
+TEST
+7

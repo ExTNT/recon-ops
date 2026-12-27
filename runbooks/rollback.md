@@ -9,3 +9,26 @@
 |数据库、归档或备份不兼容|隔离恢复，查增量和缺口，维护冻结。不得覆盖原库或删除审计。|最近共同点、只读核对、DBA 与复核人意见|
 
 首次上线没有旧包时，恢复获确认的原核对流程，由唯一输出者登记确认。切回前对比报告及接收人账目，核对停止时间内新到件和未闭环业务日。网络响应丢失时先按请求号或业务键查首次结果。只有独立复核、恢复链和切换窗口均有效时才能重新放行。
+
+## 账号模式迁移 013
+
+迁移前在隔离恢复副本盘点原有账号。现存角色必须只属于一种模式。没有角色的账号须有同一模式的已批准历史授权。下面的只读查询只输出无法确定模式的账号数。结果非零时，在受控范围核查原审计、权限与人员记录，解决归属问题后重新演练。
+
+```sql
+WITH modes AS (
+  SELECT p.username,
+         count(DISTINCT cur.mode) active_modes,
+         count(DISTINCT prev.mode) historical_modes
+  FROM principal p
+  LEFT JOIN role_grant g ON g.username=p.username
+  LEFT JOIN scope cur ON cur.id=g.scope_id
+  LEFT JOIN config_version c ON c.state='APPROVED'
+       AND c.grant_change->>'username'=p.username
+  LEFT JOIN scope prev ON prev.id=c.scope_id
+  GROUP BY p.username
+)
+SELECT count(*) FROM modes
+WHERE active_modes>1 OR (active_modes=0 AND historical_modes<>1);
+```
+
+目标版本包含 013 后，只有同样识别完整 001–013 摘要的已验证包可直接切回。只支持 012 的应用会拒绝新库。切换前须另存旧包与升级前共同点。若无法直接回退，保持冻结，按[恢复手册](recovery.md)另建旧版副本进行核查，逐项处理升级后的业务增量和接收方已知结果。严禁删除 provision_mode、降级迁移号或跳过启动检查。

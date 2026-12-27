@@ -53,7 +53,7 @@ func Bootstrap(ctx context.Context, d *pg.DB, b []byte) error {
 			return e
 		}
 		for _, u := range seed.Users {
-			if _, e := t.Exec(ctx, "insert into principal(username,person,hash) values($1,$2,$3)", u.Username, u.Person, hashes[u.Username]); e != nil {
+			if _, e := t.Exec(ctx, "insert into principal(username,person,hash,provision_mode) values($1,$2,$3,$4)", u.Username, u.Person, hashes[u.Username], seed.Mode); e != nil {
 				return e
 			}
 			for _, r := range u.Roles {
@@ -69,6 +69,38 @@ func Bootstrap(ctx context.Context, d *pg.DB, b []byte) error {
 			return e
 		}
 		return pg.Audit(ctx, t, seed.Scope, "system", pg.Token(), "BOOTSTRAP", pg.Object{"mode": seed.Mode})
+	})
+}
+
+// Enroll creates one identity in an existing scope's environment. It cannot
+// grant a role. The runtime user has no INSERT privilege on principal.
+func Enroll(ctx context.Context, d *pg.DB, b []byte) error {
+	var seed Seed
+	if config.Decode(b, &seed) != nil || !config.ID.MatchString(seed.Scope) || len(seed.Users) != 1 {
+		return pg.Invalid
+	}
+	u := seed.Users[0]
+	if !config.ID.MatchString(u.Username) || !config.ID.MatchString(u.Person) || len(u.Roles) != 0 ||
+		len(u.Password) < 14 || len(u.Password) > 72 || strings.TrimSpace(u.Password) != u.Password {
+		return pg.Invalid
+	}
+	h, err := bcrypt.GenerateFromPassword([]byte(u.Password), 12)
+	if err != nil {
+		return err
+	}
+	return d.Tx(ctx, func(t pgx.Tx) error {
+		var mode string
+		if err := t.QueryRow(ctx, "select mode from scope where id=$1 for share", seed.Scope).Scan(&mode); err != nil {
+			return err
+		}
+		if mode != seed.Mode {
+			return pg.Invalid
+		}
+		if err := pg.One(ctx, t, `insert into principal(username,person,hash,provision_mode)
+           values($1,$2,$3,$4) on conflict(username) do nothing`, u.Username, u.Person, string(h), mode); err != nil {
+			return err
+		}
+		return pg.Audit(ctx, t, seed.Scope, "system", pg.Token(), "ENROLL", pg.Object{"username": u.Username, "mode": mode})
 	})
 }
 
@@ -95,7 +127,7 @@ func Require(ctx context.Context, t pgx.Tx, u, s, roles string) error {
 }
 func Independent(ctx context.Context, t pgx.Tx, u, v string) error {
 	var ok bool
-	e := t.QueryRow(ctx, `select $1::text<>$2::text and not exists(select 1 from principal x join principal y using(person) where x.username=$1 and y.username=$2)`, u, v).Scan(&ok)
+	e := t.QueryRow(ctx, `select $1::text<>$2::text and not exists(select 1 from principal x join principal y on lower(x.person)=lower(y.person) where x.username=$1 and y.username=$2)`, u, v).Scan(&ok)
 	if e != nil {
 		return e
 	}
@@ -109,7 +141,7 @@ func Me(ctx context.Context, t pgx.Tx, u string) (pg.Object, error) {
 }
 func Login(ctx context.Context, d *pg.DB, u, password, req string) (pg.Object, error) {
 	var hash string
-	e := d.QueryRow(ctx, `select hash from principal where username=$1 and enabled and coalesce(locked_until,now())<=now()`, u).Scan(&hash)
+	e := d.QueryRow(ctx, `select hash from principal p where username=$1 and enabled and coalesce(locked_until,now())<=now() and exists(select from role_grant g where g.username=p.username)`, u).Scan(&hash)
 	if e != nil && !errors.Is(e, pgx.ErrNoRows) {
 		return nil, e
 	}
@@ -130,6 +162,9 @@ func Login(ctx context.Context, d *pg.DB, u, password, req string) (pg.Object, e
 			return e
 		}
 		m, e := Me(ctx, t, u)
+		if errors.Is(e, pgx.ErrNoRows) {
+			return Unauthorized
+		}
 		if e != nil {
 			return e
 		}
@@ -163,7 +198,7 @@ func Rotate(ctx context.Context, d *pg.DB, u, password string) error {
 
 func Governance(ctx context.Context, t pgx.Tx, scope string) error {
 	var ready bool
-	if e := t.QueryRow(ctx, `select exists(select 1 from role_grant a join principal p on p.username=a.username join role_grant b on a.scope_id=b.scope_id join principal q on b.username=q.username where a.scope_id=$1 and a.role='ADMIN' and b.role='REVIEWER' and p.person<>q.person and p.enabled and q.enabled) and not exists(select 1 from role_grant g join principal p using(username) where g.scope_id=$1 and g.role in ('SOURCE_A','SOURCE_B') group by p.person having count(distinct g.role)>1)`, scope).Scan(&ready); e != nil {
+	if e := t.QueryRow(ctx, `select exists(select 1 from role_grant a join principal p on p.username=a.username join role_grant b on a.scope_id=b.scope_id join principal q on b.username=q.username where a.scope_id=$1 and a.role='ADMIN' and b.role='REVIEWER' and lower(p.person)<>lower(q.person) and p.enabled and q.enabled) and not exists(select 1 from role_grant g join principal p using(username) where g.scope_id=$1 and g.role in ('SOURCE_A','SOURCE_B') group by lower(p.person) having count(distinct g.role)>1)`, scope).Scan(&ready); e != nil {
 		return e
 	}
 	if !ready {

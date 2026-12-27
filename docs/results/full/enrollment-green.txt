@@ -1,0 +1,15 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · enrollment
+=== RUN   TestAccountEnrollment
+--- PASS: TestAccountEnrollment (2.63s)
+PASS
+ok  	recon/tests/integration	2.635s
+waiting for server to shut down.... done
+server stopped

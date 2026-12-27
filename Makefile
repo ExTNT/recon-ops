@@ -69,3 +69,6 @@ reproduce:
 .PHONY: test-shadow
 test-shadow:
 	@bash ops/test-db.sh shadow
+.PHONY: test-enrollment
+test-enrollment:
+	@bash ops/test-db.sh enrollment

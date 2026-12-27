@@ -7,7 +7,7 @@ import stat
 import sys
 
 ACTIONS = {
-    'activate', 'upgrade', 'rollback', 'drill', 'resume', 'restore', 'rotate',
+    'activate', 'upgrade', 'rollback', 'drill', 'resume', 'restore', 'rotate', 'enroll',
     'qualify', 'freeze', 'review-day', 'review-outbox',
 }
 

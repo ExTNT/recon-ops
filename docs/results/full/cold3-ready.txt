@@ -1,0 +1,23 @@
+waiting for provisioned cold3
+Sun Dec 27 11:07:40 AM UTC 2026
+recon-cold3
+Enforcing
+NTPSynchronized=yes
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+enp0s1           UP             52:54:00:12:34:56 <BROADCAST,MULTICAST,UP,LOWER_UP>
+NAME="Fedora Linux"
+VERSION_ID=44
+sr0   rom   366K cidata
+sr1   rom  1024M
+zram0 disk    8G zram0
+vda   disk   64G
+vda1  part    2M
+vda2  part  100M EFI
+vda3  part 63.9G fedora
+vdb   disk    5G RECON_INBOX
+vdc   disk    5G RECON_UPLOADS
+vdd   disk   17G RECON_ARCHIVE
+vde   disk   17G RECON_REPORTS
+vdf   disk   17G RECON_WORK
+vdg   disk   32G RECON_PGDATA
+vdh   disk   62G RECON_BACKUP

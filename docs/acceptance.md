@@ -48,7 +48,7 @@ make acceptance-report
 ## 工具链与部署证据
 
 - 见[环境盘点](host-inventory.md)及[运行边界](operations-boundary.md)。PostgreSQL 16.15 同时验证串行和独立监听服务，集群数据库为 16.16。正式应用通过 pgx 访问数据库。
-- 通过 [make verify](results/full/verify-1.txt)、[竞态检查](results/race-final.txt)和[故障回归](results/fault-final.txt)。覆盖 001–012 迁移、角色约束、Go 测试与 vet、门户构建、ShellCheck、compact 37 项和 standard 41 项资源渲染、告警及备份。
+- 通过 [make verify](results/full/verify-1.txt)、[竞态检查](results/race-final.txt)和[故障回归](results/fault-final.txt)。覆盖 001–012 迁移、角色约束、Go 测试与 vet、门户构建、ShellCheck、compact 37 项和 standard 41 项资源渲染、告警及备份。追加 [013 迁移及旧账号归属测试](results/full/revoke-mode-green.txt)和[零角色增员、独立授权及撤销](results/full/auth-boundary.txt)。
 - 使用 JDK 17、Maven 3.9.11 和锁定的依赖构建 WAR。已在 [Nginx → Tomcat 10.1 → Go → PostgreSQL](results/full/browser-green1.txt) 和 [K3s 离线安装](results/full/cold2-e2e5.txt)上各自验证真实浏览器操作。
 - [离线重建](results/full/lab8-airgap.txt)使用全新目录、空 Go 缓存及 238 件 Maven 工件，recon、recon-load 和 ops.war 字节相同。整包镜像、压缩文件和固定输入各按发布摘要校验。实测构建号、先后次序和失败原因见[隔离验证](lab-validation.md)。
 - 工程组件包供源码验证，首装使用完整的 recon-ops 发行包及[安装手册](../runbooks/install.md)。目标方仍需独立核准软件来源、包摘要、配置与物理设备。

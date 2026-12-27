@@ -8,7 +8,7 @@
 |P02|业务约定|VERIFIED|`contracts/manifest.schema.json`、`contracts/trades-v1.md`、`tests/fixtures/`、`internal/domain/`|`make test-contract`|字段、摘要及非法输入通过，见 results/local-final.txt|双方批准真实业务口径|
 |P03|运行边界|VERIFIED|`configs/schema/`、`docs/operations-boundary.md`、`internal/config/`|`make test-config`|配置和范围隔离通过，见 results/local-final.txt|真实范围待确认|
 |P04|持久化|VERIFIED|`deploy/storage/`、`ops/check-volumes.sh`、`internal/storage/`|`make test-storage`|实例标记、路径和配额通过，见 results/local-final.txt|客机七个独立文件系统和容器重启已验证，物理隔离见 A23|
-|P05|数据库迁移|VERIFIED|`db/migrations/`、`internal/store/pg/`、`cmd/recon/main.go`|`make test-db`|12 次迁移、漂移保护、前缀升级回滚通过，见 results/fault-final.txt|已测两版兼容回退，见 lab-validation.md。正式上版待提供|
+|P05|数据库迁移|VERIFIED|`db/migrations/`、`internal/store/pg/`、`cmd/recon/main.go`|`make test-db`|13 次迁移、漂移保护、前缀升级回滚通过，见 results/full/revoke-mode-green.txt|已测两版兼容回退，见 lab-validation.md。正式上版待提供|
 |P06|同机接入|VERIFIED|`internal/ingest/`、`internal/ingest/database_test.go`|`make test-ingest`|A02–05 接入及原件留存，见 acceptance-results.md|复核正式来源的 UID 和目录|
 |P07|交易日历|VERIFIED|`internal/calendar/`、`tests/fixtures/calendar/`|`make test-calendar`|跨日、休市、缺日历和长停机通过，见 results/download.txt|真实日历须签批|
 |P08|调度与巡检|VERIFIED|`internal/schedule/scan.go`、`internal/store/pg/db.go`、`cmd/recon/main.go`|`make test-scan`|A01、A06 及 A07 双扫描与补跑通过，见 results/full/pg-service-1.txt|现场验证定时任务|
@@ -107,3 +107,5 @@
 - 2026-12-27 P26 第三组 make test-load 完成 1500 万行合成输入，三轮 300 万行全差异最慢 174.860 秒、Worker 最慢 60.299 秒、最低 49752 行/秒。二倍档受限退出 3，恢复后 20000 条差异核验通过。五个候选均待复核，正式报告与发件均为零。10 份普通日志 1476 行抽检通过。见 results/full/load-3.txt、../tests/bench/service-20261227T105720Z.ndjson。此为开发机原生测量，A20 另需专机。
 - 2026-12-27 P21、P26 提交 4d92dbb 构建 lab.9，发行 SHA-256 `202685b5f308d44b578aa8a37596a017e4a1abc3e2a2571ddc4377781e5e3ae1`。make test-ops、test-images、reproduce 通过。见 results/full/qualification-sampling-ops.txt、lab9-{images,reproduce}.txt。新建 cold3 空机从 lab.8 启动离线安装。
 - 2026-12-27 P27、P28 新增 `make test-shadow`，将正式核验查询提取到 db/shadow.sql，使用真实数据库、归档、双人角色、两侧上传与独立手工算例核对合成首日与五个有效日。影子发布后无投递、领取、回执。11 条拒绝路径、make test-db 竞态与 make test-ops 31 项通过。见 results/full/shadow-chain-{red,green}.txt、db-shadow.txt。未接触正式对照方或签署 A24。
+- 2026-12-27 P05、P17、P30 复现撤销全部角色后可跨环境再授权的缺陷。迁移 013 将账号绑定到原模式，限制运行账号修改范围，独立审批按人员编号忽略大小写。模式不明的存量账号不能仅依草稿推断，整笔迁移回滚。增加已有范围增员、零角色登录拒绝、分离授权、会话撤销、维护任务独立临时 Secret。make test-sql test-enrollment test-ops test-standalone test-db test-fault 全部通过，含两轮并发与 32 项运维测试。见 results/full/{revoke-mode,enrollment,credential-job}-{red,green}.txt、auth-boundary.txt。013 库不可直接交给只支持 012 的包，详见回退手册。
+- 2026-12-27 P19、P21 cold3 空机、回环网络、授时有效、SELinux Enforcing。11:07:53–11:18:12 UTC，619 秒从只读 ISO 安装 lab.8，冻结状态通过 6 个控制器核对。命名空间内无外部路由，外部仓库请求为零。7 个专用 TEST 账号，无 RECIPIENT。见 results/full/cold3-{ready,network8,init8,bootstrap8}.txt。

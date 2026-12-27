@@ -1,0 +1,3 @@
+2026-12-27 19:14:30.646 CST [383011] ERROR:  grant lost original mode after revocation
+PostgreSQL stand-alone backend 16.15
+make: *** [Makefile:49: test-sql] Error 1
