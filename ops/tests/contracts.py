@@ -515,6 +515,7 @@ with qualify.measurements(Path(sys.argv[1]),'2026-12-20',1500000,'all') as write
                              slowest_app_statement={'calls':1,'max_ms':1},
                              rejected_disk_budget_exit=3 if n==2000000 else None))
         self.assertEqual(qualify.peak_summary(runs)['failed_days'],[])
+        qualify.enforce_budget(qualify.peak_summary(runs))
         runs[1].update(worker_seconds=700,rows_per_second=3000000/700,end_to_end_seconds=723)
         runs[2].update(end_to_end_seconds=905)
         result=qualify.peak_summary(runs)
@@ -522,7 +523,8 @@ with qualify.measurements(Path(sys.argv[1]),'2026-12-20',1500000,'all') as write
         self.assertEqual(result['slowest_candidate_day'],'2026-12-20')
         self.assertEqual(result['slowest_worker_day'],'2026-12-19')
         self.assertEqual(result['peak_runs'],3)
-        with self.assertRaises(SystemExit): qualify.check_result(runs[1])
+        with self.assertRaisesRegex(SystemExit,'^FAIL '): qualify.check_result(runs[1])
+        with self.assertRaisesRegex(SystemExit,'^FAIL .*2026-12-19,2026-12-20$'): qualify.enforce_budget(result)
         for wrong in (runs[:-1],runs[:2]+[runs[1]]+runs[3:],runs[::-1]):
             with self.assertRaises(SystemExit): qualify.peak_summary(wrong)
         for bad in (dict(conserved=False),dict(rows_per_second=999999),dict(end_to_end_seconds=0),

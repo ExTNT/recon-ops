@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 TOP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOP/'ops'))
-from qualify import (PLAN, SwapMonitor, check_measurements, disk_counters, peak_summary, perf_catalog, reset_statements,
+from qualify import (PLAN, SwapMonitor, check_measurements, disk_counters, enforce_budget, peak_summary, perf_catalog, reset_statements,
                      slowest_statement, validate_storage, verify_controls, verify_overload, vm_counters)
 from point import verify_refs
 from release import require
@@ -247,7 +247,7 @@ def main(pid):
             "unintended output or missing batch")
     summary=peak_summary(records)
     print("peak summary",json.dumps(summary))
-    require(not summary['failed_days'],'capacity below target on '+','.join(summary['failed_days']))
+    enforce_budget(summary)
 
 
 if __name__=='__main__':

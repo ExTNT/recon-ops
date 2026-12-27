@@ -1,0 +1,14 @@
+Sun Dec 27 13:48:39 UTC 2026
+     10 archive
+      1 point
+      5 reports
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+point=recon_20261227T134847Z age=142 base=20261227-112022F
+Sun Dec 27 13:51:13 UTC 2026
+790|0

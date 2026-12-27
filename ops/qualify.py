@@ -58,13 +58,22 @@ def reset_statements(sql):
 
 
 def slowest_statement(sql):
+    # Identical normalized SQL can be split between multiple query IDs.
+    # Keep both the slowest single ID and all its same-text top-level peers.
     fields=sql("""SELECT queryid,calls,round(max_exec_time::numeric,3),round(total_exec_time::numeric,3),
-             substring(ltrim(query) from '^[A-Za-z]+') FROM recon_perf.pg_stat_statements
+             substring(ltrim(query) from '^[A-Za-z]+'),count(*) over peers,sum(calls) over peers,
+             round((sum(total_exec_time) over peers)::numeric,3)
+             FROM recon_perf.pg_stat_statements
              WHERE userid='recon_app'::regrole AND dbid=(SELECT oid FROM pg_database WHERE datname=current_database())
-             ORDER BY max_exec_time DESC LIMIT 1""").split('|')
-    require(len(fields)==5 and re.fullmatch('[A-Za-z]+',fields[4]), 'statement statistics unavailable')
-    return dict(query_id=fields[0],calls=int(fields[1]),max_ms=float(fields[2]),
-                total_ms=float(fields[3]),operation=fields[4])
+             WINDOW peers AS (PARTITION BY query,toplevel)
+             ORDER BY max_exec_time DESC,queryid LIMIT 1""").split('|')
+    require(len(fields)==8 and re.fullmatch('[A-Za-z]+',fields[4]), 'statement statistics unavailable')
+    stats=dict(query_id=fields[0],calls=int(fields[1]),max_ms=float(fields[2]),
+               total_ms=float(fields[3]),operation=fields[4],same_text_ids=int(fields[5]),
+               same_text_calls=int(fields[6]),same_text_ms=float(fields[7]))
+    require(stats['same_text_ids']>=1 and stats['same_text_calls']>=stats['calls'] and
+            stats['same_text_ms']>=stats['total_ms']>=stats['max_ms'], 'inconsistent statement counters')
+    return stats
 
 
 def vm_counters():
@@ -292,8 +301,13 @@ def peak_ok(result):
 
 def check_result(result):
     check_measurements(result)
-    if result['rows_per_source']==1500000:
-        require(peak_ok(result),'capacity below target')
+    if result['rows_per_source']==1500000 and not peak_ok(result):
+        raise SystemExit('FAIL capacity below target')
+
+
+def enforce_budget(summary):
+    if summary['failed_days']:
+        raise SystemExit('FAIL capacity below target on '+','.join(summary['failed_days']))
 
 
 def peak_summary(records):
@@ -446,7 +460,7 @@ def main(scope, dates, out, generator, *, root=ROOT, sql=query, resources=sample
     summary=peak_summary(records)
     save_result(out/'peaks.json',summary)
     print('peak candidate seconds',slow['end_to_end_seconds'],'evidence',out)
-    require(not summary['failed_days'],'capacity below target on '+','.join(summary['failed_days']))
+    enforce_budget(summary)
 
 
 if __name__=='__main__':

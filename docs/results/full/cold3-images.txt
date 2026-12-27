@@ -1,0 +1,9 @@
+Sun Dec 27 13:48:23 UTC 2026
+POD                                 IMAGE                                ID                                                                        RESTARTS
+api-774d64cb77-gjwrk                localhost/recon/engine:1.0.0-lab.9   sha256:0fb1cb03251c8bac7b025e3713311e36efe1d1572a872fac4ec60cb03def1c53   0
+db-0                                localhost/recon/db:1.0.0-lab.8       sha256:73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d   0
+dispatch-7c4cf97d47-8gwz5           localhost/recon/engine:1.0.0-lab.9   sha256:0fb1cb03251c8bac7b025e3713311e36efe1d1572a872fac4ec60cb03def1c53   0
+portal-698fdfc9d7-9hxlc             localhost/recon/portal:1.0.0-lab.9   sha256:362f3dd7321dd91bade66642a96a11b280ad0f77327c1d0ab169bd0ddd710809   0
+scan-29972986-zqd9m                 localhost/recon/engine:1.0.0-lab.9   sha256:0fb1cb03251c8bac7b025e3713311e36efe1d1572a872fac4ec60cb03def1c53   0
+scan-29972988-fv4mq                 localhost/recon/engine:1.0.0-lab.9   sha256:0fb1cb03251c8bac7b025e3713311e36efe1d1572a872fac4ec60cb03def1c53   0
+worker-f965d859-jvkhf               localhost/recon/engine:1.0.0-lab.9   sha256:0fb1cb03251c8bac7b025e3713311e36efe1d1572a872fac4ec60cb03def1c53   0

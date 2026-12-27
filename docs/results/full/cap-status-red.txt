@@ -1,0 +1,19 @@
+test_capacity_all_rounds (__main__.Operations.test_capacity_all_rounds) ... FAIL
+
+======================================================================
+FAIL: test_capacity_all_rounds (__main__.Operations.test_capacity_all_rounds)
+----------------------------------------------------------------------
+SystemExit: BLOCKED capacity below target
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/turing/Code/recon-ops/ops/tests/contracts.py", line 525, in test_capacity_all_rounds
+    with self.assertRaisesRegex(SystemExit,'^FAIL '): qualify.check_result(runs[1])
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "^FAIL " does not match "BLOCKED capacity below target"
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

@@ -1,0 +1,4 @@
+{'query_id': '-1578539979497132131', 'calls': 14, 'max_ms': 1631.626, 'total_ms': 14958.845, 'operation': 'with'}
+Traceback (most recent call last):
+  File "<stdin>", line 18, in <module>
+KeyError: 'same_text_calls'

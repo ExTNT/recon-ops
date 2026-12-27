@@ -1,0 +1,1 @@
+{'query_id': '-1578539979497132131', 'calls': 14, 'max_ms': 1631.626, 'total_ms': 14958.845, 'operation': 'with', 'same_text_ids': 2, 'same_text_calls': 20, 'same_text_ms': 21177.168}

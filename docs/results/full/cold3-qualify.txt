@@ -1,0 +1,18 @@
+make: Entering directory '/srv/recon/releases/1.0.0-lab.9'
+bash ops/qualify.sh
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+2026-12-18 skew files to candidate 164.152965902 worker 106.01548480987549
+2026-12-19 all files to candidate 2321.807227999 worker 2210.478105068207
+2026-12-20 all files to candidate 2361.784635637 worker 2234.8004088401794
+2026-12-21 all files to candidate 2340.313987362 worker 2246.7891199588776
+2026-12-22 mixed files to candidate 475.372634421 worker 297.94998812675476
+peak candidate seconds 2361.784635637 evidence /var/lib/recon/qualify/QA_C3_PERF9
+BLOCKED capacity below target on 2026-12-19,2026-12-20,2026-12-21
+make: *** [Makefile:45: qualify] Error 1
+make: Leaving directory '/srv/recon/releases/1.0.0-lab.9'

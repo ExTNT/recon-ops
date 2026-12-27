@@ -1,0 +1,18 @@
+Sun Dec 27 13:48:58 UTC 2026
+1.0.0-lab.9
+{"frozen" : false, "principals" : 7, "recipient_grants" : 0, "expected" : 10, "batches" : 5, "attempts" : 5, "candidates" : 5, "reports" : 0, "deliveries" : 0, "outbox" : 0, "receipts" : 0}
+2026-12-18|REVIEW_PENDING|SUCCEEDED|10000|
+2026-12-19|REVIEW_PENDING|SUCCEEDED|1500000|
+2026-12-20|REVIEW_PENDING|SUCCEEDED|1500000|
+2026-12-21|REVIEW_PENDING|SUCCEEDED|1500000|
+2026-12-22|REVIEW_PENDING|SUCCEEDED|20000|
+ActiveState=activating
+Result=success
+recon_20261227T134531Z
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vdg         32G  6.5G   25G  21% /srv/recon/pgdata
+/dev/vdd         17G 1004M   16G   6% /srv/recon/archive
+/dev/vdb        4.9G 1003M  3.8G  21% /srv/recon/inbox
+/dev/vdf         17G  2.1M   17G   1% /srv/recon/work
+/dev/vde         17G  597M   16G   4% /srv/recon/reports
+/dev/vdh         61G  4.8G   56G   8% /mnt/recon-backup

@@ -1,0 +1,19 @@
+Sun Dec 27 13:48:08 UTC 2026
+Filename				Type		Size		Used		Priority
+compact
+16.16 (Debian 16.16-1.pgdg12+1)
+2026-12-22|RUNNING|RUNNING|20000
+POD                                 IMAGE                                RESTARTS
+api-774d64cb77-gjwrk                localhost/recon/engine:1.0.0-lab.9   0
+db-0                                localhost/recon/db:1.0.0-lab.8       0
+dispatch-7c4cf97d47-8gwz5           localhost/recon/engine:1.0.0-lab.9   0
+maintenance-bootstrap-rgfvd-44m27   localhost/recon/engine:1.0.0-lab.8   0
+maintenance-freeze-5qstz-87sqh      localhost/recon/engine:1.0.0-lab.8   0
+maintenance-freeze-wsvh5-8zrt6      localhost/recon/engine:1.0.0-lab.8   0
+maintenance-open-b9crb-kcbcf        localhost/recon/engine:1.0.0-lab.9   0
+maintenance-open-w8wt8-fcsh6        localhost/recon/engine:1.0.0-lab.8   0
+migrate-1-0-0-lab-8-425s2           localhost/recon/engine:1.0.0-lab.8   0
+migrate-1-0-0-lab-9-wpvbr-z6wcs     localhost/recon/engine:1.0.0-lab.9   0
+portal-698fdfc9d7-9hxlc             localhost/recon/portal:1.0.0-lab.9   0
+scan-29972984-r9llh                 localhost/recon/engine:1.0.0-lab.9   0
+scan-29972986-zqd9m                 localhost/recon/engine:1.0.0-lab.9   0

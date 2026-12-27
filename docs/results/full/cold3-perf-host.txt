@@ -1,0 +1,48 @@
+kernel=Linux 6.19.10-300.fc44.x86_64 x86_64 GNU/Linux uid=0
+NAME="Fedora Linux"
+VERSION_ID=44
+UTC=2026-12-27T11:35:15Z
+cpu=4 memoryKiB=8362596
+go missing
+java missing
+javac missing
+mvn missing
+pg_ctl (PostgreSQL) 16.15
+psql (PostgreSQL) 16.15
+docker missing
+k3s version v1.34.13+k3s1 (b3bd2818)
+Client Version: v1.34.13+k3s1
+nginx version: nginx/1.30.9
+shellcheck missing
+selinux=Enforcing
+k3s_owner=check_instance
+port=8443 busy
+port=6443 busy
+sr0   rom    366K iso9660 cidata
+sr1   rom  922.6M udf     RECON
+zram0 disk     8G swap    zram0
+vda   disk    64G
+vda1  part     2M
+vda2  part   100M vfat    EFI
+vda3  part  63.9G btrfs   fedora
+vdb   disk     5G ext4    RECON_INBOX
+vdc   disk     5G ext4    RECON_UPLOADS
+vdd   disk    17G ext4    RECON_ARCHIVE
+vde   disk    17G ext4    RECON_REPORTS
+vdf   disk    17G ext4    RECON_WORK
+vdg   disk    32G ext4    RECON_PGDATA
+vdh   disk    62G ext4    RECON_BACKUP
+Filesystem     Inodes IUsed IFree IUse% Mounted on
+/dev/vda3           0     0     0     - /
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda3        64G  4.1G   60G   7% /
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+development=BLOCKED go
+deployment=CHECKED
+production=BLOCKED A18_offline_test A20_capacity A23_restore A24_shadow A25_cutover A26_signoff
