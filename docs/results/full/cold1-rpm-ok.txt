@@ -1,0 +1,10 @@
+195 RPM signatures, package identities and architectures verified
+[32/32] Total                           100% |   0.0   B/s |   0.0   B |  00m00s
+Running transaction
+Importing OpenPGP key 0x6D9F90A6:
+ UserID     : "Fedora (44) <fedora-44-primary@fedoraproject.org>"
+ Fingerprint: 36F612DCF27F7D1A48A835E4DBFCF71C6D9F90A6
+ From       : file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-44-x86_64
+The key was successfully imported.
+Warning: skipped OpenPGP checks for 2 packages from repository: @commandline
+Complete!

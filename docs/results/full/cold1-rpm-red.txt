@@ -1,0 +1,13 @@
+profile=compact root=/srv/recon config=/etc/recon backup=/mnt/recon-backup portal=https://127.0.0.1:8443/ops/
+release inventory and image configuration digests verified
+/etc/recon/portal.crt: OK
+Certificate will not expire
+195 RPM signatures, package identities and architectures verified
+Updating and loading repositories:
+ recon-media                            100% |   1.2 MiB/s |  73.2 KiB |  00m00s
+Repositories loaded.
+--------------------------------------------------------------------------------
+[32/32] Total                           100% |  19.0 MiB/s |  30.5 MiB |  00m02s
+Running transaction
+Transaction failed: Signature verification failed.
+OpenPGP check for package "nginx-core-2:1.30.9-2.fc44.x86_64" (/var/cache/libdnf5/recon-media-34c84944aca5c42b/packages/nginx-core-1.30.9-2.fc44.x86_64.rpm) from repo "recon-media" has failed: The repository does not have any OpenPGP keys configured.

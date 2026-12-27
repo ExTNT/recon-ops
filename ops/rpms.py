@@ -78,9 +78,11 @@ def main(action, root):
         cmd = ["dnf", "-y", "--no-plugins", "--repo=recon-media",
                "--repofrompath=recon-media," + root.as_uri(), "--setopt=install_weak_deps=False",
                "--setopt=recon-media.pkg_gpgcheck=True", "--setopt=recon-media.metadata_expire=0",
+               "--setopt=recon-media.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-44-x86_64",
                "--setopt=recon-media.skip_if_unavailable=False", "install", *TOOLS,
                *(packages[name] for name in VENDOR)]
-        subprocess.run(cmd, check=True)
+        result = subprocess.run(cmd, check=False)
+        require(result.returncode == 0, f"offline DNF transaction exited {result.returncode}")
 
 
 if __name__ == "__main__":

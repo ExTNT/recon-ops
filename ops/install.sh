@@ -70,7 +70,9 @@ printf '%s\n' "$profile" >/etc/recon/profile
 install -m 0644 /etc/recon/ca.crt /etc/recon-ca.crt
 install -m 0644 /etc/recon/instance /etc/recon-id
 install -d -o nginx -g nginx -m 0700 /var/lib/recon/nginx
+selinux=()
 if [[ $(getenforce 2>/dev/null || :) == Enforcing ]]; then
+    selinux=(--selinux)
     restorecon -RF /var/lib/recon/nginx /etc/recon
 fi
 chgrp nginx /etc/recon /etc/recon/{portal.key,portal.crt,ca.crt}
@@ -81,9 +83,10 @@ cp /etc/recon/instance /srv/recon/pgdata/.allow-init
 chown 999:999 /srv/recon/pgdata/.allow-init
 install -d /var/lib/rancher/k3s/agent/images /etc/systemd/system/k3s.service.d
 install -m 0755 "$release/k3s" /usr/local/bin/k3s
+if ((${#selinux[@]})); then restorecon /usr/local/bin/k3s; fi
 install -m 0600 "$release/k3s-airgap-images-amd64.tar.zst" /var/lib/rancher/k3s/agent/images/
 install -m 0644 "$release/deploy/systemd/k3s-volumes.conf" /etc/systemd/system/k3s.service.d/volumes.conf
-INSTALL_K3S_SKIP_DOWNLOAD=true INSTALL_K3S_SKIP_SELINUX_RPM=true sh "$release/install.sh" server --secrets-encryption --disable=traefik,servicelb,local-storage --write-kubeconfig-mode=600
+INSTALL_K3S_SKIP_DOWNLOAD=true INSTALL_K3S_SKIP_SELINUX_RPM=true sh "$release/install.sh" server "${selinux[@]}" --secrets-encryption --disable=traefik,servicelb,local-storage --write-kubeconfig-mode=600
 # A newly started API server can be ready before the kubelet registers its Node.
 for ((attempt=1;attempt<=30;attempt++)); do
     if nodes=$(kc get nodes -o name --request-timeout=4s 2>/dev/null) && [[ -n $nodes ]]; then break; fi

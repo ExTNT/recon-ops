@@ -67,3 +67,4 @@
 - 2026-12-27 生成 1.0.0-lab.1 断网安装介质，包含 5 个显式 linux/amd64 镜像、K3s、WAR、二进制和本地 RPM 仓库。入口、容器和版本清单摘要校验成功。见 results/full/build-lab1.txt。Fedora 44 Cloud 基础镜像通过发行版签名清单和 qemu-img check。以独立卷及仅回环网络启动空缓存虚拟机。
 - 2026-12-27 隔离虚机第一次预检拒绝 Btrfs 系统盘的匿名设备号，未创建实例。ops/check-volumes.sh 改为读取系统盘所有 Btrfs 成员设备并核对每个底层盘，普通盘使用未填充空格的设备号。复测七个标识和 195 个包签名通过。证据 cold1-storage-red.txt、cold1-storage-ok.txt 位于 results/full。
 - 2026-12-27 Chromium 159 经 HTTPS 实际上传 A、B，复核 DIFF，首版签收、分派，B 更正至 MATCHED，旧审批重放不改变当前版本，第二次签收成功。初始附加断言错误地从基础表读取消失状态，改为同时检查 case_work 当前视图和原始行、历史分派事件。复跑遇到 TIME_WAIT，使用带监听检查的端口预检。最终检查通过，11 个文件、256 行普通日志通过已知敏感值检查。见 results/full/browser-red1.txt、browser-red2.txt、browser-green1.txt。独立审查与断网机复测另记。
+- 2026-12-27 1.0.0-lab.2 在 Fedora 44 Cloud 的 DNF 事务检查暴露本地仓库未指定 Fedora GPG 密钥。增加目标发行版公钥路径后，实际 DNF 测试事务通过。两个第三方文件使用独立临时密钥环按名称限定签名方，未将其签名方授予系统全局。见 results/full/cold1-rpm-red.txt 和 cold1-rpm-ok.txt。K3s 在宿主 SELinux Enforcing 时显式启用容器策略。
