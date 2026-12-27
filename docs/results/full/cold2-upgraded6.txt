@@ -1,0 +1,25 @@
+Sun Dec 27 10:26:55 UTC 2026
+pg identity stable
+book identity stable
+pvc identity stable
+secrets identity stable
+mounts identity stable
+Release 1.0.0-lab.6
+Book lines 28
+89f164d11b7dd2161a598f65b266a345e448e15267ff709fce8b1ca044cc1f47
+7|t
+12
+8
+3
+PUBLISHED|2
+REVIEW_PENDING|3
+1|SUPERSEDED|1
+2|CURRENT|2
+SENT|2
+2|2
+5
+5
+ca1b17f4-72d2-4eff-a287-dd24e8ce2fff localhost/recon/db:1.0.0-lab.5
+true localhost/recon/engine:1.0.0-lab.6
+runtime 1.0.0-lab.6 frozen verified 6 controllers, image IDs, volumes, policies, settings and local routing
+Sun Dec 27 10:27:15 UTC 2026

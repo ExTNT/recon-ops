@@ -1,0 +1,25 @@
+Sun Dec 27 10:20:52 UTC 2026
+pg identity stable
+book identity stable
+pvc identity stable
+secrets identity stable
+mounts identity stable
+Release 1.0.0-lab.5
+Book lines 28
+89f164d11b7dd2161a598f65b266a345e448e15267ff709fce8b1ca044cc1f47
+6|f
+12
+8
+3
+PUBLISHED|2
+REVIEW_PENDING|3
+1|SUPERSEDED|1
+2|CURRENT|2
+SENT|2
+2|2
+5
+5
+521b5b3e-645b-4265-8421-c8ed2f985db0 localhost/recon/db:1.0.0-lab.5
+false localhost/recon/engine:1.0.0-lab.5
+runtime 1.0.0-lab.5 active verified 6 controllers, active image IDs, settings and local routing
+Sun Dec 27 10:21:12 UTC 2026

@@ -22,7 +22,7 @@
 |P16|Go API|VERIFIED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api`|Go 处理器、幂等与契约测试，见 results/local-final.txt|实际 HTTPS 链通过，见 results/full/browser-green1.txt|
 |P17|身份权限|IMPLEMENTED|`internal/auth/`、`internal/store/pg/db.go`、`docs/rbac.md`、`tests/security/`|`make test-auth`|只读拒绝、自审、撤权和审计通过，见 results/download.txt|A17 待独立脱敏审查|
 |P18|运维门户|VERIFIED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal`|开发 WAR 及脚本通过，见 results/portal-final.txt|断网 Chromium 双修订通过，见 results/full/cold2-e2e5.txt|
-|P19|单节点 K3s|IMPLEMENTED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见 results/local-final.txt|已实际部署，待 Pod 重建与启动恢复|
+|P19|单节点 K3s|IMPLEMENTED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见 results/local-final.txt|隔离机数据库 Pod 重建和启动恢复通过，见 lab-validation.md|
 |P20|入口联调|VERIFIED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|入口 TLS、API 正向探针、数据库负向探针通过，见 results/full/cold2-verify5.txt|Service 重建及告警通过，见 results/full/cold2-service.txt|
 |P21|离线发布|IMPLEMENTED|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|空机全程离线安装，见 results/full/cold2-init5.txt|重复安装已通过，待升级、回退与交接包|
 |P22|监控|VERIFIED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`runbooks/alerts.md`|`make test-alerts`|主机巡检中断和恢复测试，见 results/local-final.txt|停扫、停 Worker、停 K3s 及恢复已实测，见 lab-validation.md|
@@ -32,7 +32,7 @@
 |P26|性能与权限|IMPLEMENTED|`tests/perf/`、`tests/security/`、`ops/capacity.sh`|`make qualify`|多档纯引擎及三轮数据库压测，见 ../tests/bench/README.md|A17、A20 待目标机|
 |P27|开始影子运行|BLOCKED|`ops/shadow.sh`、`docs/shadow/baseline.md`|`make shadow-check`|已实现影子验证与签名核对，见 results/blocked.txt|缺获批基准和首日独立证据|
 |P28|影子核对|BLOCKED|`ops/compare-shadow.sh`、`docs/shadow/ledger.csv`|`make shadow-verify`|已实现五日核验入口，见 results/blocked.txt|A24 缺五个连续有效日|
-|P29|切换与回退|BLOCKED|`ops/cutover.sh`、`runbooks/change.md`、`runbooks/rollback.md`|`make drill-cutover`|冻结、切换与回退脚本已实现，见 results/blocked.txt|A25 缺演练及获批窗口|
+|P29|切换与回退|BLOCKED|`ops/cutover.sh`、`runbooks/change.md`、`runbooks/rollback.md`|`make drill-cutover`|冻结、切换与回退脚本已实现，见 results/blocked.txt|V06 已在隔离环境排空恢复，A25 待正式业务口径和独立授权|
 |P30|交接|IMPLEMENTED|`README.md`、`runbooks/handover.md`、`docs/acceptance.md`、`docs/known-limitations.md`|`make handover-check`|文档清点通过，见 results/handover.txt|A26 待两批观察与独立签收|
 
 ## 执行日志
@@ -96,3 +96,4 @@
 - 2026-12-27 P21、P30 初查 lab.6 的离线文档有 11 个相对链接在部署包外。新增 ops/installed_docs.py 递归检查，只补入引用的公开材料。遗漏的抵消样例已补齐，未批准文件引用拒绝。make test-deploy 通过，见 results/full/manual-links-red.txt、manual-golden-red.txt 和 manual-links-green.txt。
 - 2026-12-27 P21、P30 新增 SOURCE.sha256 并通过物料清单关联构建输入和三个可执行制品。新增 make reproduce，使用临时空 Go 缓存和锁定的本地 Maven 仓库重编译并逐字节比较。先验证失败，再通过摘要漂移和拒绝符号链接测试。make test-ops 25 项通过，见 results/full/source-manifest-{red,green}.txt 和 rebuild-preflight.txt。实包复现结果另记。
 - 2026-12-27 P21 构建 1.0.0-lab.7 及镜像内 WAL 恢复通过。首次离线重编时 Java 网关检查找不到 contracts/operations.json，补带契约后 WAR 字节仍有差异。逐条核对 ZIP，内容一致，权限受 umask 影响。临时修正后两个 Go 程序和 WAR 全部与原件一致。见 results/full/lab7-reproduce.txt、lab7-reproduce-contract.txt、lab7-reproduce-mask.txt。已把两端构建的源文件权限和环境统一，发布 WAR 改用独立目录，工程包支持绑定指定发行版。新增门禁先失败再通过，见 results/full/war-stage-{red,green}.txt。下版用原命令复验。
+- 2026-12-27 P05、P19、P21、P23、P29 隔离 V06 用时 133 秒，冻结、排空、逐份核对与恢复后 28 行摘要一致。V01 用时 316 秒完成 lab.5 至 lab.6 冻结替换，核对 12 份迁移摘要、账号、卷和身份，恢复后门户读候选并提交未批准的更正申请。见 lab-validation.md。旧定时备份等待期间换版退出，已在新版补做并保留证据。选定包含申请的 recon_20261227T103122Z 验证完整恢复。

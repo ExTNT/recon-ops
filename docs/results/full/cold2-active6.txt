@@ -1,0 +1,46 @@
+Sun Dec 27 10:28:16 UTC 2026
+recon_20261227T102708Z
+Isolated TEST fixture QA_C2_NEW6 activate 1.0.0-lab.6 to 1.0.0-lab.6 recon_20261227T102708Z
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+point=recon_20261227T102708Z age=109 base=20261227-094009F
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+host_available=2026-12-27 09:52:38 checked=2026-12-27T10:29:23Z current_boot=25126e9d-d5c6-430a-b599-44f7b8bd7717
+25126e9d-d5c6-430a-b599-44f7b8bd7717|t|7
+SENT|2
+0
+read-only check complete. Resume requires confirmed writer, change and boot review.
+portal healthz OK
+portal readyz OK
+deployment.apps/worker scaled
+deployment.apps/dispatch scaled
+Waiting for deployment "worker" rollout to finish: 0 of 1 updated replicas are available...
+deployment "worker" successfully rolled out
+deployment "dispatch" successfully rolled out
+runtime 1.0.0-lab.6 prepared verified 6 controllers, image IDs, volumes, policies, settings and local routing
+cronjob.batch/scan patched
+runtime 1.0.0-lab.6 active verified 6 controllers, image IDs, volumes, policies, settings and local routing
+2026-12-27T10:29:58Z READY_FROZEN lab_cold2_28ed2d
+job.batch/maintenance-open-zdjmk
+job.batch/maintenance-open-zdjmk condition met
+{"time":"2026-12-27T10:30:06.816266885Z","level":"WARN","msg":"database_connect_pending","attempt":1,"version":"1.0.0-lab.6"}
+{"boot_id":"25126e9d-d5c6-430a-b599-44f7b8bd7717","frozen":false,"instance_id":"lab_cold2_28ed2d","reason":"open","singleton":true,"version":8}
+2026-12-27T10:30:16Z ACTIVE lab_cold2_28ed2d

@@ -1,0 +1,33 @@
+Sun Dec 27 10:31:08 UTC 2026
+Before new point recon_20261227T103030Z
+{
+  "instance": "lab_cold2_28ed2d",
+  "name": "recon_20261227T103122Z",
+  "epoch": 1798367486,
+  "base": "20261227-094009F",
+  "from_wal": "000000010000000000000003",
+  "through_wal": "000000010000000000000020",
+  "release": "1.0.0-lab.6",
+  "device": 64880,
+  "files": 14,
+  "created": 1798367496
+}
+Dec 27 10:25:09 systemd[1]: Starting recon-backup.service - Make common DB and file recovery point...
+Dec 27 10:26:48 backup.sh[39352]: BLOCKED release changed during wait
+Dec 27 10:26:48 systemd[1]: recon-backup.service: Failed with result 'exit-code'.
+Dec 27 10:26:48 systemd[1]: Failed to start recon-backup.service - Make common DB and file recovery point.
+Dec 27 10:26:59 systemd[1]: Starting recon-backup.service - Make common DB and file recovery point...
+Dec 27 10:28:14 backup.sh[41890]: point=recon_20261227T102708Z epoch=1798367233
+Dec 27 10:28:14 systemd[1]: Finished recon-backup.service - Make common DB and file recovery point.
+Dec 27 10:30:00 systemd[1]: Starting recon-backup.service - Make common DB and file recovery point...
+Dec 27 10:31:14 backup.sh[45631]: point=recon_20261227T103030Z epoch=1798367438
+Dec 27 10:31:14 systemd[1]: Finished recon-backup.service - Make common DB and file recovery point.
+Dec 27 10:31:15 systemd[1]: Starting recon-backup.service - Make common DB and file recovery point...
+Dec 27 10:31:58 backup.sh[48290]: point=recon_20261227T103122Z epoch=1798367486
+Dec 27 10:31:58 systemd[1]: Finished recon-backup.service - Make common DB and file recovery point.
+DB pod spec, runtime label and immutable ID
+localhost/recon/db:1.0.0-lab.6 localhost/recon/db:1.0.0-lab.5 sha256:73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d
+8|2|30022|2|5|99|5
+89f164d11b7dd2161a598f65b266a345e448e15267ff709fce8b1ca044cc1f47  -
+Restore source recon_20261227T103122Z
+Sun Dec 27 10:32:05 UTC 2026

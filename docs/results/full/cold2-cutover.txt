@@ -1,0 +1,68 @@
+Isolated TEST fixture QA_C2_DRILL1 drill 1.0.0-lab.5 to 1.0.0-lab.5 recon_20261227T101510Z
+Sun Dec 27 10:18:30 UTC 2026
+make: Entering directory '/srv/recon/releases/1.0.0-lab.5'
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+point=recon_20261227T101510Z age=226 base=20261227-094009F
+2026-12-27T10:19:01Z DRAIN_BEGIN lab_cold2_28ed2d
+job.batch/maintenance-freeze-zljhc
+job.batch/maintenance-freeze-zljhc condition met
+{"time":"2026-12-27T10:19:10.697141035Z","level":"WARN","msg":"database_connect_pending","attempt":1,"version":"1.0.0-lab.5"}
+{"boot_id":"25126e9d-d5c6-430a-b599-44f7b8bd7717","frozen":true,"instance_id":"lab_cold2_28ed2d","reason":"freeze","singleton":true,"version":5}
+cronjob.batch/scan patched
+deployment.apps/worker scaled
+deployment.apps/dispatch scaled
+2026-12-27T10:19:32Z DRAINED lab_cold2_28ed2d
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+host_available=2026-12-27 09:52:38 checked=2026-12-27T10:19:51Z current_boot=25126e9d-d5c6-430a-b599-44f7b8bd7717
+25126e9d-d5c6-430a-b599-44f7b8bd7717|t|5
+SENT|2
+0
+read-only check complete. Resume requires confirmed writer, change and boot review.
+portal healthz OK
+portal readyz OK
+deployment.apps/worker scaled
+deployment.apps/dispatch scaled
+Waiting for deployment "worker" rollout to finish: 0 of 1 updated replicas are available...
+deployment "worker" successfully rolled out
+Waiting for deployment "dispatch" rollout to finish: 0 of 1 updated replicas are available...
+deployment "dispatch" successfully rolled out
+runtime 1.0.0-lab.5 prepared verified 6 controllers, active image IDs, settings and local routing
+cronjob.batch/scan patched
+runtime 1.0.0-lab.5 active verified 6 controllers, active image IDs, settings and local routing
+2026-12-27T10:20:25Z READY_FROZEN lab_cold2_28ed2d
+job.batch/maintenance-open-sf2m6
+job.batch/maintenance-open-sf2m6 condition met
+{"time":"2026-12-27T10:20:33.824324326Z","level":"WARN","msg":"database_connect_pending","attempt":1,"version":"1.0.0-lab.5"}
+{"boot_id":"25126e9d-d5c6-430a-b599-44f7b8bd7717","frozen":false,"instance_id":"lab_cold2_28ed2d","reason":"open","singleton":true,"version":6}
+2026-12-27T10:20:43Z ACTIVE lab_cold2_28ed2d
+isolated drain and resume complete. V06 requires review of per-delivery inventory.
+make: Leaving directory '/srv/recon/releases/1.0.0-lab.5'
+Sun Dec 27 10:20:43 UTC 2026
+89f164d11b7dd2161a598f65b266a345e448e15267ff709fce8b1ca044cc1f47
+89f164d11b7dd2161a598f65b266a345e448e15267ff709fce8b1ca044cc1f47
+28 /var/lib/recon/changes/QA_C2_DRILL1/before
+f|6
+ACKED|2
+2
+PUBLISHED|2
+REVIEW_PENDING|3
+Sun Dec 27 10:20:48 UTC 2026

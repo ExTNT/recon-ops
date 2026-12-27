@@ -48,3 +48,19 @@
 |停止隔离客机的 K3s 服务|状态为 inactive 时由 systemd 单元独立记录 K3S_DOWN。两次探测只打开一次。恢复后核查挂载、入口和实例，巡检留下 RECOVERED、CLOSED，前后业务账摘要一致。|[主机日志和账目摘要](results/full/cold2-cluster-pause.txt)|
 
 K3s 服务停止时已有容器可能继续执行。此试验用于核对独立巡检，不能证明所有工作进程均随控制面退出。冻结和回撤另行核验。
+
+## A19、A25 和 V01、V02、V06
+
+演练共用 cold2 的 TEST01。使用系统维护脚本执行，QA 记录里的操作和复核值为自动化测试身份。每次在冻结和恢复后检查业务账、PostgreSQL 系统标识、账号摘要、授权、规则、扫描水位、已封存数据、签收、审批、迁移记录、PVC 与 Secret 对象身份、卷和证书摘要。仅输出比较结论。业务账按 [book.sql](../deploy/backup/book.sql) 同一快照计算，含逐份报告、投递、签收、发件、日指针、批次、尝试、候选。各阶段的 28 行摘要均为 `89f164d11b7dd2161a598f65b266a345e448e15267ff709fce8b1ca044cc1f47`。
+
+### V06 冻结、清点和原版恢复
+
+1. [业务基线](results/full/cold2-before-v06.txt)在停扫实验期间取得。此后已恢复调度和集群服务，核对门禁版本为 4。10:18:30 启动 `make drill-cutover`，变更 QA_C2_DRILL1，lab.5 原版，备份 recon_20261227T101510Z。
+2. [命令日志](results/full/cold2-cutover.txt)记录 10:19:01 开始排空，10:19:32 完成。[独立观测](results/full/cold2-drained.txt)显示门禁版本 5 且冻结，CronJob 挂起，Worker 和发件器副本数为零，运行中尝试为零。两个发件均为 SENT，已确认的签收两份，无不明送达。
+3. 10:20:25 检查放行前的实际镜像及控制器。10:20:43 恢复调度与单一输出者，总计 133 秒。门禁版本 6，已发布两批，三批待复核。见[恢复后核对](results/full/cold2-after-v06.txt)。此时没有 UNKNOWN 项。未知投递的阻断、核实和重放由[独立数据库用例](results/recovery-2.txt)验证。
+
+### V01 离线升级
+
+- 10:21:32 从只读光盘开始 [lab.5 升至 lab.6](results/full/cold2-upgrade6.txt)。测试单 QA_C2_UPGRADE6，恢复点 recon_20261227T102053Z。10:23:14 已排空。数据库 Pod 重建，12 条既有迁移摘要前后一致，迁移 Job 成功。10:26:48 以冻结状态完成应用替换，用时 316 秒。见[冻结盘点](results/full/cold2-upgraded6.txt)。
+- 新版数据库容器的 spec.image 指向 lab.6。运行时状态仍显示 lab.5 标签，逐一核对两个版本的镜像锁，二者均指向同一 ID `sha256:73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d`。引擎和门户的镜像 ID 各自已更新。版本切换期间，旧定时备份在等锁后拒绝写入，10:26:59 使用新版本重启该单元，10:28:14 成功。详见[备份日志及镜像 ID](results/full/cold2-dr-point.txt)。
+- 以 QA_C2_NEW6、恢复点 recon_20261227T102708Z [显式激活](results/full/cold2-active6.txt)。10:30:16 完成，门禁版本 8。10:30:23 经[认证 HTTPS](results/full/cold2-https6.txt)核对两日候选及历史签收。10:30:34 通过网关写入一笔[新修订更正申请](results/full/cold2-pending6.txt)，关联当前报告 2，以复核账号查询为 PENDING，没有批准或发布。[运行中盘点](results/full/cold2-inventory6.txt)确认业务账、账户、卷及控制器一致。申请行另作摘要比对。两个测试发行包的数据库结构相同，增量迁移与部分失败回滚另见[迁移回归](results/fault-final.txt)。
