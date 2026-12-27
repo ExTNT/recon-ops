@@ -1,0 +1,17 @@
+Sun Dec 27 09:47:41 UTC 2026
+profile=compact root=/srv/recon config=/etc/recon backup=/mnt/recon-backup portal=https://127.0.0.1:8443/ops/
+release inventory and image configuration digests verified
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+release inventory and image configuration digests verified
+runtime 1.0.0-lab.5 observe verified 6 controllers, active image IDs, settings and local routing
+portal healthz OK
+portal readyz OK
+Before and after immutable checks match
+Original PG identity, gate, users, password hashes, policies, watermark, tasks, approvals, artifact pointers, deliveries, receipts, key files, PVC, Secret and CronJob identities unchanged
+Sun Dec 27 09:48:32 UTC 2026

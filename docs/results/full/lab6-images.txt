@@ -1,0 +1,3 @@
+f8a48cbe2013716673a2a8845ff37c0f96cb9d836437354392a981f6b69e56cb  dist/recon-ops-1.0.0-lab.6-linux-amd64.tar.gz
+database collation/ctype/encoding=C|C|UTF8
+PASS image startup, repeated migrations, JSP, portal readiness, metrics, full backup, WAL retrieval, PITR recon_20261227T094950Z, independent SQL assertions

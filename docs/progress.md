@@ -86,3 +86,4 @@
 - 2026-12-27 P04、P19、P21 运行核验新增卷绑定身份、只读权限、资源、网络策略、服务账号和探针检查。两种配置的 22 个漂移用例先失败，修正后 make test-ops 通过。以 cold2 冻结及已拉起各组件时的实时对象对照通过，见 results/full/runtime-pv-red.txt、runtime-pv.txt。此增强在后续发行版随包交付。
 - 2026-12-27 P13–P18、P21 cold2 的 lab.5 已从冻结激活，仅 TEST01。真实 HTTPS、Chromium 159 双修订与双签收通过，原差异工单保留，两次发布，仅一份当前版。汇合 461 行受控日志的敏感样本检查通过。见 results/full/cold2-e2e5.txt、cold2-published.txt、cold2-privacy.txt。演练账号和变更记录均为隔离测试专用，不构成签收批准。
 - 2026-12-27 P23–P24 备份 SQLite 除结构外比对最新有效的 recon 命名空间 UID。错误 UID 拒绝回归与只读校验通过，实际 K3s 快照也通过。见 results/full/cluster-id-red.txt、cluster-id-green.txt。恢复端处理 Fedora GID 999 已分配给其他组的情形，使用独立的无登录账号和同名主组。完整恢复另记。
+- 2026-12-27 P21 重复安装 lab.5 前后受控快照一致，耗时 51 秒，见 results/full/cold2-reinstall5.txt。以 df8d897 构建 lab.6，镜像内 WAL 命名点恢复通过，见 results/full/lab6-images.txt。下一步在与 lab.5 相同的受控实例核验升级与回退。

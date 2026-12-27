@@ -7,3 +7,9 @@
 ## 隔离开发复测
 
 2026-12-27，项目内 Git 已恢复。使用项目工具目录中的 Temurin 17.0.21.1、Maven 3.9.11、Tomcat 10.1.63，及专用 Docker 29.10.2 服务。未安装宿主 K3s，未重启宿主。开发数据库使用 PostgreSQL 16.15，容器 PostgreSQL 16.16，pgBackRest 2.60.2。WSL 未提供 KVM，专用测试机使用 QEMU 软件模拟。网络命名空间仅保留回环，测试授时读取 Hyper-V 参考时钟，chronyd 不控制宿主时间。虚机磁盘为同一设备上的独立镜像，不能证明业务卷和备份卷的物理隔离。
+
+## 无外网的单机部署试验
+
+cold2 为 Fedora 44 Cloud x86_64 独立客机，QEMU TCG、4 vCPU、8448 MiB RAM、SELinux Enforcing。64 GiB 系统盘及七个 ext4 测试卷，均为宿主上的独立镜像文件。外层网络命名空间只有回环，安装包以只读光盘接入。宿主测试浏览器通过同一隔离空间内的 SSH 转发连接客机回环 HTTPS，节点服务未映射到外部网络。镜像导入前后核查见[网络记录](results/full/cold2-network.txt)。
+
+1.0.0-lab.5 使用 compact。初次安装 625 秒，同机二次执行 51 秒，保留数据库身份、审批、文件引用、账号与回执。证据见[安装](results/full/cold2-init5.txt)、[安装核验](results/full/cold2-verify5.txt)和[重装](results/full/cold2-reinstall5.txt)。开发机原生压测、TCG 客机部署和目标机性能须分别记录。
