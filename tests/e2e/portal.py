@@ -210,27 +210,41 @@ def test_flow(browser, users):
     if target.get("mode") != "TEST" or target.get("instance_id") != os.getenv("E2E_INSTANCE"):
         block("实际连接的数据库实例或范围模式与隔离目标不一致")
     nav(admin, "admin")
-    check(not query(admin, "config-versions"), "只允许空测试范围，禁止复用现有业务实例")
-    click(admin, "config")
     today = dt.datetime.now(ZoneInfo("Asia/Shanghai")).date()
     calendar = {(DAY + dt.timedelta(days=i)).isoformat(): ("OPEN" if i == 0 else "CLOSED")
                 for i in range((today - DAY).days + 10)}
-    for field, value in {"start": DAY.isoformat(), "arrival": "18:00", "deadline": "22:00",
-                         "retention_days": "30", "owner": users["OPS"]["username"],
-                         "calendar": json.dumps(calendar)}.items():
-        admin.locator(f"#operation [name={field}]").fill(value)
-    submit(admin, "隔离实例合成测试日历")
-    logout(admin)
-    reviewer = login("REVIEWER")
-    nav(reviewer, "admin")
-    click(reviewer, "approve")
-    submit(reviewer, "确认仅用于隔离测试")
-    logout(reviewer)
+    versions = query(admin, "config-versions")
+    resume = os.getenv("E2E_APPROVED_CONFIG_ID")
+    if resume:
+        expected = dict(start=DAY.isoformat(), timezone="Asia/Shanghai", arrival="18:00", deadline="22:00",
+                        retention_days=30, owner=users["OPS"]["username"], mapping="trade-csv/v1",
+                        confirmed=False, calendar=calendar)
+        check(len(versions) == 1 and str(versions[0]["id"]) == resume and versions[0]["state"] == "APPROVED"
+              and versions[0]["actor"] == users["ADMIN"]["username"] and versions[0]["config"] == expected
+              and versions[0]["reason"] == "隔离实例合成测试日历", "已批准夹具与原场景不一致")
+        print("RESUME verified existing isolated calendar. Initial configuration steps excluded.")
+        logout(admin)
+    else:
+        check(not versions, "只允许空测试范围，禁止复用现有业务实例")
+        click(admin, "config")
+        for field, value in {"start": DAY.isoformat(), "arrival": "18:00", "deadline": "22:00",
+                             "retention_days": "30", "owner": users["OPS"]["username"],
+                             "calendar": json.dumps(calendar)}.items():
+            admin.locator(f"#operation [name={field}]").fill(value)
+        submit(admin, "隔离实例合成测试日历")
+        logout(admin)
+        reviewer = login("REVIEWER")
+        nav(reviewer, "admin")
+        click(reviewer, "approve")
+        submit(reviewer, "确认仅用于隔离测试")
+        logout(reviewer)
     ops = login("OPS")
     ops.get_by_role("heading", name="运行状态", exact=False).wait_for()
     nav(ops, "batches")
     ops.locator("button[data-op=replay]").wait_for()
     check(not query(ops, "batches"), "测试范围已有批次")
+    if resume:
+        check(not query(ops, "files"), "测试范围已有登记文件")
     logout(ops)
     upload("A", 1)
     upload("B", 1)
@@ -272,7 +286,7 @@ def test_flow(browser, users):
     check(second != first, "两次修订错误地复用同一报告")
     check(not security, "敏感信息检查失败")
     print(json.dumps({"revisions": 2, "receipts": 2, "first": "DIFF", "second": "MATCHED",
-                      "stale_approval_guarded": True, "browser": browser.version}))
+                      "stale_approval_guarded": True, "resumed": bool(resume), "browser": browser.version}))
 
 
 if __name__ == "__main__":

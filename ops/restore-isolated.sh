@@ -31,7 +31,7 @@ age -d -i "$agekey" -o "$dest/recovery.tar" "$src/recovery.tar.age"
 for item in var/lib/rancher/k3s/server/{token,cred/encryption-config.json} etc/recon/{credentials/database,portal.key}; do
     tar -tf "$dest/recovery.tar" | grep -Fx "$item" >/dev/null
 done
-[[ $(sqlite3 -readonly "$src/k3s.db" 'pragma quick_check;') == ok ]] || block 'cluster backup unreadable'
+python3 "$RELEASE_ROOT/ops/point.py" verify-cluster "$src/k3s.db"
 cp -a "$src"/{archive,reports,config,releases,k3s.db} "$dest/"
 python3 "$RELEASE_ROOT/ops/point.py" refs "$dest" < <(head -n-1 "$src/refs")
 db=$dest/isolated

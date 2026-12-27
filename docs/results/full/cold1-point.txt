@@ -1,0 +1,21 @@
+ActiveState=inactive
+Result=success
+Dec 27 09:15:05 recon-cold1 backup.sh[33851]: backup OK
+Dec 27 09:15:47 recon-cold1 backup.sh[33844]: point=recon_20261227T091509Z epoch=1798362915
+Dec 27 09:15:47 recon-cold1 systemd[1]: recon-backup.service: Deactivated successfully.
+Dec 27 09:15:47 recon-cold1 systemd[1]: Finished recon-backup.service - Make common DB and file recovery point.
+Dec 27 09:15:47 recon-cold1 systemd[1]: recon-backup.service: Consumed 37.306s CPU time over 45.110s wall clock time, 33.2M memory peak.
+      3 archive
+      1 point
+      2 reports
+5.5M	k3s.db
+88K	archive
+68K	reports
+inbox OK
+uploads OK
+archive OK
+reports OK
+work OK
+pgdata OK
+backup OK
+point=recon_20261227T091509Z age=74 base=20261227-090230F

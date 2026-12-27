@@ -16,6 +16,12 @@
 2. 在每个卷根创建 `.recon-instance`，内容为同一实例 ID 和换行，root 所有、0444。实例 ID 用 3–64 个字母数字、减号或下划线。inbox 和 backup 根目录由 root 管理并设 0755，敏感子目录 0700。其他卷 0700，UID 见表。业务进程用 UID 10001，PostgreSQL 用 UID 999。根目录禁止符号链接或组写。实例 ID、卷标、UUID、磁盘映射和只读属性在重启时复核。硬件 RAID 或虚拟磁盘隐藏实际设备时另存物理证据。
 3. inbox 采用 `/srv/recon/inbox/范围/日期/A或B/来源版本/`。宿主人员在每个批准日准备所属来源目录，A、B 由不同 Linux 用户管理，父目录不可由任一来源重命名。只给 UID 10001 目录遍历、只读权限。约束同一文件只允许正常文件，并为新增文件继承扫描器可读 ACL。先写 .part、同步、同盘改名，最后交 manifest.json。PRODUCTION 和 SHADOW 的范围、日期两级目录由 root 管理，禁止组或其他人写。A、B 目录 UID 必须不同且都不能为 root 或 10001。例如 A 由 20001:10001 所有，B 由 20002:10001 所有，目录权限 2750。版本目录为 2750，普通文件 0640，所有者与来源 UID 一致。不得给其他人任何权限。门户上传区由 API 管理。
 4. 保持 SELinux 强制模式。先核实本机容器数据目录、K3s 和 Nginx 的标签，核查 `ls -Z`、`ausearch -m AVC -ts recent` 及本地代理到 Service 的访问权限。只配置已审查的最小权限规则。安装器保留宿主强制模式，安装离线的 k3s-selinux 和 container-selinux 策略包，在强制模式下显式启用 K3s 的 `--selinux`。安装器不接管已有集群。K3s 管理节点内部的容器转发和网络策略。专机上的 [SELinux 模块](../deploy/selinux/recon_nginx.cil) 仅增加 httpd_t 到 http_cache_port_t 的 TCP name_connect，宿主其他 httpd_t 进程也会继承此权限，禁止与无关网站共用。无需启用 httpd_can_network_connect 或 httpd_can_network_relay。recon-nginx.service 另限制到 127.0.0.1、默认 Pod 网段 10.42.0.0/16 和 Service 网段 10.43.0.0/16。只放行 ClusterIP 将使地址转换后的响应无法返回。部署前核对这两个专用网段与现网无重叠。核实空卷后执行 `ops/check-volumes.sh "$INSTANCE" prepare`。首装器通过 [持久标签清单](../deploy/selinux/contexts) 将受控发行目录下的脚本和二进制标为 bin_t，Nginx 可写目录标为 httpd_var_lib_t，已验专用容器卷及数据库备份区使用 container_file_t。检查 `semanage fcontext -l -C` 和 `matchpathcon -V /srv/recon/current/ops/volume-guard.sh`。严禁对含其他数据的目录批量改标签。主机侧预先隔离 K3s 管理、应用内网、指标端口，禁止从外部路由到 Pod 与 Service。仅从本机进入 HTTPS 8443。虚机仅允许受控的主机回环转发。
+
+## 共享卷和 SELinux
+
+API、扫描 Job、Worker 与发件器会先后挂载同一业务卷。渲染器从实例标识固定生成三组 MCS 类别，给这四种工作负载设置一致的 [Pod 安全上下文](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)。数据库、门户、维护和监控使用各自的运行时标签。实际文件访问仍受只读挂载和 UID 权限限制。每台专机只装一套实例。
+
+首班和每次升级均比较 `ops/render.py` 输出的 `seLinuxOptions.level` 与实际 Pod，执行 `ls -Zd /srv/recon/{uploads,archive,reports,work}`，通过浏览器上传后至少观察两轮扫描。若出现上传 503 或扫描权限错误，检查 AVC 和新建 Pod 是否改变了共享卷标签。变更前须冻结和排空所有旧 Job，不能直接对运行中的卷递归执行 restorecon，也不能通过关闭 SELinux 恢复服务。
 5. 准备 root 管理的 `/etc/recon/`，受信任 CA `ca.crt`，含 IP SAN 127.0.0.1 的完整证书链 `portal.crt`，私钥 `portal.key`，仅有公钥接收人的 `recovery.age`。私钥和 age 解密身份严禁入包。隔离验收机另写 `/etc/recon/environment` 为 `isolated`。非隔离机不得伪造此标记。
 
 ## 离线部署顺序

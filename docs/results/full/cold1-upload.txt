@@ -1,0 +1,22 @@
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+Sun Dec 27 09:06:15 UTC 2026
+python3 tests/e2e/portal.py
+FAIL: TimeoutError at portal.py:120
+make: *** [portal.mk:16: test-e2e] Error 1
+2026-12-27T09:08:41Z DRAINED lab_cold1_69c127
+NAME                  PHASE
+scan-29972706-fq88c   Succeeded
+scan-29972708-8fm8w   Failed
+scan-29972708-wlwrq   Failed
+deployment.apps/api configured
+deployment.apps/dispatch configured
+deployment.apps/portal unchanged
+deployment.apps/worker configured
+cronjob.batch/scan configured
+Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+deployment "api" successfully rolled out
+s0:c171,c485,c517
+system_u:object_r:container_file_t:s0:c171,c485,c517 /srv/recon/reports
+system_u:object_r:container_file_t:s0:c171,c485,c517 /srv/recon/uploads
+portal healthz OK
+portal readyz OK

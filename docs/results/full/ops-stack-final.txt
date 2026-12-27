@@ -1,0 +1,7 @@
+waiting for server to start.... done
+server started
+{"revisions": 2, "receipts": 2, "first": "DIFF", "second": "MATCHED", "stale_approval_guarded": true, "resumed": false, "browser": "159.0.8154.112"}
+PostgreSQL reports, receipts, current, downloads, disappeared cases, original assignments, assignment events = 2|2|1|2|2|1|1
+isolated log privacy checks passed for 11 files, 259 lines
+waiting for server to shut down.... done
+server stopped

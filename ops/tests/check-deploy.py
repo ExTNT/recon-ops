@@ -1,3 +1,4 @@
+import re
 import sys
 import yaml
 
@@ -44,6 +45,9 @@ for (kind,name),d in resources.items():
         for e in c.get('envFrom',[]):
             if 'secretRef' in e: assert e['secretRef']['name'] in secret_names
             else: assert ('ConfigMap',e['configMapRef']['name']) in resources
+levels = {pods[n]["securityContext"]["seLinuxOptions"]["level"] for n in ("api","worker","dispatch","scan")}
+assert len(levels)==1 and re.fullmatch("s0:c[0-9]+,c[0-9]+,c[0-9]+", levels.pop())
+assert all("seLinuxOptions" not in pods[n]["securityContext"] for n in pods.keys()-{"api","worker","dispatch","scan"})
 assert 'shared_preload_libraries=pg_stat_statements' in pods['db']['containers'][0]['args']
 assert ('prometheus' in pods)==(profile=='standard')
 assert {'api','worker','scan','dispatch','portal','db','migrate'}<=pods.keys()

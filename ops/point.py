@@ -1,4 +1,6 @@
 """Check file references in a WAL-aligned recovery point, with a separate byte inventory."""
+from contextlib import closing
+import sqlite3
 import json
 import os
 from pathlib import Path
@@ -6,7 +8,42 @@ import re
 import sys
 import time
 
-from release import checksum, inventory, require
+if __package__:
+    from .release import checksum, inventory, require
+else:
+    from release import checksum, inventory, require
+
+
+
+def verify_cluster(db):
+    # A complete SQLite backup is one immutable file. Do not create a new WAL
+    # or a shared memory file by verifying a sealed recovery point.
+    require(db.is_file() and not db.is_symlink() and db.stat().st_size>0,'missing cluster snapshot')
+    for suffix in ('-wal','-journal'):
+        extra=Path(str(db)+suffix)
+        require(not extra.exists() or extra.stat().st_size==0,'cluster snapshot requires journal replay')
+    with closing(sqlite3.connect(db.resolve().as_uri()+'?mode=ro&immutable=1',uri=True)) as check:
+        require(check.execute('PRAGMA quick_check').fetchall()==[('ok',)], 'cluster snapshot corrupt')
+        require(check.execute("SELECT count(*) FROM sqlite_master WHERE type='table'").fetchone()[0]>0,
+                'empty cluster snapshot')
+
+
+def snapshot_cluster(source,dest):
+    require(source.is_file() and not source.is_symlink() and source.stat().st_size>0,
+            'missing cluster datastore')
+    # Refuse to open or replace any previous database, even on a failed retry.
+    with dest.open('xb'):
+        pass
+    deadline=time.monotonic()+180
+    def check_time(status,remaining,total):
+        if time.monotonic()>deadline:
+            raise TimeoutError('cluster backup exceeded 180 seconds')
+    with closing(sqlite3.connect(source.resolve().as_uri()+'?mode=ro',uri=True,timeout=15)) as live:
+        with closing(sqlite3.connect(dest)) as copy:
+            live.backup(copy,pages=1024,progress=check_time,sleep=0.2)
+            # Change journal mode only on the new independent copy.
+            require(copy.execute("PRAGMA journal_mode=DELETE").fetchone()==('delete',),'cluster journal mode')
+    verify_cluster(dest)
 
 
 def verify_refs(root, refs):
@@ -71,7 +108,11 @@ def verify(root, instance):
 
 
 if __name__=='__main__':
-    if sys.argv[1]=='chain':
+    if sys.argv[1]=='snapshot-cluster':
+        snapshot_cluster(Path(sys.argv[2]),Path(sys.argv[3]))
+    elif sys.argv[1]=='verify-cluster':
+        verify_cluster(Path(sys.argv[2]))
+    elif sys.argv[1]=='chain':
         latest(json.load(sys.stdin),sys.argv[2])
     elif sys.argv[1]=='seal':
         seal(Path(sys.argv[2]))

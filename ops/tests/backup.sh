@@ -33,6 +33,40 @@ with TemporaryDirectory() as tmp:
     else: raise AssertionError('corruption accepted')
 print('mount refusal, file inventory, recovery point and damage checks OK')
 PY
+python3 -B - <<'PYTEST'
+from ops.point import snapshot_cluster,verify_cluster
+from ops.release import checksum
+from tempfile import TemporaryDirectory
+from pathlib import Path
+from contextlib import closing
+import sqlite3
+with TemporaryDirectory() as tmp:
+    live_file=Path(tmp)/'live.db'
+    dest=Path(tmp)/'k3s.db'
+    with closing(sqlite3.connect(live_file)) as live:
+        assert live.execute('PRAGMA journal_mode=WAL').fetchone()[0]=='wal'
+        live.execute('create table t(x integer)')
+        live.execute('insert into t values(1)')
+        live.commit()
+        snapshot_cluster(live_file,dest)
+        assert live.execute('PRAGMA journal_mode').fetchone()[0]=='wal'
+        live.execute('insert into t values(2)')
+        live.commit()
+        try: snapshot_cluster(live_file,dest)
+        except FileExistsError: pass
+        else: raise AssertionError('overwrote cluster snapshot')
+    before=checksum(dest)
+    for _ in range(2):
+        verify_cluster(dest)
+    with closing(sqlite3.connect(dest.as_uri()+'?mode=ro&immutable=1',uri=True)) as db:
+        assert db.execute('select * from t').fetchall()==[(1,)]
+    assert before==checksum(dest) and list(Path(tmp).glob('k3s.db*'))==[dest]
+    Path(str(dest)+'-wal').write_bytes(b'pending')
+    try: verify_cluster(dest)
+    except SystemExit: pass
+    else: raise AssertionError('accepted unsealed WAL')
+print('online SQLite WAL copy, read-only checks, snapshot immutability and overwrite guard OK')
+PYTEST
 if [[ $EUID == 0 || $(postgres --version) != *' 16.'* ]] || ! command -v initdb >/dev/null; then
     echo 'BLOCKED require non-root and PostgreSQL 16 for WAL marker test'
     exit 3

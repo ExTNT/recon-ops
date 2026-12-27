@@ -1,0 +1,24 @@
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+Sun Dec 27 09:11:05 UTC 2026
+python3 tests/e2e/portal.py
+RESUME verified existing isolated calendar. Initial configuration steps excluded.
+{"revisions": 2, "receipts": 2, "first": "DIFF", "second": "MATCHED", "stale_approval_guarded": true, "resumed": true, "browser": "159.0.8154.112"}
+Sun Dec 27 09:15:22 UTC 2026
+PUBLISHED|2
+upload,manifest,batch,attempt,candidate,report,current,receipt,download,case,assigned,disappeared
+6|3|2|2|2|2|1|2|2|2|1|2
+VALIDATED|3
+MISSING|CLOSED|2
+BATCH_OVERDUE|CLOSED|1
+BATCH_OVERDUE|OPEN|1
+SENT|2
+dispatch-79cd4df8cc-bgr4j   1/1   Running     0     4m37s
+scan-29972708-8fm8w         0/1   Error       0     7m6s
+scan-29972708-wlwrq         0/1   Error       0     7m26s
+scan-29972712-fxmpp         0/1   Completed   0     3m26s
+scan-29972714-qrz6c         0/1   Completed   0     86s
+worker-5996cc6f9f-shksr     1/1   Running     0     4m37s
+2026-12-27T09:14:11+00:00 GET 204 204 0.013
+2026-12-27T09:14:25+00:00 GET 200 200 0.024
+2026-12-27T09:15:25+00:00 GET 200 200 0.077
+isolated log privacy checks passed for 1 files, 580 lines

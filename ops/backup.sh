@@ -6,16 +6,25 @@ if [[ ${1:-} == --scheduled && -f /etc/recon/installed ]]; then
     instance=$(cat /etc/recon/instance)
 elif [[ ${1:-} == --apply && $# == 2 ]]; then instance=$2
 else block 'dry run. --apply INSTANCE or installed systemd schedule required'; fi
-assert_instance "$instance"
+require_root
+instance_id "$instance"
 exec 7>/run/recon-ops.lock
-flock -n -s 7 || block 'change in progress'
+if [[ $1 == --scheduled ]]; then
+    # A short activation must not discard the entire five-minute checkpoint.
+    flock -w 180 -s 7 || block 'maintenance still active after 180 seconds'
+    [[ $(realpath -e /srv/recon/current) == "$RELEASE_ROOT" ]] || block 'release changed during wait'
+else
+    flock -n -s 7 || block 'change in progress'
+fi
 exec 8>/run/recon-backup.lock
 flock -n 8 || block 'backup in progress'
+assert_instance "$instance"
+[[ $(cat /etc/recon/installed) == "$(cat "$RELEASE_ROOT/version")" ]] || block 'backup version mismatch'
 repo=/mnt/recon-backup
 points=$repo/points
 install -d -m 0700 "$points"
 pgbackrest_db() {
-    /usr/local/bin/k3s kubectl --kubeconfig=/etc/rancher/k3s/k3s.yaml -n recon --request-timeout=4h exec db-0 -- pgbackrest --stanza=recon "$@"
+    /usr/local/bin/k3s kubectl --kubeconfig=/etc/rancher/k3s/k3s.yaml -n recon --request-timeout=4h exec db-0 -- pgbackrest --stanza=recon "$@" 7>&- 8>&-
 }
 # Start-of-week full backup. The point timer retries missed backup dates on the next tick.
 week=$(date -u +%G%V)
@@ -49,8 +58,7 @@ for area in archive reports releases; do
     rsync -a --no-links --no-devices --no-specials --exclude='.part-*' --exclude='.pending-*' --exclude='.sealing-*' --exclude='*.part' "${opts[@]}" "/srv/recon/$area/" "$dest/$area/"
 done
 cp /etc/recon/{instance,installed,volumes,node,profile,namespace-uid,ca.crt,portal.crt,nginx.conf} "$dest/config/"
-sqlite3 -readonly /var/lib/rancher/k3s/server/db/state.db ".backup '$dest/k3s.db'"
-[[ $(sqlite3 -readonly "$dest/k3s.db" 'PRAGMA quick_check;') == ok ]] || block 'K3s backup'
+python3 "$RELEASE_ROOT/ops/point.py" snapshot-cluster /var/lib/rancher/k3s/server/db/state.db "$dest/k3s.db"
 # Encryption identity must be held off-host. The public recipient file alone cannot decrypt.
 tar -C / -cf - var/lib/rancher/k3s/server/{token,cred/encryption-config.json} etc/recon/{credentials,portal.key} | age -R /etc/recon/recovery.age -o "$dest/recovery.tar.age"
 python3 "$RELEASE_ROOT/ops/point.py" seal "$dest"

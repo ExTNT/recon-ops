@@ -4,6 +4,13 @@ set -euo pipefail
 source "$(dirname "$0")/common.sh"
 [[ -s /etc/recon/instance ]] || block 'installed instance required'
 instance=$(cat /etc/recon/instance)
+if [[ ${1:-} == --resume ]]; then
+    [[ $# == 3 && $2 == "$instance" ]] || block '--resume INSTANCE CHANGE'
+    require_root
+    lock_instance
+elif (( $# > 1 )) || [[ $# == 1 && $1 != --check ]]; then
+    block 'use --check or --resume INSTANCE CHANGE'
+fi
 assert_instance "$instance"
 [[ $(timedatectl show -p NTPSynchronized --value) == yes ]] || block 'clock'
 [[ $(sql_read 'select instance_id from system_gate') == "$instance" ]] || block 'database instance mismatch'
@@ -17,14 +24,22 @@ sql_admin "select 'archive',archive_key,digest from input_manifest where state='
 echo "host_available=$(uptime -s) checked=$(date -u +%FT%TZ) current_boot=$(cat /proc/sys/kernel/random/boot_id)"
 sql_read "select boot_id,frozen,version from system_gate; select state,count(*) from outbox group by state; select count(*) from attempt where state='RUNNING' and lease_until<clock_timestamp()"
 if [[ ${1:-} == --resume ]]; then
-    [[ $# == 3 && $2 == "$instance" ]] || block '--resume INSTANCE CHANGE'
     require_change "$3" "$instance" resume "$installed"
-    lock_instance
     [[ $(cat /etc/recon/output-owner) == "$instance" ]] || block 'unknown writer'
+    # A restart fences the previous boot even if frozen=false. An explicit
+    # administrative freeze, including a fresh install, requires activation.
+    [[ $(sql_read "select frozen from system_gate") == f ]] || block 'frozen before recovery; review cutover'
     "$RELEASE_ROOT/ops/verify.sh"
-    if [[ $(sql_read "select not frozen and boot_id='$(cat /proc/sys/kernel/random/boot_id)' from system_gate") != t ]]; then maintenance "$instance" open; fi
-    kn scale deployment worker dispatch --replicas=1
-    kn patch cronjob scan --type=merge -p '{"spec":{"suspend":false}}'
+    kn rollout status deployment/worker --timeout=90s
+    kn rollout status deployment/dispatch --timeout=90s
+    python3 "$RELEASE_ROOT/ops/runtime.py" active
+    current=$(cat /proc/sys/kernel/random/boot_id)
+    if [[ $(sql_read "select boot_id from system_gate") != "$current" ]]; then
+        require_change "$3" "$instance" resume "$installed"
+        [[ $(cat /etc/recon/output-owner) == "$instance" ]] || block 'output ownership changed'
+        maintenance "$instance" open
+    fi
+    [[ $(sql_read "select not frozen and boot_id='$current' from system_gate") == t ]] || block 'resume incomplete'
     echo "resumed=$(date -u +%FT%TZ)"
 else
     echo 'read-only check complete. Resume requires confirmed writer, change and boot review.'

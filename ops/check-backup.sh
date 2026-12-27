@@ -9,7 +9,7 @@ name=$(cat /mnt/recon-backup/latest)
 dir=/mnt/recon-backup/points/$name
 base=$(python3 "$RELEASE_ROOT/ops/point.py" verify "$dir" "$1")
 kn exec db-0 -- pgbackrest --stanza=recon --output=json info | python3 "$RELEASE_ROOT/ops/point.py" chain "$base"
-[[ $(sqlite3 -readonly "$dir/k3s.db" 'PRAGMA quick_check;') == ok ]] || block 'K3s integrity'
+python3 "$RELEASE_ROOT/ops/point.py" verify-cluster "$dir/k3s.db"
 then=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["epoch"])' "$dir/point.json")
 age=$(($(date +%s)-then))
 echo "point=$name age=$age base=$base"

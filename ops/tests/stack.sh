@@ -25,7 +25,7 @@ for port in (8443,18080,18081,18082,18083):
     listeners.append(listener)
 PY
 for name in ${!PG@} ${!RECON_@}; do unset "$name"; done
-unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy
+unset E2E_APPROVED_CONFIG_ID http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy
 d=$(mktemp -d /tmp/recon-stack.XXXXXXXX)
 area=$d
 db_options=''
