@@ -1,0 +1,23 @@
+.....E.E
+======================================================================
+ERROR: test_newest_observation_uses_execution_time (tests.acceptance.test_report.Evidence.test_newest_observation_uses_execution_time)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_report.py", line 109, in test_newest_observation_uses_execution_time
+    self.assertGreater(acceptance.run_order(later,"a"),acceptance.run_order(past,"z"))
+                       ^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'ops.acceptance' has no attribute 'run_order'
+
+======================================================================
+ERROR: test_summary_excludes_unreviewed_raw_notes (tests.acceptance.test_report.Evidence.test_summary_excludes_unreviewed_raw_notes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_report.py", line 118, in test_summary_excludes_unreviewed_raw_notes
+    rec=acceptance.summary(acceptance.cases()["A24"],raw,"run")
+        ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'ops.acceptance' has no attribute 'summary'
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.029s
+
+FAILED (errors=2)

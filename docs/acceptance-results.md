@@ -4,7 +4,7 @@ NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9
 
 postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 多连接项须独立启动服务。
 
-共保留 89 次执行记录，含 1 次失败。下表逐项取最新运行，独立于生产签收。
+共保留 90 次执行记录，含 1 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。
 
 受控证据位于 `evidence/<运行号>/<编号>/result.json`。执行 `make acceptance CASE=A10` 可单项复测。
 
@@ -31,10 +31,21 @@ postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 
 |A17|operator|权限 · 敏感数据|BLOCKED|PASS|20261227T121004.302515Z-dd1f1d47|
 |A18|operator|部署 · 本机离线安装|BLOCKED|—|20261227T075358.276646Z-2334c151|
 |A19|operator|部署 · 迁移与应用回退|BLOCKED|—|20261227T075358.309504Z-9dae2633|
-|A20|operator|性能 · 整批峰值|BLOCKED|—|20261227T075358.345625Z-544f07f7|
+|A20|operator|性能 · 整批峰值|BLOCKED|PASS|20261227T162050.626955Z-9530bcf7|
 |A21|postgres-standalone|性能 · 磁盘不足|PASS|—|20261227T075358.378229Z-113c102e|
 |A22|operator|恢复 · 主机重启|BLOCKED|—|20261227T075404.676261Z-4208a6d7|
 |A23|operator|恢复 · 异盘重建|BLOCKED|—|20261227T075404.709348Z-f0af2dd1|
 |A24|operator|切换 · 影子核对|BLOCKED|PASS|20261227T160657.737388Z-d9973785|
 |A25|operator|切换 · 切换与回撤|BLOCKED|—|20261227T075404.777769Z-ab2e554a|
 |A26|operator|交接 · 可操作性|BLOCKED|PASS|20261227T160702.408432Z-c2dfd9ba|
+
+## 隔离检查范围
+
+下表仅列技术检查已完成的场景。合成业务日、虚拟磁盘与测试签收均不计作现场证据。
+
+|编号|技术检查范围与结果|
+|---|---|
+|A17|隔离浏览器 · 135 次 JSON 响应，286 行日志|
+|A20|原生镜像 1.0.0-lab.15 · 峰值最慢 180.564 秒|
+|A24|合成 5 日 · 差异 10 条，发件 0 条|
+|A26|合成 TEST · 交接文件 26 份，已签收批次 2 个|

@@ -16,6 +16,7 @@
 |test-ingest、test-scan、test-publish、test-cases、test-delivery、test-api、test-auth|非 root，PG16、Go、C 编译器、Unix 套接字|按共同业务依赖重放独立多连接数据库链，模块用例见 tests/integration 与 internal/ingest|
 |test-fault|同上及 Python|临时目录内中止子进程、注入配额限制、部分迁移失败与恢复|
 |test-db、test-lease|同上，另需 Unix 套接字、C 编译器|新建隔离 PG 服务，测试双扫描、20 个领取竞争者和失租保护|
+|test-activation|非 root，PG16、Go|私有数据库中并发审批、状态摘要、等待行锁跨过批准窗口及重新核对放行。仅使用冻结的测试范围验证|
 |test-enrollment|非 root，PG16、Go|私有库核对零权限增员、提权拒绝、审批、口令轮换和撤权登录|
 |test-shadow|非 root，PG16、Go、Python 3.11+、OpenSSL|私有服务验证影子上传、五个合成日期、签名及拒绝路径。没有生产收件人，不产生 A24 签收|
 |test-portal-js、test-portal-local|Node.js 20+、Python，后者还需开发编译器和本地 JAR|页面逻辑及工程 WAR，环境变量见 docs/portal.md|
@@ -63,3 +64,7 @@ make acceptance-report
 ```
 
 A24 用独立 PG16 临时实例执行 `test-shadow`。核对五个合成日期的签名、控制表、差异和冻结目标配置，确认撤回和更正会使旧证据失效。A26 调用 `handover-local test-stack`，记录交接文件清单摘要，核实 TEST 的两次修订与签收，检查重复批号、错误版本、错误模式和早于签收的时刻。两项通过时 `technical.json` 标记 `synthetic=true`，正式结论继续为 BLOCKED，验收程序退出 3，GNU make 退出 2。真实数据、人员、审批和现场签名仍按[影子基线](shadow/baseline.md)和[交接手册](../runbooks/handover.md)执行。
+
+### 数据库断言与测量
+
+A01–A08、A12–A16、A21 除断言标识外，在相应测试的业务步骤结束时直接查询数据库，记录 `postgres-2` 分项实测。A03 为单用户 PG16，A07、A08 要求多连接。`make acceptance-report` 按含时区的实测开始时间选择每一项最新结果，拒绝缺失断言、非预期字段、重复字段、摘要冲突和与合成测试合同不符的数值。旧记录保留原有信息。受控目录保留逐项证据，脱敏的计数和测试摘要在 `evidence/report.json` 中可查。禁止将合成凭证或未复核技术记录用于正式签收。

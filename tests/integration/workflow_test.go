@@ -257,13 +257,13 @@ func TestWorkflow(t *testing.T) {
 		t.Fatal("renewed after expiry")
 	}
 	takeover := d
+	var oldPID, nextPID int
 	if os.Getenv("RECON_TEST_SOCKET") != "" {
 		c := d.C
 		c.Pool = 1
 		takeover, e = pg.Open(ctx, c)
 		must(t, e)
 		defer takeover.Close()
-		var oldPID, nextPID int
 		must(t, d.QueryRow(ctx, "SELECT pg_backend_pid()").Scan(&oldPID))
 		must(t, takeover.QueryRow(ctx, "SELECT pg_backend_pid()").Scan(&nextPID))
 		if oldPID == nextPID {
@@ -288,7 +288,7 @@ func TestWorkflow(t *testing.T) {
 		t.Logf("lease tokens %d -> %d, stale progress and candidate rows 0", first.Token, next.Token)
 		count(t, d, "attempt where state='LEASE_LOST' and progress=0", 1)
 		count(t, d, "candidate c join attempt a on c.attempt_id=a.id where a.state='LEASE_LOST'", 0)
-		t.Log("EVIDENCE A08")
+		observe(t, d, "A08", M{"separate_backends": oldPID != nextPID})
 	}
 	count(t, d, "candidate", 1)
 	count(t, d, "stage_diff", 2)
@@ -514,6 +514,8 @@ func (c client) chain(d *pg.DB, now time.Time) {
 	must(t, app.Work(ctx, d))
 	count(t, d, "candidate where summary->>'result'='MATCHED'", 1)
 	count(t, d, "day_control where current_report_id=1", 1)
+	var previousReport int64
+	must(t, d.QueryRow(ctx, "select current_report_id from day_control where business_date='2026-12-18'").Scan(&previousReport))
 	c.call("REVIEWER", "candidates/2/approve", approve(2), "publish2", 200)
 	c.call("REVIEWER", "candidates/1/approve", first, "publish1", 200)
 	count(t, d, "day_control where current_report_id=2", 1)
@@ -536,8 +538,8 @@ func (c client) chain(d *pg.DB, now time.Time) {
 	deliver(2)
 	count(t, d, "audit_event where action='DENIED'", 4)
 	t.Log("revision 1 DIFF, two differences resolved by revision 2 MATCHED; duplicate approvals and receipts retained original IDs")
-	t.Log("EVIDENCE A13")
-	t.Log("EVIDENCE A15")
+	observe(t, d, "A13", M{"before_approval": previousReport})
+	observe(t, d, "A15", nil)
 }
 
 func (c client) extended(d *pg.DB, now time.Time) {
@@ -574,15 +576,15 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	if total != 2 {
 		t.Fatal("source revisions")
 	}
-	t.Log("EVIDENCE A05")
+	observe(t, d, "A05", nil)
 	count(t, d, "expected_delivery where business_date='2026-12-18' and (deadline at time zone 'Asia/Shanghai')::date='2026-12-19'", 2)
 	count(t, d, "expected_delivery where business_date='2026-12-19'", 0)
-	t.Log("EVIDENCE A01")
+	observe(t, d, "A01", M{"scan_at": now.Format(time.RFC3339)})
 	c.call("AUDITOR", "reports/2/download", nil, "", 403)
 	c.call("AUDITOR", "config-versions", M{"reason": "bad", "grant": M{"username": "AUDITOR", "role": "ADMIN", "enabled": true}}, "", 403)
 	c.call("AUDITOR", "candidates/2/approve", b, "", 403)
 	count(t, d, "audit_event where actor='AUDITOR' and action='DENIED'", 5)
-	t.Log("EVIDENCE A16")
+	observe(t, d, "A16", nil)
 	// Simulate a crash during correction after a committed stage chunk.
 	preview := c.call("OPS", "replay-previews", M{"mode": "CORRECTION", "business_date": day}, "", 200)
 	q := M{"reason": "reprocess", "business_date": day, "mode": "CORRECTION", "preview_id": preview["id"], "snapshot_id": preview["snapshot_id"], "expected_current_report_id": 2}
@@ -598,7 +600,7 @@ func (c client) extended(d *pg.DB, now time.Time) {
 		count(t, d, "batch where state='QUEUED' and revision=3", 1)
 		count(t, d, "batch", 3)
 		count(t, d, "day_control where target_revision=3 and current_report_id=2", 1)
-		t.Log("EVIDENCE A07")
+		observe(t, d, "A07", nil)
 	}
 	l, e := schedule.Claim(ctx, d)
 	must(t, e)
@@ -612,6 +614,7 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	must(t, e)
 	orig := d.C.Disk
 	d.C.Disk = 1
+	limited := d.C.Disk
 	if app.Work(ctx, d) == nil {
 		t.Fatal("insufficient scratch ignored")
 	}
@@ -623,12 +626,12 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	must(t, app.Work(ctx, d))
 	count(t, d, "candidate where batch_id=3 and summary->>'result'='MATCHED'", 1)
 	count(t, d, "stage_diff f join candidate k on k.attempt_id=f.attempt_id where key='abandoned'", 0)
-	t.Log("EVIDENCE A12")
+	observe(t, d, "A12", nil)
 	count(t, d, "attempt where error_code='RESOURCE_LIMIT' and state='FAILED'", 1)
 	count(t, d, "attempt where batch_id=3 and state='SUCCEEDED'", 1)
 	t.Logf("scratch quota 1 byte → %d bytes; old current report and 3 source manifests retained", orig)
 	count(t, d, "input_manifest", 3)
-	t.Log("EVIDENCE A21")
+	observe(t, d, "A21", M{"limited_bytes": limited, "restored_bytes": d.C.Disk})
 	// Rejection and cancellation may never change the report pointer.
 	cand := c.call("REVIEWER", "candidates/3", nil, "", 200)
 	reject := M{"reason": "discard"}
@@ -667,7 +670,7 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	submit(3, reconcile.Header+"\n", true)
 	must(t, app.Work(ctx, d))
 	count(t, d, "candidate where summary->>'only_a'='2' and summary->>'count_b'='0'", 1)
-	t.Log("EVIDENCE A02")
+	observe(t, d, "A02", nil)
 	submit(4, strings.ReplaceAll(string(input), "T002", "T001"), false)
 	if app.Work(ctx, d) == nil {
 		t.Fatal("duplicate allowed")
@@ -677,7 +680,7 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	submit(6, strings.ReplaceAll(string(input), "11000", strings.Repeat("9", 39)), false)
 	count(t, d, "input_manifest where state='QUARANTINED' and error_code='INVALID_RECORD'", 2)
 	count(t, d, "day_control where current_report_id=2", 1)
-	t.Log("EVIDENCE A04")
+	observe(t, d, "A04", nil)
 	submit(7, string(input), false)
 	must(t, app.Work(ctx, d))
 	list := c.call("OPS", "batches", nil, "", 200)["items"].([]any)
@@ -695,7 +698,7 @@ func (c client) extended(d *pg.DB, now time.Time) {
 		t.Fatal("reopened case counted more than once")
 	}
 	count(t, d, "case_event", 8)
-	t.Log("EVIDENCE A14")
+	observe(t, d, "A14", nil)
 	interruptedDispatch(t, d, c)
 	must(t, delivery.Dispatch(ctx, d))
 	must(t, delivery.Overdue(ctx, d))
@@ -734,7 +737,7 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	count(t, d, "alert where code='MISSING' and closed_at is null", 6)
 	count(t, d, "alert where code='MISSING_CALENDAR' and closed_at is null", 0)
 	count(t, d, "scan_cursor where watermark='"+now.AddDate(0, 0, 107).Format(time.DateOnly)+"'", 1)
-	t.Log("EVIDENCE A06")
+	observe(t, d, "A06", nil)
 	// Only a failed, expired and unreferenced attempt beyond retention may be reclaimed.
 	expiredWork := d.C.Root + "/work/attempt-1"
 	live := d.C.Root + "/work/attempt-2"

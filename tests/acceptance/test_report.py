@@ -102,3 +102,21 @@ class Evidence(unittest.TestCase):
         }))
         with self.assertRaisesRegex(ValueError, "多连接"):
             acceptance.checked(row, self.file)
+
+    def test_newest_observation_uses_execution_time(self):
+        past=dict(started_at="2026-12-27T22:59:00+08:00")
+        later=dict(started_at="2026-12-27T15:00:00Z")
+        self.assertGreater(acceptance.run_order(later,"a"),acceptance.run_order(past,"z"))
+        for wrong in (None, 42, "", "2026-05-20", "2026-05-20T18:00:00"):
+            with self.assertRaises(ValueError):
+                acceptance.run_order(dict(started_at=wrong),"run")
+
+    def test_summary_excludes_unreviewed_raw_notes(self):
+        raw=dict(case_id="A24",environment="DO NOT EXPOSE",observed={"review":"DO NOT EXPOSE"},
+                 status="BLOCKED",technical={"case":"A24","environment":"isolated-shadow",
+                                               "status":"PASS","observed":{"valid_days":5,"differences":10,"dispatched":0}})
+        rec=acceptance.summary(acceptance.cases()["A24"],raw,"run")
+        self.assertNotIn("DO NOT EXPOSE",str(rec))
+        self.assertIn("合成",rec['measurement'])
+        self.assertEqual(rec['status'],'BLOCKED')
+        self.assertEqual(rec['environment'],'operator')

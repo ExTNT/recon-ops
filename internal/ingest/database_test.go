@@ -67,13 +67,14 @@ func TestIngestDatabase(t *testing.T) {
 	ctx := t.Context()
 	d := isolated(t)
 	scan := func() { t.Helper(); require(t, Scan(ctx, d, "TEST01")) }
-	count := func(q string, n int) {
+	count := func(q string, n int) int {
 		t.Helper()
 		var got int
 		require(t, d.QueryRow(ctx, "select count(*) from "+q).Scan(&got))
 		if got != n {
 			t.Errorf("%s got %d want %d", q, got, n)
 		}
+		return got
 	}
 	place := func(side string, version int, channel string) (string, Identity) {
 		t.Helper()
@@ -132,8 +133,8 @@ func TestIngestDatabase(t *testing.T) {
 	b, _ := place("B", 1, "inbox")
 	require(t, os.Rename(b+"/trades-001.csv", b+"/trades-001.csv.part"))
 	scan()
-	count("input_manifest where source='B'", 0)
-	count("alert where code='MISSING_PART' and closed_at is null", 1)
+	incomplete := count("input_manifest where source='B'", 0)
+	alerts := count("alert where code='MISSING_PART' and closed_at is null", 1)
 	require(t, os.Rename(b+"/trades-001.csv.part", b+"/trades-001.csv"))
 	scan()
 	count("input_manifest where source='B' and state='VALIDATED'", 1)
@@ -157,7 +158,7 @@ func TestIngestDatabase(t *testing.T) {
 	require(t, os.Chtimes(path, stat.ModTime(), stat.ModTime()))
 	scan()
 	scan()
-	count("input_manifest where source='B' and state='QUARANTINED' and error_code='VERSION_CONFLICT'", 1)
+	conflicts := count("input_manifest where source='B' and state='QUARANTINED' and error_code='VERSION_CONFLICT'", 1)
 	count("day_control where frozen and reason='VERSION_CONFLICT'", 1)
 	count("alert where code='VERSION_CONFLICT'", 1)
 	count("input_manifest where source='B' and state='VALIDATED'", 1)
@@ -180,10 +181,12 @@ func TestIngestDatabase(t *testing.T) {
 		scan()
 		count("input_manifest where source='A' and state='QUARANTINED' and source_version="+strconv.Itoa(v), 1)
 	}
-	count("input_manifest where error_code='INVALID_MANIFEST'", 1)
-	count("input_manifest where error_code='BAD_DIGEST'", 1)
+	invalid := count("input_manifest where error_code='INVALID_MANIFEST'", 1)
+	digests := count("input_manifest where error_code='BAD_DIGEST'", 1)
 	require(t, os.RemoveAll(filepath.Dir(previous)))
 	scan()
 	count("alert where code='ARCHIVE_MISSING'", 1)
+	t.Logf("OBSERVED A03 %s", pg.JSON(pg.Object{"incomplete_received": incomplete, "missing_part_alerts": alerts,
+		"version_conflicts": conflicts, "invalid_manifests": invalid, "bad_digests": digests, "archive_sha256": after}))
 	t.Log("EVIDENCE A03")
 }

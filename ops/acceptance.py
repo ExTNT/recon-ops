@@ -14,9 +14,9 @@ import tempfile
 import time
 
 if __package__:
-    from . import signed_record, technical, lab_record, load_record
+    from . import signed_record, technical, lab_record, load_record, acceptance_pg
 else:
-    import signed_record, technical, lab_record, load_record
+    import signed_record, technical, lab_record, load_record, acceptance_pg
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "evidence"
@@ -154,7 +154,13 @@ def acquire(row, directory, result):
             result["status"] = "BLOCKED"
             result["blocker"] = "测试集结束但缺少该场景完整断言的执行记录"
             return
-        result["observed"] = {"marker": marked[0].strip(), "assertions": row["assertions"]}
+        # A03 uses a separate single-user PG16 instance in internal/ingest.
+        if case=="A03":
+            result["environment"]="postgres-standalone"
+        measurements = acceptance_pg.capture(case,proc.stdout)
+        result["observation_schema"]="postgres-2"
+        result["observed"] = {"marker": marked[0].strip(), "assertions": row["assertions"],
+                              "measurements": measurements}
     (directory/"observed.json").write_text(dump(result["observed"]))
     result["status"] = "PASS"
 
@@ -245,7 +251,69 @@ def checked(row,path,review_key=None):
                 raise ValueError("自动验收缺少测试记录")
             if json.loads((path.parent/"observed.json").read_text()) != r["observed"]:
                 raise ValueError("结果和证据不一致")
+            if row["environment"]=="postgres":
+                observed=r["observed"]
+                if (not isinstance(observed,dict) or observed.get("assertions")!=row["assertions"] or
+                        not isinstance(observed.get("marker"),str) or
+                        not re.fullmatch(r"[a-zA-Z0-9_]+[.]go:[0-9]+: EVIDENCE "+row["id"],observed["marker"])):
+                    raise ValueError("数据库断言缺失或场景不符")
+                # Earlier executions only recorded a test marker and assertion.
+                # Do not manufacture retrospectively measured values for them.
+                if "observation_schema" in r or "measurements" in observed:
+                    if r.get("observation_schema")!="postgres-2":
+                        raise ValueError("数据库观测记录版本不符")
+                    acceptance_pg.check(row["id"],observed.get("measurements"))
     return r
+
+def run_order(item,run):
+    stamp=item.get("started_at")
+    if not isinstance(stamp,str):
+        raise ValueError("执行时间缺失")
+    started=datetime.fromisoformat(stamp)
+    if started.tzinfo is None:
+        raise ValueError("执行时间需要时区")
+    return started.astimezone(timezone.utc),run
+
+
+def technical_result(t):
+    if not t or t["status"]!="PASS":
+        return None
+    m=t["observed"]
+    if t["case"]=="A17":
+        return f"隔离浏览器 · {m['privacy']['gateway_json']} 次 JSON 响应，{m['privacy']['log_lines']} 行日志"
+    if t["case"]=="A24":
+        return f"合成 {m['valid_days']} 日 · 差异 {m['differences']} 条，发件 {m['dispatched']} 条"
+    if t["case"]=="A26":
+        return f"合成 TEST · 交接文件 {m['document_count']} 份，已签收批次 {m['test_batches']} 个"
+    if t["case"]=="A20":
+        kind="原生镜像" if t["environment"]=="rootless-podman-native-loopback" else "隔离 K3s"
+        return f"{kind} {t['version']} · 峰值最慢 {m['slowest_candidate_seconds']:.3f} 秒"
+    label=f"隔离客机 {t['profile']} · {t['version']}"
+    if t["case"]=="A18":
+        return label+f" · {m['controllers']} 个控制器，{m['browser']['receipts']} 条签收"
+    if t["case"]=="A22":
+        return label+f" · 补跑核验 {m['catchup_seconds']:.2f} 秒"
+    if t["case"]=="A23":
+        return label+f" · 共享宿主介质，耗时 {m['elapsed_seconds']:.2f} 秒"
+    return label+f" · 上一版 {t['previous']}"
+
+
+def summary(row,item,run):
+    # Only the case registry and typed technical fields can enter the public
+    # report. A reviewer may have supplied sensitive details in a private note.
+    environment=row["environment"]
+    if environment=="postgres" and item.get("environment")=="postgres-standalone":
+        environment="postgres-standalone"
+    proof=item.get("technical",{})
+    result=dict(id=row['id'],status=item["status"],run=run,environment=environment,
+                scenario=row["scenario"],runner=row["runner"],technical=proof.get("status"),
+                measurement=technical_result(proof))
+    if item["status"]=="PASS" and item.get("observation_schema")=="postgres-2":
+        values=item["observed"]["measurements"]
+        acceptance_pg.check(row["id"],values)
+        result["measurements"]=values
+    return result
+
 
 def report(index):
     latest = {}
@@ -257,23 +325,31 @@ def report(index):
         if path.is_symlink() or path.parent.is_symlink() or path.parent.parent.is_symlink() or not re.fullmatch(r"[a-zA-Z0-9._-]+",path.parent.parent.name):
             raise ValueError("运行编号无效")
         result = checked(index[case],path)
-        latest[case] = (result,path.parent.parent.name)
+        run=path.parent.parent.name
+        order=run_order(result,run)
+        if case not in latest or order>run_order(*latest[case]):
+            latest[case] = (result,run)
         history[result["status"]] += 1
     records = []
     for case,row in index.items():
         item,run = latest.get(case,({"status":"NOT_RUN"},None))
-        records.append({"id":case,"status":item["status"],"run":run,"environment":item.get("environment",row["environment"]),
-                        "scenario":row["scenario"],"runner":row["runner"],
-                        "technical":item.get("technical",{}).get("status")})
+        records.append(summary(row,item,run))
     counts = Counter(rec["status"] for rec in records)
     totals = " · ".join(f"{name} {counts[name]}" for name in STATUS)
     lines = ["# A01–A26 最新验收记录","",totals,"",
              "postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 多连接项须独立启动服务。","",
-             f"共保留 {sum(history.values())} 次执行记录，含 {history['FAIL']} 次失败。下表逐项取最新运行，独立于生产签收。",
+             f"共保留 {sum(history.values())} 次执行记录，含 {history['FAIL']} 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。",
              "", "受控证据位于 `evidence/<运行号>/<编号>/result.json`。执行 `make acceptance CASE=A10` 可单项复测。",
              "", "技术实测栏是人工验收前另行执行的自动检查。签收项仍需独立复核，详细测量见同一运行目录的 technical.json。",
              "", "|编号|环境|场景|状态|技术实测|运行号|","|---|---|---|---|---|---|"]
     lines.extend(f"|{r['id']}|{r['environment']}|{r['scenario']}|{r['status']}|{r['technical'] or '—'}|{r['run'] or '—'}|" for r in records)
+    measurements=[r for r in records if r["measurement"]]
+    if measurements:
+        lines.extend(["","## 隔离检查范围","","下表仅列技术检查已完成的场景。合成业务日、虚拟磁盘与测试签收均不计作现场证据。",
+                      "","|编号|技术检查范围与结果|","|---|---|"])
+        lines.extend(f"|{r['id']}|{r['measurement']}|" for r in measurements)
+    if any('measurements' in r for r in records):
+        lines.extend(["","数据库用例的分项实测保存在 `observed.json`，脱敏计数与摘要列入 `evidence/report.json` 的 measurements 字段。"])
     (ROOT/"docs/acceptance-results.md").write_text("\n".join(lines)+"\n")
     (ROOT/"docs/acceptance-results.md").chmod(0o644)
     (EVIDENCE/"report.json").write_text(dump({"counts":{s:counts[s] for s in STATUS},"cases":records}))

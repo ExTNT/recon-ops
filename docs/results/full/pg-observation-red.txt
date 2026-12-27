@@ -1,0 +1,17 @@
+E
+======================================================================
+ERROR: test_pg_observation (unittest.loader._FailedTest.test_pg_observation)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_pg_observation
+Traceback (most recent call last):
+  File "/usr/lib64/python3.14/unittest/loader.py", line 141, in loadTestsFromName
+    module = __import__(module_name)
+  File "tests/acceptance/test_pg_observation.py", line 5, in <module>
+    from ops import acceptance_pg
+ImportError: cannot import name 'acceptance_pg' from 'ops' (unknown location)
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)

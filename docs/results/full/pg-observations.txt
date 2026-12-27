@@ -1,0 +1,15 @@
+A01 {'business_date': '2026-12-18', 'closed_day_due': 0, 'due_next_day': 2, 'scan_at': '2026-12-19T00:00:00Z'}
+A02 {'count_b': 0, 'missing_closed': 1, 'only_a': 2, 'zero_manifests': 1}
+A03 {'archive_sha256': '4ebf87316915980107a9b6a23080c4f27a4f90951d2efc3c09183753d280f95e', 'bad_digests': 1, 'incomplete_received': 0, 'invalid_manifests': 1, 'missing_part_alerts': 1, 'version_conflicts': 1}
+A04 {'current_report': 2, 'duplicate_line': 3, 'invalid_records': 2, 'part': 1}
+A05 {'first_sha256': '71efd372923a5d666b6026e041bcfac68bafb41ddcf40af66116d7b852e31211', 'second_sha256': '3364f4d2a96c99084649e92b355cfb9e0e826e944470d0c6dde8448d289e393d', 'versions': 2}
+A06 {'calendar_gaps': 0, 'expected_rows': 8, 'missing_open': 6, 'watermark': '2027-04-05'}
+A07 {'current_report': 2, 'queued_at_target': 1, 'target_revision': 3, 'total_batches': 3}
+A08 {'candidates': 1, 'current_token': 2, 'separate_backends': True, 'stale_candidates': 0, 'stale_progress': 0, 'stale_token': 1}
+A12 {'current_report': 2, 'retry_candidates': 1, 'stale_rows': 0, 'storage_failures': 1}
+A13 {'before_approval': 1, 'current': 1, 'current_report': 2, 'published_outbox': 2, 'superseded': 1}
+A14 {'case_events': 8, 'closed_cases': 0, 'first_receipts': 2, 'published_cases': 2, 'reopened': 2}
+A15 {'distinct_deliveries': 2, 'downloads': 2, 'incomplete': 1, 'receipts': 2}
+A16 {'auditor_approvals': 0, 'denials': 5, 'extra_roles': 0}
+A21 {'capacity_alerts': 1, 'failed_attempts': 1, 'limited_bytes': 1, 'restored_bytes': 67108864, 'source_manifests': 3, 'successful_attempts': 1}
+PASS 14 measured database cases, checked across single and multi-client runs where supported
