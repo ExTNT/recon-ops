@@ -1,0 +1,27 @@
+E
+======================================================================
+ERROR: test_query_failure_reports_only_route_class_status_and_clock (test_check_logs.LogTests.test_query_failure_reports_only_route_class_status_and_clock)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/e2e/test_check_logs.py", line 12, in test_query_failure_reports_only_route_class_status_and_clock
+    from portal import query_rows
+ImportError: cannot import name 'query_rows' from 'portal' (.local/guest-docs/tests/e2e/portal.py)
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)
+F
+======================================================================
+FAIL: test_bounded_guest_failure_detail (test_lab_record.LabRecord.test_bounded_guest_failure_detail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_lab_record.py", line 20, in test_bounded_guest_failure_detail
+    self.assertEqual(lab_record.safe_line(row), row)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 'FAIL: Browser query case-events status 502 after 12 ms'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+FAILED (failures=1)

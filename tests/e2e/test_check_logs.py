@@ -8,6 +8,26 @@ from check_logs import check_logs
 
 
 class LogTests(unittest.TestCase):
+    def test_query_failure_reports_only_route_class_status_and_clock(self):
+        from portal import query_rows
+        rows = [{"number": 9}]
+        self.assertEqual(query_rows("reports", [200, {"items": rows}], 4), rows)
+        self.assertEqual(query_rows("pending-inputs", [200, {"items": []}], 0), [])
+        for path, response, expected in (
+            ("config-versions", [502, "sensitive"], "config-versions status 502"),
+            ("cases/4912/events", [401, {"sensitive": True}], "case-events status 401"),
+            ("alerts", [200, {"irrelevant": []}], "alerts status 200"),
+            ("files", [200, {"items": None}], "files status 200"),
+            ("reports", [200, {"items": ["sensitive"]}], "reports status 200"),
+            ("assignments", [204, {"items": []}], "assignments status 204"),
+            ("private?x=sensitive", ["sensitive", {}], "unknown status unavailable"),
+            ("batches", None, "batches status unavailable"),
+            ("cases/4912/events/token", [499, {}], "unknown status 499"),
+        ):
+            with self.subTest(expected=expected), self.assertRaises(AssertionError) as err:
+                query_rows(path, response, 322)
+            self.assertEqual(str(err.exception), "Browser query " + expected + " after 322 ms")
+
     def test_receipt_after_reload_is_for_this_exact_assignment(self):
         from portal import check_receipt
         assignment=dict(scope_id="TEST01",recipient="RECIPIENT",report_id=44,revision=2,

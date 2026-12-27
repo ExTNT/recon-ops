@@ -53,6 +53,17 @@ LOGIN_TRACE=(r'FAIL: Browser login [0-9]{1,4} failed at (?:navigation|form|submi
              r'(?:TimeoutError|AssertionError|Error) after [0-9]{1,8} ms\. Response timings '
              r'(?:(?:csrf|me|sessions) [1-5][0-9]{2} at [0-9]{1,8} ms(?:, |$)){0,8}')
 COUNTS=r'Guest login, denial, configuration, reports, receipts(?:\|[0-9]{1,7}){5}'
+FAILURE_DETAILS=[ENTRY_TRACE,LOGIN_TRACE,COUNTS,
+    (r'FAIL: Browser query (?:alerts|assignments|batches|cases|case-events|config-versions|files|'
+     r'pending-inputs|receipts|reports|unknown) status (?:[1-5][0-9]{2}|unavailable) after [0-9]{1,8} ms'),
+    (r'Guest API event (?:request_failed|sql_failure|audit_failed|database_connect_pending|'
+     r'request_slow|transaction_retry) classification (?:dependencies|timeout|cancelled|connection|'
+     r'lock|sql|storage|other) sqlstate (?:57014|55P03|40001|40P01|53300|57P0[123]|0800[0136]|other) '
+     r'count [1-9][0-9]{0,5}'),
+    r'Guest (?:api|db|portal|dispatch|worker|scan) containers [0-9]{1,6} ready [0-9]{1,6} restarts [0-9]{1,8} last OOM [0-9]{1,6}',
+    r'Guest DB connections, blocked, idle transaction, rollbacks, deadlocks(?:\|[0-9]{1,19}){5}',
+    r'Guest (?:API no classified events|API sample unavailable|pod sample unavailable|diagnostic sample unavailable|diagnostics exceeded limit)',
+]
 LOGS=r'isolated log privacy checks passed for ([0-9]+) files, ([0-9]+) lines'
 RUNTIME=rf'runtime ({VERSION}) (frozen|prepared|active|observe) verified ([0-9]+) controllers, image IDs, volumes, policies, settings and local routing'
 REPORT=rf'([0-9-]{{10}}) per source ([0-9]+) different ([0-9]+) conserved ({HEX})'
@@ -86,7 +97,8 @@ FIXED=PHASES+[FINAL,LEDGER,MONITOR,CONNECTION,PRESSURE,HOLD,LIFT,ACCOUNT,REVOKED
              'Verified schema, accounts, approvals, deliveries, audit, references, book and session revocation',
              'Replacement verified and frozen. Separate output ownership, review and activation required.']
 HANDOVER=rf'Guest handover checked 27 files ({VERSION}) ({HEX})'
-PATTERNS=[TIMING,HANDOVER,HOME,ROTATED,GATEWAY,LOGINS,SUBMISSIONS,CHECKPOINT,ENTRY_TRACE,LOGIN_TRACE,COUNTS,FORWARD,PREFIX,UNCHANGED,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
+PATTERNS=[*FAILURE_DETAILS,TIMING,HANDOVER,HOME,ROTATED,GATEWAY,LOGINS,SUBMISSIONS,CHECKPOINT,
+          FORWARD,PREFIX,UNCHANGED,RUNTIME,LOGS,REPORT,ROLLBACK,REPLAY,CYCLE,TRANSFER,RESERVATION,
           rf'ACTIVE {ID}',r'(?:k3s|containerd) [0-9]+ log lines, no external registry requests detected',
           r'[0-9-]{10}[|](?:LEASE_LOST|SUCCEEDED)[|][0-9]+[|][0-9]+[|][01]',
           rf'WITNESS recon_[0-9]{{8}}T[0-9]{{6}}Z {HEX} [0-9]+ [0-9]+ {HEX} {HEX}',
@@ -163,7 +175,7 @@ def measured(lines, action, profile, version, previous):
     check(action in ACTIONS and profile in ('compact','standard') and re.fullmatch(VERSION,version),
           'unsupported guest identity')
     check(0<len(lines)<=512 and all(line and safe_line(line)==line for line in lines),'unsafe or missing observations')
-    check(not any(re.fullmatch(p,line) for p in (ENTRY_TRACE,LOGIN_TRACE,COUNTS) for line in lines),
+    check(not any(re.fullmatch(p,line) for p in FAILURE_DETAILS for line in lines),
           'failed browser run')
     check(action in TWO_PACKAGES or previous is None,'unexpected previous version')
     if action in TWO_PACKAGES:

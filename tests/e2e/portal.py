@@ -303,6 +303,23 @@ def check_receipt(receipts, assignment):
           "刷新后签收记录与原交付不一致或不唯一")
 
 
+def query_rows(name, response, elapsed_ms):
+    """Report the route class only. Never include URLs, payloads or JS errors."""
+    paths = {"alerts", "assignments", "batches", "cases", "config-versions",
+             "files", "pending-inputs", "receipts", "reports"}
+    label = name if name in paths else "unknown"
+    if re.fullmatch(r"cases/[0-9]+/events", name):
+        label = "case-events"
+    status, body = response if isinstance(response, list) and len(response) == 2 else (None, None)
+    if type(status) is not int or not 100 <= status <= 599:
+        status = "unavailable"
+    items = body.get("items") if isinstance(body, dict) else None
+    check(label != "unknown" and status == 200 and isinstance(items, list)
+          and all(isinstance(item, dict) for item in items),
+          f"Browser query {label} status {status} after {elapsed_ms} ms")
+    return items
+
+
 def test_flow(browser, users):
     security = []
     secrets = [u["password"].encode() for u in users.values()]
@@ -436,14 +453,18 @@ def test_flow(browser, users):
         page.locator(f'nav a[data-tab="{name}"]').click()
 
     def query(page, name, state=None):
-        result = page.evaluate("""async ({name,state}) => {
-          const query = new URLSearchParams({scope_id:"TEST01"});
-          if(state) query.set("state",state);
-          const res=await fetch("gateway/"+name+"?"+query);
-          if(!res.ok) throw new Error("portal HTTP "+res.status);
-          return await res.json();
-        }""", {"name": name, "state": state})
-        return result.get("items", [])
+        started = time.monotonic_ns()
+        try:
+            response = page.evaluate("""async ({name,state}) => {
+              const query = new URLSearchParams({scope_id:"TEST01"});
+              if(state) query.set("state",state);
+              const res=await fetch("gateway/"+name+"?"+query);
+              const body=res.status===200 ? await res.json().catch(()=>null) : null;
+              return [res.status, body];
+            }""", {"name": name, "state": state})
+        except Exception:
+            response = None
+        return query_rows(name, response, (time.monotonic_ns()-started)//1_000_000)
 
     def wait_for(page, name, predicate, timeout=480, interval=3):
         deadline = time.monotonic() + timeout

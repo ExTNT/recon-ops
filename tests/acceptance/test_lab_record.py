@@ -7,6 +7,24 @@ from ops import lab_record
 
 
 class LabRecord(unittest.TestCase):
+    def test_bounded_guest_failure_detail(self):
+        rows = [
+            'FAIL: Browser query case-events status 502 after 12 ms',
+            'FAIL: Browser query config-versions status unavailable after 3421 ms',
+            'Guest API event request_slow classification other sqlstate other count 3',
+            'Guest API event sql_failure classification lock sqlstate 55P03 count 1',
+            'Guest portal containers 1 ready 0 restarts 0 last OOM 0',
+            'Guest DB connections, blocked, idle transaction, rollbacks, deadlocks|5|0|0|86|0',
+        ]
+        for row in rows:
+            self.assertEqual(lab_record.safe_line(row), row)
+            self.assertIsNone(lab_record.safe_line(row + " private"))
+        for row in [rows[0].replace('case-events','cases/88112/events'),
+                    rows[1].replace('unavailable','999'),rows[2].replace('request_slow','private'),
+                    rows[2].replace('other','secret'),rows[3].replace('55P03','TOKEN'),
+                    rows[4].replace('portal','secret'),rows[5].replace('86','5'*40)]:
+            self.assertIsNone(lab_record.safe_line(row))
+
     def test_monotonic_stage_timings_are_ordered_and_bounded(self):
         historical=(Path(__file__).parents[1]/'fixtures/lab/reboot.txt').read_text().splitlines()
         def marker(stage,ms):
@@ -225,6 +243,10 @@ class LabRecord(unittest.TestCase):
         lines=(Path(__file__).parents[1]/'fixtures/lab/reboot.txt').read_text().splitlines()
         events=['FAIL: Browser login 2 failed at workspace, TimeoutError after 21340 ms. '
                 'Response timings csrf 204 at 1 ms, me 401 at 202 ms, sessions 504 at 20501 ms',
+                'FAIL: Browser query files status 502 after 49 ms',
+                'Guest API event request_slow classification other sqlstate other count 2',
+                'Guest portal containers 1 ready 0 restarts 0 last OOM 0',
+                'Guest DB connections, blocked, idle transaction, rollbacks, deadlocks|5|0|0|86|0',
                 'Guest login, denial, configuration, reports, receipts|2|1|0|0|0',
                 'Guest method, entry and upstream status, elapsed and upstream seconds GET 401 401 0.120 0.109']
         for event in events:
