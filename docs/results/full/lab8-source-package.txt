@@ -1,0 +1,5 @@
+CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-X main.version=1.0.0-lab.8" -o bin/recon ./cmd/recon
+bash ops/source-package.sh
+release inventory, SBOM and image configuration digests verified
+component sources and binaries match deployment package
+94c912d81e2a5b4cf1751510f0da0e71a9185865fce6f28620d6675f073d08af  recon-components-1.0.0-lab.8-linux-amd64.tar.gz

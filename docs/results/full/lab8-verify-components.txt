@@ -1,0 +1,7 @@
+bash ops/verify-components.sh
+archive and inventory verified, files 656
+packaged CLI output equals A10
+CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-X main.version=1.0.0-lab.8" -o bin/recon ./cmd/recon
+offline Go rebuild identical
+--- PASS: TestWorkflow (3.43s)
+unpacked engineering components verified
