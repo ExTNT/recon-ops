@@ -30,6 +30,8 @@ root=dest/name
 hashes=inventory(root,'CHECKSUMS')
 sbom=json.loads((root/'sbom.json').read_text())
 require(sbom['release_ready'] is False and sbom['kind']=='engineering-components','unexpected package')
+modules=(root/'go-modules.txt').read_text().splitlines()
+require(modules and modules[0].startswith('recon: go') and sbom['go']==modules,'module report or build path')
 for key in ['ops.war','recon','recon-load','engine.tar']:
     require(sbom['artifacts'][key]==hashes[key],key)
 tag='localhost/recon/engine:'+sbom['version']

@@ -133,8 +133,11 @@ def compare_components(comp, current, version):
         need(sbom["artifacts"][name] == hashes[name], "工程包制品与物料清单不符")
     tag = "localhost/recon/engine:" + version
     need(release.config_digest(comp / "engine.tar", tag) == sbom["images"][tag], "工程镜像配置不符")
-    for name in ("recon", "recon-load", "ops.war", "SOURCE.sha256"):
+    for name in ("recon", "recon-load", "ops.war", "SOURCE.sha256", "go-modules.txt"):
         need(hashes[name] == release.checksum(current / name), "工程包与发行包字节不同 " + name)
+    modules=(comp/"go-modules.txt").read_text().splitlines()
+    need(modules and modules[0].startswith("recon: go") and sbom["go"]==modules,
+         "工程包的 Go 清单与物料清单不一致")
     release.check_sources(comp, current / "SOURCE.sha256")
     source_tree.check_war(comp,comp/"ops.war")
     installed_docs.collect(comp)
