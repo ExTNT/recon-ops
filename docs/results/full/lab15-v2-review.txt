@@ -1,0 +1,30 @@
+{"peak_runs": 3, "slowest_candidate_day": "2026-12-24", "slowest_candidate_seconds": 180.564302487, "slowest_worker_day": "2026-12-25", "slowest_worker_seconds": 77.703125, "minimum_rate": 38608.48582344661, "failed_days": []}
+Verified measurements only. No production approval.
+source summary {'peak_runs': 3, 'slowest_candidate_day': '2026-12-24', 'slowest_candidate_seconds': 180.564302487, 'slowest_worker_day': '2026-12-25', 'slowest_worker_seconds': 77.703125, 'minimum_rate': 38608.48582344661, 'failed_days': []}
+rejected missing verified event
+rejected interruption
+rejected missing one portal measurement
+rejected rss_bytes
+rejected end_to_end_seconds
+rejected total_b_minor
+rejected security_controls_verified
+rejected work_bytes_peak
+rejected portal_page_ms_p95
+rejected matched
+rejected wal_bytes
+rejected queue_seconds
+rejected read_bytes_per_second
+rejected write_bytes_per_second
+rejected worker_seconds
+rejected max_swap_streak_seconds
+rejected release
+rejected verified
+rejected slowest
+rejected peaks
+PASS pristine evidence revalidated
+A20 rootless-podman-native-loopback PASS 1.0.0-lab.15 现场复核待办
+A20 BLOCKED  evidence/20261227T162050.626955Z-9530bcf7/A20/result.json
+需在目标主机测量齐件至候选的完整链路
+make: *** [Makefile:42: acceptance] Error 3
+NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9
+{'peak_runs': 3, 'slowest_candidate_day': '2026-12-24', 'slowest_candidate_seconds': 180.564302487, 'slowest_worker_day': '2026-12-25', 'slowest_worker_seconds': 77.703125, 'minimum_rate': 38608.48582344661, 'failed_days': []}
