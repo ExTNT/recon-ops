@@ -84,3 +84,57 @@ test("值班状态按服务器时钟分辨冻结、休市、失联和停用", as
     assert.doesNotMatch(frozen.warnings.join(""),/失联/);
     assert.equal(dutyStatus({...ready,enabled:false}).title,"范围停用");
 });
+
+import {readCalendar, calendarMonth, calendarRange, changedDays, dayName} from "../main/webapp/assets/model.js";
+
+test("日历仅接受唯一日期，拒绝被 JSON 覆盖的重复键和不存在的日期",()=>{
+    const data={"2026-12-21":"15:00","2026-12-20":"CLOSED","2026-12-19":"OPEN"};
+    assert.deepEqual(readCalendar(JSON.stringify(data)),data);
+    assert.equal(dayName("15:00"),"特殊到达 15:00");
+    assert.equal(dayName(undefined),"未配置");
+    assert.throws(()=>readCalendar('{"2026-12-20":"CLOSED","2026-12-20":"OPEN"}'),/重复.*2026-12-20/);
+    assert.throws(()=>readCalendar('{"2026-12-20":null,"2026-12-2\\u0030":"OPEN"}'),/重复/);
+    for(const invalid of ['null','{}','[]','{"2026-12-19":null}','{"__proto__":"CLOSED"}',
+        '{"2026-02-29":"OPEN"}','{"0000-01-01":"CLOSED"}','{"2026-12-19":"9:17"}',
+        '{"2026-12-19":"24:00"}','{"2026-12-19":["OPEN"]}','{"2026-12-19":"OPEN\\n"}',
+        '{"2026-12-19":"OPEN",}','{"2026-12-19":"CLOSED","foo":"00:00"}'])
+        assert.throws(()=>readCalendar(invalid));
+    assert.deepEqual(readCalendar("{}",true),{});
+});
+test("月历以周一为首列，按公历处理闰年、年界和缺失日",()=>{
+    const leap=calendarMonth("2024-02");
+    assert.deepEqual([leap.offset,leap.days.length,leap.previous,leap.next],[3,29,"2024-01","2024-03"]);
+    assert.equal(leap.days.at(-1),"2024-02-29");
+    assert.equal(calendarMonth("2026-02").offset,6);
+    assert.equal(calendarMonth("2026-12").next,"2027-01");
+    assert.equal(calendarMonth("2027-01").previous,"2026-12");
+    assert.equal(calendarMonth("0001-01").previous,null);
+    assert.equal(calendarMonth("9999-12").next,null);
+    assert.throws(()=>calendarMonth("2026-13"));
+});
+test("日历区间显式生效并逐日列出新增、覆盖和清除，原快照保持不变",()=>{
+    const original={"2027-01-01":"CLOSED","2027-01-02":"OPEN"};
+    const bulk=calendarRange(original,"2026-12-31","2027-01-01","08:15");
+    const next=calendarRange(bulk,"2027-01-02","2027-01-02",null);
+    assert.deepEqual(changedDays(original,next),[
+        ["2026-12-31",undefined,"08:15"],["2027-01-01","CLOSED","08:15"],["2027-01-02","OPEN",undefined]
+    ]);
+    assert.deepEqual(changedDays(original,{"2027-01-02":"OPEN","2027-01-01":"CLOSED"}),[]);
+    assert.equal(bulk["2027-01-02"],"OPEN");
+    assert.deepEqual(Object.keys(next),["2026-12-31","2027-01-01"]);
+    assert.throws(()=>calendarRange(original,"2027-01-02","2027-01-01","OPEN"));
+    assert.throws(()=>calendarRange(original,"2027-01-02","2027-01-02",""));
+    assert.throws(()=>calendarRange(original,"2027-02-29","2027-03-01","CLOSED"));
+    assert.throws(()=>calendarRange(original,"0001-01-01","9999-12-31","OPEN"),/1 MiB/);
+    assert.equal(calendarRange({},"9999-12-31","9999-12-31","23:59")["9999-12-31"],"23:59");
+});
+
+import {calendarCoverage} from "../main/webapp/assets/model.js";
+test("连续覆盖从启用日期开始，保留空缺，不猜测开休市",()=>{
+    const data={"2027-01-01":"OPEN","2027-01-02":"CLOSED","2027-01-04":"09:00"};
+    assert.deepEqual(calendarCoverage(data,"2027-01-01"),{through:"2027-01-02",missing:"2027-01-03"});
+    assert.deepEqual(calendarCoverage(data,"2027-01-03"),{through:null,missing:"2027-01-03"});
+    assert.deepEqual(calendarCoverage(data,"2027-01-04"),{through:"2027-01-04",missing:"2027-01-05"});
+    assert.deepEqual(calendarCoverage({"9999-12-31":"OPEN"},"9999-12-31"),{through:"9999-12-31",missing:null});
+    assert.equal(calendarCoverage(data,""),null);
+});

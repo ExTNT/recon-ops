@@ -1,5 +1,6 @@
 import {panels, roleNames, route, link, allowed, text, badge, time, esc, label, columns,
-    details, compareTrades, candidateBody, receiptBody, uploadFiles, unackedLabel, filterChoices, dutyStatus} from "./model.js";
+    details, compareTrades, candidateBody, receiptBody, uploadFiles, unackedLabel, filterChoices, dutyStatus,
+    calendarMonth, calendarRange, changedDays, readCalendar, dayName, calendarCoverage} from "./model.js";
 
 const $ = id=>document.getElementById(id);
 const modal=$("modal"), body=$("body"), notice=$("notice");
@@ -323,6 +324,7 @@ function form(title,prefix,content,submit,onSubmit) {
         button.disabled=true;
         $("dismiss").disabled=true;
         $("modal-error").replaceChildren();
+        delete $("modal-error").dataset.calendar;
         try {
             await onSubmit(Object.fromEntries(new FormData(dialogForm)));
         } catch(error) {
@@ -532,28 +534,205 @@ async function approvedConfig() {
     } while(cursor);
     return {};
 }
+function calendarChanges(container,before,after,start,review=false) {
+    const cover=calendarCoverage(after,start);
+    let coverage="";
+    if(cover) {
+        const through=cover.through?"从启用日起连续覆盖至 "+cover.through:"启用日缺少配置";
+        const gap=cover.missing?"，首个未配置日为 "+cover.missing:"";
+        coverage=`<p class="caption calendar-coverage">${esc(through+gap)}。</p>`;
+    }
+    const changes=changedDays(before,after);
+    const count=Object.keys(after).length;
+    container.innerHTML=`${coverage}<details class="date-diff" ${review && changes.length?"open":""}>
+        <summary>申请日历共 ${count} 日 · ${changes.length?changes.length+" 日有变更":"无日期变更"}</summary>
+        <div class="scroller" ${changes.length?"":"hidden"}><table>
+        <thead><tr><th>业务日</th><th>当前</th><th>申请</th></tr></thead>
+        <tbody></tbody></table><button type="button">继续查看</button></div></details>`;
+    const list=container.querySelector("tbody"),more=container.querySelector("button");
+    let position=0;
+    more.onclick=()=>{
+        const part=changes.slice(position,position+60);
+        list.insertAdjacentHTML("beforeend",part.map(([day,old,next])=>
+            `<tr><td>${esc(day)}</td><td>${esc(dayName(old))}</td>
+                <td><strong class="${next?"":"danger"}">${esc(dayName(next))}</strong></td></tr>`).join(""));
+        position+=part.length;
+        more.hidden=position===changes.length;
+        more.textContent=`继续查看 · 已显示 ${position} / ${changes.length} 日`;
+    };
+    if(review) more.onclick();
+    else container.querySelector("details").ontoggle=event=>{
+        if(event.target.open && !position) more.onclick();
+    };
+}
+function calendarFields(calendar) {
+    return `<section class="calendar" aria-labelledby="calendar-title">
+        <div class="line"><h3 id="calendar-title">交易日历</h3>
+            <div class="actions"><button type="button" id="month-back" aria-label="上月">‹</button>
+            <input id="month" type="month" aria-label="显示月份" min="0001-01" max="9999-12">
+            <button type="button" id="month-next" aria-label="下月">›</button></div></div>
+        <div id="calendar-days" class="month-grid" role="group" aria-label="选择业务日"></div>
+        <small id="month-stats"></small>
+        <div class="row">
+            <label>起始日<input type="date" id="calendar-from" min="0001-01-01" max="9999-12-31"></label>
+            <label>结束日<input type="date" id="calendar-to" min="0001-01-01" max="9999-12-31"></label>
+        </div>
+        <div class="actions">
+            <select id="day-kind" aria-label="日期状态">
+                <option value="">选择状态</option><option value="OPEN">开市</option>
+                <option value="CLOSED">休市</option><option value="SPECIAL">特殊到达</option>
+                <option value="REMOVE">清除配置</option></select>
+            <input type="time" aria-label="特殊到达时间" id="special-time" hidden disabled>
+            <button type="button" id="calendar-apply">应用到草稿</button>
+            <button type="button" id="calendar-reset" hidden>取消选择</button>
+        </div>
+        <small>点击日期可选单日，修改起止日可批量设置。日期区间包含首尾和周末，未配置的日期将中断扫描水位推进。</small>
+        <div id="calendar-error" role="alert"></div>
+        <div id="calendar-result" class="caption" role="status"></div>
+        <div id="calendar-diff"></div>
+        <details id="calendar-raw"><summary>批量编辑 JSON</summary>
+            <label>按日期填写 OPEN、CLOSED 或特殊到达时间 HH:MM
+            <textarea class="mono" name="calendar" spellcheck="false" rows="6">${esc(JSON.stringify(calendar,null,2))}</textarea></label>
+        </details></section>`;
+}
+function editCalendar(current) {
+    const calendar=current.calendar??{};
+    const editor=$("operation").elements,raw=editor.calendar,month=$("month"),grid=$("calendar-days");
+    const from=$("calendar-from"),to=$("calendar-to"),kind=$("day-kind"),special=$("special-time");
+    const error=$("calendar-error"),status=$("calendar-result");
+    const today=time(new Date(),current.timezone||zone).slice(0,10);
+    const dates=Object.keys(calendar).sort();
+    const first=dates.find(day=>day>=today) || dates.at(-1) || editor.start.value || today;
+    let data=calendar;
+    function show(target) {
+        const view=calendarMonth(target);
+        month.value=target;
+        $("month-back").disabled=!view.previous;
+        $("month-next").disabled=!view.next;
+        const selected=view.days.filter(day=>from.value<=day && day<=to.value && from.value);
+        const focus=selected[0] || (view.days.includes(today)?today:view.days[0]);
+        grid.innerHTML=Array.from("一二三四五六日",day=>`<span>${day}</span>`).join("")+
+            '<span aria-hidden="true"></span>'.repeat(view.offset)+view.days.map(day=>{
+                const state=data[day],name=dayName(state);
+                const style=!state?"unknown":state==="OPEN"?"opened":state==="CLOSED"?"closed":"special";
+                return `<button type="button" data-day="${day}" class="${style}" aria-label="${day} ${esc(name)}"
+                    aria-pressed="${selected.includes(day)}" tabindex="${day===focus?0:-1}">
+                    ${Number(day.slice(-2))}<span>${esc(style==="special"?state:name)}</span></button>`;
+            }).join("");
+        const counts={opened:0,closed:0,special:0,missing:0};
+        for(const day of view.days) {
+            const value=data[day];
+            counts[!value?"missing":value==="CLOSED"?"closed":value==="OPEN"?"opened":"special"]++;
+        }
+        $("month-stats").textContent=`本月开市 ${counts.opened} · 休市 ${counts.closed} · 特殊到达 ${counts.special} · 未配置 ${counts.missing}`;
+    }
+    function refresh(target) {
+        error.textContent="";
+        if($("modal-error").dataset.calendar) {
+            $("modal-error").replaceChildren();
+            delete $("modal-error").dataset.calendar;
+        }
+        try {
+            data=readCalendar(raw.value,true);
+        } catch(e) {
+            error.textContent=e.message;
+            data={};
+            grid.replaceChildren();
+            $("month-stats").textContent="请修正 JSON 后查看月历。";
+            $("calendar-diff").replaceChildren();
+            return;
+        }
+        show(target||month.value||first.slice(0,7));
+        calendarChanges($("calendar-diff"),calendar,data,editor.start.value);
+    }
+    function choose(day) {
+        from.value=to.value=day;
+        show(day.slice(0,7));
+        grid.querySelector('[tabindex="0"]').focus({preventScroll:true});
+    }
+    function kindChanged() {
+        special.hidden=special.disabled=kind.value!=="SPECIAL";
+        $("calendar-reset").hidden=!kind.value;
+        status.textContent="";
+    }
+    function resetSelection() {
+        kind.value=special.value="";
+        kindChanged();
+    }
+    function move(key) {
+        const dest=calendarMonth(month.value||first.slice(0,7))[key];
+        if(dest) refresh(dest);
+    }
+    $("month-back").onclick=()=>move("previous");
+    $("month-next").onclick=()=>move("next");
+    month.onchange=()=>{ if(month.value && month.validity.valid) refresh(); };
+    editor.start.onchange=()=>{
+        refresh(!from.value && editor.start.value && editor.start.validity.valid?editor.start.value.slice(0,7):"");
+    };
+    grid.onclick=event=>{
+        const day=event.target.closest("[data-day]")?.dataset.day;
+        if(day) choose(day);
+    };
+    grid.onkeydown=event=>{
+        const move={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7};
+        if(!Object.hasOwn(move,event.key) || !event.target.dataset.day) return;
+        event.preventDefault();
+        const stamp=new Date(event.target.dataset.day+"T00:00:00Z");
+        stamp.setUTCDate(stamp.getUTCDate()+move[event.key]);
+        if(stamp.getUTCFullYear()>0 && stamp.getUTCFullYear()<=9999) choose(stamp.toISOString().slice(0,10));
+    };
+    from.onchange=()=>{
+        if(!from.value || !from.validity.valid) return;
+        if(!to.value || from.value>to.value) to.value=from.value;
+        refresh(from.value.slice(0,7));
+    };
+    to.onchange=()=>refresh();
+    kind.onchange=kindChanged;
+    $("calendar-reset").onclick=()=>{resetSelection();refresh();};
+    $("calendar-apply").onclick=()=>{
+        try {
+            const value=kind.value==="SPECIAL"?special.value:kind.value==="REMOVE"?null:kind.value;
+            const next=calendarRange(readCalendar(raw.value,true),from.value,to.value,value);
+            raw.value=JSON.stringify(next,null,2);
+            resetSelection();
+            refresh(from.value.slice(0,7));
+            const span=from.value===to.value?from.value:from.value+" 至 "+to.value;
+            status.textContent=span+" 已设为"+dayName(value)+"，尚未提交。";
+        } catch(e) {
+            status.textContent="";
+            error.textContent=e.message;
+        }
+    };
+    raw.oninput=()=>{status.textContent="";refresh();};
+    refresh();
+}
 async function config() {
     const current=await approvedConfig();
     const input=(key,type="text",value=current[key])=>`<label>${label(key)}
-        <input name="${key}" type="${type}" value="${esc(value)}" required maxlength="120"></label>`;
+        <input name="${key}" type="${type}" value="${esc(value)}" required maxlength="120" ${type==="date"?'min="0001-01-01" max="9999-12-31"':""}></label>`;
     form("新建配置草稿",'<p class="muted">从已批准配置复制。修改后需独立复核，现有快照保留原有日历和规则。</p>',
         `<div class="row">${input("start","date")}${input("timezone","text",current.timezone||"Asia/Shanghai")}</div>
         <div class="row">${input("arrival","time")}${input("deadline","time")}</div>
         <div class="row">${input("owner")}${input("mapping","text",current.mapping||"trade-csv/v1")}</div>
         <label>留存天数<input type="number" min="1" max="100000" name="retention_days" required value="${esc(current.retention_days||"")}"></label>
-        <label>交易日历（JSON）<textarea class="mono" name="calendar" rows="6" required>${esc(JSON.stringify(current.calendar??{},null,2))}</textarea>
-        <small>按日期填写 OPEN、CLOSED 或特殊截止时间，例如 {"2026-12-18":"OPEN","2026-12-19":"CLOSED"}。</small></label>
+        ${calendarFields(current.calendar??{})}
+        ${current.confirmed?'<p class="message attention">当前配置已确认。如不勾选下方确认项，批准草稿后正式范围将停用。</p>':""}
         <label class="check"><input type="checkbox" name="confirmed">接入双方已确认业务口径和截止时间</label>${reason("变更原因")}`,
         "提交配置草稿",async data=>{
             const {reason,...config}=data;
             config.confirmed=Boolean(config.confirmed);
             config.retention_days=Number(config.retention_days);
             try {
-                config.calendar=JSON.parse(config.calendar);
-                if(!config.calendar || typeof config.calendar!=="object" || Array.isArray(config.calendar)) throw Error();
-            } catch {throw Error("交易日历格式错误，请填写以日期为键的 JSON 对象。");}
+                if($("day-kind").value) throw Error("日期状态尚未应用，请先应用到草稿或取消选择。");
+                config.calendar=readCalendar(config.calendar);
+            } catch(e) {
+                $("modal-error").dataset.calendar="true";
+                if(!$("day-kind").value) $("calendar-raw").open=true;
+                throw e;
+            }
             await posted(await write("config-versions",{config,reason}));
         });
+    editCalendar(current);
 }
 function grant() {
     const options=Object.entries(roleNames).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
@@ -571,10 +750,15 @@ async function approve(row) {
     const endpoint=active.endpoint;
     const path=`${endpoint}/${row.id}/approve`;
     if(endpoint==="config-versions" && row.config) {
-        const current=await approvedConfig();
-        form("独立复核配置",details({id:row.id,actor:row.actor,version:row.version,reason:row.reason},zone)+
-            compareFields(current,row.config,"当前配置","申请配置"),reason("复核理由"),"批准并生效",
+        const {calendar:before,...current}=await approvedConfig();
+        const {calendar:after,...proposed}=row.config;
+        const warning=current.confirmed && !proposed.confirmed?
+            '<p class="message attention">申请取消口径确认，批准后正式范围将停用。</p>':"";
+        form("独立复核配置",details({id:row.id,actor:row.actor,version:row.version,reason:row.reason},zone)+warning+
+            compareFields(current,proposed,"当前配置","申请配置")+'<section id="review-calendar"></section>',
+            reason("复核理由"),"批准并生效",
             async values=>posted(await write(path,{version:row.version,reason:values.reason})));
+        calendarChanges($("review-calendar"),before,after,proposed.start,true);
     } else {
         confirmAction("批准申请",row,path,{version:row.version},"请确认申请人的权限和变更范围。系统禁止自审。");
     }

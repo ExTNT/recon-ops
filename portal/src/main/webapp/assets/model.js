@@ -205,3 +205,86 @@ export function dutyStatus(d) {
     if(d.disk_ready===false) warnings.push("报告卷无法读取，或剩余空间、可用文件节点已触发保护。");
     return {calendar,title,warnings};
 }
+
+// Treat calendar keys as civil dates. The API resolves their approved business time zone.
+const dayMillis=86400000;
+function civilDay(date) {
+    if(typeof date!=="string" || !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(date)) return NaN;
+    const stamp=Date.parse(date+"T00:00:00Z");
+    return Number.isFinite(stamp) && isoDay(stamp)===date ? stamp : NaN;
+}
+function isoDay(stamp) {
+    return new Date(stamp).toISOString().slice(0,10);
+}
+function isDayKind(kind) {
+    return typeof kind==="string" && /^(OPEN|CLOSED|(?:[01]\d|2[0-3]):[0-5]\d)$/.test(kind);
+}
+export function dayName(kind) {
+    if(!kind) return "未配置";
+    return kind==="OPEN"?"开市":kind==="CLOSED"?"休市":"特殊到达 "+kind;
+}
+export function readCalendar(source,allowEmpty=false) {
+    let data;
+    const invalid="请填写以日期为键的 JSON 对象。";
+    try {data=JSON.parse(source);} catch {throw Error(invalid);}
+    if(!data || typeof data!=="object" || Array.isArray(data)) throw Error(invalid);
+    // JSON.parse keeps only the last value. Walk complete string tokens, including
+    // escaped keys, before using its result. Nested objects are never a legal value.
+    const seen=new Set();
+    for(const [,token,colon] of source.matchAll(/("(?:[^"\\]|\\.)*")\s*(:?)/g)) {
+        if(!colon) continue;
+        const key=JSON.parse(token);
+        if(!Number.isFinite(civilDay(key))) throw Error("日期须为有效的 YYYY-MM-DD。");
+        if(seen.has(key)) throw Error("重复日期 "+key+"，请保留一项。");
+        seen.add(key);
+    }
+    if(!allowEmpty && !seen.size) throw Error("请至少配置一个交易日历日期。");
+    for(const [day,kind] of Object.entries(data)) {
+        if(!isDayKind(kind)) throw Error(day+" 仅可填写 OPEN、CLOSED 或到达时间 HH:MM。");
+    }
+    return data;
+}
+export function calendarMonth(month) {
+    const start=civilDay(month+"-01");
+    if(!Number.isFinite(start)) throw Error("请填写有效月份。");
+    const end=new Date(start);
+    end.setUTCMonth(end.getUTCMonth()+1);
+    const count=(end.getTime()-start)/dayMillis;
+    return {
+        days:Array.from({length:count},(_,i)=>isoDay(start+i*dayMillis)),
+        offset:(new Date(start).getUTCDay()+6)%7,
+        previous:month==="0001-01"?null:isoDay(start-dayMillis).slice(0,7),
+        next:month==="9999-12"?null:isoDay(end.getTime()).slice(0,7)
+    };
+}
+export function calendarRange(calendar,from,to,kind) {
+    const start=civilDay(from),end=civilDay(to);
+    if(!(start<=end)) throw Error("请检查起止日，结束日期不能早于开始日期。");
+    if(kind!==null && !isDayKind(kind)) throw Error("请选择日期状态或填写特殊到达时间。");
+    const next={...calendar};
+    if(kind===null) {
+        for(const day of Object.keys(next)) if(day>=from && day<=to) delete next[day];
+    } else {
+        // Each serialized entry needs at least 20 bytes. Don't allocate an
+        // unbounded date series that cannot pass the gateway's request limit.
+        if(((end-start)/dayMillis+1)*20>2**20) throw Error("日历超出门户 1 MiB 请求限制。");
+        for(let stamp=start;stamp<=end;stamp+=dayMillis) next[isoDay(stamp)]=kind;
+    }
+    return Object.fromEntries(Object.keys(next).sort().map(day=>[day,next[day]]));
+}
+export function changedDays(before={},after={}) {
+    return [...new Set([...Object.keys(before),...Object.keys(after)])].sort()
+        .filter(day=>before[day]!==after[day]).map(day=>[day,before[day],after[day]]);
+}
+export function calendarCoverage(calendar,start) {
+    let stamp=civilDay(start);
+    if(!Number.isFinite(stamp)) return null;
+    let through=null,missing=start;
+    while(Object.hasOwn(calendar,missing)) {
+        through=missing;
+        if(through==="9999-12-31") return {through,missing:null};
+        stamp+=dayMillis;
+        missing=isoDay(stamp);
+    }
+    return {through,missing};
+}

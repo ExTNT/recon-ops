@@ -346,15 +346,70 @@ def test_flow(browser, users):
         check(not versions, "只允许空测试范围，禁止复用现有业务实例")
         click(admin, "config")
         for field, value in {"start": DAY.isoformat(), "arrival": "18:00", "deadline": "22:00",
-                             "retention_days": "30", "owner": users["OPS"]["username"],
-                             "calendar": json.dumps(calendar)}.items():
+                             "retention_days": "30", "owner": users["OPS"]["username"]}.items():
             admin.locator(f"#operation [name={field}]").fill(value)
+        admin.locator("#calendar-raw summary").click()
+        raw=admin.locator("#operation [name=calendar]")
+        raw.fill('{"2026-12-18":"CLOSED","2026-12-18":"OPEN"}')
+        admin.locator("#operation textarea[name=reason]").fill("隔离实例合成测试日历")
+        admin.locator("#operation [type=submit]").click()
+        check("重复日期" in admin.locator("#modal-error").inner_text(), "重复日期被静默覆盖")
+        check(not query(admin, "config-versions"), "无效日历已写入数据库")
+        raw.fill(json.dumps(calendar))
+        admin.locator("#calendar-raw summary").click()
+        start=admin.locator(f'[data-day="{DAY}"]')
+        check("开市" in start.get_attribute("aria-label"), "月历未同步 JSON")
+        start.click()
+        admin.keyboard.press("ArrowRight")
+        end=DAY+dt.timedelta(days=1)
+        check(admin.locator("#calendar-from").input_value()==str(end), "键盘选择日期有误")
+        start.click()
+        admin.locator("#calendar-to").fill(str(end))
+        kind=admin.locator("#day-kind")
+        apply_change=admin.locator("#calendar-apply")
+        kind.select_option("SPECIAL")
+        admin.locator("#special-time").fill("11:30")
+        admin.locator("#operation [type=submit]").click()
+        check("尚未应用" in admin.locator("#modal-error").inner_text(), "未应用修改被忽略")
+        apply_change.click()
+        check(json.loads(raw.input_value())=={**calendar,str(DAY):"11:30",str(end):"11:30"},
+              "特殊到达未按区间修改")
+        for width,height in ((1440,900),(390,844)):
+            admin.set_viewport_size({"width":width,"height":height})
+            admin.locator(".calendar").evaluate("el=>el.scrollIntoView({block:'center'})")
+            check(admin.locator("#modal").evaluate("el=>el.scrollWidth<=el.clientWidth"),
+                  f"交易日历溢出 {width}")
+            if directory:
+                admin.screenshot(path=str(directory / f"calendar-{width}.png"), animations="disabled")
+        admin.locator("#month-next").click()
+        check(admin.locator("#month").input_value()=="2027-01", "跨年翻月未生效")
+        admin.locator("#month-back").click()
+        kind.select_option("REMOVE")
+        apply_change.click()
+        check(all(day not in json.loads(raw.input_value()) for day in (str(DAY),str(end))),
+              "清除未配置日期失败")
+        check("启用日缺少配置" in admin.locator(".calendar-coverage").inner_text(), "清空后未提示日历空缺")
+        for day in (DAY,end):
+            admin.locator(f'[data-day="{day}"]').click()
+            kind.select_option(calendar[str(day)])
+            apply_change.click()
+        check(json.loads(raw.input_value())==calendar, "单日修改影响了其他日期")
         submit(admin, "隔离实例合成测试日历")
         logout(admin)
         reviewer = login("REVIEWER")
         nav(reviewer, "admin")
         click(reviewer, "approve")
+        changes=reviewer.locator("#review-calendar tbody tr")
+        changes.first.wait_for()
+        check(max(calendar) in reviewer.locator("#review-calendar .calendar-coverage").inner_text(),
+              "复核视图中日历覆盖截止日错误")
+        check(str(DAY) in changes.first.inner_text() and "开市" in changes.first.inner_text()
+              and "未配置" in changes.first.inner_text() and "休市" in changes.nth(1).inner_text(),
+              "独立复核没显示逐日变更")
         submit(reviewer, "确认仅用于隔离测试")
+        approved=query(reviewer,"config-versions")
+        check(len(approved)==1 and approved[0]["state"]=="APPROVED"
+              and approved[0]["config"]["calendar"]==calendar, "批准后的日历与草稿不一致")
         logout(reviewer)
     ops = login("OPS")
     ops.get_by_role("heading", name="运行状态", exact=False).wait_for()
