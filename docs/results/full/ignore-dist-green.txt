@@ -1,0 +1,54 @@
+recon/cmd/recon
+recon/contracts
+recon/db
+recon/internal/app
+recon/internal/auth
+recon/internal/calendar
+recon/internal/cases
+recon/internal/config
+recon/internal/delivery
+recon/internal/domain
+recon/internal/httpapi
+recon/internal/ingest
+recon/internal/metrics
+recon/internal/publish
+recon/internal/reconcile
+recon/internal/report
+recon/internal/schedule
+recon/internal/storage
+recon/internal/store/pg
+recon/tests/bench
+recon/tests/contract
+recon/tests/contract/validation
+recon/tests/fault
+recon/tests/integration
+recon/tests/perf
+recon/tests/security
+recon/tests/standalone
+ok  	recon/cmd/recon	(cached)
+?   	recon/contracts	[no test files]
+?   	recon/db	[no test files]
+?   	recon/internal/app	[no test files]
+?   	recon/internal/auth	[no test files]
+ok  	recon/internal/calendar	(cached)
+?   	recon/internal/cases	[no test files]
+ok  	recon/internal/config	(cached)
+?   	recon/internal/delivery	[no test files]
+ok  	recon/internal/domain	(cached)
+?   	recon/internal/httpapi	[no test files]
+ok  	recon/internal/ingest	(cached)
+?   	recon/internal/metrics	[no test files]
+?   	recon/internal/publish	[no test files]
+ok  	recon/internal/reconcile	(cached)
+ok  	recon/internal/report	(cached)
+?   	recon/internal/schedule	[no test files]
+ok  	recon/internal/storage	(cached)
+?   	recon/internal/store/pg	[no test files]
+ok  	recon/tests/bench	(cached)
+ok  	recon/tests/contract	(cached)
+?   	recon/tests/contract/validation	[no test files]
+ok  	recon/tests/fault	(cached)
+ok  	recon/tests/integration	(cached)
+ok  	recon/tests/perf	(cached)
+ok  	recon/tests/security	(cached)
+ok  	recon/tests/standalone	(cached)
