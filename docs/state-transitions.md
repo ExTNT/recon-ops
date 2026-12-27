@@ -20,8 +20,10 @@
 |初始冻结或运行 → 冻结|受控维护 gate freeze。启动代号改变也会使运行校验失败|system_gate 的冻结原因、boot_id、版本，GATE_freeze|实例不符或未恢复时返回 FROZEN。冻结本身不抹掉在途尝试|
 |冻结 → 允许受控运行|主机完成核对后通过维护 Job 执行 gate open，附已复核的配置摘要和[截止时间](../runbooks/change.md#放行窗口与排队)，在锁等待后复验。不得有 UNKNOWN 待发或错误的当前指针|system_gate 绑定本次启动代号并加版本，GATE_open|STALE_VERSION 表示复核后配置已变，重新复核。FROZEN。先核对介质、时钟、制品、指针、接收方，再按手册恢复调度和发件|
 |业务日可用 → 冻结|同版冲突、归档缺失、守恒失败、摘要损坏或投递反复失败等保护条件|day_control.frozen、reason、version 和 alert。保留旧报告和回执|FROZEN、STALE_VERSION 或 LEASE_LOST。全局开闸和认领告警都不会清除此标记|
-|无告警 → OPEN → ACKNOWLEDGED|后台按范围、日、原因、对象去重。OPS 仅认领版本相符的 OPEN|alert 记录首次、最近发现时间、责任人和版本，认领有接口审计|STALE_VERSION。认领只表示有人跟进|
-|OPEN 或 ACKNOWLEDGED → CLOSED|扫描补齐日历、有效到件、确认签收等对应恢复条件|更新匹配告警的 closed_at 和状态。再次发生创建新记录|不能以签收消除其他业务原因。无自动恢复分支的事件须人工查证并留存处理单|
+|无告警 → OPEN → ACKNOWLEDGED|后台按范围、日、原因、对象去重。OPS 仅认领版本相符的 OPEN|alert 记录首次、最近发现时间、认领人、认领时间和版本。alert_event 同步追加发现及认领事件|STALE_VERSION。认领后继续计入未结队列|
+|OPEN 或 ACKNOWLEDGED → 状态不变|dispatch 自首次发现或上次提醒已满 30 分钟，每轮至多处理 1000 条，按最早到期顺序跳过已锁的行|逐次追加 REMINDER，记录当时的认领人、时间和次数。保持版本与最近发现时间|不可用期间不会生成虚构提醒。恢复后按当前时间提醒一次|
+|OPEN 或 ACKNOWLEDGED → CLOSED|补齐日历、有效到件、确认签收等相应恢复条件成立|同一事务追加 RECOVERED 和 CLOSED。再次发生创建新记录|签收只消除对应投递告警。详见[值班手册](../runbooks/alerts.md)|
+|ACKNOWLEDGED → CLOSED|alert_queue.reviewable 为真，独立 REVIEWER 在运行许可下按版本提交处置依据|approval 绑定范围、业务日、告警编号、版本、原因码、对象、认领人。记录 RESOLVED、接口审计、恢复和关闭事件|缺件、缺日历、批次逾期、回执逾期和中断下载只按专用流程恢复。复核无权解冻、代签、发布或补发|
 
 ## 到件与计算
 

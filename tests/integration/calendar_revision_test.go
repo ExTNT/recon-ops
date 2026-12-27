@@ -19,7 +19,7 @@ import (
 
 func calendarFixture(t *testing.T, database string) (*pg.DB, client, time.Time, *config.Rule, func(string)) {
 	t.Helper()
-	if database != "recon_calendar_test" && database != "recon_versions_test" && database != "recon_points_test" {
+	if database != "recon_calendar_test" && database != "recon_versions_test" && database != "recon_points_test" && database != "recon_alert_test" {
 		t.Fatal("private test DB required")
 	}
 	sock := os.Getenv("RECON_TEST_SOCKET")
@@ -57,6 +57,11 @@ func calendarFixture(t *testing.T, database string) (*pg.DB, client, time.Time, 
 	roles := []string{"ADMIN", "REVIEWER", "OPS"}
 	if database == "recon_points_test" {
 		roles = append(roles, "SOURCE_B")
+	}
+	if database == "recon_alert_test" {
+		roles = append(roles, "AUDITOR")
+		seed.Users = append(seed.Users, auth.User{Username: "SHIFT_TWO", Person: "shift_two", Password: pg.Token(), Roles: []string{"OPS"}})
+		seed.Users = append(seed.Users, auth.User{Username: "OPS_ALIAS", Person: "ops", Password: pg.Token(), Roles: []string{"REVIEWER"}})
 	}
 	for _, role := range roles {
 		seed.Users = append(seed.Users, auth.User{Username: role, Person: role, Password: pg.Token(), Roles: []string{role}})

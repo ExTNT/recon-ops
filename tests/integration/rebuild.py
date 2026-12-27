@@ -108,13 +108,15 @@ def exercise(source, files, target, transfer, volumes):
         "UPDATE case_event SET result_state='OPEN' WHERE row_version=9",
         "DELETE FROM case_event WHERE row_version=3",
         "UPDATE recon_case SET assignee='unrelated' WHERE version>1",
+        "DELETE FROM alert_event WHERE event_type='OPEN'",
+        "UPDATE alert SET reminder_count=1,last_reminded_at=clock_timestamp() WHERE id=(SELECT min(id) FROM alert)",
     ):
         result=target.query("BEGIN; SET LOCAL session_replication_role=replica; "+damage+
                             "; SET LOCAL session_replication_role=origin; "+relationships+"; ROLLBACK",
                             'recon_rebuild')
-        assert result == 'f', 'damaged case transition survived read-only verification: '+damage
+        assert result == 'f', 'damaged business history survived read-only verification: '+damage
     assert target.query(relationships,'recon_rebuild')=='t'
-    print("Staged case event report, continuity, result, omission and final owner checked before switch")
+    print("Staged case event report, continuity, result, omission, owner and alert opens and reminders checked before switch")
     # A changed free-text note leaves all counts and links intact. Compare
     # its original binary digest as well, independently of the SQL check.
     original=target.query("SELECT reason FROM case_event WHERE row_version=2",'recon_rebuild')

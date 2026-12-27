@@ -101,6 +101,16 @@
       "state": false
     }
   },
+  "GET /v1/alerts/{id}/events": {
+    "roles": "",
+    "fields": "",
+    "query": {
+      "scope_id": true,
+      "limit": false,
+      "cursor": false,
+      "business_date": false
+    }
+  },
   "GET /v1/replay-requests": {
     "roles": "",
     "fields": "",
@@ -279,6 +289,11 @@
   },
   "POST /v1/alerts/{id}/ack": {
     "roles": "OPS",
+    "fields": "scope_id version reason",
+    "query": {}
+  },
+  "POST /v1/alerts/{id}/resolve": {
+    "roles": "REVIEWER",
     "fields": "scope_id version reason",
     "query": {}
   },

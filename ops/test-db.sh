@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ $# == 1 && $1 =~ ^(activation|upgrade|rebuild|download|space-bytes|space-inodes|file-point|calendar-revision|input-versions|history|history-small|sql|db|dictionary|check-dictionary|shadow|enrollment|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
+[[ $# == 1 && $1 =~ ^(activation|upgrade|rebuild|download|space-bytes|space-inodes|file-point|calendar-revision|alert-events|input-versions|history|history-small|sql|db|dictionary|check-dictionary|shadow|enrollment|standalone|lease|ingest|scan|publish|cases|delivery|auth|fault)$ ]] ||
     { echo 'BLOCKED select an explicit test target';exit 3; }
 for tool in initdb pg_ctl postgres psql; do command -v "$tool" >/dev/null || { echo "BLOCKED $tool"; exit 3; }; done
 [[ "$(postgres --version)" == *" 16."* && $EUID != 0 ]] || { echo "BLOCKED PostgreSQL 16 and non-root required"; exit 3; }
@@ -58,6 +58,11 @@ psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE recon_app LOGIN; CREATE ROLE recon_re
 echo "PostgreSQL 16 service · Unix socket and separate clients · $1"
 export RECON_TEST_SOCKET=$dir
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_history_test TEMPLATE template0"
+psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_alert_test TEMPLATE template0"
+if [[ $1 == alert-events ]]; then
+ go test -count=1 -v -run '^TestBusinessAlerts$' ./tests/integration
+ exit
+fi
 if [[ $1 == history || $1 == history-small ]]; then
  go test -timeout=60m -count=1 -v -run '^TestLegacyCaseHistory$' ./tests/integration
  exit

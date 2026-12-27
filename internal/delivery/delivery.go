@@ -43,6 +43,12 @@ func Dispatch(ctx context.Context, d *pg.DB) error {
 			}
 			return pg.Alert(ctx, t, scope, date, "ARTIFACT_UNAVAILABLE", strconv.FormatInt(rid, 10), tries >= 3)
 		}
+		// Only a fresh successful read of this exact artifact can clear
+		// the transient delivery warning. The day is locked and unfrozen.
+		if _, e = t.Exec(ctx, `update alert set state='CLOSED' where scope_id=$1 and business_date=$2::text::date
+			and code='ARTIFACT_UNAVAILABLE' and object_key=$3 and closed_at is null`, scope, date, strconv.FormatInt(rid, 10)); e != nil {
+			return e
+		}
 		var did int64
 		if e = t.QueryRow(ctx, `insert into delivery(report_id,recipient,deadline)
  select $1,$2,b.deadline from report r join batch b on r.batch_id=b.id join scope s on s.id=r.scope_id where r.id=$1 and s.mode<>'SHADOW' and exists(select 1 from role_grant where username=$2 and scope_id=s.id and role='RECIPIENT')
@@ -61,7 +67,7 @@ func Dispatch(ctx context.Context, d *pg.DB) error {
 	})
 }
 func Overdue(ctx context.Context, d *pg.DB) error {
-	return d.Tx(ctx, func(t pgx.Tx) error {
+	if err := d.Tx(ctx, func(t pgx.Tx) error {
 		if e := d.Gate(ctx, t); e != nil {
 			return e
 		}
@@ -81,6 +87,21 @@ func Overdue(ctx context.Context, d *pg.DB) error {
  events as(insert into delivery_event(delivery_id,action,actor) select id,'OVERDUE','dispatch' from late)
  insert into alert(scope_id,business_date,code,object_key) select r.scope_id,r.business_date,'OVERDUE',l.id::text from late l join report r on r.id=l.report_id on conflict do nothing`)
 		return e
+	}); err != nil {
+		return err
+	}
+	// Run separately so a slow reminder pass cannot hold a delivery lock.
+	return d.Tx(ctx, func(t pgx.Tx) error {
+		if e := d.Gate(ctx, t); e != nil {
+			return e
+		}
+		_, err := t.Exec(ctx, `with due as (
+			select id from alert where closed_at is null
+			 and coalesce(last_reminded_at,created_at)<=statement_timestamp()-interval '30 minutes'
+			 order by coalesce(last_reminded_at,created_at),id limit 1000 for update skip locked)
+			update alert a set reminder_count=reminder_count+1 from due
+			 where a.id=due.id and a.closed_at is null`)
+		return err
 	})
 }
 func Receipt(ctx context.Context, t pgx.Tx, s, u string, rid, did int64) (pg.Object, error) {

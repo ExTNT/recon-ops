@@ -1,6 +1,6 @@
 # PostgreSQL 数据字典
 
-在 PostgreSQL 16 的空库执行 18 次迁移后读取系统目录。共 43 张表、5 个视图、355 个字段。
+在 PostgreSQL 16 的空库执行 19 次迁移后读取系统目录。共 44 张表、6 个视图、384 个字段。
 
 按范围授权，业务日按范围时区解释。时间戳保存绝对时刻。视图空值由来源和连接方式决定。编号字段的序列不承诺连续。
 
@@ -968,11 +968,70 @@
 |`created_at`|`timestamp with time zone`|否|`now()`|记录创建时刻|
 |`last_seen`|`timestamp with time zone`|否|`now()`|最近一次检测到异常的时刻|
 |`closed_at`|`timestamp with time zone`|否|—|告警解除时刻|
+|`acknowledged_at`|`timestamp with time zone`|否|—|运维认领时间，早期未记录的时间保留为空|
+|`recovered_at`|`timestamp with time zone`|否|—|故障恢复核实时间|
+|`resolved_by`|`text`|否|—|确认恢复的独立复核人，自动恢复时为空|
+|`last_reminded_at`|`timestamp with time zone`|否|—|最近一次对仍未关闭事项的提醒时间|
+|`reminder_count`|`integer`|是|`0`|本次告警累计提醒次数|
 
 - 约束 `PRIMARY KEY (id)`
+- 约束 `CHECK (reminder_count >= 0)`
 - 约束 `FOREIGN KEY (scope_id) REFERENCES scope(id)`
+- 约束 `CHECK ((state = ANY (ARRAY['OPEN'::text, 'ACKNOWLEDGED'::text, 'CLOSED'::text])) AND (state = 'CLOSED'::text) = (closed_at IS NOT NULL) AND (state <> 'ACKNOWLEDGED'::text OR actor IS NOT NULL) AND (reminder_count = 0) = (last_reminded_at IS NULL))`
+- 约束 `TRIGGER DEFERRABLE INITIALLY DEFERRED`
+- 附加索引 `CREATE INDEX alert_due ON public.alert USING btree (COALESCE(last_reminded_at, created_at), id) WHERE (closed_at IS NULL)`
 - 附加索引 `CREATE INDEX list_alert ON public.alert USING btree (scope_id, id DESC)`
 - 附加索引 `CREATE UNIQUE INDEX ongoing ON public.alert USING btree (scope_id, business_date, code, object_key) WHERE (closed_at IS NULL)`
+- 触发器 `check_alert`
+- 触发器 `record_alert`
+- 触发器 `verify_automatic_recovery`
+
+### `alert_event`
+
+业务告警按对象保存首次发现、认领、每次提醒、恢复和关闭事件。仅由数据库触发器追加。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|是|`nextval('alert_event_id_seq'::regclass)`|本表或来源表的记录标识|
+|`alert_id`|`bigint`|是|—|关联的告警编号|
+|`event_type`|`text`|是|—|首次记录、认领、提醒、恢复或关闭|
+|`occurred_at`|`timestamp with time zone`|否|—|告警事件发生时间，旧告警没有记录时留空|
+|`actor`|`text`|否|—|执行账号或系统任务|
+|`legacy`|`boolean`|是|`false`|是否从早期告警的可核验字段导入|
+|`reminder_no`|`integer`|是|`0`|本条提醒的顺序编号，非提醒事件为 0|
+
+- 约束 `UNIQUE (alert_id, event_type, reminder_no)`
+- 约束 `FOREIGN KEY (alert_id) REFERENCES alert(id)`
+- 约束 `CHECK (event_type = 'REMINDER'::text AND reminder_no > 0 OR event_type <> 'REMINDER'::text AND reminder_no = 0)`
+- 约束 `CHECK (legacy OR occurred_at IS NOT NULL)`
+- 约束 `CHECK (event_type = ANY (ARRAY['OPEN'::text, 'ACKNOWLEDGED'::text, 'REMINDER'::text, 'RECOVERED'::text, 'CLOSED'::text]))`
+- 约束 `PRIMARY KEY (id)`
+- 附加索引 `CREATE INDEX alert_timeline ON public.alert_event USING btree (alert_id, id)`
+- 触发器 `append_only`
+
+### `alert_queue` 视图
+
+业务告警状态与可复核条件。冻结、缺件或结果未知等需要专门核验时不可人工关闭。
+
+|字段|数据库类型|必填|默认值|含义|
+|---|---|---|---|---|
+|`id`|`bigint`|视来源|—|本表或来源表的记录标识|
+|`scope_id`|`text`|视来源|—|核对范围标识|
+|`business_date`|`date`|视来源|—|按范围时区确定的业务日|
+|`code`|`text`|视来源|—|告警原因码|
+|`object_key`|`text`|视来源|—|告警对应的业务对象键|
+|`state`|`text`|视来源|—|当前处理状态，流转条件见状态迁移说明|
+|`version`|`bigint`|视来源|—|并发控制或审批绑定的对象版本|
+|`actor`|`text`|视来源|—|执行账号或系统任务|
+|`created_at`|`timestamp with time zone`|视来源|—|记录创建时刻|
+|`last_seen`|`timestamp with time zone`|视来源|—|最近一次检测到异常的时刻|
+|`closed_at`|`timestamp with time zone`|视来源|—|告警解除时刻|
+|`acknowledged_at`|`timestamp with time zone`|视来源|—|运维认领时间，早期未记录的时间保留为空|
+|`recovered_at`|`timestamp with time zone`|视来源|—|故障恢复核实时间|
+|`resolved_by`|`text`|视来源|—|确认恢复的独立复核人，自动恢复时为空|
+|`last_reminded_at`|`timestamp with time zone`|视来源|—|最近一次对仍未关闭事项的提醒时间|
+|`reminder_count`|`integer`|视来源|—|本次告警累计提醒次数|
+|`reviewable`|`boolean`|视来源|—|满足业务复核条件，仍须校验操作者和版本|
 
 ### `recovery_point`
 
@@ -1012,3 +1071,4 @@
 |[016_recovery_marker.sql](../db/migrations/016_recovery_marker.sql)|`03aa6ae5c8dc7d6fad73e998bf973f91debdeb9c37e01d7fa29456a9ddfa04b1`|
 |[017_downloads.sql](../db/migrations/017_downloads.sql)|`ffdc001846fc8b5e0bd0fb0e07022e340cb1eaf71475c8f77160e133fa12548f`|
 |[018_case_transitions.sql](../db/migrations/018_case_transitions.sql)|`feb9b76752c76dd195ebb1c706fa98f669a4935f901e559afdf7d07396a96c5b`|
+|[019_alert_events.sql](../db/migrations/019_alert_events.sql)|`54424554fb50ad3754baeb45b475b4dddafa6596945f6344cf12c7f56bad774e`|

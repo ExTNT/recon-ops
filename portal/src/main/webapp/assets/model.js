@@ -42,6 +42,8 @@ export const fields = {
     corrects_version:"更正版本",parts:"分片",part_count:"分片数",manifest_id:"清单编号",name:"文件名",
     sha256:"文件摘要",bytes:"字节",records:"笔数",part_no:"分片号",line:"逻辑行",error_code:"错误码",
     code:"原因码",object_key:"告警对象",severity:"级别",created_at:"创建时间",updated_at:"更新时间",
+    acknowledged_at:"认领时间",last_reminded_at:"最近提醒",reminder_count:"提醒次数",recovered_at:"核实恢复",
+    closed_at:"关闭时间",resolved_by:"恢复复核人",reviewable:"允许独立核查",
     actor:"操作人",action:"动作",detail:"详情",reason:"说明",reasons:"差异原因",assignee:"责任人",key:"成交键",
     a:"A 侧",b:"B 侧",attempt_id:"尝试编号",attempt_no:"尝试次数",lease_until:"租约截止",heartbeat_at:"最近心跳",
     fence_token:"防旧令牌",revision:"修订",batch_id:"批次编号",target_revision:"目标修订",candidate_id:"候选编号",
@@ -72,7 +74,7 @@ const reasons = {
     SIDE:"买卖方向不一致", STATUS:"成交状态不一致", ONLY_A:"仅 A 侧有记录", ONLY_B:"仅 B 侧有记录"
 };
 const states = {
-    alerts:["OPEN","ACKNOWLEDGED","CLOSED"],
+    alerts:["UNCLOSED","OPEN","ACKNOWLEDGED","CLOSED"],
     deliveries:["EXPECTING","LATE","DUE","EXPECTED","RECEIVED","VALIDATED","QUARANTINED"],
     files:["RECEIVED","VALIDATED","QUARANTINED"],
     batches:["PROCESSING","QUEUED","RUNNING","REVIEW_PENDING","PUBLISHED","FAILED","CANCELLED","REJECTED","SUPERSEDED"],
@@ -84,7 +86,7 @@ const states = {
 };
 export function filterChoices(endpoint,field,selected) {
     const reason=field==="reason";
-    const labels=reason?reasons:names;
+    const labels=reason?reasons:endpoint==="alerts"?{...names,UNCLOSED:"未结告警",OPEN:"待认领"}:names;
     const codes=reason?Object.keys(reasons):[...(states[endpoint]||[])];
     // Preserve a bookmarked filter from a newer server, without interpreting it as markup.
     if(selected && !codes.includes(selected)) codes.push(selected);
@@ -104,7 +106,7 @@ export const columns = {
     assignments:["delivery_id","business_date","report_id","revision","recipient","state","report_state","download_status","downloaded_at","due_at","deadline"],
     receipts:["id","business_date","report_id","revision","recipient","delivery_id","created_at"],
     withdrawals:["id","report_id","state","actor","submitted_by","reason","created_at"],
-    alerts:["id","business_date","code","object_key","state","created_at"],
+    alerts:["id","business_date","code","object_key","state","actor","reminder_count","created_at","last_seen"],
     "config-versions":["id","version","state","actor","submitted_by","reason","created_at"],
     audit:["id","actor","action","detail","request_id","created_at"]
 };
@@ -130,12 +132,24 @@ export function time(value,zone="Asia/Shanghai") {
         return fields.year+"-"+fields.month+"-"+fields.day+" "+fields.hour+":"+fields.minute+":"+fields.second;
     } catch {return value;}
 }
+// Keep the stable code visible so the duty operator can match a runbook or
+// log entry. Only the alert code field is translated, never an object key.
+const alertCodes = Object.freeze({
+    MISSING:"缺少到件",MISSING_PART:"缺少分片",MISSING_PREDECESSOR:"缺少前一版本",
+    MISSING_CALENDAR:"缺少批准日历",BATCH_OVERDUE:"批次逾期",OVERDUE:"签收逾期",
+    DOWNLOAD_UNKNOWN:"下载结果未知",ARTIFACT_UNAVAILABLE:"暂时无法读取报告",
+    ARTIFACT_INVALID:"报告校验失败",SOURCE_CHANGED:"来源文件变化",UNSAFE_PATH:"路径不安全",
+    VERSION_CONFLICT:"同版内容冲突",INVALID_CORRECTION:"更正引用无效",BAD_DIGEST:"摘要不符",
+    INVARIANT_FAILED:"守恒校验失败",RESOURCE_LIMIT:"资源不足",STORAGE_ERROR:"存储异常",
+    CANCELLED:"任务取消",WITHDRAWN:"报告已撤回"
+});
 export function text(value,key="",zone="Asia/Shanghai") {
     if(value==null || value==="") return "—";
     if(typeof value==="boolean") return value ? "是" : "否";
     if(key==="reasons" && Array.isArray(value))
         return value.map(code=>Object.hasOwn(reasons,code)?reasons[code]:String(code)).join("、") || "—";
     if(typeof value==="object") return JSON.stringify(value,null,2);
+    if(key==="code" && Object.hasOwn(alertCodes,value)) return alertCodes[value]+"（"+value+"）";
     if(/(_at|_until)$/.test(key) || (["due","deadline","arrival","last_seen"].includes(key) && String(value).includes("T"))) return time(value,zone);
     if(["state","kind","mode","result","report_state","download_status"].includes(key) && Object.hasOwn(names,value)) return names[value];
     return String(value);
@@ -145,6 +159,21 @@ export function badge(value,key="state") {
         ? "ok" : ["FAILED","WITHDRAWN","QUARANTINED","FROZEN","LEASE_LOST"].includes(value)
         ? "bad" : ["DIFF","REVIEW_PENDING","UNKNOWN","REOPENED","OPEN","PENDING"].includes(value) ? "attention":"";
     return '<span class="mark '+tone+'">'+esc(text(value,key))+'</span>';
+}
+const alertEvents = {OPEN:"首次发现",ACKNOWLEDGED:"运维认领",RECOVERED:"确认恢复",CLOSED:"关闭告警"};
+export function alertHistory(items,zone) {
+    if(!items.length) return '<p class="empty">没有告警记录</p>';
+    const rows=items.map(e=>{
+        const label=e.event_type==="REMINDER"?"第 "+e.reminder_no+" 次提醒":
+            (Object.hasOwn(alertEvents,e.event_type)?alertEvents[e.event_type]:e.event_type);
+        const at=e.occurred_at?time(e.occurred_at,zone):"时间未记录";
+        const person=e.actor?(e.event_type==="REMINDER"?"当时认领人　":"")+e.actor:
+            e.legacy?"未记录":e.event_type==="REMINDER"?"尚未认领":"系统";
+        return `<li data-event="${esc(e.event_type)}"><div class="event-change">
+            <strong>${esc(label)}</strong><span>${esc(person)}</span>
+            <small>${e.legacy?"早期记录 · ":""}${esc(at)}</small></div></li>`;
+    }).join("");
+    return `<ol class="event-history" aria-label="告警经过">${rows}</ol>`;
 }
 const caseActions = {ASSIGN:"分派",SUBMIT:"提交复核",CLOSE:"确认关闭",RETURN:"退回",REOPEN:"重开",COMMENT:"补充证据"};
 export function caseHistory(items,zone) {
@@ -157,7 +186,7 @@ export function caseHistory(items,zone) {
                 const v=esc(after||empty);
                 return before===after?v:esc(before||empty)+" → "+v;
             };
-            context=`<div class="case-change"><span>R${esc(e.revision)} · 报告 #${esc(e.report_id)}</span>
+            context=`<div class="event-change"><span>R${esc(e.revision)} · 报告 #${esc(e.report_id)}</span>
                 <span>${badge(e.previous_state)} → ${badge(e.result_state)}</span></div>
                 <div>责任人　${owners(e.previous_assignee,e.assignee,"未分派")}</div>`;
             if(e.previous_submitter || e.submitter) {
@@ -165,11 +194,11 @@ export function caseHistory(items,zone) {
             }
         }
         return `<li data-event="${esc(e.id)}">
-            <div class="case-change"><span><strong>${esc(action)}</strong>　${esc(e.actor)}</span>
+            <div class="event-change"><span><strong>${esc(action)}</strong>　${esc(e.actor)}</span>
                 <small>${esc(time(e.created_at,zone))} · 操作前版本 ${esc(e.version)}</small></div>
             ${context}<p>${esc(e.reason)}</p></li>`;
     }).join("");
-    return `<ol class="case-history" aria-label="处理历史">${result}</ol>`;
+    return `<ol class="event-history" aria-label="处理历史">${result}</ol>`;
 }
 export function details(data,zone) {
     return '<dl class="details">'+Object.entries(data||{})

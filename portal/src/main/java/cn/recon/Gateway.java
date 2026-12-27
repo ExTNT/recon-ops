@@ -22,11 +22,11 @@ public final class Gateway extends HttpServlet {
     private static final Pattern READ = Pattern.compile(
         "/(me|dashboard|deliveries|files(/[1-9][0-9]*)?|batches(/[1-9][0-9]*(/attempts)?)?|" +
         "candidates/[1-9][0-9]*(/differences)?|reports(/[1-9][0-9]*/download)?|cases(/[1-9][0-9]*/events)?|" +
-        "assignments|receipts|alerts|audit|config-versions|replay-requests|withdrawals|requests/[a-zA-Z0-9-]{1,100})");
+        "assignments|receipts|alerts(/[1-9][0-9]*/events)?|audit|config-versions|replay-requests|withdrawals|requests/[a-zA-Z0-9-]{1,100})");
     private static final Pattern WRITE = Pattern.compile(
         "/(sessions|uploads|replay-previews|replay-requests|replay-requests/[1-9][0-9]*/approve|" +
         "batches/[1-9][0-9]*/cancel|candidates/[1-9][0-9]*/(approve|reject)|reports/[1-9][0-9]*/withdrawals|" +
-        "withdrawals/[1-9][0-9]*/approve|cases/[1-9][0-9]*/events|receipts|alerts/[1-9][0-9]*/ack|" +
+        "withdrawals/[1-9][0-9]*/approve|cases/[1-9][0-9]*/events|receipts|alerts/[1-9][0-9]*/(ack|resolve)|" +
         "config-versions|config-versions/[1-9][0-9]*/approve)");
     private static final Pattern ID = Pattern.compile("[a-zA-Z0-9_-]{8,100}");
     private static final SecureRandom RANDOM = new SecureRandom();

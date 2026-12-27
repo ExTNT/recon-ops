@@ -93,6 +93,30 @@ SELECT NOT EXISTS (
               OR (p.assignee,p.submitter) IS DISTINCT FROM (e.previous_assignee,e.previous_submitter)
               OR (p.report_id=e.report_id AND p.result_state IS DISTINCT FROM e.previous_state)))))
 ) AND NOT EXISTS (
+  -- Legacy acknowledgment times and unobserved recovery times remain null.
+  -- Each new reminder has a unique, gap-free sequence number per incident.
+  SELECT FROM alert a
+    LEFT JOIN alert_event first_seen ON first_seen.alert_id=a.id AND first_seen.event_type='OPEN'
+    LEFT JOIN alert_event claim ON claim.alert_id=a.id AND claim.event_type='ACKNOWLEDGED'
+    LEFT JOIN alert_event recovery ON recovery.alert_id=a.id AND recovery.event_type='RECOVERED'
+    LEFT JOIN alert_event closed ON closed.alert_id=a.id AND closed.event_type='CLOSED'
+    LEFT JOIN alert_event last_note ON last_note.alert_id=a.id AND last_note.event_type='REMINDER'
+         AND last_note.reminder_no=a.reminder_count
+    LEFT JOIN (SELECT alert_id,count(*) AS reminders,max(reminder_no) AS highest FROM alert_event
+               WHERE event_type='REMINDER' GROUP BY alert_id) n ON n.alert_id=a.id
+  WHERE first_seen.id IS NULL OR first_seen.occurred_at IS DISTINCT FROM a.created_at
+     OR (claim.id IS NOT NULL)<>(a.actor IS NOT NULL)
+     OR (claim.actor,claim.occurred_at) IS DISTINCT FROM (a.actor,a.acknowledged_at)
+     OR (closed.id IS NOT NULL)<>(a.closed_at IS NOT NULL)
+     OR (closed.actor,closed.occurred_at) IS DISTINCT FROM (a.resolved_by,a.closed_at)
+     OR (recovery.id IS NOT NULL)<>(a.closed_at IS NOT NULL AND NOT coalesce(closed.legacy,false))
+     OR (recovery.actor,recovery.occurred_at) IS DISTINCT FROM (a.resolved_by,a.recovered_at)
+     OR coalesce(n.reminders,0)<>a.reminder_count OR coalesce(n.highest,0)<>a.reminder_count
+     OR last_note.occurred_at IS DISTINCT FROM a.last_reminded_at
+     OR (a.resolved_by IS NOT NULL AND NOT EXISTS (SELECT FROM approval p
+          WHERE p.object_type='alert' AND p.object_id=a.id AND p.scope_id=a.scope_id
+            AND p.action='RESOLVED' AND p.reviewer=a.resolved_by AND p.version=a.version-1))
+) AND NOT EXISTS (
   SELECT FROM attempt a LEFT JOIN checked_attempt_cases v ON v.attempt_id=a.id
    WHERE a.new_cases<>coalesce(v.new_cases,0)
 ) AND NOT EXISTS (

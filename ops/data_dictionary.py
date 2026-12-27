@@ -128,6 +128,8 @@ GROUPS = {
         'active_evidence_hold': '尚未解除的保全。存在任一记录时停止回收该范围过期的临时证据。',
         'audit_event': '身份、授权、业务及运维动作的脱敏审计记录。',
         'alert': '按业务对象去重的业务告警。确认与解除分开。',
+        'alert_event': '业务告警按对象保存首次发现、认领、每次提醒、恢复和关闭事件。仅由数据库触发器追加。',
+        'alert_queue': '业务告警状态与可复核条件。冻结、缺件或结果未知等需要专门核验时不可人工关闭。',
         'recovery_point': '系统成功记录的备份点摘要索引，恢复还需核实实际介质。',
     },
 }
@@ -180,6 +182,11 @@ FIELDS = {
     'releases':'被本次解除的原保全编号，发起保全时为空', 'approval_sha256':'签署的变更记录字节摘要',
     'operation':'请求方法及应用路径', 'request_id':'请求跟踪号', 'response':'已提交操作的首次 JSON 响应',
     'status':'首次响应的 HTTP 状态码', 'detail':'脱敏的审计详情', 'code':'告警原因码',
+    'acknowledged_at':'运维认领时间，早期未记录的时间保留为空', 'recovered_at':'故障恢复核实时间',
+    'resolved_by':'确认恢复的独立复核人，自动恢复时为空', 'alert_id':'关联的告警编号',
+    'last_reminded_at':'最近一次对仍未关闭事项的提醒时间', 'reminder_count':'本次告警累计提醒次数',
+    'occurred_at':'告警事件发生时间，旧告警没有记录时留空', 'legacy':'是否从早期告警的可核验字段导入',
+    'reminder_no':'本条提醒的顺序编号，非提醒事件为 0', 'reviewable':'满足业务复核条件，仍须校验操作者和版本',
     'object_key':'告警对应的业务对象键', 'last_seen':'最近一次检测到异常的时刻', 'closed_at':'告警解除时刻',
     'instance_id':'与主机卷标及数据库一致的实例号', 'boot_id':'放行时记录的 Linux 启动标识',
     'singleton':'限制门禁表只存一条记录的真值键', 'installed_at':'数据库迁移提交所在事务的时间',
@@ -187,6 +194,7 @@ FIELDS = {
 }
 SPECIAL = {
     'schema_migration.version':'从 1 开始连续递增的迁移编号',
+    'alert_event.event_type':'首次记录、认领、提醒、恢复或关闭',
     'scope.id':'跨数据库、路径和权限统一使用的业务范围标识',
     'input_snapshot.a':'选定的 A 侧输入清单编号', 'input_snapshot.b':'选定的 B 侧输入清单编号',
     'calendar_day.kind':'OPEN、CLOSED 或特殊到件时刻',

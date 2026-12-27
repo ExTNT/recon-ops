@@ -85,6 +85,12 @@ func TestLegacyCaseHistory(t *testing.T) {
 	count(t, d, "delivery_event", 17)
 	count(t, d, "receipt", 2)
 	t.Log("Pre-017 downloads preserved. 5 deliveries, 17 events, 2 receipts. Unpaired start, unknown and post-ack unknown await review.")
+	count(t, d, "alert_event where event_type='OPEN' and legacy and occurred_at is not null", 3)
+	count(t, d, "alert_event where event_type='ACKNOWLEDGED' and legacy and actor='old_operator' and occurred_at is null", 2)
+	count(t, d, "alert_event where event_type='CLOSED' and legacy and occurred_at is not null", 1)
+	count(t, d, "alert_event", 6)
+	count(t, d, "alert_queue where reviewable", 0)
+	t.Log("Pre-019 alerts preserved: three original opens, two claims without a known timestamp, one known closure, no invented recovery or reminder.")
 	t.Log("history preserved, first appearances", additions, "closed 1, unapproved invisible, repeat migration OK")
 	count(t, d, `case_event where actor='old_reviewer' and action='ASSIGN' and reason='old decision'
         and report_id is null and revision is null and row_version is null

@@ -130,6 +130,10 @@ func Seal(ctx context.Context, d *pg.DB, l schedule.Lease, path string, res repo
 		if e = pg.One(ctx, t, `update batch set state='REVIEW_PENDING',version=version+1 where id=$1`, l.Batch); e != nil {
 			return e
 		}
+		if _, e = t.Exec(ctx, `update alert set state='CLOSED' where scope_id=$1 and business_date=$2::text::date
+			and object_key='worker' and code in ('RESOURCE_LIMIT','STORAGE_ERROR','CANCELLED') and closed_at is null`, l.Scope, l.Date); e != nil {
+			return e
+		}
 		return pg.Audit(ctx, t, l.Scope, "worker", pg.Token(), "SEALED", pg.Object{
 			"attempt_id": l.Attempt, "digest": res.Digest, "result": s.Result, "sort_peak_bytes": res.SortPeakBytes,
 		})

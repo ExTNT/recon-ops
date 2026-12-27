@@ -96,7 +96,7 @@ def audit_views(page, directory, assigned, assignment):
             check(not page.locator("#notice.bad").count(), "列表查询报错 "+tab)
             check(page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"),
                   f"页面溢出 {tab} {width}")
-            forbidden = ["upload", "replay", "cancel", "ack", "candidate", "withdraw",
+            forbidden = ["upload", "replay", "cancel", "ack", "resolve", "candidate", "withdraw",
                          "receipt", "config", "grant", "approve"]
             check(not page.locator(",".join(f'[data-op="{op}"]' for op in forbidden)).count(),
                   "审计员可见写入操作 "+tab)
@@ -581,6 +581,29 @@ def test_flow(browser, users):
             check(text=="暂无记录","未备份首页出现时刻")
     if os.getenv("RECON_STACK_PRIVACY")=="1":
         ops.get_by_text("当前实例和版本缺少共同恢复点记录",exact=False).first.wait_for()
+    # The scheduler creates two separate incidents before receiving any
+    # files. A claim must not hide the unresolved side from the next shift.
+    missing=wait_for(ops,"alerts",lambda a:a["code"]=="MISSING" and a["object_key"]=="A"
+                     and a["business_date"]==str(DAY) and a["state"]!="CLOSED")
+    ops.locator("#refresh").click()
+    outstanding=ops.get_by_role("link",name="未结告警 (2)",exact=True)
+    outstanding.click()
+    alert_row=f'#body tr[data-id="{missing["id"]}"]'
+    check(ops.locator('#filter [name=state]').input_value()=="UNCLOSED","首页遗漏已认领的告警")
+    if missing["state"]=="OPEN":
+        ops.locator(alert_row+' button[data-op=ack]').click()
+        submit(ops,"核对隔离日期两侧清单，跟进 A 侧到件")
+    owned=ops.locator(alert_row)
+    owned.get_by_text("已认领",exact=True).wait_for()
+    check(len(query(ops,"alerts","UNCLOSED"))==2 and not owned.locator("[data-op=ack]").count(),
+          "认领提前解除缺件或允许二次认领")
+    owned.locator("[data-op=alertHistory]").click()
+    ops.locator('#alert-events [data-event=ACKNOWLEDGED]').get_by_text(users["OPS"]["username"],exact=True).wait_for()
+    if directory:
+        ops.screenshot(path=str(directory/"alert-claim.png"),animations="disabled")
+    ops.locator("#dismiss").click()
+    nav(ops,"home")
+    outstanding.wait_for()
     nav(ops, "batches")
     ops.locator("button[data-op=replay]").wait_for()
     check(not query(ops, "batches"), "测试范围已有批次")
@@ -627,6 +650,21 @@ def test_flow(browser, users):
           history[0]["previous_assignee"] is None and history[0]["assignee"]==assigned["assignee"] and
           history[0]["previous_state"]=="OPEN" and history[0]["result_state"]=="ASSIGNED",
           "更正后原版责任链丢失")
+    nav(reviewer,"home")
+    reviewer.locator("#body .tiles").wait_for()
+    reviewer.get_by_role("link",name="告警队列",exact=True).click()
+    resolved=reviewer.locator(alert_row)
+    resolved.get_by_text("已关闭",exact=True).wait_for()
+    check(not resolved.locator("[data-op=resolve]").count(),"缺件告警可手工豁免")
+    resolved.locator("[data-op=alertHistory]").click()
+    reviewer.locator('#alert-events [data-event=CLOSED]').wait_for()
+    sequence=reviewer.locator("#alert-events [data-event]").evaluate_all(
+        "items=>items.map(el=>el.dataset.event).filter(event=>event!=='REMINDER')")
+    check(sequence==["CLOSED","RECOVERED","ACKNOWLEDGED","OPEN"],"告警生命周期不完整")
+    if directory:
+        reviewer.screenshot(path=str(directory/"alert-closed.png"),animations="disabled")
+    reviewer.locator("#dismiss").click()
+    print("HTTPS missing-side alert remained visible after acknowledgment and closed only after valid intake")
     logout(reviewer)
     second = collect(2, "MATCHED")
     check(second != first, "两次修订错误地复用同一报告")

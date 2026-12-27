@@ -3,7 +3,6 @@ package integration
 import (
 	"errors"
 	"fmt"
-	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -168,14 +167,7 @@ func (c client) publicationBoundary(d *pg.DB) {
 	count(t, d, fmt.Sprintf("approval where object_type='candidate' and object_id=%d", id), 0)
 	c.call("RECIPIENT", download, nil, "", 200)
 	t.Log("aborted publication preserved previous report, approvals and outbox")
-	post := func(user, path string, body M) int {
-		r := httptest.NewRequest("POST", "/v1/"+path, strings.NewReader(pg.JSON(body)))
-		r.Header.Set("Authorization", "Bearer "+c.tokens[user])
-		r.Header.Set("Idempotency-Key", pg.Token())
-		w := httptest.NewRecorder()
-		c.h.ServeHTTP(w, r)
-		return w.Code
-	}
+	post := c.postStatus
 	approve := fmt.Sprintf("candidates/%d/approve", id)
 	receipt := M{"scope_id": scope, "report_id": rid, "delivery_id": did}
 	var status [3]int

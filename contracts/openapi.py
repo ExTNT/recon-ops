@@ -167,7 +167,16 @@ models["CaseEvent"]["description"] = (
     "LEGACY 仅保留早期事件原有信息，新增字段为空。")
 models["Alert"] = obj(dict(
     **versioned, state=enum("OPEN ACKNOWLEDGED CLOSED"), code=string, object_key=string,
-    actor=nullable(string), last_seen=timestamp, closed_at=nullable(timestamp)))
+    actor=nullable(string), last_seen=timestamp, closed_at=nullable(timestamp),
+    acknowledged_at=nullable(timestamp), recovered_at=nullable(timestamp), resolved_by=nullable(ident),
+    last_reminded_at=nullable(timestamp), reminder_count=count, reviewable=boolean))
+models["Alert"]["description"] = ("UNCLOSED 筛选包含未认领和已认领的所有未结事项。reviewable 表示当前条件允许独立复核，"
+                                   "提交时重新检查身份、版本与冻结。最近检测与最近提醒分开计时。")
+models["AlertEvent"] = obj(dict(id=positive, alert_id=positive, scope_id=ident, business_date=date,
+    event_type=enum("OPEN ACKNOWLEDGED REMINDER RECOVERED CLOSED"), occurred_at=nullable(timestamp),
+    actor=nullable(string), reminder_no=count, legacy=boolean))
+models["AlertEvent"]["description"] = ("事件按编号倒序。旧告警仅保留可确认的事实，早期认领缺失的时间为空。"
+    "提醒事件的 actor 是当时的认领人，自动恢复时 actor 为空。")
 models["AuditEvent"] = obj(dict(
     **scope_fields, actor=string, request_id=string, action=string, detail=free_object))
 models["PolicyVersion"] = obj(dict(
@@ -183,7 +192,7 @@ models["ReplayRequest"] = obj(dict(
 
 pages = {
     "deliveries": "ExpectedDelivery", "files": "File", "batches": "Batch",
-    "batches/{id}/attempts": "Attempt", "reports": "Report", "alerts": "Alert",
+    "batches/{id}/attempts": "Attempt", "reports": "Report", "alerts": "Alert", "alerts/{id}/events": "AlertEvent",
     "cases": "Case", "cases/{id}/events": "CaseEvent", "audit": "AuditEvent",
     "withdrawals": "Withdrawal", "replay-requests": "ReplayRequest",
     "config-versions": "PolicyVersion", "assignments": "Assignment", "receipts": "Receipt",
@@ -211,6 +220,7 @@ writes = {
     "withdrawals/{id}/approve": answer(id=positive, state={"const": "WITHDRAWN"}),
     "batches/{id}/cancel": answer(id=positive, state={"const": "CANCELLED"}),
     "alerts/{id}/ack": answer(id=positive, state={"const": "ACKNOWLEDGED"}),
+    "alerts/{id}/resolve": answer(id=positive, state={"const": "CLOSED"}),
     "candidates/{id}/approve": answer(id=positive, report_id=positive, revision=positive, state={"const": "PUBLISHED"}),
     "candidates/{id}/reject": answer(id=positive, state={"const": "REJECTED"}),
 }
@@ -231,6 +241,8 @@ events = {
     "receipts": ["ACKED"], "candidates/{id}/approve": ["PUBLISHED"],
     "candidates/{id}/reject": ["REJECTED"], "withdrawals/{id}/approve": ["WITHDRAWN"],
     "cases/{id}/events": ["ASSIGN", "SUBMIT", "CLOSE", "RETURN", "REOPEN", "COMMENT"],
+    "alerts/{id}/ack": ["ACKNOWLEDGED"],
+    "alerts/{id}/resolve": ["RESOLVED", "RECOVERED", "CLOSED"],
 }
 conditions = {
     "config-versions/{id}/approve": "独立审批。范围版本必须相符，生产范围启用时系统须冻结。撤权使已有会话失效。",
@@ -239,6 +251,7 @@ conditions = {
     "reports/{id}/withdrawals": "仅当前版可申请撤回。同一报告只接受一项待复核申请。",
     "batches/{id}/cancel": "仅目标修订且批次为排队、执行中或待复核时可取消。",
     "alerts/{id}/ack": "仅版本相符的 OPEN 告警可确认。确认后仍须处置原因。",
+    "alerts/{id}/resolve": "独立复核已认领且可复核的业务告警。禁止代替补件、签收、下载核查、业务日解冻或代办审批。",
     "candidates/{id}/approve": "独立审批，绑定目标修订、候选摘要、快照、预期当前版和控制版本。发布与待发登记同事务。影子范围禁投递。",
     "candidates/{id}/reject": "独立退回待审候选，绑定修订、摘要、快照、预期当前版和版本，保留旧版指针。",
     "reports/{id}/download": "仅允许本人获配的有效报告。先登记开始，结束后登记成功或未知。HEAD 被拒绝且不登记领取。下载后仍需签收。",
@@ -272,7 +285,7 @@ def route(method, endpoint, roles="", fields="", state="按登录主体的有效
             if endpoint != "config-versions":
                 detail = "按范围时区筛选操作日期，未配置前按 Asia/Shanghai。" if endpoint == "audit" else "核对业务日。"
                 param("business_date", {**date, "description": detail}, required=False)
-            if endpoint not in ("audit", "receipts", "cases/{id}/events"):
+            if endpoint not in ("audit", "receipts", "cases/{id}/events", "alerts/{id}/events"):
                 param("state", string, required=False)
         if endpoint == "cases":
             param("reason", string, required=False)
@@ -334,7 +347,7 @@ route("POST", "sessions", "", "username password", "按账号及总频率限速�
 route("GET", "me")
 route("DELETE", "sessions/current", state="撤销当前会话并留痕，失效会话再次请求返回 401。")
 for path in ("deliveries", "files", "files/{id}", "batches", "batches/{id}", "batches/{id}/attempts",
-             "reports", "dashboard", "alerts", "replay-requests", "withdrawals"):
+             "reports", "dashboard", "alerts", "alerts/{id}/events", "replay-requests", "withdrawals"):
     route("GET", path)
 for path, allowed in (
     ("config-versions", "ADMIN,REVIEWER,AUDITOR"), ("audit", "ADMIN,AUDITOR"),
@@ -355,12 +368,12 @@ for path, allowed, fields, rule in (
 ):
     route("POST", path, allowed, "scope_id " + fields, rule)
 for path in ("config-versions/{id}/approve", "replay-requests/{id}/approve", "withdrawals/{id}/approve",
-             "reports/{id}/withdrawals", "batches/{id}/cancel", "alerts/{id}/ack",
+             "reports/{id}/withdrawals", "batches/{id}/cancel", "alerts/{id}/ack", "alerts/{id}/resolve",
              "candidates/{id}/approve", "candidates/{id}/reject"):
     fields = "scope_id version reason"
     if path.startswith("candidates"):
         fields += " snapshot_id digest expected_current_report_id"
-    route("POST", path, "REVIEWER" if path.endswith(("approve", "reject")) else "OPS", fields)
+    route("POST", path, "REVIEWER" if path.endswith(("approve", "reject", "resolve")) else "OPS", fields)
 for path in ("/healthz", "/readyz", "/version", "/metrics"):
     payload = {"application/json": {"schema": obj({"version": string})}} if path == "/version" else {"text/plain": {"schema": string}}
     schema["paths"][path] = {"get": {"security": [], "responses": {

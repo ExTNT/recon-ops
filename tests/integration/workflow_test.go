@@ -321,6 +321,16 @@ type client struct {
 	tokens map[string]string
 }
 
+// Deliberately return a status instead of failing from a competing goroutine.
+func (c client) postStatus(user, path string, body M) int {
+	r := httptest.NewRequest("POST", "/v1/"+path, strings.NewReader(pg.JSON(body)))
+	r.Header.Set("Authorization", "Bearer "+c.tokens[user])
+	r.Header.Set("Idempotency-Key", pg.Token())
+	w := httptest.NewRecorder()
+	c.h.ServeHTTP(w, r)
+	return w.Code
+}
+
 func (c client) call(user, path string, b any, key string, want int) M {
 	c.t.Helper()
 	method := "GET"
@@ -667,11 +677,13 @@ func (c client) extended(d *pg.DB, now time.Time) {
 		t.Logf("scratch quota 1 byte → %d bytes; old current report and 3 source manifests retained", orig)
 	}
 	count(t, d, "alert where code='RESOURCE_LIMIT'", 1)
+	count(t, d, "alert where code in ('RESOURCE_LIMIT','STORAGE_ERROR') and object_key='worker' and closed_at is null", 2)
 	count(t, d, "day_control where current_report_id=2", 1)
 	_, e = d.Exec(ctx, "update batch set available_at=now() where state='QUEUED'")
 	must(t, e)
 	must(t, app.Work(ctx, d))
 	count(t, d, "candidate where batch_id=3 and summary->>'result'='MATCHED'", 1)
+	count(t, d, "alert where code in ('RESOURCE_LIMIT','STORAGE_ERROR') and object_key='worker' and state='CLOSED' and recovered_at=closed_at", 2)
 	count(t, d, "stage_diff f join candidate k on k.attempt_id=f.attempt_id where key='abandoned'", 0)
 	observe(t, d, "A12", nil)
 	count(t, d, "attempt where error_code='RESOURCE_LIMIT' and state='FAILED'", 1)
@@ -746,7 +758,9 @@ func (c client) extended(d *pg.DB, now time.Time) {
 	count(t, d, "case_event", 8)
 	observe(t, d, "A14", nil)
 	interruptedDispatch(t, d, c)
+	count(t, d, "alert where code='ARTIFACT_UNAVAILABLE' and object_key='3' and closed_at is null", 1)
 	must(t, delivery.Dispatch(ctx, d))
+	count(t, d, "alert where code='ARTIFACT_UNAVAILABLE' and object_key='3' and state='CLOSED' and recovered_at=closed_at", 1)
 	must(t, delivery.Overdue(ctx, d))
 	c.call("REVIEWER", "withdrawals/1/approve", M{"reason": "confirmed", "version": 1}, "", 200)
 	count(t, d, "delivery where state='FROZEN'", 1)

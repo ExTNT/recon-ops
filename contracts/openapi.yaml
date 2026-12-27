@@ -3268,6 +3268,272 @@
         }
       }
     },
+    "/v1/alerts/{id}/events": {
+      "get": {
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "scope_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "沿用上页 next_cursor。空串为末页，差异按成交键升序，其余按编号降序。"
+            }
+          },
+          {
+            "name": "business_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "核对业务日。"
+            }
+          }
+        ],
+        "description": "按授权范围和游标分页读取。",
+        "x-roles": "",
+        "x-fields": "",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "request_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AlertEvent"
+                      },
+                      "maxItems": 100
+                    },
+                    "next_cursor": {
+                      "type": "string"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "request_id",
+                    "items",
+                    "next_cursor",
+                    "timezone"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或请求格式错误",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "身份或会话无效",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无对象授权或违反职责分离",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在或前置条件已变化",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "版本、门禁、状态或幂等冲突",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "超过容量限制",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "业务校验失败",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "依赖不可用，写入结果未知时先按请求号查询",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/replay-requests": {
       "get": {
         "parameters": [
@@ -9344,6 +9610,7 @@
         "x-roles": "OPS",
         "x-fields": "scope_id version reason",
         "x-events": [
+          "ACKNOWLEDGED",
           "POST /v1/alerts/{id}/ack"
         ],
         "requestBody": {
@@ -9407,6 +9674,274 @@
                     },
                     "state": {
                       "const": "ACKNOWLEDGED"
+                    }
+                  },
+                  "required": [
+                    "request_id",
+                    "id",
+                    "state"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数或请求格式错误",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "身份或会话无效",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无对象授权或违反职责分离",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在或前置条件已变化",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "版本、门禁、状态或幂等冲突",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "超过容量限制",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "业务校验失败",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "依赖不可用，写入结果未知时先按请求号查询",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/alerts/{id}/resolve": {
+      "post": {
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            }
+          }
+        ],
+        "description": "独立复核已认领且可复核的业务告警。禁止代替补件、签收、下载核查、业务日解冻或代办审批。 按主体、范围、方法、路径和键重放首次结果，异体返回 409。建议同一次操作将 X-Request-ID 与幂等键设成同一新值。审计与业务写入同事务。",
+        "x-roles": "REVIEWER",
+        "x-fields": "scope_id version reason",
+        "x-events": [
+          "RESOLVED",
+          "RECOVERED",
+          "CLOSED",
+          "POST /v1/alerts/{id}/resolve"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scope_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                  },
+                  "reason": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "maxLength": 2000,
+                    "description": "非空白，UTF-8 编码后至多 2000 字节。"
+                  }
+                },
+                "required": [
+                  "scope_id",
+                  "version",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "headers": {
+              "X-Request-ID": {
+                "description": "当前调用的跟踪号。重放时响应体保留首次请求号。",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "request_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+                    },
+                    "id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1
+                    },
+                    "state": {
+                      "const": "CLOSED"
                     }
                   },
                   "required": [
@@ -12024,6 +12559,58 @@
                 "type": "null"
               }
             ]
+          },
+          "acknowledged_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recovered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolved_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_reminded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reminder_count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "reviewable": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -12037,8 +12624,89 @@
           "object_key",
           "actor",
           "last_seen",
-          "closed_at"
-        ]
+          "closed_at",
+          "acknowledged_at",
+          "recovered_at",
+          "resolved_by",
+          "last_reminded_at",
+          "reminder_count",
+          "reviewable"
+        ],
+        "description": "UNCLOSED 筛选包含未认领和已认领的所有未结事项。reviewable 表示当前条件允许独立复核，提交时重新检查身份、版本与冻结。最近检测与最近提醒分开计时。"
+      },
+      "AlertEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "alert_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "scope_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"
+          },
+          "business_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "ACKNOWLEDGED",
+              "REMINDER",
+              "RECOVERED",
+              "CLOSED"
+            ]
+          },
+          "occurred_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reminder_no": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "legacy": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "alert_id",
+          "scope_id",
+          "business_date",
+          "event_type",
+          "occurred_at",
+          "actor",
+          "reminder_no",
+          "legacy"
+        ],
+        "description": "事件按编号倒序。旧告警仅保留可确认的事实，早期认领缺失的时间为空。提醒事件的 actor 是当时的认领人，自动恢复时 actor 为空。"
       },
       "AuditEvent": {
         "type": "object",

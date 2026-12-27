@@ -417,6 +417,8 @@ func write(ctx context.Context, t pgx.Tx, path, u string, id int64, b body) (pg.
 	case "alerts/{id}/ack":
 		e := pg.One(ctx, t, `update alert set state='ACKNOWLEDGED',actor=$3,version=version+1 where id=$1 and scope_id=$2 and state='OPEN' and version=$4`, id, s, u, b.Version)
 		return pg.Object{"id": id, "state": "ACKNOWLEDGED"}, e
+	case "alerts/{id}/resolve":
+		return resolveAlert(ctx, t, s, u, binding)
 	case "batches/{id}/cancel":
 		return schedule.Cancel(ctx, t, s, id, b.Version)
 	case "replay-previews", "replay-requests", "replay-requests/{id}/approve":

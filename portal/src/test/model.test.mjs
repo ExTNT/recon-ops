@@ -163,6 +163,32 @@ test("日历区间显式生效并逐日列出新增、覆盖和清除，原快�
 });
 
 import {calendarCoverage} from "../main/webapp/assets/model.js";
+
+test("告警历史区分检测、提醒、人工认领、旧时间缺失和恢复",async()=>{
+    const {filterChoices,alertHistory}=await import("../main/webapp/assets/model.js");
+    assert.match(filterChoices("alerts","state","UNCLOSED"),/value="UNCLOSED" selected>未结告警/);
+    const rows=[
+        {event_type:"RECOVERED",occurred_at:"2026-12-18T15:05:00Z",actor:"reviewer"},
+        {event_type:"REMINDER",occurred_at:"2026-12-18T15:00:00Z",actor:"<operator>",reminder_no:2},
+        {event_type:"ACKNOWLEDGED",legacy:true,occurred_at:null,actor:"<operator>"},
+        {event_type:"OPEN",legacy:true,occurred_at:"2026-12-18T12:00:00Z"}];
+    const html=alertHistory(rows,"Asia/Shanghai");
+    assert.match(html,/确认恢复/);
+    assert.match(html,/第 2 次提醒/);
+    assert.match(html,/23:00:00/);
+    assert.match(html,/早期记录/);
+    assert.match(html,/时间未记录/);
+    assert.match(html,/首次发现/);
+    assert.match(html,/&lt;operator&gt;/);
+    assert.doesNotMatch(html,/<operator>/);
+    assert.match(alertHistory([]),/没有告警记录/);
+    assert.equal(text("MISSING","code"),"缺少到件（MISSING）");
+    assert.equal(text("DOWNLOAD_UNKNOWN","code"),"下载结果未知（DOWNLOAD_UNKNOWN）");
+    assert.equal(text("MISSING","object_key"),"MISSING");
+    assert.equal(text("NEW_CODE","code"),"NEW_CODE");
+    assert.equal(text("constructor","code"),"constructor");
+    assert.doesNotMatch(details({code:"<img src=x>"}),/<img/);
+});
 test("连续覆盖从启用日期开始，保留空缺，不猜测开休市",()=>{
     const data={"2027-01-01":"OPEN","2027-01-02":"CLOSED","2027-01-04":"09:00"};
     assert.deepEqual(calendarCoverage(data,"2027-01-01"),{through:"2027-01-02",missing:"2027-01-03"});

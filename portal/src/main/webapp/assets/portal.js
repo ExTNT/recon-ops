@@ -1,5 +1,5 @@
 import {panels, roleNames, route, link, allowed, text, badge, time, esc, label, columns,
-    details, compareTrades, caseHistory, candidateBody, receiptBody, uploadFiles, unackedLabel, filterChoices, dutyStatus,
+    details, compareTrades, caseHistory, alertHistory, candidateBody, receiptBody, uploadFiles, unackedLabel, filterChoices, dutyStatus,
     calendarMonth, calendarRange, changedDays, readCalendar, dayName, calendarCoverage} from "./model.js";
 
 const $ = id=>document.getElementById(id);
@@ -180,7 +180,11 @@ function controls(endpoint,row,i) {
         if(row.state==="REVIEW_PENDING" && row.candidate_id && can("approve")) button("candidate","复核候选");
         if(["QUEUED","RUNNING","REVIEW_PENDING"].includes(row.state) && can("cancel")) button("cancel","取消","danger");
     }
-    if(endpoint==="alerts" && row.state==="OPEN" && can("ack")) button("ack","认领");
+    if(endpoint==="alerts") {
+        button("alertHistory","经过");
+        if(row.state==="OPEN" && can("ack")) button("ack","认领");
+        if(row.reviewable && can("review") && user.username!==row.actor) button("resolve","复核恢复");
+    }
     if(endpoint==="cases") button("case","处理与历史");
     if(endpoint==="reports") {
         button("compare","版本对比");
@@ -287,7 +291,7 @@ async function render(message="") {
         if(endpoint==="dashboard") {
             body.innerHTML=tabs+summary(data)+`<section class="panel">
                 <div class="line"><h2>值班操作</h2><div class="actions">
-                <a class="btn" href="#home?view=alerts&amp;state=OPEN">未结告警 (${esc(data.open_alerts??"—")})</a>
+                <a class="btn" href="#home?view=alerts&amp;state=UNCLOSED">未结告警 (${esc(data.open_alerts??"—")})</a>
                 <a class="btn" href="#batches?view=batches&amp;state=REVIEW_PENDING">待复核候选 (${esc(data.pending_reviews??"—")})</a>
                 ${action("lookup","按请求号查询")}</div></div>
                 <p>候选通过独立复核后才会成为正式报告。下载与签收分别记录。</p></section>${recentBatches(data.recent_batches||[])}`;
@@ -790,7 +794,17 @@ async function operate(name,row) {
         open("批次 "+row.id+" · 尝试时间线",'<div id="attempts"></div>');
         return paged("attempts",path,data,items=>table("attempts",items,false));
     }
-    case "ack":return confirmAction("认领告警",row,`alerts/${row.id}/ack`,version);
+    case "alertHistory": {
+        const path=`alerts/${row.id}/events`;
+        const data=await read(path);
+        open("告警 #"+row.id+" · 经过",details({business_date:row.business_date,code:row.code,
+            object_key:row.object_key,last_seen:row.last_seen},zone)+'<div id="alert-events"></div>');
+        return paged("alert-events",path,data,items=>alertHistory(items,zone));
+    }
+    case "ack":return confirmAction("认领告警",row,`alerts/${row.id}/ack`,version,
+        "认领后请跟进处置。恢复前，告警仍在未结队列并会再次提醒。");
+    case "resolve":return confirmAction("复核恢复",row,`alerts/${row.id}/resolve`,version,
+        "请独立核实故障已消除，填写处置依据和受控工单号。此操作会关闭本次告警，冻结、发布和签收状态保持不变。");
     case "cancel":return confirmAction("取消批次",row,`batches/${row.id}/cancel`,version,
         "确认取消执行资格。已发布的报告须另行申请撤回。");
     case "withdraw":return confirmAction("申请撤回",row,`reports/${row.id}/withdrawals`,version,

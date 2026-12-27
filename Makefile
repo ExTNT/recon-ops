@@ -99,6 +99,10 @@ test-lab test-lab-media test-lab-reboot test-lab-rebuild test-lab-upgrade test-l
 test-history:
 	@bash ops/test-db.sh history
 
+.PHONY: test-alert-events
+test-alert-events:
+	@bash ops/test-db.sh alert-events
+
 .PHONY: test-release-check test-release-load
 test-release-check test-release-load:
 	@python3 -uB tests/bench/release_load.py launch $@ "$(RELEASE_DIR)"

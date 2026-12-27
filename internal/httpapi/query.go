@@ -25,11 +25,12 @@ var lists = map[string]string{
 	"cases/{id}/events": `select c.scope_id,c.business_date,e.*,
             case when e.row_version is null then 'LEGACY' else 'TRANSITION' end as history_format
             from case_event e join recon_case c on e.case_id=c.id where e.case_id=$8`,
-	"alerts":          "select * from alert",
-	"audit":           "select * from audit_event",
-	"withdrawals":     "select * from withdrawal",
-	"replay-requests": "select q.*,p.mode,p.snapshot_id,p.expected_current_report_id from replay_request q join replay_preview p on p.id=q.preview_id",
-	"config-versions": "select * from config_version",
+	"alerts":             "select * from alert_queue",
+	"alerts/{id}/events": `select a.scope_id,a.business_date,e.* from alert_event e join alert a on a.id=e.alert_id where a.id=$8`,
+	"audit":              "select * from audit_event",
+	"withdrawals":        "select * from withdrawal",
+	"replay-requests":    "select q.*,p.mode,p.snapshot_id,p.expected_current_report_id from replay_request q join replay_preview p on p.id=q.preview_id",
+	"config-versions":    "select * from config_version",
 	"assignments": `select r.scope_id,r.business_date,b.revision,r.state report_state,d.*,d.id delivery_id,
       (select max(created_at) from delivery_event e where e.delivery_id=d.id and action='DOWNLOAD') downloaded_at,
       case when exists(select from pending_download p where p.delivery_id=d.id
@@ -48,7 +49,7 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
  (g.frozen or g.boot_id<>$3 or g.instance_id<>$4) as gate_frozen,
  ceil(extract(epoch from now()-c.scan_at))::bigint scan_age_seconds,
  (select count(*) from batch where scope_id=$1 and state='REVIEW_PENDING') pending_reviews,
- (select count(*) from alert where scope_id=$1 and state='OPEN') open_alerts,
+ (select count(*) from alert where scope_id=$1 and closed_at is null) open_alerts,
  coalesce((select jsonb_agg(to_jsonb(recent) order by recent.id desc) from (
    select b.id,b.business_date,b.revision,b.state,b.deadline,b.error_code,
           k.summary->>'result' result,r.state report_state
@@ -179,6 +180,7 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
 		"deliveries/DUE":       " and x.state<>'VALIDATED' and x.arrival between now() and now()+interval '30 minutes'",
 		"batches/PROCESSING":   " and x.state in ('QUEUED','RUNNING')",
 		"cases/UNCLOSED":       " and x.state<>'CLOSED'",
+		"alerts/UNCLOSED":      " and x.closed_at is null",
 		"assignments/UNACKED":  " and x.state in ('AVAILABLE','OVERDUE')",
 	}[path+"/"+state]; extra != "" {
 		state = ""
@@ -187,7 +189,7 @@ func read(ctx context.Context, t pgx.Tx, d *pg.DB, u, s, path, rawID string, id 
 	// Bind typed fields directly instead of serializing each row before
 	// applying filters. Audit events have an operation timestamp only.
 	stateFilter := "($3::text='' or x.state=$3)"
-	if path == "audit" || path == "receipts" || path == "cases/{id}/events" {
+	if path == "audit" || path == "receipts" || path == "cases/{id}/events" || path == "alerts/{id}/events" {
 		stateFilter = "$3::text=''"
 	}
 	dayFilter := "($4::text='' or x.business_date=nullif($4::text,'')::date)"

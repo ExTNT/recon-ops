@@ -54,4 +54,8 @@ INSERT INTO case_occurrence(case_id,attempt_id,key)
 INSERT INTO case_event(case_id,actor,action,reason,version)
  VALUES(2,'old_reviewer','ASSIGN','old decision',1);
 UPDATE recon_case SET version=2 WHERE id=2;
+INSERT INTO alert(scope_id,business_date,code,object_key,state,actor,closed_at)
+VALUES ('TEST01',current_date,'MISSING','A','OPEN',NULL,NULL),
+       ('TEST01',current_date,'MISSING','B','ACKNOWLEDGED','old_operator',NULL),
+       ('TEST01',current_date,'MISSING_PART','A2','CLOSED','old_operator',clock_timestamp());
 ANALYZE;
