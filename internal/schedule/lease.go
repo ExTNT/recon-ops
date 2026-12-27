@@ -17,28 +17,64 @@ type Lease struct {
 
 var Lost = errors.New("LEASE_LOST")
 
+// The first grant plus three automatic retries share one monotonically
+// increasing token sequence. An approved manual retry permits one new grant.
+const maxAutomaticRetries = 3
+
+// The caller owns the day lock. Recheck the expired grant after the initial
+// queue scan, lock the batch before the attempt, and keep both changes atomic.
+func stopExpired(ctx context.Context, t pgx.Tx, l Lease) error {
+	if err := t.QueryRow(ctx, `update batch b
+ set state='FAILED',error_code='LEASE_LOST',version=b.version+1
+ from day_control x where b.id=$1 and b.scope_id=x.scope_id and b.business_date=x.business_date
+ and not x.frozen and x.target_revision=b.revision and b.state='RUNNING' and b.fence_token>$2
+ and exists(select from attempt a where a.batch_id=b.id and a.fence_token=b.fence_token
+            and a.state='RUNNING' and a.lease_until<=clock_timestamp())
+ returning b.fence_token`, l.Batch, maxAutomaticRetries).Scan(&l.Token); err != nil {
+		return err
+	}
+	if err := t.QueryRow(ctx, `update attempt set state='LEASE_LOST',finished_at=clock_timestamp()
+ where batch_id=$1 and fence_token=$2 and state='RUNNING' and lease_until<=clock_timestamp()
+ returning id`, l.Batch, l.Token).Scan(&l.Attempt); err != nil {
+		return err
+	}
+	if err := pg.Alert(ctx, t, l.Scope, l.Date, "LEASE_LOST", "worker", false); err != nil {
+		return err
+	}
+	return pg.Audit(ctx, t, l.Scope, "worker", pg.Token(), "RETRY_LIMIT", pg.Object{
+		"attempt": l.Attempt, "batch": l.Batch, "token": l.Token, "code": "LEASE_LOST",
+	})
+}
+
 // Lock the gate and day before the batch. Serialize only claim decisions,
 // including the global single-heavy-job capacity check.
 func Claim(ctx context.Context, d *pg.DB) (Lease, error) {
 	var l Lease
+	var exhausted bool
 	e := d.Tx(ctx, func(t pgx.Tx) error {
+		l, exhausted = Lease{}, false
 		if e := d.Gate(ctx, t); e != nil {
 			return e
 		}
 		if _, e := t.Exec(ctx, "select pg_advisory_xact_lock(937541)"); e != nil {
 			return e
 		}
-		e := t.QueryRow(ctx, `select b.scope_id,b.business_date::text,b.revision,b.id,b.snapshot_id
+		e := t.QueryRow(ctx, `select b.scope_id,b.business_date::text,b.revision,b.id,b.snapshot_id,
+ b.state='RUNNING' and b.fence_token>$1
  from batch b join day_control x using(scope_id,business_date) join scope s on s.id=b.scope_id
  where not x.frozen and b.revision=x.target_revision and s.enabled
  and not exists(select 1 from attempt where state='RUNNING' and lease_until>clock_timestamp())
  and ((b.state='QUEUED' and available_at<=clock_timestamp()) or b.state='RUNNING')
- order by (deadline>=clock_timestamp()) desc,deadline,b.id for update of x skip locked limit 1`).Scan(&l.Scope, &l.Date, &l.Revision, &l.Batch, &l.Snapshot)
+ order by (deadline>=clock_timestamp()) desc,deadline,b.id for update of x skip locked limit 1`,
+			maxAutomaticRetries).Scan(&l.Scope, &l.Date, &l.Revision, &l.Batch, &l.Snapshot, &exhausted)
 		if e != nil {
 			return e
 		}
 		if e = d.Active(ctx, t, l.Scope); e != nil {
 			return e
+		}
+		if exhausted {
+			return stopExpired(ctx, t, l)
 		}
 		// READ COMMITTED takes a new snapshot for this statement. Recheck all
 		// eligibility after obtaining the day lock. A cancellation, newer target
@@ -46,9 +82,9 @@ func Claim(ctx context.Context, d *pg.DB) (Lease, error) {
 		if e = t.QueryRow(ctx, `update batch b set fence_token=fence_token+1,state='RUNNING',version=b.version+1
  from day_control x where b.id=$1 and b.scope_id=x.scope_id and b.business_date=x.business_date
  and not x.frozen and b.revision=x.target_revision
- and ((b.state='QUEUED' and b.available_at<=clock_timestamp()) or b.state='RUNNING')
+ and ((b.state='QUEUED' and b.available_at<=clock_timestamp()) or (b.state='RUNNING' and b.fence_token<=$2))
  and not exists(select from attempt where state='RUNNING' and lease_until>clock_timestamp())
- returning b.fence_token`, l.Batch).Scan(&l.Token); e != nil {
+ returning b.fence_token`, l.Batch, maxAutomaticRetries).Scan(&l.Token); e != nil {
 			return e
 		}
 		if _, e = t.Exec(ctx, `update attempt set state='LEASE_LOST',finished_at=clock_timestamp() where batch_id=$1 and state='RUNNING' and lease_until<=clock_timestamp()`, l.Batch); e != nil {
@@ -64,7 +100,14 @@ func Claim(ctx context.Context, d *pg.DB) (Lease, error) {
 		}
 		return pg.Audit(ctx, t, l.Scope, "worker", pg.Token(), "CLAIM", pg.Object{"attempt": l.Attempt, "batch": l.Batch, "token": l.Token})
 	})
-	return l, e
+	if e != nil {
+		return Lease{}, e
+	}
+	if exhausted {
+		// Return no work only after the terminal state and alert commit.
+		return Lease{}, pgx.ErrNoRows
+	}
+	return l, nil
 }
 func (l Lease) Guard(ctx context.Context, d *pg.DB, t pgx.Tx) (pg.Day, error) {
 	if e := d.Active(ctx, t, l.Scope); e != nil {
@@ -102,7 +145,7 @@ func (l Lease) Fail(ctx context.Context, d *pg.DB, code string, detail *reconcil
 		}
 		state := "FAILED"
 		delay := 0
-		if (code == "STORAGE_ERROR" || code == "RESOURCE_LIMIT" || code == "CANCELLED") && l.Token <= 3 {
+		if (code == "STORAGE_ERROR" || code == "RESOURCE_LIMIT" || code == "CANCELLED") && l.Token <= maxAutomaticRetries {
 			state = "QUEUED"
 			delay = []int{0, 30, 120, 600}[l.Token] + int(time.Now().UnixNano()%5)
 		}

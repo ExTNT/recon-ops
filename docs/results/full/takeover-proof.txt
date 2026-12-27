@@ -1,0 +1,154 @@
+bash ops/test-db.sh dictionary
+在 PostgreSQL 16 的空库执行 23 次迁移后读取系统目录。共 46 张表、6 个视图、408 个字段。
+bash ops/test-db.sh check-dictionary
+在 PostgreSQL 16 的空库执行 23 次迁移后读取系统目录。共 46 张表、6 个视图、408 个字段。
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · batch-trace
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestBatchTrace
+2026/12/28 05:47:11 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=3 revision=1 build=calendar-build elapsed_ms=27
+    batch_trace_test.go:201: Scope backlog, stable first wait, retry, lease loss, paginated timings, seal, B2 vs A1+B1 snapshots and cancellation order passed.
+--- PASS: TestBatchTrace (2.92s)
+=== RUN   TestTakeoverLimit
+2026/12/28 05:47:14 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=6 revision=1 build=calendar-build elapsed_ms=22
+    takeover_test.go:104: four expired leases, six competing claimants, no automatic fifth grant; two independent retries, one candidate
+--- PASS: TestTakeoverLimit (2.81s)
+PASS
+ok  	recon/tests/integration	5.739s
+waiting for server to shut down.... done
+server stopped
+/usr/bin/node --check portal/src/main/webapp/assets/portal.js
+/usr/bin/node portal/src/test/model.test.mjs
+✔ 分币种控制额只用整数字符串，正负差精确呈现，笔数独立复核 (3.0616ms)
+✔ 批次同屏区分目标、原始来源、当前报告和上一轮失败，耗时来自服务端 (3.0408ms)
+✔ 分片进度区分观察、声明和校验，归档显示来源版次与逐片摘要 (1.4422ms)
+✔ 批次按业务时区展示预计完工，区分暂无基准、预计超时和已逾期 (10.3251ms)
+✔ 处置历史区分操作人和前后责任人，历史缺项保留未知并转义完整意见 (2.2718ms)
+✔ 领取记录分别显示服务端写入、未知和签收状态 (0.3818ms)
+✔ 值班、处理、复核、领取、审计、管理权限分别控制按钮 (0.2374ms)
+✔ 业务日和游标可恢复，非法路由不可进入网关 (0.2865ms)
+✔ 差异值保留前导零、空边与大整数，并抵御标记注入 (0.6979ms)
+✔ 审批绑定快照和当前指针，签收绑定报告与分配 (0.7514ms)
+✔ 清单最后上传，拒绝越界路径、超限和重复分片 (0.652ms)
+✔ 待签收按领取身份区分统计范围，列表独立使用服务端业务时区 (0.8144ms)
+✔ 差异原因使用中文，状态菜单保留业务入口筛选并转义未知值 (0.6889ms)
+✔ 值班状态按服务器时钟分辨冻结、休市、失联和停用 (0.6806ms)
+✔ 日历仅接受唯一日期，拒绝被 JSON 覆盖的重复键和不存在的日期 (1.7182ms)
+✔ 月历以周一为首列，按公历处理闰年、年界和缺失日 (0.663ms)
+✔ 日历区间显式生效并逐日列出新增、覆盖和清除，原快照保持不变 (0.6341ms)
+✔ 告警历史区分检测、提醒、人工认领、旧时间缺失和恢复 (0.906ms)
+✔ 连续覆盖从启用日期开始，保留空缺，不猜测开休市 (0.3121ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 44.4298
+python3 -m py_compile tests/e2e/*.py
+python3 -m unittest discover -s tests/e2e -v
+test_canary_without_label (test_check_logs.LogTests.test_canary_without_label) ... ok
+test_log_canaries (test_check_logs.LogTests.test_log_canaries) ... ok
+test_portal_payload_and_report_credentials (test_check_logs.LogTests.test_portal_payload_and_report_credentials) ... ok
+test_query_failure_reports_only_route_class_status_and_clock (test_check_logs.LogTests.test_query_failure_reports_only_route_class_status_and_clock) ... ok
+test_receipt_after_reload_is_for_this_exact_assignment (test_check_logs.LogTests.test_receipt_after_reload_is_for_this_exact_assignment) ... ok
+test_age_and_registration (test_views.BackupClock.test_age_and_registration) ... ok
+test_only_record_allowlisted_events_and_non_sensitive_status (test_views.LoginTimings.test_only_record_allowlisted_events_and_non_sensitive_status) ... ok
+test_summary_cannot_include_later_business_requests (test_views.LoginTimings.test_summary_cannot_include_later_business_requests) ... ok
+test_private_directory_only (test_views.ScreenshotTests.test_private_directory_only) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.004s
+
+OK
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · alert-events
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestBusinessAlerts
+    alert_test.go:147: Concurrent claim responses 200, 409
+    alert_test.go:158: Two scans, single acknowledgment, correction, separate actors, one concurrent reminder, protected closure and recurrence verified through PostgreSQL and the API.
+--- PASS: TestBusinessAlerts (5.20s)
+PASS
+ok  	recon/tests/integration	5.218s
+waiting for server to shut down.... done
+server stopped
+go test -count=1 -v ./internal/schedule
+=== RUN   TestEstimateQueue
+--- PASS: TestEstimateQueue (0.00s)
+=== RUN   TestProjectionBoundary
+--- PASS: TestProjectionBoundary (0.00s)
+PASS
+ok  	recon/internal/schedule	0.005s
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · forecast
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestBatchForecast
+2026/12/28 05:47:27 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=1 revision=1 build=calendar-build elapsed_ms=20
+2026/12/28 05:47:27 WARN transaction_retry count=1 code=40001
+    forecast_test.go:143: One sealed mixed-source sample, early warning, independent claim, successful recovery and escalation to a single overdue incident verified.
+--- PASS: TestBatchForecast (2.85s)
+PASS
+ok  	recon/tests/integration	2.871s
+waiting for server to shut down.... done
+server stopped

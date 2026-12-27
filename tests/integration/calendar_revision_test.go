@@ -20,6 +20,7 @@ import (
 func calendarFixture(t *testing.T, database string) (*pg.DB, client, time.Time, *config.Rule, func(string)) {
 	t.Helper()
 	switch database {
+	case "recon_takeover_test":
 	case "recon_binding_approve_test", "recon_binding_dispatch_test", "recon_binding_download_test", "recon_crash_test":
 	case "recon_calendar_test", "recon_versions_test", "recon_points_test", "recon_alert_test", "recon_forecast_test", "recon_progress_test", "recon_trace_test", "recon_controls_test", "recon_control_legacy_test":
 	default:

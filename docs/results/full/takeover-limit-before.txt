@@ -1,0 +1,36 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · batch-trace
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+=== RUN   TestBatchTrace
+2026/12/28 05:45:16 INFO candidate_ready scope_id=TEST01 business_date=2026-12-18 batch_id=1 attempt_id=3 revision=1 build=calendar-build elapsed_ms=24
+    batch_trace_test.go:201: Scope backlog, stable first wait, retry, lease loss, paginated timings, seal, B2 vs A1+B1 snapshots and cancellation order passed.
+--- PASS: TestBatchTrace (2.91s)
+=== RUN   TestTakeoverLimit
+    takeover_test.go:49: expected no automatic grant after four losses, token=5 error=<nil>
+--- FAIL: TestTakeoverLimit (2.65s)
+FAIL
+FAIL	recon/tests/integration	5.572s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [Makefile:134: test-batch-trace] Error 1

@@ -33,6 +33,7 @@ standard 增加本地 Prometheus 和 Alertmanager。Prometheus 只从 API 拉低
 | DOWNLOAD_UNKNOWN | [逐次核查下载](failures.md#下载中断)。HTTP 传输异常时立即登记，只有起始记录时由 dispatch 核对启动代号和 15 分钟写入期限。告警认领不会解除阻断。 |
 | recon_overdue_receipts 或 recon_open_alerts 非零 | 核对接收人、报告版本及回执。未确认前不重发。 |
 | MOUNT、STAT、SPACE、STOP | 先认卷和 UUID，再检查容量、inode、WAL 和临盘。达 75% 预警，85% 限制重任务。只处置已过期、无引用、无租约的临时制品。 |
+| LEASE_LOST | 反复失租，已停止该批的自动执行。认领后按尝试逐个比对最后心跳、令牌、退出原因、内存及临盘用量，并核对 RETRY_LIMIT 审计。查明故障并恢复资源后，按原快照申请重试，由另一人批准。不得重置令牌、修改租约或手动关闭告警。目标修订新尝试封存候选时自动记录恢复和关闭，正式发布另行审核。 |
 | WAL_UNVERIFIED、RECOVERY_POINT_STALE | 10 分钟无 WAL 核验或 15 分钟无有效共同恢复点，报告保护不足。时间文件缺失、异常或指向未来时也会报警。核对主机时钟、最近备份单元日志和归档链。禁止手改时间文件消警，修正原因后通过备份服务重新发布。 |
 | WATCHDOG_STATE_CORRUPT | 上次独立巡检状态损坏。保留首次发现的 health.invalid，记录恢复前可能丢失的告警与认领信息。按下方步骤重新对账。 |
 

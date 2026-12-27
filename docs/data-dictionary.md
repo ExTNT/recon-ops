@@ -1,6 +1,6 @@
 # PostgreSQL 数据字典
 
-在 PostgreSQL 16 的空库执行 22 次迁移后读取系统目录。共 46 张表、6 个视图、408 个字段。
+在 PostgreSQL 16 的空库执行 23 次迁移后读取系统目录。共 46 张表、6 个视图、408 个字段。
 
 按范围授权，业务日按范围时区解释。时间戳保存绝对时刻。视图空值由来源和连接方式决定。编号字段的序列不承诺连续。
 
@@ -1147,3 +1147,4 @@
 |[020_batch_forecast.sql](../db/migrations/020_batch_forecast.sql)|`04578e055a2595771a25e8887f78d22fe932ff202b2c24c2d35a2100e7ac3cc9`|
 |[021_pending_inputs.sql](../db/migrations/021_pending_inputs.sql)|`10ce1f4aa4db7c8b27dc8a9d0f276024e022d29c97057d751fe69241f11e156c`|
 |[022_sealed_controls.sql](../db/migrations/022_sealed_controls.sql)|`885d78a136d3dcd708aee81823919579828a95452923e6c2d7a16ef0aad488bd`|
+|[023_takeover_recovery.sql](../db/migrations/023_takeover_recovery.sql)|`749cbbc1b54ec4a0d83c84c53b1fc51860fad3ed149fa66c9aa62cc76e9bacd4`|

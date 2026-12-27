@@ -49,7 +49,8 @@ Worker 在同一事务把尝试改为 SUCCEEDED，登记每个币种的总额并
 |QUEUED → RUNNING|Worker 领取当前修订，到达可领时间、无有效重任务、范围和业务日可用|batch 令牌和版本递增，建立 RUNNING 尝试，租约 90 秒，CLAIM|没有可领项时等待。并发领取由队列锁及唯一索引保护|
 |QUEUED 或 RUNNING → 批次状态不变|dispatch 按当前构建、实际吞吐量和已知队列预测完工|按批次版本写入 batch_forecast。预计超时登记 BATCH_AT_RISK，预计恢复或升级到 BATCH_OVERDUE 时保留原告警事件与审计|预测不会修改令牌、修订、审批或交付。缺少新样本不能作为恢复证据，见[时限预警](../runbooks/alerts.md#提前发现批次超时)|
 |RUNNING → RUNNING|持有人每 20 秒续约。进度、分段写和封存均核对修订、批次、尝试、令牌及数据库时钟|heartbeat_at、lease_until，stage_diff 和进度按尝试隔离。预建差异身份和出现索引|过期不得续活。更新零行、LEASE_LOST 或 FROZEN 时停止当前计算|
-|过期 RUNNING → LEASE_LOST，另建 RUNNING|下一领取者确认旧租约已过期且仍为目标修订|失效旧尝试，分配新令牌和新尝试，记录新 CLAIM|旧尝试不能更新进度或封存，其阶段结果不会进入新尝试|
+|过期 RUNNING → LEASE_LOST，另建 RUNNING|下一领取者确认旧租约已过期且仍为目标修订，当前令牌在 1 至 3 之间|失效旧尝试，分配新令牌和新尝试，记录新 CLAIM|旧尝试不能更新进度或封存，其阶段结果不会进入新尝试|
+|过期 RUNNING → LEASE_LOST，批次 → FAILED|当前令牌至少为 4，未再续约。进程失联与主动报错共享同一批次的重试额度|在同一事务中记录过期尝试、批次错误码 LEASE_LOST、告警和 RETRY_LIMIT 审计。记录成功后不再自动领取|核对进程、存储和超时原因，按原快照申请 RETRY。额度耗尽后每次批准只能再执行一次，令牌继续递增。告警在目标修订的新尝试成功封存后关闭|
 |RUNNING → FAILED，批次 → QUEUED 或 FAILED|有效持有人报告失败。STORAGE_ERROR、RESOURCE_LIMIT、CANCELLED 在令牌 1 至 3 时允许退避|尝试保留错误码和结束时间，批次写下次可领时刻，分别退避 30、120、600 秒并加小幅抖动。记录 ATTEMPT_FAILED 和告警|超过次数或不可重试错误转人工。INVARIANT_FAILED、BAD_DIGEST 触发当日保护|
 |RUNNING → SUCCEEDED，批次 → REVIEW_PENDING|Worker 封存制品，守恒通过、摘要存在且写入进度等于全部差异数|control_total、candidate、尝试结束时间、批次状态及 SEALED。制品写完而事务失败时保持私有|INVARIANT_FAILED、STALE_VERSION、LEASE_LOST。没有候选不得批准|
 |QUEUED、RUNNING、REVIEW_PENDING → CANCELLED|OPS 说明原因并提交当前目标批次版本|批次、在途尝试、日控制版本，接口审计|STALE_VERSION。已正式发布须走撤回|

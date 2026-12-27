@@ -142,11 +142,11 @@ func Seal(ctx context.Context, d *pg.DB, l schedule.Lease, path string, res repo
  values($1,$2,$3,$4,$5,$6::jsonb,$7,$8)`, l.Batch, l.Attempt, path, res.Digest, res.ContentDigest, pg.JSON(s), x.Version, x.Current); e != nil {
 			return e
 		}
-		if e = pg.One(ctx, t, `update batch set state='REVIEW_PENDING',version=version+1 where id=$1`, l.Batch); e != nil {
+		if e = pg.One(ctx, t, `update batch set state='REVIEW_PENDING',version=version+1,error_code=null where id=$1`, l.Batch); e != nil {
 			return e
 		}
 		if _, e = t.Exec(ctx, `update alert set state='CLOSED' where scope_id=$1 and business_date=$2::text::date
-			and object_key='worker' and code in ('RESOURCE_LIMIT','STORAGE_ERROR','CANCELLED') and closed_at is null`, l.Scope, l.Date); e != nil {
+			and object_key='worker' and code in ('RESOURCE_LIMIT','STORAGE_ERROR','CANCELLED','LEASE_LOST') and closed_at is null`, l.Scope, l.Date); e != nil {
 			return e
 		}
 		return pg.Audit(ctx, t, l.Scope, "worker", pg.Token(), "SEALED", pg.Object{

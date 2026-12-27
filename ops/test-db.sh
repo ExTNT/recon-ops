@@ -62,6 +62,7 @@ psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_alert_test TEMPLATE templat
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_forecast_test TEMPLATE template0"
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_progress_test TEMPLATE template0"
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_trace_test TEMPLATE template0"
+psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_takeover_test TEMPLATE template0"
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_controls_test TEMPLATE template0"
 psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE recon_control_legacy_test TEMPLATE template0"
 for stage in approve dispatch download; do
@@ -72,7 +73,7 @@ if [[ $1 == control-review ]]; then
  exit
 fi
 if [[ $1 == batch-trace ]]; then
- go test -count=1 -v -run '^TestBatchTrace$' ./tests/integration
+ go test -count=1 -v -run '^Test(BatchTrace|TakeoverLimit)$' ./tests/integration
  exit
 fi
 if [[ $1 == input-progress ]]; then

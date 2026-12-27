@@ -160,7 +160,7 @@ const alertCodes = Object.freeze({
     ARTIFACT_INVALID:"报告校验失败",SOURCE_CHANGED:"来源文件变化",UNSAFE_PATH:"路径不安全",
     VERSION_CONFLICT:"同版内容冲突",INVALID_CORRECTION:"更正引用无效",BAD_DIGEST:"摘要不符",
     INVARIANT_FAILED:"守恒校验失败",RESOURCE_LIMIT:"资源不足",STORAGE_ERROR:"存储异常",
-    CANCELLED:"任务取消",WITHDRAWN:"报告已撤回"
+    LEASE_LOST:"执行租约失效",CANCELLED:"任务取消",WITHDRAWN:"报告已撤回"
 });
 export function text(value,key="",zone="Asia/Shanghai") {
     if(value==null || value==="") return "—";

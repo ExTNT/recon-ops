@@ -13,6 +13,11 @@ type Replay struct {
 	Preview, Current, Snapshot, Version, ID int64
 }
 
+// Re-evaluate the same terminal states at preview and at approval. An
+// expired grant is retryable only after the takeover limit has ended the batch.
+const retryableBatch = `(state='CANCELLED' or state='FAILED'
+ and error_code in ('STORAGE_ERROR','RESOURCE_LIMIT','CANCELLED','LEASE_LOST'))`
+
 func Cancel(ctx context.Context, t pgx.Tx, s string, id, version int64) (pg.Object, error) {
 	var date string
 	if e := t.QueryRow(ctx, "select business_date::text from batch where scope_id=$1 and id=$2", s, id).Scan(&date); e != nil {
@@ -54,7 +59,7 @@ func Request(ctx context.Context, t pgx.Tx, s, u, step string, r Replay) (pg.Obj
 	var mode string
 	if step == "preview" {
 		if r.Mode == "RETRY" {
-			e = t.QueryRow(ctx, `select snapshot_id from batch where scope_id=$1 and business_date=$2::text::date and revision=$3 and (state='CANCELLED' or state='FAILED' and error_code in ('STORAGE_ERROR','RESOURCE_LIMIT','CANCELLED'))`, s, r.Date, x.Revision).Scan(&snap)
+			e = t.QueryRow(ctx, `select snapshot_id from batch where scope_id=$1 and business_date=$2::text::date and revision=$3 and `+retryableBatch, s, r.Date, x.Revision).Scan(&snap)
 		} else if r.Mode == "CORRECTION" {
 			snap, _, e = Snapshot(ctx, t, x)
 		} else {
@@ -105,7 +110,7 @@ func Request(ctx context.Context, t pgx.Tx, s, u, step string, r Replay) (pg.Obj
 		return nil, pg.Conflict
 	}
 	if mode == "RETRY" {
-		if e = pg.One(ctx, t, `update batch set state='QUEUED',available_at=clock_timestamp(),version=version+1,actor=$4 where scope_id=$1 and business_date=$2::text::date and revision=$3 and (state='CANCELLED' or state='FAILED' and error_code in ('STORAGE_ERROR','RESOURCE_LIMIT','CANCELLED')) and snapshot_id=$5`, s, r.Date, x.Revision, actor, snap); e != nil {
+		if e = pg.One(ctx, t, `update batch set state='QUEUED',available_at=clock_timestamp(),version=version+1,actor=$4 where scope_id=$1 and business_date=$2::text::date and revision=$3 and snapshot_id=$5 and `+retryableBatch, s, r.Date, x.Revision, actor, snap); e != nil {
 			return nil, e
 		}
 		if e = pg.One(ctx, t, `update day_control set version=version+1 where scope_id=$1 and business_date=$2::text::date`, s, r.Date); e != nil {
