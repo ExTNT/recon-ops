@@ -105,7 +105,8 @@ details .scroller{margin:.2rem .6rem .6rem}
 .filters select{min-width:9rem;max-width:100%}
 .list:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 @media(min-width:851px) and (max-width:1500px){
-.list th,.list td{padding:.8rem .65rem}
+.list th,.list td{padding:.8rem .52rem}
+.list .actions{gap:.27rem}
 }
 @media(max-width:640px){
 aside{gap:.75rem}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem}

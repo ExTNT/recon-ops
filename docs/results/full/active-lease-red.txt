@@ -1,0 +1,23 @@
+waiting for server to start.... done
+server started
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE DATABASE
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+PostgreSQL 16 service · Unix socket and separate clients · rebuild
+CREATE DATABASE
+=== RUN   TestWorkflow
+    workflow_test.go:207: 20 real PostgreSQL claimants
+    workflow_test.go:250: expired lease still displayed as current
+--- FAIL: TestWorkflow (3.00s)
+FAIL
+FAIL	recon/tests/integration	3.003s
+FAIL
+waiting for server to shut down.... done
+server stopped
+make: *** [ops.mk:53: test-rebuild] Error 1

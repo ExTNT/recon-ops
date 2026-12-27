@@ -9,7 +9,10 @@ import (
 	"strconv"
 )
 
-const batchQuery = `select b.*,x.current_report_id,x.frozen,x.target_revision,a.id attempt_id,a.attempt_no,a.lease_until,c.id candidate_id,c.summary->>'result' as result,r.id report_id from batch b join day_control x using(scope_id,business_date) left join attempt a on a.batch_id=b.id and a.fence_token=b.fence_token left join candidate c on c.attempt_id=a.id left join report r on r.candidate_id=c.id`
+const batchQuery = `select b.*,x.current_report_id,x.frozen,x.target_revision,a.id attempt_id,a.attempt_no,
+ case when b.state='RUNNING' and a.state='RUNNING' and not x.frozen and b.revision=x.target_revision
+           and a.lease_until>statement_timestamp() then a.lease_until end as lease_until,
+ c.id candidate_id,c.summary->>'result' as result,r.id report_id from batch b join day_control x using(scope_id,business_date) left join attempt a on a.batch_id=b.id and a.fence_token=b.fence_token left join candidate c on c.attempt_id=a.id left join report r on r.candidate_id=c.id`
 const fileQuery = `select id,scope_id,business_date,source,source_version,state,error_code,part_no,line,actor,created_at,digest,manifest->'part_count' part_count,manifest from input_manifest`
 
 var lists = map[string]string{

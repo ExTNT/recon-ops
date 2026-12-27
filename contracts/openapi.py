@@ -112,7 +112,9 @@ file_fields = dict(**dated, source=source, source_version=source_version, state=
 batch_fields = dict(**versioned, revision=positive, target_revision=positive, snapshot_id=positive,
                     state=batch, fence_token=count, deadline=timestamp, actor=string, reason=string,
                     frozen=boolean, current_report_id=nullable(positive), attempt_id=nullable(positive),
-                    attempt_no=nullable(positive), lease_until=nullable(timestamp), candidate_id=nullable(positive),
+                    attempt_no=nullable(positive), lease_until=dict(nullable(timestamp),
+                        description="仅展示未冻结业务日的目标修订中仍在运行且未过期的尝试租约。历史截止时间见尝试明细。"),
+                    candidate_id=nullable(positive),
                     report_id=nullable(positive), result=nullable(result), error_code=nullable(string))
 models["Trade"] = obj(dict(
     market=string, trade_id=string, sub_id=string, security_id=string, side=string,

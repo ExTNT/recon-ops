@@ -233,8 +233,26 @@ func TestWorkflow(t *testing.T) {
 		}
 	}
 	must(t, first.Renew(ctx, d))
+	liveLease := func() any {
+		r := api.call("AUDITOR", "batches/1", nil, "", 200)
+		value, exists := r["lease_until"]
+		if !exists {
+			t.Fatal("batch lease field missing")
+		}
+		return value
+	}
+	if liveLease() == nil {
+		t.Fatal("active attempt lease is missing")
+	}
 	_, e = d.Exec(ctx, "update attempt set lease_until=now()-interval '1 second'")
 	must(t, e)
+	if liveLease() != nil {
+		t.Fatal("expired lease still displayed as current")
+	}
+	hist := api.call("AUDITOR", "batches/1/attempts", nil, "", 200)["items"].([]any)
+	if len(hist) != 1 || hist[0].(map[string]any)["lease_until"] == nil {
+		t.Fatal("historical lease missing")
+	}
 	if !errors.Is(first.Renew(ctx, d), schedule.Lost) {
 		t.Fatal("renewed after expiry")
 	}
@@ -365,6 +383,9 @@ func (c client) chain(d *pg.DB, now time.Time) {
 			a[k] = m[k]
 		}
 		return a
+	}
+	if get("AUDITOR", "batches/1")["lease_until"] != nil || list("AUDITOR", "batches")[0].(map[string]any)["lease_until"] != nil {
+		t.Fatal("sealed candidate displayed with a live lease")
 	}
 	summary := get("OPS", "dashboard")
 	if summary["gate_frozen"] != false || summary["pending_reviews"] != float64(1) || summary["server_time"] == nil || summary["scan_age_seconds"] == nil {

@@ -52,6 +52,12 @@ def audit_views(page, directory):
             page.locator(selector).click()
             page.locator(selector+'[aria-current=page]').wait_for()
             page.locator("#body .tiles" if tab=="home" else "#body tbody tr").first.wait_for()
+            if tab=="batches":
+                check(page.locator('#body td[data-label="租约截止"]').count()==0,
+                      "已发布批次仍显示历史租约")
+            if tab=="cases" and width==1440:
+                check(page.locator("#body .list").evaluate("el=>el.scrollWidth<=el.clientWidth"),
+                      "常规成交键下最后一列被裁切")
             if tab=="home":
                 recent=page.locator("#body [data-batch]")
                 check(recent.count()==2 and "当前版" in recent.first.inner_text() and "已替代" in recent.last.inner_text(),

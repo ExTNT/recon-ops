@@ -1,0 +1,11 @@
+Server version: Apache Tomcat/10.1.63
+openjdk version "17.0.21.1" 2026-11-17
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+waiting for server to start.... done
+server started
+stale activation rejected, rechecked scope state activated
+FAIL: 已发布批次仍显示历史租约
+waiting for server to shut down.... done
+server stopped
