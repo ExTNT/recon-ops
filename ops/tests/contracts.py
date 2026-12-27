@@ -1,5 +1,6 @@
 """Read-only or isolated regression checks for operator entry points."""
 import ast
+import csv
 import hashlib
 import datetime as dt
 import filecmp
@@ -395,6 +396,41 @@ class Operations(unittest.TestCase):
         with self.assertRaises(SystemExit): point.latest(info)
         info[0]['backup'].insert(0,dict(error=False,label='full'))
         self.assertEqual(point.latest(info)['label'],'diff')
+
+    def test_benchmark_controls(self):
+        # Independently accumulate the synthetic input once. The checker uses
+        # a closed form, not these totals or the application report writer.
+        with TemporaryDirectory() as directory:
+            path=Path(directory)/'control-totals.csv'
+            for mode in ('all','mixed','skew'):
+                count=10000
+                amounts=[0]*4
+                qty={}
+                for n in range(1,count+1):
+                    key=n%10000 if mode!='skew' or n%1000==0 else 1
+                    p=10000+n%1000
+                    diff=mode=='all' or n%100==0
+                    q=qty.setdefault(key,[0]*4)
+                    for col,val in enumerate((p,p+int(diff),p if diff else 0,p+1 if diff else 0)):
+                        amounts[col]+=val
+                        if val: q[col]+=100
+                rows=[['kind','key','unit','a','b','diff_a','diff_b','delta'],
+                      ['AMOUNT','CNY','MINOR',*amounts,amounts[0]-amounts[1]]]
+                rows.extend(['QUANTITY',f'{k:06}','UNIT',*v,0] for k,v in sorted(qty.items()))
+                def save():
+                    with path.open('w') as f:
+                        csv.writer(f).writerows(rows)
+                save()
+                self.assertEqual(qualify.verify_controls(path,count,mode),len(qty))
+                rows[-1][3]+=1
+                save()
+                with self.assertRaises(SystemExit):qualify.verify_controls(path,count,mode)
+                rows.pop()
+                save()
+                with self.assertRaises(SystemExit):qualify.verify_controls(path,count,mode)
+                rows[1][3]+=1
+                save()
+                with self.assertRaises(SystemExit):qualify.verify_controls(path,count,mode)
 
     def test_capacity(self):
         def run(rate):

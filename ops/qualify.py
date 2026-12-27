@@ -1,5 +1,6 @@
 """End-to-end qualification on an approved, isolated, single-scope host."""
 from contextlib import contextmanager
+import csv
 import datetime as dt
 import json
 import math
@@ -154,9 +155,47 @@ def verify_overload(engine,scope,day,data,work):
     return out.returncode
 
 
+def input_totals(n,mode):
+    """Independent closed forms for tests/perf six-part synthetic inputs only."""
+    require(n>0 and n%10000==0 and mode in ('all','skew','mixed'),'unsupported benchmark layout')
+    # 1,000 consecutive prices range from 10,000 to 10,999. Every hundredth
+    # price cycles through the ten remainders 0,100,...,900.
+    total=n*20999//2
+    changed=n if mode=='all' else n//100
+    subtotal=total if mode=='all' else changed*10450
+    return total,total+changed,subtotal,subtotal+changed,-changed
+
+
+def verify_controls(path,n,mode):
+    expected=input_totals(n,mode)
+    with path.open(encoding='utf-8',newline='') as file:
+        rows=csv.reader(file,strict=True)
+        require(next(rows,None)==['kind','key','unit','a','b','diff_a','diff_b','delta'],'control columns')
+        require(next(rows,None)==['AMOUNT','CNY','MINOR',*map(str,expected)],'incorrect monetary control')
+        count=0
+        for security in range(10000):
+            if mode=='skew' and security!=1 and security%1000:
+                continue
+            count+=1
+            trades=n//10000
+            changed=trades if mode=='all' or security%100==0 else 0
+            if mode=='skew' and security==1:
+                trades=n-n//1000
+                changed=n//100-n//1000
+            quantity,diff=str(trades*100),str(changed*100)
+            require(next(rows,None)==['QUANTITY',f'{security:06d}','UNIT',quantity,quantity,diff,diff,'0'],
+                    'wrong or missing security control')
+        require(next(rows,None) is None,'unexpected extra controls')
+    return count
+
+
 def validate_storage(sql,where,attempt,stats,n,mode):
     require(attempt.isdigit(), 'attempt id')
     expected=n if mode=='all' else n//100
+    total_a,total_b,_,_,delta=input_totals(n,mode)
+    require(stats['total_a_minor']==str(total_a) and stats['total_b_minor']==str(total_b) and
+            sql(f"select unit,amount_a,amount_b,delta from control_total where attempt_id={attempt}")==
+            f"CNY|{total_a}|{total_b}|{delta}",'incorrect persisted monetary control')
     require(stats['count_a']==stats['count_b']==n and stats['result']=='DIFF' and
             stats['only_a']==stats['only_b']==0 and
             int(stats['total_b_minor'])-int(stats['total_a_minor'])==expected, 'control totals')
@@ -363,6 +402,7 @@ def measure_day(scope, day, rows, mode, output, generator, observe, root, query,
     longest_completed=slowest_statement(query)
     wal=int(query(f"select pg_wal_lsn_diff(pg_current_wal_lsn(),'{lsn}')::bigint"))
     verify_refs(root,['reports|'+key+'|'+digest])
+    instruments=verify_controls(root/"reports"/key/"control-totals.csv",rows,mode)
     stats=json.loads(summary)
     plan=validate_storage(lambda sql: query(sql,verify=True),where,attempt,stats,rows,mode)
     worker=float(finished)-float(started)
@@ -379,7 +419,7 @@ def measure_day(scope, day, rows, mode, output, generator, observe, root, query,
                 read_bytes_per_second=(read-read0)/candidate,write_bytes_per_second=(write-write0)/candidate,
                 longest_active_query_sample_seconds=longest,slowest_app_statement=longest_completed,
                 system_vm_deltas=counters,max_swap_streak_seconds=swapping.longest,
-                candidate_page_plan=plan,rejected_disk_budget_exit=rejected,**stats)
+                candidate_page_plan=plan,security_controls_verified=instruments,rejected_disk_budget_exit=rejected,**stats)
     # Stop immediately on integrity, memory, or sampling failures. A slow
     # peak is recorded as a failure after all five measurements are saved.
     check_measurements(record)

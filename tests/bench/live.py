@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 TOP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOP/'ops'))
 from qualify import (PLAN, SwapMonitor, check_measurements, disk_counters, peak_summary, perf_catalog, reset_statements,
-                     slowest_statement, validate_storage, verify_overload, vm_counters)
+                     slowest_statement, validate_storage, verify_controls, verify_overload, vm_counters)
 from point import verify_refs
 from release import require
 
@@ -159,6 +159,7 @@ def one(root, worker, browser, day, n, mode, errors):
     queued,started,finished,artifact,digest,attempt,wal,db_bytes = fields
     require(attempt.isdigit() and digest == candidate["digest"],"candidate digest")
     verify_refs(root,['reports|'+artifact+'|'+digest])
+    instruments = verify_controls(root/'reports'/artifact/'control-totals.csv', n, mode)
     stats = candidate['summary']
     plan = validate_storage(sql, where, attempt, stats, n, mode)
     seconds = float(finished)-float(started)
@@ -174,7 +175,7 @@ def one(root, worker, browser, day, n, mode, errors):
                   rejected_disk_budget_exit=rejected,system_vm_deltas=counters,
                   max_swap_streak_seconds=swapping.longest,
                   slowest_app_statement=worst,
-                  candidate_page_plan=plan,**stats)
+                  candidate_page_plan=plan,security_controls_verified=instruments,**stats)
     return result
 
 
