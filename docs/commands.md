@@ -9,7 +9,8 @@
 |build|Go 和 vendor|生成 bin/recon|
 |dictionary、check-dictionary|非 root，PG16、Python 3.11+|创建无网络临时空库，执行迁移后从系统目录生成 docs/data-dictionary.md 或检查已有文档|
 |test-contract、test-config、test-storage、test-calendar|Go|校验字段、运行参数、临时文件和日历|
-|test-parser、test-match、test-core|Go|流式解析、归并、逐笔核算、报告与守恒|
+|test-parser、test-match|Go|流式解析、归并和同键比较|
+|test-reference、test-core|Go、Python 3.11+ 含 sqlite3|独立查询复核完整 CLI 结果，后者再验证解析、逐笔核算、报告与守恒|
 |test-sql、test-standalone|非 root，PostgreSQL 16 命令、Python、Go|私有目录单用户 PostgreSQL 校验 DDL、SQL、角色、串行业务。RECON_RACE=1 开启竞态检测|
 |test-file-point|普通账号、PG16、Go、Python 3、rsync|真实 API 与 WAL 文件清点，核验隔离原件、待归档上传及冲突证据，验证缺失、同长篡改和恢复点后文件的边界|
 |test-input-versions|普通账号、PostgreSQL 16、Go|按两侧不同版本重走登记、审批、补跑、归并失败和后续更正。断言隔离版本不会触发回用旧文件|
