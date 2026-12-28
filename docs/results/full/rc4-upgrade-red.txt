@@ -1,0 +1,46 @@
+Capture SHA-256 7ac7fbae14c86673ab2886a00272992ceb4a8d817da9665df3d0eb24a41a9d57
+evidence/lab-20261228T170616.680679Z-ecef2bf4/measurement.json SHA-256 dda0a1b49873b3fa5eddcb051953b7333729efc7746d532bfa78f5494be59df9
+command make test-lab-upgrade
+profile compact
+previous 1.0.0-rc.3
+version 1.0.0-rc.4
+started_at 2026-12-28T17:06:16.680679+00:00
+status FAIL
+elapsed_ms 3057036
+exit_code 1
+harness_sha256 e199dd40e3da63f6d2e4bedfd8ee76becdeb564c2430ffe63039ddfef44240cd
+release_sha256 98a8fa30f1c2d179de23c40ee3822215250c63aac7acb092a9b4aae91e7287f3
+prior_sha256 d828be1cd252cd9e684ee5b531843e16cfef33eb4fda8ca8c51a148b50b989c6
+transcript_sha256 bc027e7d35931b33705d919cb1bf8e22bda93684e58398b8e0b8e8aa99ea2ead
+Outer Make exit 2 guest events rederived 39
+Guest stages completed (ms) [('install', '1599968'), ('activate', '668332'), ('browser', '338453')]
+Version changes with complete ledgers 0
+Selected observations
+325 portal healthz OK
+326 portal readyz OK
+327 portal JSP, six tabs and 5 WAR assets verified. Home 421.7 ms, total 1257.8 ms
+328 portal anonymous session and identity denial verified. Init 206.0 ms, denial 3457.7 ms
+340 backup OK
+351 backup OK
+358 backup OK
+366 backup OK
+372 portal healthz OK
+373 portal readyz OK
+374 portal JSP, six tabs and 5 WAR assets verified. Home 216.9 ms, total 861.0 ms
+375 portal anonymous session and identity denial verified. Init 106.1 ms, denial 114.1 ms
+418 backup OK
+463 portal healthz OK
+464 portal readyz OK
+465 portal JSP, six tabs and 5 WAR assets verified. Home 151.3 ms, total 791.5 ms
+466 portal anonymous session and identity denial verified. Init 113.1 ms, denial 100.4 ms
+473 backup OK
+480 Read-only inventory verified. Cold install, end-to-end, reboot and reinstall evidence still required.
+487 backup OK
+488 portal healthz OK
+489 portal readyz OK
+490 portal JSP, six tabs and 5 WAR assets verified. Home 151.9 ms, total 744.3 ms
+491 portal anonymous session and identity denial verified. Init 123.6 ms, denial 102.6 ms
+492 command terminated with exit code 124
+501 guest("verify")
+513 Guest measurement FAIL evidence/lab-20261228T170616.680679Z-ecef2bf4/measurement.json
+Failed record rejected. No approved A-case measurement from this attempt.
