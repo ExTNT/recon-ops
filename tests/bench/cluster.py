@@ -9,10 +9,13 @@ import ipaddress
 import json
 import os
 import re
+import runpy
 import secrets
 import subprocess as sp
 import sys
+import tempfile
 import time
+import uuid
 from pathlib import Path
 
 import yaml
@@ -30,6 +33,7 @@ from release_load import (
     require,
     verify_portal,
 )
+import maintenance_status
 
 
 def isolation(home):
@@ -236,7 +240,42 @@ class Cluster(Stack):
             stdout=sp.PIPE,
             text=True,
         )
-        self.job_manifest(yaml.safe_load(task.stdout))
+        record = self.call("create", "--validate=strict", "-f", "-", "-o",
+                           'jsonpath={.metadata.name}{"|"}{.metadata.uid}', data=task.stdout)
+        name, uid = record.split("|")
+        require(name.startswith("maintenance-" + args[0] + "-"), "Job identity")
+        maintenance_status.wait_complete(self.cli, name, uid)
+        if args[0] == "bootstrap":
+            try:
+                maintenance_status.wait_complete(self.cli, name, str(uuid.uuid4()))
+            except ValueError as error:
+                require(str(error) == "maintenance Job UID changed", "unexpected Job refusal")
+            else:
+                raise SystemExit("accepted another maintenance Job UID")
+            log("TEST maintenance completion bound to original Job UID, wrong UID refused")
+        log("completed", "job.batch/" + name)
+
+    def check_cleanup(self, secret, uid):
+        """The server must reject a conditional delete targeting a different UID."""
+        try:
+            maintenance_status.remove_secret(self.cli, secret, str(uuid.uuid4()))
+        except ValueError as error:
+            require(str(error) == "temporary Secret UID changed", "unexpected Secret refusal")
+        else:
+            raise SystemExit("removed Secret without matching UID")
+        require(self.call("get", "secret", secret, "-o", "jsonpath={.metadata.uid}") == uid,
+                "original Secret lost after wrong UID")
+        log("TEST Secret preserved on UID mismatch")
+
+    def check_private_logs(self, keys):
+        collect = runpy.run_path(str(TOP / "tests/lab/pod_logs.py"))["collect"]
+        check = runpy.run_path(str(TOP / "tests/e2e/check_logs.py"))["check_logs"]
+        with tempfile.TemporaryDirectory(dir=self.work) as folder:
+            path = Path(folder) / "services"
+            with path.open("xb") as sink:
+                collect(self.cli, sink)
+            check(keys, [path.parent])
+        log("TEST all-container log collection and privacy inspection completed")
 
     def check_drain(self):
         """Exercise a real suspended Job before enabling the disposable TEST writer."""
@@ -315,17 +354,22 @@ class Cluster(Stack):
         for name in ("api", "portal"):
             self.call("rollout", "status", "deployment/" + name, "--timeout=160s", timeout=180)
         secret = "maintenance-bootstrap-" + secrets.token_hex(16)
-        self.call(
+        uid = self.call(
             "create",
             "secret",
             "generic",
             secret,
             "--from-file=bootstrap.json=" + str(self.work / "seed/bootstrap.json"),
+            "-o", "jsonpath={.metadata.uid}",
         )
         try:
             self.maintenance("bootstrap", secret)
+            self.check_cleanup(secret, uid)
         finally:
-            self.call("delete", "secret", secret)
+            maintenance_status.remove_secret(self.cli, secret, uid)
+        require(not self.call("get", "secret", secret, "--ignore-not-found", "-o", "name"),
+                "temporary Secret still present")
+        log("TEST temporary Secret removed with matching UID, absence confirmed")
         self.verify_identity()
         self.backup("--type=full", "backup")
         self.check_drain()
@@ -542,6 +586,7 @@ class Cluster(Stack):
             )
             if mode == "test-k3s-load":
                 self.pressure(keys, days, info, pids)
+            self.check_private_logs(keys)
 
 
 def check_events(group):

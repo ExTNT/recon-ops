@@ -32,6 +32,7 @@ import runtime
 import shadow
 import signed_record
 import handover
+import maintenance_status as maintenance
 
 
 class Operations(unittest.TestCase):
@@ -1166,6 +1167,27 @@ with qualify.measurements(Path(sys.argv[1]),'2026-12-20',1500000,'all') as write
                 self.assertEqual(r.returncode,3,r.stderr)
                 self.assertIn('BLOCKED',r.stderr)
 
+    def test_maintenance_identity_and_transport(self):
+        name='maintenance-enroll-'+'2'*32
+        uid='5ede24c1-56af-401c-9f26-41c1acefd89a'
+        maintenance.identity(name,uid,maintenance.SECRET)
+        maintenance.identity('maintenance-status-7cfvw',uid,maintenance.JOB)
+        for action in (maintenance.wait_complete,maintenance.remove_secret):
+            for unsafe,identity in ((name,'-'),(name,uid.upper()),(name,uid+' '),('application',uid),
+                                    ('../'+name,uid),(name+'/',uid),('--server=x',uid),('job',uid)):
+                with self.assertRaisesRegex(ValueError,'invalid maintenance object identity'):
+                    action([],unsafe,identity)
+        with self.assertRaisesRegex(ValueError,'invalid maintenance object identity'):
+            maintenance.remove_secret([],'maintenance-status-7cfvw',uid)
+        for row in (b'127.0.0.1:6443: read: connection reset by peer',b'connection refused',
+                    b'The connection to the server 127.0.0.1:6443 was refused',b'unexpected EOF',b'i/o timeout'):
+            self.assertTrue(maintenance.disconnected(row))
+        for row in (b'',b'Forbidden',b'badrequest',b'notfound',b'Unauthorized',b'certificate expired',
+                    b'Conflict',b'timed out waiting for the condition',b'x'*8193):
+            self.assertFalse(maintenance.disconnected(row))
+            if row:
+                self.assertFalse(maintenance.disconnected(row+b' connection refused'))
+
     def test_manifests_current(self):
         with TemporaryDirectory() as tmp:
             new=Path(tmp)
@@ -1192,6 +1214,9 @@ with qualify.measurements(Path(sys.argv[1]),'2026-12-20',1500000,'all') as write
             result=subprocess.run([sys.executable,'ops/maintenance.py',action,*extra],input=raw,capture_output=True,check=True)
             pod=yaml.safe_load(result.stdout)['spec']['template']['spec']
             if action in ('bootstrap','rotate','enroll'):
+                metadata=yaml.safe_load(result.stdout)['metadata']
+                self.assertNotIn('generateName',metadata)
+                self.assertEqual(metadata['name'],secret)
                 self.assertEqual(pod['volumes'][-1]['secret']['secretName'],secret)
                 self.assertEqual(pod['containers'][0]['args'],['rotate','member','/accounts/password'] if action=='rotate'
                                  else [action,'--config','/accounts/'+action+'.json'])

@@ -2,9 +2,13 @@
 
 适用于工程源码包。普通用户从工程根目录运行。每次新建一台一次性 Fedora 44 客机，所有业务仅限 TEST01。没有生产凭据或正式接收人。测试用变更记录明确写入 test_only=true，不能用于现场批准、影子核对或交接签字。
 
+## 采集服务日志
+
+安装验证读取 worker、dispatch、scan、api、db 和 portal 的所有容器日志及 Nginx 日志。若扫描任务恰好启动，只有该扫描容器明确返回 `ContainerCreating` 或 `PodInitializing` 时，采集器才会在共计 120 秒、最多 12 次读取的限额内等待。它保留已读内容，先补读原 Pod，再重新按完整选择器读取。日志可能有重复，行数只表示隐私检查的覆盖量。未知错误、告警、缺失或超时均使本次实测失败。原始内容只进入临时私有文件。
+
 ## 准备
 
-内存文件写回缓慢的仿真宿主可以指定 `RECON_LAB_RAM=anonymous make test-lab PROFILE=standard VERSION=1.0.0-rc.2`。虚拟机仍为 8 核、16384 MiB，改用按需分配的匿名内存。默认互不影响，compact 本身已使用匿名内存。显式选择时需 systemd、cgroup v2 和至少 12 GiB 的 MemAvailable。启动器在一次性 scope 核验内存上限为可用量减 2 GiB，最高 19 GiB，另设交换上限 1 GiB。12 GiB 是防止启动时挤占宿主的下限。完整配置应为客机、浏览器和宿主留足内存，触发限额的失败须保留。guest-3 起保留并校验虚拟 CPU、客机内存和宿主内存方式。host memory 仅描述仿真环境，实机容量验证另计。
+内存文件写回缓慢的仿真宿主可以指定 `RECON_LAB_RAM=anonymous make test-lab PROFILE=standard VERSION=1.0.0-rc.3`。虚拟机仍为 8 核、16384 MiB，改用按需分配的匿名内存。默认互不影响，compact 本身已使用匿名内存。显式选择时需 systemd、cgroup v2 和至少 12 GiB 的 MemAvailable。启动器在一次性 scope 核验内存上限为可用量减 2 GiB，最高 19 GiB，另设交换上限 1 GiB。12 GiB 是防止启动时挤占宿主的下限。完整配置应为客机、浏览器和宿主留足内存，触发限额的失败须保留。guest-3 起保留并校验虚拟 CPU、客机内存和宿主内存方式。host memory 仅描述仿真环境，实机容量验证另计。
 
 - Linux x86_64，宿主空闲内存至少 10 GiB、可创建稀疏文件的临盘可用至少 25 GiB。默认 compact 演练使用 QEMU 纯软件仿真、4 个虚拟 CPU 和 8448 MiB 内存，耗时受硬件影响。standard 使用 8 个虚拟 CPU、16384 MiB 内存，临盘至少 41 GiB，客机内存文件在同一私有目录内，宿主还须保留足够内存运行 QEMU 和 Chromium。实际物理主机的性能和独立介质恢复能力另测。
 - 离线准备 Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2，583729152 字节。按发行方签名清单核实来源。程序还会对原盘和复制件核对 SHA-256 `28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f`。将已核准摘要的部署包解压到指定目录，保持程序可执行权限。
@@ -13,14 +17,14 @@
 
 ```bash
 export RECON_LAB_BASE=/media/input/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2
-export RECON_LAB_RELEASE=/media/input/recon-ops-1.0.0-rc.2-linux-amd64
+export RECON_LAB_RELEASE=/media/input/recon-ops-1.0.0-rc.3-linux-amd64
 export RECON_LAB_SCRATCH="$HOME"
 export RECON_LAB_CHRONYD=/usr/sbin/chronyd
 export RECON_LAB_PHC=/dev/ptp0
-make test-lab-media VERSION=1.0.0-rc.2
+make test-lab-media VERSION=1.0.0-rc.3
 umask 077
 set -o pipefail
-make test-lab-reboot VERSION=1.0.0-rc.2 2>&1 | tee "$(mktemp "$HOME/recon-lab-result.XXXXXXXX")"
+make test-lab-reboot VERSION=1.0.0-rc.3 2>&1 | tee "$(mktemp "$HOME/recon-lab-result.XXXXXXXX")"
 ```
 
 若只验 A18，可将最后一个目标改为 `test-lab`。在制盘与启动命令后都增加 `PROFILE=standard` 可验证标准配置。脚本不支持连接现有主机。镜像、证书、测试凭据、磁盘均在源码树外的私有临时目录内生成。运行结束后回收。强制终止宿主或进程时若目录遗留，先检查该次 QEMU 已退出，再按现场敏感材料销毁流程处理。不要提交目录内容。受控保存每次终端记录，包括失败。复测应使用新的运行号。
@@ -38,7 +42,7 @@ make test-lab-reboot VERSION=1.0.0-rc.2 2>&1 | tee "$(mktemp "$HOME/recon-lab-re
 
 ## 三台客机间的替代恢复
 
-发行包同时包含 `ops/rebuild.sh` 与 `ops/evidence-hold.sh` 时，可按上节相同准备运行 `make test-lab-rebuild VERSION=1.0.0-rc.2`。compact 至少留出 60 GiB 临盘，standard 至少 76 GiB。测试会顺序启动三台新客机，同一时间至多一台运行。只用于隔离合成数据。运行结束回收磁盘和测试密钥。实际处置、独立签署和加密介质要求见[恢复手册](../../runbooks/recovery.md)。
+发行包同时包含 `ops/rebuild.sh` 与 `ops/evidence-hold.sh` 时，可按上节相同准备运行 `make test-lab-rebuild VERSION=1.0.0-rc.3`。compact 至少留出 60 GiB 临盘，standard 至少 76 GiB。测试会顺序启动三台新客机，同一时间至多一台运行。只用于隔离合成数据。运行结束回收磁盘和测试密钥。实际处置、独立签署和加密介质要求见[恢复手册](../../runbooks/recovery.md)。
 
 1. 原机按完整 A18 流程完成八角色浏览器测试、双版报告、两次签收和重复安装，执行具名备份。记录账目摘要、交付清单摘要、备份时间和数据库标识。关机退出后才允许下一台启动。
 2. 隔离机只能只读挂入原备份，使用独立空工作盘。外部演练程序单独产生 TEST 标记的签名，私钥留在临时目录。通过只读验证后，仅将清单匹配的文件和 PG16 二进制逻辑数据复制到传输盘。对比原机和恢复点的业务账。停库、卸载、关闭隔离机。
@@ -52,9 +56,9 @@ make test-lab-reboot VERSION=1.0.0-rc.2 2>&1 | tee "$(mktemp "$HOME/recon-lab-re
 两包的架构、卷定义和数据库迁移文件名、字节内容均须相同，版本号须不同。使用有新增迁移的版本时，先按[变更手册](../../runbooks/change.md)核查前向迁移，再选与新结构兼容的已归档应用包验证回退。复测包须先核对来源和独立摘要。
 
 ```bash
-export RECON_LAB_PREVIOUS=/media/input/recon-ops-1.0.0-rc.1-linux-amd64
-export RECON_LAB_RELEASE=/media/input/recon-ops-1.0.0-rc.2-linux-amd64
-make test-lab-upgrade VERSION=1.0.0-rc.2
+export RECON_LAB_PREVIOUS=/media/input/recon-ops-1.0.0-rc.2-linux-amd64
+export RECON_LAB_RELEASE=/media/input/recon-ops-1.0.0-rc.3-linux-amd64
+make test-lab-upgrade VERSION=1.0.0-rc.3
 ```
 
 沿用上节制盘和时钟参数。在隔离客机上挂两张只读光盘。先从旧版安装、执行完整浏览器流程和重复安装。再用新版升级并启用，由运维测试账号经 HTTPS 提交更正补跑申请，另一个复核账号核实为待批。执行应用回退、恢复旧版调度，随后重新升级并演练一次停发和排空。每次变更前检查最新共同点并创建单独的 TEST 变更记录，每次换版后必须先看到冻结和定时任务挂起。逐次复核迁移、数据库、账号、输入、当前报告、审批、两条回执、PVC、Secret、挂载和凭据都没有意外变化。待批请求在回退、再次升级及排空后，由复核账号独立读取，和接收账号读到的回执一起比较摘要。测试不会批准该申请。测试用版本和合成变更记录不能代表上一个正式生产包、现场变更授权或 V07。
@@ -90,7 +94,7 @@ make acceptance-report
 
 ## 含新增迁移的升级
 
-`make test-lab-migrate VERSION=1.0.0-rc.2` 使用与双版回退相同的制盘参数，另要求宿主有 `age`。选早于本次变更的可信测试包设置 `RECON_LAB_PREVIOUS`，其迁移文件必须是目标版的严格前缀，目标至少包含 015。对旧版包先做冷启动、双报告和双回执，然后提交不批准的更正申请，使用旧版升级程序切入新版本。先复核冻结和原迁移校验和、历史案件、账号边界、凭据和账目，再按新版本独立准备启用。测试验证 HTTPS 可读原待批申请。临时测试账号在客机生成，按独立收件密钥加密交付。通过管理员和复核账号测试授予、轮换、撤销，以及旧会话和旧口令失效。最后核对审计和凭据回收。
+`make test-lab-migrate VERSION=1.0.0-rc.3` 使用与双版回退相同的制盘参数，另要求宿主有 `age`。选早于本次变更的可信测试包设置 `RECON_LAB_PREVIOUS`，其迁移文件必须是目标版的严格前缀，目标至少包含 015。对旧版包先做冷启动、双报告和双回执，然后提交不批准的更正申请，使用旧版升级程序切入新版本。先复核冻结和原迁移校验和、历史案件、账号边界、凭据和账目，再按新版本独立准备启用。测试验证 HTTPS 可读原待批申请。临时测试账号在客机生成，按独立收件密钥加密交付。通过管理员和复核账号测试授予、轮换、撤销，以及旧会话和旧口令失效。最后核对审计和凭据回收。
 
 每次操作前在单条 SQL 中校验唯一的 TEST01、原有八个测试身份及其角色。只有完成 QA_FORWARD 并已通过 QA_MIGRATED 放行的客机才可执行新增账号测试。轮换前要求第九人确为该次 TEST 登记的审计员，只有一条有效会话。撤权后保留身份和登记、轮换审计，授权和未撤销会话必须为零。后续版本检查、日志轮转、交接和关机仍按撤权后的状态核查。其他安装或回退演练出现额外账号一律停止。
 

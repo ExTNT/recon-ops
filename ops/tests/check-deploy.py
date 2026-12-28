@@ -57,7 +57,7 @@ for (kind,name),d in resources.items():
         if kind in ('Deployment','StatefulSet'):
             check_rollout(kind.lower()+'/'+name,c)
         assert c['securityContext']['readOnlyRootFilesystem']
-        assert c['image'].endswith(':1.0.0-rc.2') and c['imagePullPolicy']=='Never'
+        assert c['image'].endswith(':1.0.0-rc.3') and c['imagePullPolicy']=='Never'
         for m in c['volumeMounts']:
             v=volumes[m['name']]
             if 'persistentVolumeClaim' in v: assert ('PersistentVolumeClaim',v['persistentVolumeClaim']['claimName']) in resources

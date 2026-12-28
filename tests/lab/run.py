@@ -245,7 +245,9 @@ def send_inputs(instance, bootstrap=True):
     shutil.copyfile(LAB/"accounts.sh","accounts.sh")
     shutil.copyfile(LAB/"roster.sh","roster.sh")
     shutil.copyfile(LAB/"diagnostics.py","diagnostics.py")
-    paths = ["tls", "pressure.py", "monitoring.py", "upgrade.sh", "accounts.sh", "roster.sh", "diagnostics.py"]
+    shutil.copyfile(LAB/"pod_logs.py","pod_logs.py")
+    paths = ["tls", "pressure.py", "monitoring.py", "upgrade.sh", "accounts.sh", "roster.sh",
+             "diagnostics.py", "pod_logs.py"]
     if bootstrap:
         paths.append("seed/bootstrap.json")
     data = sp.check_output(["tar", "-cf", "-", *paths])

@@ -103,27 +103,46 @@ open_gate() {
     maintenance "$instance" open "$reviewed" "$deadline"
 }
 maintenance() {
-    local job id=$1
+    local created name uid id=$1
     shift
-    job=$(python3 "$RELEASE_ROOT/ops/render.py" compact recon-node "$id" "$(cat "$RELEASE_ROOT/version")" --stage migration |
-          python3 "$RELEASE_ROOT/ops/maintenance.py" "$@" | kn create -f - -o name)
-    echo "$job"
-    if ! kn wait --for=condition=complete --timeout=80s "$job"; then
-        echo "inspect $job manually before retry" >&2
-        return 1
+    created=$(python3 "$RELEASE_ROOT/ops/render.py" compact recon-node "$id" "$(cat "$RELEASE_ROOT/version")" --stage migration |
+              python3 "$RELEASE_ROOT/ops/maintenance.py" "$@" |
+              kn create -f - -o 'jsonpath={.metadata.name}{"|"}{.metadata.uid}') ||
+        block 'maintenance creation unconfirmed. Inspect Jobs and the audit before retrying'
+    IFS='|' read -r name uid <<<"$created"
+    [[ $name == "maintenance-$1-"* && $name =~ ^[a-z0-9-]{1,63}$ && $uid =~ ^[a-f0-9-]{36}$ ]] ||
+        block 'invalid maintenance identity. Inspect Jobs and the audit'
+    if [[ $1 =~ ^(bootstrap|enroll|rotate)$ && $name != "$2" ]]; then
+        block 'unexpected credential Job. Inspect Jobs and the audit'
     fi
-    kn logs "$job"
+    echo "job.batch/$name UID $uid"
+    if ! python3 -IB "$RELEASE_ROOT/ops/maintenance_status.py" wait "$name" "$uid" 7>&- 8>&- 9>&-; then
+        block "inspect job.batch/$name UID $uid and database audit before retrying"
+    fi
+    echo "job.batch/$name condition met"
+    kn logs "job.batch/$name" || block "job.batch/$name completed but logs unavailable. Inspect audit before retrying"
+}
+finish_credential() {
+    local result=$1 secret=$2 uid=$3
+    trap - EXIT
+    if ! python3 -IB "$RELEASE_ROOT/ops/maintenance_status.py" remove "$secret" "$uid" 7>&- 8>&- 9>&-; then
+        block "verify cleanup of Secret $secret UID $uid and inspect database audit before retrying"
+    fi
+    exit "$result"
 }
 # A stalled pod must never be able to mount the next person's credentials.
 # The subshell confines the cleanup trap to this specific maintenance job.
 credential_job() (
-    local id=$1 operation=$2 key=$3 input=$4 secret suffix
+    local id=$1 operation=$2 key=$3 input=$4 secret suffix secret_uid
     shift 4
     [[ $operation =~ ^(bootstrap|enroll|rotate)$ ]] || block 'account operation'
     suffix=$(openssl rand -hex 16)
     secret=maintenance-$operation-$suffix
-    kn create secret generic "$secret" --from-file="$key=$input"
-    trap 'kn delete secret "$secret" --ignore-not-found' EXIT
+    secret_uid=$(kn create secret generic "$secret" --from-file="$key=$input" -o 'jsonpath={.metadata.uid}' 2>/dev/null) ||
+        block "creation of Secret $secret unconfirmed. Check this object before retrying"
+    [[ $secret_uid =~ ^[a-f0-9-]{36}$ ]] || block "missing UID for Secret $secret. Inspect it before retrying"
+    trap 'finish_credential "$?" "$secret" "$secret_uid"' EXIT
+    echo "secret/$secret UID $secret_uid"
     maintenance "$id" "$operation" "$secret" "$@"
 )
 import_images() {

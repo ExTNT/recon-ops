@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ $(id -u) != 0 ]] || { echo 'BLOCKED run component verification as a normal user'; exit 3; }
-v=${VERSION:-1.0.0-rc.2}
+v=${VERSION:-1.0.0-rc.3}
 [[ $v =~ ^[0-9]+[.][0-9]+[.][0-9]+(-[A-Za-z0-9.-]+)?$ ]] || exit 2
 name="recon-components-$v-linux-amd64"
 archive="$PWD/dist/$name.tar.gz"

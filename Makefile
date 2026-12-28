@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
-VERSION ?= 1.0.0-rc.2
+VERSION ?= 1.0.0-rc.3
 ARCH ?= amd64
 PROFILE ?= compact
 export GOCACHE ?= $(CURDIR)/.local/go-cache

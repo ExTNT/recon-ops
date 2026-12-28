@@ -13,7 +13,7 @@ assert '--disable-default-registry-endpoint' in installer and '--selinux' in ins
 assert installer.index('/etc/rancher/k3s/registries.yaml') < installer.index('INSTALL_K3S_SKIP_DOWNLOAD')
 PYTEST
 for p in compact standard; do
-    python3 ops/render.py "$p" test-host sample-inventory 1.0.0-rc.2 | python3 ops/tests/check-deploy.py "$p"
+    python3 ops/render.py "$p" test-host sample-inventory 1.0.0-rc.3 | python3 ops/tests/check-deploy.py "$p"
 done
 if python3 ops/render.py standard bad/name bad/name latest >/dev/null 2>&1; then exit 1; fi
 if ops/check-volumes.sh INVALID! 2>/dev/null; then exit 1; fi
@@ -42,7 +42,7 @@ upgrade=Path('ops/upgrade.sh').read_text()
 wait=upgrade.index('wait_rollout statefulset/db')
 assert wait < upgrade.index('require_change ', wait) < upgrade.index('--stage migration', wait)
 rendered=subprocess.check_output([sys.executable,'ops/render.py','compact','test-host',
-                                  'sample-inventory','1.0.0-rc.2'])
+                                  'sample-inventory','1.0.0-rc.3'])
 for target,threshold in [('deployment/api',100),('statefulset/db',130)]:
     resources=list(yaml.safe_load_all(rendered))
     obj,=[d for d in resources if d['kind'].lower()+'/'+d['metadata']['name']==target]

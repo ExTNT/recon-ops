@@ -3,9 +3,21 @@ import json
 
 import run
 import diagnostics
+import pod_logs
 
 
 class OfflineLabTest(unittest.TestCase):
+    def test_only_wait_for_starting_scanner(self):
+        row = (b'Error from server (BadRequest): container "scan" in pod "scan-29970010-w7p9x"'
+               b' is waiting to start: ContainerCreating\n')
+        self.assertEqual(pod_logs.starting_scan(row), "scan-29970010-w7p9x")
+        self.assertEqual(pod_logs.starting_scan(row.replace(b"ContainerCreating", b"PodInitializing")),
+                         "scan-29970010-w7p9x")
+        for other in (row + row, b"warning\n" + row, row + b"private", row.replace(b"scan-", b"api-"),
+                      row.replace(b"BadRequest", b"Forbidden"), row.replace(b"scan-", b"scan-/"),
+                      row.replace(b"ContainerCreating", b"ImagePullBackOff"), row.replace(b'"scan"', b'"db"')):
+            self.assertIsNone(pod_logs.starting_scan(other))
+
     def test_optional_anonymous_memory_keeps_standard_cpu_and_ram(self):
         plain = run.boot_args([], "standard", "anonymous")
         self.assertEqual(plain[plain.index("-m")+1], "16384")

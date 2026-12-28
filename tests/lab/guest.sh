@@ -407,7 +407,7 @@ PY
         "$RELEASE_ROOT/ops/entry-check.sh"
         ;;
     logs)
-        kn logs --all-containers -l 'app in (worker,dispatch,scan,api,db,portal)' --tail=-1 --prefix=true
+        python3 -IB /root/lab-input/pod_logs.py "$id"
         logs=/var/lib/recon/nginx
         if [[ -d $logs/logs ]]; then logs=$logs/logs; fi
         cat "$logs"/{access,error}.log

@@ -5,7 +5,7 @@ umask 027
 cd "$(dirname "$0")/.."
 unset GOROOT GOFLAGS GOEXPERIMENT GOAMD64
 export GOENV=off GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local GOWORK=off CGO_ENABLED=0
-v=${VERSION:-1.0.0-rc.2}
+v=${VERSION:-1.0.0-rc.3}
 [[ $v =~ ^[0-9]+[.][0-9]+[.][0-9]+(-[A-Za-z0-9.-]+)?$ && ${ARCH:-amd64} == amd64 && $(go env GOOS) == linux && $(go env GOARCH) == amd64 ]] || exit 2
 war=portal/target/ops.war
 if [[ -n ${RELEASE_DIR:-} ]]; then
