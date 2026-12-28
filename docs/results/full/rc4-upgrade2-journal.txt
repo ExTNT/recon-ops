@@ -1,0 +1,52 @@
+QA_UPGRADE 1.0.0-rc.3 to 1.0.0-rc.4 live stages equal journal, ledger and identity checks passed
+  2026-12-28T19:01:00Z VERIFIED
+  2026-12-28T19:01:02Z DRAIN_BEGIN
+  2026-12-28T19:02:41Z DRAINED
+  2026-12-28T19:08:51Z DATABASE
+  2026-12-28T19:09:27Z MIGRATED
+  2026-12-28T19:12:42Z APPLIED_FROZEN
+  Drain seconds 99
+  Database to migrated seconds 36
+  Guest stage including preparation and verification 1277912 ms
+QA_OPEN_NEXT 1.0.0-rc.4 to 1.0.0-rc.4 live stages equal journal, ledger and identity checks passed
+  2026-12-28T19:23:51Z READY_FROZEN
+  2026-12-28T19:24:43Z ACTIVE
+  Guest stage including preparation and verification 732604 ms
+QA_ROLLBACK 1.0.0-rc.4 to 1.0.0-rc.3 live stages equal journal, ledger and identity checks passed
+  2026-12-28T19:35:38Z VERIFIED
+  2026-12-28T19:35:39Z DRAIN_BEGIN
+  2026-12-28T19:37:45Z DRAINED
+  2026-12-28T19:44:17Z DATABASE
+  2026-12-28T19:45:07Z MIGRATED
+  2026-12-28T19:48:34Z APPLIED_FROZEN
+  Drain seconds 126
+  Database to migrated seconds 50
+  Guest stage including preparation and verification 1407154 ms
+QA_BACK 1.0.0-rc.3 to 1.0.0-rc.3 live stages equal journal, ledger and identity checks passed
+  2026-12-28T19:57:59Z READY_FROZEN
+  2026-12-28T19:59:01Z ACTIVE
+  Guest stage including preparation and verification 660471 ms
+QA_REAPPLY 1.0.0-rc.3 to 1.0.0-rc.4 live stages equal journal, ledger and identity checks passed
+  2026-12-28T20:11:07Z VERIFIED
+  2026-12-28T20:11:08Z DRAIN_BEGIN
+  2026-12-28T20:13:41Z DRAINED
+  2026-12-28T20:20:17Z DATABASE
+  2026-12-28T20:20:54Z MIGRATED
+  2026-12-28T20:24:22Z APPLIED_FROZEN
+  Drain seconds 153
+  Database to migrated seconds 37
+  Guest stage including preparation and verification 1476442 ms
+QA_RETURN 1.0.0-rc.4 to 1.0.0-rc.4 live stages equal journal, ledger and identity checks passed
+  2026-12-28T20:34:45Z READY_FROZEN
+  2026-12-28T20:35:36Z ACTIVE
+  Guest stage including preparation and verification 682747 ms
+QA_CUTOVER 1.0.0-rc.4 to 1.0.0-rc.4 live stages equal journal, ledger and identity checks passed
+  2026-12-28T20:46:39Z DRAIN_BEGIN
+  2026-12-28T20:48:21Z DRAINED
+  2026-12-28T20:51:08Z READY_FROZEN
+  2026-12-28T20:51:59Z ACTIVE
+  Drain seconds 102
+  Guest stage including preparation and verification 984243 ms
+Verified 7 isolated change steps, single guest, one stable inventory
+Authenticated PENDING and receipt checks up to this stage 3
+Only through QA_CUTOVER line 1199 SHA256 prefix 11509a2aabeb12acd0a97f6faa9e4d66a2623126622c78882ed6c659ff297825

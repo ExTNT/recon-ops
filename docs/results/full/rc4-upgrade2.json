@@ -1,0 +1,116 @@
+{
+  "command": "make test-lab-upgrade",
+  "elapsed_ms": 10825244,
+  "environment": "isolated-guest",
+  "exit_code": 0,
+  "harness_sha256": "e199dd40e3da63f6d2e4bedfd8ee76becdeb564c2430ffe63039ddfef44240cd",
+  "measurement_sha256": "286b7971dd6b29a65af71fea2a876a36ddef0563330231707c68e4f7a993ec6f",
+  "observed": {
+    "authentication": {
+      "first_ms": 10287,
+      "first_submit_ms": 7643,
+      "sessions": 12,
+      "slowest_ms": 10287,
+      "slowest_submit_ms": 7643
+    },
+    "backup_markers": [
+      {
+        "change": "QA_ACTIVATE",
+        "registration_lag_seconds": 128,
+        "version": "1.0.0-rc.3",
+        "wal_epoch": 1798482687
+      },
+      {
+        "change": "QA_OPEN_NEXT",
+        "registration_lag_seconds": 186,
+        "version": "1.0.0-rc.4",
+        "wal_epoch": 1798485199
+      },
+      {
+        "change": "QA_BACK",
+        "registration_lag_seconds": 111,
+        "version": "1.0.0-rc.3",
+        "wal_epoch": 1798487351
+      },
+      {
+        "change": "QA_RETURN",
+        "registration_lag_seconds": 134,
+        "version": "1.0.0-rc.4",
+        "wal_epoch": 1798489501
+      },
+      {
+        "change": "QA_CUTOVER",
+        "registration_lag_seconds": 136,
+        "version": "1.0.0-rc.4",
+        "wal_epoch": 1798490185
+      }
+    ],
+    "browser": {
+      "audited_views": 12,
+      "browser": "159.0.8154.112",
+      "first": "DIFF",
+      "privacy": {
+        "cookie_checks": 12,
+        "gateway_json": 236,
+        "receipt_reloads": 2,
+        "report_parts": 8
+      },
+      "receipts": 2,
+      "resumed": false,
+      "revisions": 2,
+      "second": "MATCHED",
+      "stale_approval_guarded": true
+    },
+    "controllers": 6,
+    "entry_rotation": {
+      "enforcing": true,
+      "log_type": "httpd_log_t",
+      "mode": "0600",
+      "probes": 2
+    },
+    "gateway": {
+      "max_identity_denial_ms": 3754.5,
+      "max_init_ms": 190.1,
+      "samples": 12
+    },
+    "guest_resources": {
+      "host_backend": "anonymous",
+      "memory_mib": 8448,
+      "vcpus": 4
+    },
+    "handover_inventory": {
+      "files": 27,
+      "release_sha256": "98a8fa30f1c2d179de23c40ee3822215250c63aac7acb092a9b4aae91e7287f3"
+    },
+    "log_files": 1,
+    "log_lines": 689,
+    "max_home_ms": 295.2,
+    "max_portal_assets_ms": 1069.0,
+    "portal_probes": 12,
+    "stage_ms": {
+      "QA_BACK": 660471,
+      "QA_CUTOVER": 984243,
+      "QA_OPEN_NEXT": 732604,
+      "QA_REAPPLY": 1476442,
+      "QA_RETURN": 682747,
+      "QA_ROLLBACK": 1407154,
+      "QA_UPGRADE": 1277912,
+      "activate": 683218,
+      "browser": 296790,
+      "install": 1632148,
+      "reinstall": 165200,
+      "verification": 272731
+    },
+    "unchanged_migrations": 23
+  },
+  "previous": "1.0.0-rc.3",
+  "prior_sha256": "d828be1cd252cd9e684ee5b531843e16cfef33eb4fda8ca8c51a148b50b989c6",
+  "profile": "compact",
+  "release_sha256": "98a8fa30f1c2d179de23c40ee3822215250c63aac7acb092a9b4aae91e7287f3",
+  "started_at": "2026-12-28T17:58:03.909523+00:00",
+  "status": "PASS",
+  "technical_only": true,
+  "transcript_sha256": "9e95ed0f1ab1dafbfb6c62e3e305cb234387d930e085b1e8b698c9235f7d57c4",
+  "validated_events": 125,
+  "version": "1.0.0-rc.4"
+}

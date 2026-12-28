@@ -134,13 +134,13 @@
 |A12–A16|PASS|真实 PostgreSQL 16 及 Go HTTP 处理器，覆盖[故障重试](results/full/src3-rc-a07-a12.txt)、[审批和越权拒绝](results/full/src3-rc-a13-a16.txt)、更正与意见保留、[签收与重放](results/full/src3-rc-a08-a15.txt)。中断下载后的首次签收被拒绝。|
 |A17|BLOCKED|[rc.4 技术检查](results/full/rc4-manual.txt)通过，核对 179 次 JSON 响应、12 个日志文件共 348 行、8 个报告文件、退出后令牌拒绝和越权下载拒绝。独立安全复核本次免做。|
 |A18|BLOCKED|[rc.4 断网首装](lab-validation.md#候选版断网安装)、真实浏览器双修订、重复安装、权限隔离和告警联动通过。目标主机部署和独立签收本次免做。|
-|A19|BLOCKED|隔离环境 lab.5 与 lab.6 双向切换保留业务账与待审批记录。未提供上一个正式包或其数据副本。见[V01、V02](changes.md)。|
+|A19|BLOCKED|[rc.3 与 rc.4 升级、回退及再次升级](lab-validation.md#双版本升级与回退)通过。三次切换核实 23 份迁移，旧版可读新版待批申请和历史签收。正式包和目标数据副本本次免做。|
 |A20|BLOCKED|[rc.4 隔离 K3s 五批](../tests/bench/README.md#100-rc4-实测)均达标，三轮峰值最慢 244.904 秒。早期 [lab.9 纯软件仿真](results/full/cold3-peaks.json)三轮均超时。目标主机容量认证本次免做。|
 |A21|PASS|临盘配额 1 字节时触发 RESOURCE_LIMIT 和告警，恢复到 64 MiB 后同批成功。[分别耗尽字节和 inode](results/full/src3-rc-a03.txt)时，释放后各成功重试一次。[候选版工作卷剩余 13%](results/full/rc4-reboot-timeline.txt)时触发告警且无候选，释放空间后自动重试 1200 笔通过。|
 |A22|BLOCKED|[候选版原盘重启](lab-validation.md#候选版原盘重启)192.60 秒恢复 SSH 和时钟，748.15 秒恢复读写，870.36 秒完成追补和旧回执核对。较 900 秒目标仅余 29.64 秒，现场时限复核本次免做。|
 |A23|BLOCKED|[lab.21 三机重建](results/full/lab21-rebuild.json)关闭源机后 2224.40 秒内完成只读回放、新库接管、两批核算和关机，停机时共同点距当时 65 秒。宿主物理介质共享，无正式 RPO 或 RTO 结论。|
 |A24|BLOCKED|[rc.4 的五个合成日](results/full/rc4-manual.txt)检出 10 条差异，1 份影子报告，发件与签收均为 0。更正导致原对照失效后仅剩 3 天合格。真实日历、授权基准及独立五日对照本次免做。|
-|A25|BLOCKED|[V06 测试范围排空及恢复](results/full/cold2-cutover.txt)用时 133 秒，V07 尚无获批窗口及输出归属。|
+|A25|BLOCKED|[rc.4 的 V06 排空与恢复](results/full/rc4-upgrade2-journal.txt)中排空用时 102 秒，恢复后复核待批申请和签收均未改变。正式切换 V07 本次免做。|
 |A26|BLOCKED|[rc.4 的 27 份交接文件及两批 TEST](results/full/rc4-manual.txt)已检查，错误版本、错误环境和过早签收均为 0。[签名与清单错配测试](results/full/handover-bind3.txt)通过。独立值班员交接及签字本次免做。|
 
 [九个无现场条件的入口](results/full/rc4-readonly-gates.txt)均在业务操作前返回 BLOCKED。现场项执行 `make acceptance CASE=…` 生成核对清单，A17 还会执行隔离服务脱敏复测。`make acceptance-report` 按运行号核实命令、实际结果、复核及证据摘要。受控日志单独保存。复核所需材料及责任人见[限制清单](known-limitations.md)。

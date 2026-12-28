@@ -16,7 +16,7 @@
 |P02|业务约定|VERIFIED|`contracts/manifest.schema.json`、`contracts/trades-v1.md`、`tests/fixtures/`、`internal/domain/`|`make test-contract`|字段、摘要及非法输入通过，见 results/local-final.txt|双方批准真实业务口径|
 |P03|运行边界|VERIFIED|`configs/schema/`、`docs/operations-boundary.md`、`internal/config/`|`make test-config`|配置和范围隔离通过，见 results/local-final.txt|真实范围待确认|
 |P04|持久化|VERIFIED|`deploy/storage/`、`ops/check-volumes.sh`、`internal/storage/`|`make test-storage`|实例标记、路径和配额通过，见 results/local-final.txt|客机七个独立文件系统和容器重启已验证，物理隔离见 A23|
-|P05|数据库迁移|VERIFIED|`db/migrations/`、`internal/store/pg/`、`db/migrations_test.go`|`make test-db test-history check-dictionary`|23 次迁移，46 表、6 视图、408 列。012 至 023 含 150 万条身份与重复执行，见 results/full/lab28-history.txt|023 同结构回退待测，跨结构须恢复共同点|
+|P05|数据库迁移|VERIFIED|`db/migrations/`、`internal/store/pg/`、`db/migrations_test.go`|`make test-db test-history check-dictionary`|23 次迁移，46 表、6 视图、408 列。012 至 023 含 150 万条身份与重复执行，见 results/full/lab28-history.txt|[023 同结构回退通过](lab-validation.md#双版本升级与回退)，跨结构须恢复共同点|
 |P06|同机接入|VERIFIED|`internal/ingest/`、`internal/ingest/database_test.go`|`make test-ingest test-input-progress`|A02–05、并发待收、孤儿归档与回执保护，见 results/full/intake-progress.txt、intake-orphan.txt、intake-sealed2.txt|复核正式来源的 UID 和目录|
 |P07|交易日历|VERIFIED|`internal/calendar/`、`tests/fixtures/calendar/`|`make test-calendar`|跨日、休市、缺日历和长停机通过，见 results/download.txt|真实日历须签批|
 |P08|调度与巡检|VERIFIED|`internal/schedule/scan.go`、`internal/store/pg/db.go`、`cmd/recon/main.go`|`make test-scan`|A01、A06 及 A07 双扫描与补跑通过，见 results/full/pg-service-1.txt|现场验证定时任务|
@@ -32,7 +32,7 @@
 |P18|运维门户|VERIFIED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal test-stack`|分片进度、尝试时间线、双版本对比、分币种守恒查验，见 results/full/control-stack2.txt、trace-stack.txt|断网 Chromium 双修订通过，见 results/full/cold2-e2e5.txt|
 |P19|单节点 K3s|VERIFIED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见[本地核查](results/full/src2-rc-no-target.txt)及[新版实装](lab-validation.md#候选版断网安装)|隔离机数据库 Pod 重建和启动恢复通过，见 lab-validation.md|
 |P20|入口联调|VERIFIED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|入口 TLS、API 正向探针、数据库负向探针通过，见 results/full/cold2-verify5.txt|Service 重建及告警通过，见 results/full/cold2-service.txt|
-|P21|离线发布|IMPLEMENTED|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|空机全程离线安装，见 results/full/cold2-init5.txt|隔离升级与回退已验证，待最终交接包|
+|P21|离线发布|VERIFIED|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|[rc.4 空机首装与重装](results/full/rc4-reboot.json)，[rc.3 与 rc.4 双向替换](results/full/rc4-upgrade2.json)通过|保留现场变更窗口及应用回退的独立批准要求|
 |P22|监控|VERIFIED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`db/migrations/019_alert_events.sql`、`internal/schedule/watch.go`、`runbooks/alerts.md`|`make test-alerts test-alert-events test-forecast`|主机巡检和业务事件。认领和提前预警见 results/full/forecast-metrics.txt|停扫、停 Worker、停 K3s 及恢复已实测。standard 离线集群已验证 [ApiDown 触发与解除](results/full/rc4-reboot-monitor.txt)|
 |P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`、`make test-lab-rebuild`|三台客机 WAL、全备、旧签收和两批新任务通过，见 results/full/lab21-rebuild.json|A23 待独立物理介质|
 |P24|重启恢复|IMPLEMENTED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore test-rebuild`|拒绝错配制品，隔离复制实测 46 表全量核对，见 results/full/bindings-restore2.txt|[候选版原盘核验](lab-validation.md#候选版原盘重启) 870.36 秒。A23 另验隔离重建|
@@ -40,7 +40,7 @@
 |P26|性能与权限|VERIFIED|`tests/perf/`、`tests/security/`、`tests/bench/`、`ops/capacity.sh`|`make qualify`|rc.4 五批和三轮峰值达标，早期仿真超时保留，见[实测](../tests/bench/README.md#100-rc4-实测)|A17、A20 工程验证完成。现场本次免做|
 |P27|开始影子运行|VERIFIED|`ops/shadow.sh`、`docs/shadow/baseline.md`|`make shadow-check`|已实现影子验证与签名核对，无独立基准时[拒绝执行](results/full/src2-rc-no-target.txt)|现场 BLOCKED，本次免做。真实首日须有获批基准和独立证据|
 |P28|影子核对|VERIFIED|`ops/compare-shadow.sh`、`docs/shadow/ledger.csv`|`make shadow-verify`|签名核对、缺日和未处理更正见[影子工作流](shadow/baseline.md#工程复测)及[合成五日测试](results/full/rc4-manual.txt)|A24 现场 BLOCKED，本次免做真实五日核对|
-|P29|切换与回退|IMPLEMENTED|`ops/cutover.sh`、`runbooks/change.md`、`runbooks/rollback.md`|`make drill-cutover`|已试验[排空与启用](results/full/cold2-cutover.txt)，未指定目标时[拒绝执行](results/full/src2-rc-no-target.txt)|V06 已在隔离环境排空恢复，A25 与 V07 现场 BLOCKED，本次不执行正式切换|
+|P29|切换与回退|VERIFIED|`ops/cutover.sh`、`runbooks/change.md`、`runbooks/rollback.md`|`make drill-cutover`|已验证[七个阶段与变更日志一致](results/full/rc4-upgrade2-journal.txt)，未指定目标时[拒绝执行](results/full/rc4-readonly-gates.txt)|V06 已在隔离环境排空恢复，A25 与 V07 现场 BLOCKED，本次不执行正式切换|
 |P30|交接|IMPLEMENTED|`README.md`、`runbooks/handover.md`、`ops/evidence_bundle.py`、`ops/delivery.py`、`docs/acceptance.md`|`make handover-check`、`make delivery-package`、`make verify-delivery`|27 件清单和两批 TEST 签收，见 results/full/handover-a26.txt|[两批演练](results/full/rc4-manual.txt)通过，待整套交付复核。独立签收免做|
 
 ## 执行日志
@@ -379,3 +379,4 @@
 - P19–P21、P29，2026-12-28 17:57 UTC，rc.3 至 rc.4 的[首次双版本演练](lab-validation.md#rc4-首次双版本演练的入口检查)在 rc.3 门户至 API 的六秒连接检查中超时。保留整轮 FAIL，未开始升级，23 个已完成工程项未改写。17:58 UTC 使用新隔离机按相同版本、配置及门槛继续 A19 和 A25，未重跑 A18 和 A22。
 - P05、P17–P21、P29，2026-12-28 19:25 UTC，compact 新客机的原入口检查在六秒限制内通过，689 行日志隐私检查通过。QA_UPGRADE 核对 23 份迁移摘要一致，QA_OPEN_NEXT 核对业务账、报告、投递、身份和凭据，两个阶段耗时各 1277.912 秒和 732.604 秒。升级到 rc.4 后创建一份待复核申请，独立角色读取申请和两条签收，接续回退。尚未登记 A19、A25。
 - P05、P21、P29，2026-12-28 20:00 UTC，QA_ROLLBACK 用时 1407.154 秒回到 rc.3，旧版核对 23 项迁移一致，QA_BACK 用时 660.471 秒重新启用。复核人与接收人经 HTTPS 读到的待批申请和两条签收摘要与回退前一致。进入 QA_REAPPLY。
+- P05、P19–P21、P29，2026-12-28 20:58 UTC，rc.4 的[双版本演练](lab-validation.md#双版本升级与回退)退出 0。核实 7 个变更阶段与日志一致，四次读取的待批申请及两条签收无差异，排空及恢复通过。[125 条事件复核](results/full/rc4-upgrade2-integrity.txt)确认两份介质。[A19 和 A25 登记](results/full/rc4-upgrade2-proof.txt)为 CURRENT_AND_ROLLBACK，提交 `bbf3156`，本版累计 25/26。P21、P29 工程验证完成。20:59 UTC 启动 `make test-lab-rebuild PROFILE=compact VERSION=1.0.0-rc.4` 进行 A23 三机重建。
