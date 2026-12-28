@@ -1,0 +1,7 @@
+Candidate source ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5
+A13 20261228T015041.419415Z-8819b329 postgres PASS 753110 ms
+result sha256 f99a1f5ace27f9e0bf84ff1d56ebdb2ff456afc50faef0204b4df4725cb25a53
+{"before_approval": 1, "current": 1, "current_report": 2, "published_outbox": 2, "superseded": 1}
+A16 20261228T015220.395475Z-216aa9f2 postgres PASS 757196 ms
+result sha256 742ee2bcbd618f326c5f82b2aaad5bc7328f40261eb3126b764dee9ef69b3bc3
+{"auditor_approvals": 0, "denials": 5, "extra_roles": 0}

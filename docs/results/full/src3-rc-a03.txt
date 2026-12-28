@@ -1,0 +1,30 @@
+Mon Dec 28 00:44:42 UTC 2026
+Mon Dec 28 00:44:42 UTC 2026
+A03 PASS  evidence/20261228T004443.006519Z-2ed3882f/A03/result.json
+A03 PASS postgres-standalone 563720c0df 762826 ms
+{'archive_sha256': '4ebf87316915980107a9b6a23080c4f27a4f90951d2efc3c09183753d280f95e', 'bad_digests': 1, 'incomplete_received': 0, 'invalid_manifests': 1, 'missing_part_alerts': 1, 'version_conflicts': 1}
+Mon Dec 28 00:57:25 UTC 2026
+A04 PASS  evidence/20261228T005726.083950Z-d408a0c7/A04/result.json
+A04 PASS postgres-standalone 563720c0df 898133 ms
+{'current_report': 2, 'duplicate_line': 3, 'invalid_records': 2, 'part': 1}
+Mon Dec 28 01:12:24 UTC 2026
+A05 PASS  evidence/20261228T011224.622655Z-18e5a02b/A05/result.json
+A05 PASS postgres 563720c0df 752097 ms
+{'first_sha256': '71efd372923a5d666b6026e041bcfac68bafb41ddcf40af66116d7b852e31211', 'second_sha256': '3364f4d2a96c99084649e92b355cfb9e0e826e944470d0c6dde8448d289e393d', 'versions': 2}
+Mon Dec 28 01:24:57 UTC 2026
+A12 PASS  evidence/20261228T012457.157310Z-17e77913/A12/result.json
+A12 PASS postgres-standalone 563720c0df 885418 ms
+{'current_report': 2, 'retry_candidates': 1, 'stale_rows': 0, 'storage_failures': 1}
+Mon Dec 28 01:39:42 UTC 2026
+A15 PASS  evidence/20261228T013942.879565Z-0a278647/A15/result.json
+A15 PASS postgres 563720c0df 757174 ms
+{'distinct_deliveries': 2, 'downloads': 2, 'incomplete': 1, 'receipts': 2}
+Mon Dec 28 01:52:20 UTC 2026
+A16 PASS  evidence/20261228T015220.395475Z-216aa9f2/A16/result.json
+A16 PASS postgres 563720c0df 757196 ms
+{'auditor_approvals': 0, 'denials': 5, 'extra_roles': 0}
+Mon Dec 28 02:04:57 UTC 2026
+A21 PASS  evidence/20261228T020458.013744Z-7c8c89be/A21/result.json
+A21 PASS postgres-standalone 563720c0df 885994 ms
+{'capacity_alerts': 1, 'failed_attempts': 1, 'limited_bytes': 1, 'restored_bytes': 67108864, 'source_manifests': 3, 'successful_attempts': 1, 'capacity': {'bytes': {'capacity_alerts': 1, 'cli_exit': 3, 'cli_retries': 2, 'failed_attempts': 1, 'full_us': 3235, 'initial_bytes': 8282112, 'initial_inodes': 452, 'kernel_limit': 'bytes', 'remaining_bytes': 0, 'remaining_inodes': 450, 'restored_bytes': 8282112, 'restored_inodes': 452, 'restored_us': 45800, 'source_manifests': 3, 'successful_attempts': 1}, 'inodes': {'capacity_alerts': 1, 'cli_exit': 3, 'cli_retries': 2, 'failed_attempts': 1, 'full_us': 3406, 'initial_bytes': 8282112, 'initial_inodes': 452, 'kernel_limit': 'inodes', 'remaining_bytes': 8282112, 'remaining_inodes': 0, 'restored_bytes': 8282112, 'restored_inodes': 452, 'restored_us': 39678, 'source_manifests': 3, 'successful_attempts': 1}}}
+Mon Dec 28 02:19:44 UTC 2026
