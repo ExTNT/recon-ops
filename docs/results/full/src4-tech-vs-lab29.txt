@@ -1,0 +1,6 @@
+Checking previous local tests against 1.0.0-lab.29
+Release 1ceafab4a9a836ed750702ea7f4542b69e2cb7eead4e7e9afbdc796c20ce356f
+Source ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5
+Traceback (most recent call last):
+  File "<stdin>", line 20, in <module>
+KeyError: 'SOURCE.sha256'
