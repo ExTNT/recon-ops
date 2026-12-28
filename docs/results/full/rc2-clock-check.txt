@@ -1,0 +1,12 @@
+Comparison at export only. Release qualification uses monotonic elapsed time.
+2026-12-23 elapsed ns 98466151761 epoch difference ns 98466151561 difference 200 initial auxiliary 1ms comparison OK
+  journal offset range ns 2200 sample endpoints and candidate event identical
+2026-12-24 elapsed ns 245344376629 epoch difference ns 245344375129 difference 1500 initial auxiliary 1ms comparison OK
+  journal offset range ns 15200 sample endpoints and candidate event identical
+2026-12-25 elapsed ns 229899601956 epoch difference ns 229897599356 difference 2002600 initial auxiliary 1ms comparison FAIL
+  journal offset range ns 1300 sample endpoints and candidate event identical
+2026-12-26 elapsed ns 238057946106 epoch difference ns 238057945906 difference 200 initial auxiliary 1ms comparison OK
+  journal offset range ns 16500 sample endpoints and candidate event identical
+2026-12-27 elapsed ns 101707185623 epoch difference ns 101707185623 difference 0 initial auxiliary 1ms comparison OK
+  journal offset range ns 1300 sample endpoints and candidate event identical
+No change to original journals, recorded times, or pass/fail thresholds.
