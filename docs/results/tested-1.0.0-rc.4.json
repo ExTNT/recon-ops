@@ -195,11 +195,11 @@
       "technical": null
     },
     "A20": {
-      "commit": "1f0bf83ab965d06a4542c07fdf459d86ad9723cd",
-      "done": false,
-      "release_check": "OTHER_MEDIA",
-      "result_sha256": "899a86c8c5391c9b5e127383a85f8df1580ba44ec908adc7f1d25f60a291e974",
-      "run": "20261228T130113.508860Z-dd536a88",
+      "commit": "80cc6fe97e204821cbeb5a1938176f639dd04f74",
+      "done": true,
+      "release_check": "CURRENT",
+      "result_sha256": "960187a7eb566151cb92cd454808bb437875a7598a35e19300a926775f712e6d",
+      "run": "20261228T153715.335054Z-90393aa4",
       "status": "BLOCKED",
       "technical": "PASS"
     },
