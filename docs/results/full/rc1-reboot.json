@@ -1,0 +1,107 @@
+{
+  "command": "make test-lab-reboot",
+  "elapsed_ms": 5418599,
+  "environment": "isolated-guest",
+  "exit_code": 0,
+  "harness_sha256": "e350839d7193174e611d397e8955841ec2512fca32ebc28f75f8735e0502fafc",
+  "measurement_sha256": "e00a3bcebe008cf752b4aa01643bd788101ea0491c9d6f2252ff5cc7ce41119d",
+  "observed": {
+    "alert": "ApiDown",
+    "authentication": {
+      "first_ms": 4173,
+      "first_submit_ms": 3257,
+      "sessions": 12,
+      "slowest_ms": 4173,
+      "slowest_submit_ms": 3257
+    },
+    "backup_markers": [
+      {
+        "change": "QA_ACTIVATE",
+        "registration_lag_seconds": 136,
+        "version": "1.0.0-rc.1",
+        "wal_epoch": 1798433236
+      },
+      {
+        "change": "QA_RESUME",
+        "registration_lag_seconds": 92,
+        "version": "1.0.0-rc.1",
+        "wal_epoch": 1798435543
+      }
+    ],
+    "browser": {
+      "audited_views": 12,
+      "browser": "159.0.8154.112",
+      "first": "DIFF",
+      "privacy": {
+        "cookie_checks": 12,
+        "gateway_json": 262,
+        "receipt_reloads": 2,
+        "report_parts": 8
+      },
+      "receipts": 2,
+      "resumed": false,
+      "revisions": 2,
+      "second": "MATCHED",
+      "stale_approval_guarded": true
+    },
+    "candidate_digests": [
+      "fd4df519233bc06b98566fc03f61198a287136e3eeb2f59193c2f4cf8a162732",
+      "f42823faef1255aa3027927c5cf4f8cf6e9513ef83b9b823ade46812f90b3feb"
+    ],
+    "catchup_seconds": 896.76,
+    "controllers": 8,
+    "entry_rotation": {
+      "enforcing": true,
+      "log_type": "httpd_log_t",
+      "mode": "0600",
+      "probes": 2
+    },
+    "gateway": {
+      "max_identity_denial_ms": 3415.6,
+      "max_init_ms": 225.7,
+      "samples": 8
+    },
+    "guest_resources": {
+      "host_backend": "anonymous",
+      "memory_mib": 16384,
+      "vcpus": 8
+    },
+    "handover_inventory": {
+      "files": 27,
+      "release_sha256": "62fb6f82e1c96e7a538a136a74fd512862abc184be9584042d30fa35b06d63b6"
+    },
+    "host_seconds": 196.22,
+    "interrupted_rows": 2000,
+    "log_files": 1,
+    "log_lines": 723,
+    "max_home_ms": 1262.8,
+    "max_portal_assets_ms": 2041.1,
+    "portal_probes": 8,
+    "stage_ms": {
+      "activate": 643140,
+      "browser": 366582,
+      "install": 1538293,
+      "monitor": 328339,
+      "pressure": 248608,
+      "reboot": 1327868,
+      "reinstall": 250517,
+      "verification": 283110
+    },
+    "work_available_percent": [
+      98.847,
+      13.0,
+      98.847
+    ],
+    "write_seconds": 775.11
+  },
+  "previous": null,
+  "prior_sha256": null,
+  "profile": "standard",
+  "release_sha256": "62fb6f82e1c96e7a538a136a74fd512862abc184be9584042d30fa35b06d63b6",
+  "started_at": "2026-12-28T04:15:28.674791+00:00",
+  "status": "PASS",
+  "technical_only": true,
+  "transcript_sha256": "6f906ac12d7ad61d9cd6fdb43fa7b37b0aac501d6075389892687db1b68ebffe",
+  "validated_events": 91,
+  "version": "1.0.0-rc.1"
+}

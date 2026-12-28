@@ -1,0 +1,16 @@
+Source log SHA-256 1f5001f9ee02c82da954aee9e7567b34937d8e6b6e87df60958b8ae8162254c4
+UTC in guest. Times are samples of the API target and the matching active alert.
+Not an end-to-end detection or recovery latency.
+2026-12-28T05:09:44+00:00 Starting guest stage monitor
+SUCCESS: 8 rules found
+2026-12-28T05:11:38+00:00 up=['1'], active ApiDown alerts in Alertmanager=0
+deployment.apps/api scaled
+2026-12-28T05:12:03+00:00 up=['1'], active ApiDown alerts in Alertmanager=0
+2026-12-28T05:12:20+00:00 up=['0'], active ApiDown alerts in Alertmanager=0
+2026-12-28T05:13:18+00:00 up=['0'], active ApiDown alerts in Alertmanager=1
+deployment.apps/api scaled
+deployment "api" successfully rolled out
+2026-12-28T05:13:50+00:00 up=['0'], active ApiDown alerts in Alertmanager=1
+2026-12-28T05:14:26+00:00 up=['1'], active ApiDown alerts in Alertmanager=0
+PASS standard K3s scrape, ApiDown, alert resolution and original reports
+2026-12-28T05:15:12+00:00 Guest stage monitor completed in 328339 ms
