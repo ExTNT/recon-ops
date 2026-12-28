@@ -1,5 +1,5 @@
 {
-  "release_sha256": null,
+  "release_sha256": "56a1195efff837846f724c8f34ebf8634cc0d9a5f39b41799400523a98c22a38",
   "rollback_sha256": "62fb6f82e1c96e7a538a136a74fd512862abc184be9584042d30fa35b06d63b6",
   "rollback_version": "1.0.0-rc.1",
   "source_sha256": "ded985eaa67c066f7f4e84123d3556822199cf5be9e6da1be339587a81a50e4a",
@@ -166,13 +166,13 @@
     },
     "A17": {
       "artifacts": {
-        "go_sha256": "6e48f0949706024cf300e84db66f52e9de3b3d3e5cbe594cb15dfc3ccfb0f6fd",
-        "war_sha256": "e58758407f111bec7370841866f17bd8c3edc90f467c0fb70523e16594bd41ed"
+        "go_sha256": "aeaef178c3c1fbc57e938da06a29360e5013f3d75d5f8351375d6170631e6401",
+        "war_sha256": "4b00cccd720c0e681558ec7d5fe009c566fb5ebd75fc7c0f091bc4655b2d5226"
       },
-      "commit": "09f96cef023c02bfcf3ffdaae66da75003036386",
-      "done": false,
-      "result_sha256": "22a9eb4810d70f8d785275d4839d6d32420cedd8835a4115ea17793eafa9c289",
-      "run": "20261228T035344.216050Z-e4f9e993",
+      "commit": "0e2ed364df204354ab49ad4e1d5887aa4b59fd8e",
+      "done": true,
+      "result_sha256": "b5f235d9f0a916ab964dd723ba21ed54f319a497e1b8496ac7626dbb4b601365",
+      "run": "20261228T101506.882974Z-01f949f0",
       "status": "BLOCKED",
       "technical": "PASS"
     },
@@ -238,10 +238,10 @@
         "query_sha256": "c2ae10c04b4ea700e3619fb75508b10b05a781307586d441ef82ce7870240508",
         "test_sha256": "c9d11d1d47e1e4a3e7be57fadd85a35d3cfbe695dfb0b8755281f0b37063adb3"
       },
-      "commit": "09f96cef023c02bfcf3ffdaae66da75003036386",
-      "done": false,
-      "result_sha256": "eef4a82ae97fc1a9f4ae6aef69754607818563825476894bae1cc5eee3c44d42",
-      "run": "20261228T035437.808260Z-1afd7ee4",
+      "commit": "0e2ed364df204354ab49ad4e1d5887aa4b59fd8e",
+      "done": true,
+      "result_sha256": "46b803884264ed80f1621dcb8bb4e013a00a3166a283580989b7372164e86f58",
+      "run": "20261228T101602.019349Z-9bddc00a",
       "status": "BLOCKED",
       "technical": "PASS"
     },
@@ -256,15 +256,15 @@
     },
     "A26": {
       "artifacts": {
-        "go_sha256": "6e48f0949706024cf300e84db66f52e9de3b3d3e5cbe594cb15dfc3ccfb0f6fd",
+        "go_sha256": "aeaef178c3c1fbc57e938da06a29360e5013f3d75d5f8351375d6170631e6401",
         "handover_sha256": "4192eed5fc42dd6fe5fed67536043c7b17256e0cc173d482ae76d37a3cf1f8ab",
         "query_sha256": "d43043b2e3d692579061a65d9c0c80ba36d9256ef200d73a5853d8de8e38fc9f",
-        "war_sha256": "e58758407f111bec7370841866f17bd8c3edc90f467c0fb70523e16594bd41ed"
+        "war_sha256": "4b00cccd720c0e681558ec7d5fe009c566fb5ebd75fc7c0f091bc4655b2d5226"
       },
-      "commit": "09f96cef023c02bfcf3ffdaae66da75003036386",
-      "done": false,
-      "result_sha256": "cfc4daecc2a66bdbb733b54b9680bf03b8f05682749869b7290e2916aac7ae19",
-      "run": "20261228T035449.135006Z-e8a7d507",
+      "commit": "0e2ed364df204354ab49ad4e1d5887aa4b59fd8e",
+      "done": true,
+      "result_sha256": "eca15e94df7f95fcd239c61c9bba34413415c461bd8fb481c7a101edf34f978b",
+      "run": "20261228T101506.882974Z-01f949f0",
       "status": "BLOCKED",
       "technical": "PASS"
     }
