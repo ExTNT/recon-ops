@@ -1,0 +1,6 @@
+drain inventory: ['cronjobs', 'deployments', 'jobs', 'pods']
+runtime inventory: ['configmaps', 'cronjobs', 'deployments', 'networkpolicies', 'pods', 'pv', 'pvc', 'serviceaccounts', 'services', 'statefulsets']
+not available to runtime verification: ['jobs']
+Traceback (most recent call last):
+  File "<stdin>", line 10, in <module>
+AssertionError: must check Jobs even without active Pods

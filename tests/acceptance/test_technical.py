@@ -12,6 +12,17 @@ class Technical(unittest.TestCase):
                                       log_files=9,log_lines=455,api_logout_checked=True,
                                       unauthorized_download_denied=True))
 
+    def test_shared_stack_target_is_limited_to_security_and_handover(self):
+        for name in technical.STACK_CASES:
+            self.assertEqual(technical.command(name, stack=True), ["make","handover-local","test-stack"])
+        for name in ("A18", "A24", "A01"):
+            with self.assertRaises(ValueError):
+                technical.command(name, stack=True)
+        with self.assertRaises(ValueError):
+            technical.command("A17", stack=1)
+        with self.assertRaises(ValueError):
+            technical.run_checks(("A17", "A24"))
+
     def test_browser_measurements(self):
         self.assertEqual(technical.browser(self.result)['privacy']['gateway_json'],130)
         live=self.result|{"privacy":self.result["privacy"]|{"receipt_reloads":2}}

@@ -1,0 +1,31 @@
+test_runtime_inventory_includes_drain_resources (__main__.Operations.test_runtime_inventory_includes_drain_resources) ... ok
+test_drain_checks_jobs_even_without_pods (__main__.Operations.test_drain_checks_jobs_even_without_pods) ... ok
+test_resolved_runtime (__main__.Operations.test_resolved_runtime) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.187s
+
+OK
+Drain ['cronjobs', 'deployments', 'jobs', 'pods']
+Runtime ['configmaps', 'cronjobs', 'deployments', 'jobs', 'networkpolicies', 'pods', 'pv', 'pvc', 'serviceaccounts', 'services', 'statefulsets']
+compact deployment/api startup window 120 rollout bound 180
+compact deployment/dispatch startup window 120 rollout bound 180
+compact deployment/portal startup window 120 rollout bound 180
+compact deployment/worker startup window 120 rollout bound 180
+compact statefulset/db startup window 1200 rollout bound 1260
+compact 37 resources checked
+standard deployment/api startup window 120 rollout bound 180
+standard deployment/dispatch startup window 120 rollout bound 180
+standard deployment/portal startup window 120 rollout bound 180
+standard deployment/worker startup window 120 rollout bound 180
+standard statefulset/db startup window 1200 rollout bound 1260
+standard 41 resources checked
+Rejected startup probe exceeding rollout deadline deployment/api
+Rejected startup probe exceeding rollout deadline statefulset/db
+python3 tests/e2e/portal.py
+release E2E entry, exact inventory and four synthetic source manifests OK
+31 offline pages and 1142 relative links verified
+31 offline pages and 1142 relative links verified
+Public fixture replay from deployment package A09 OK
+Public fixture replay from deployment package A10 OK
+Public fixture replay from deployment package A11 OK

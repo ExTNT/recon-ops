@@ -1,0 +1,56 @@
+test_database_targets_share_the_integration_run (test_auto.AutoGroup.test_database_targets_share_the_integration_run) ... FAIL
+test_job_group_cannot_verify_a_different_runner (test_auto.AutoGroup.test_job_group_cannot_verify_a_different_runner) ... ERROR
+test_measurements_required_to_skip (test_auto.AutoGroup.test_measurements_required_to_skip) ... ERROR
+test_only_group_approved_checks (test_auto.AutoGroup.test_only_group_approved_checks) ... ERROR
+
+======================================================================
+ERROR: test_job_group_cannot_verify_a_different_runner (test_auto.AutoGroup.test_job_group_cannot_verify_a_different_runner)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_auto.py", line 51, in test_job_group_cannot_verify_a_different_runner
+    a.verify_command(self.index["A02"],data)
+    ^^^^^^^^^^^^^^^^
+AttributeError: module 'ops.acceptance' has no attribute 'verify_command'
+
+======================================================================
+ERROR: test_measurements_required_to_skip (test_auto.AutoGroup.test_measurements_required_to_skip)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_auto.py", line 45, in test_measurements_required_to_skip
+    self.assertIn(case, a.pending_auto(self.index, [(case, result, "prior", "")], source))
+                        ^^^^^^^^^^^^^^
+AttributeError: module 'ops.acceptance' has no attribute 'pending_auto'
+
+======================================================================
+ERROR: test_only_group_approved_checks (test_auto.AutoGroup.test_only_group_approved_checks)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_auto.py", line 28, in test_only_group_approved_checks
+    self.assertEqual(a.group_command(self.index, ["A01", "A02", "A07", "A08"]),
+                     ^^^^^^^^^^^^^^^
+AttributeError: module 'ops.acceptance' has no attribute 'group_command'
+
+======================================================================
+FAIL: test_database_targets_share_the_integration_run (test_auto.AutoGroup.test_database_targets_share_the_integration_run)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/acceptance/test_auto.py", line 21, in test_database_targets_share_the_integration_run
+    self.assertEqual(common, ["db"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['scan', 'ingest', 'fault', 'publish', 'lease', 'cases', 'delivery', 'auth'] != ['db']
+
+First differing element 0:
+'scan'
+'db'
+
+First list contains 7 additional elements.
+First extra element 1:
+'ingest'
+
+- ['scan', 'ingest', 'fault', 'publish', 'lease', 'cases', 'delivery', 'auth']
++ ['db']
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.243s
+
+FAILED (failures=1, errors=3)

@@ -274,11 +274,27 @@ class Cluster(Stack):
         require(summary["pending"] and summary["jobs"].get(uid) == "Pending" and summary["pods"] == 0,
                 "Job with no Pod must block drain")
         require(not self.call("get", "pods", "-l", "job-name=" + name, "-o", "name"), "unexpected TEST Pod")
+        # Exercise the same resource query used by the installed runtime check.
+        # The drain command above has its own, narrower inventory.
+        live = runtime.read_inventory(self.cli)
+        _, pending = runtime.running_work(live, "observe")
+        require([entry["metadata"]["uid"] for entry in pending] == [uid], "suspended Job absent from runtime")
+        for phase in ("frozen", "prepared"):
+            try:
+                runtime.running_work(live, phase)
+            except SystemExit as exc:
+                require(str(exc) == "BLOCKED unfinished Jobs during change", "unexpected runtime rejection")
+            else:
+                raise SystemExit("suspended TEST Job escaped runtime checks")
         self.call("delete", "job/" + name, "--cascade=foreground", "--timeout=60s")
         wait_empty()
+        after = runtime.read_inventory(self.cli)
+        for phase in ("frozen", "prepared"):
+            runtime.running_work(after, phase)
+        log("TEST runtime observed the suspended Job UID, frozen and prepared refused, then cleared after deletion")
         log("TEST drain READY, suspended scan Job with zero Pods WAIT, removed TEST Job READY")
 
-    def deploy(self, mode):
+    def deploy(self):
         self.platform()
         self.apply(self.render("database"))
         self.call("rollout", "status", "statefulset/db", "--timeout=90s")
@@ -312,8 +328,7 @@ class Cluster(Stack):
             self.call("delete", "secret", secret)
         self.verify_identity()
         self.backup("--type=full", "backup")
-        if mode == "test-k3s-check":
-            self.check_drain()
+        self.check_drain()
         digest = self.sql((self.release / "db/activation.sql").read_text())
         require(re.fullmatch("[0-9a-f]{64}", digest), "activation fingerprint")
         self.call("scale", "deployment", "worker", "dispatch", "--replicas=1")
@@ -489,7 +504,7 @@ class Cluster(Stack):
         )
 
     def run(self, mode):
-        self.deploy(mode)
+        self.deploy()
         try:
             self.exercise(mode)
         finally:

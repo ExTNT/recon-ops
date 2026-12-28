@@ -1,5 +1,5 @@
 PROFILE ?= compact
-VERSION ?= 1.0.0-rc.1
+VERSION ?= 1.0.0-rc.2
 ARCH ?= amd64
 .PHONY: doctor test-deploy test-entry test-alerts test-backup test-ops build-release verify-offline drill-restore shadow-check shadow-verify drill-cutover handover-check
 doctor:

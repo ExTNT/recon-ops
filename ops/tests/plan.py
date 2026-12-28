@@ -39,6 +39,21 @@ def check_path(root, code, name):
             f"{code} 缺少工程路径 {name}")
 
 
+def recipe_targets(rules):
+    """Resolve explicit commands and plain Make prerequisite lists without running Make."""
+    ready = {target for line in re.findall(r"^([a-z][a-z0-9 -]*):.*\n\t\S", rules, re.M)
+             for target in line.split()}
+    dependencies = {}
+    for names, items in re.findall(r"^([a-z][a-z0-9 -]*):[ \t]+([a-z][a-z0-9 -]*)$", rules, re.M):
+        for name in names.split():
+            dependencies.setdefault(name, set()).update(items.split())
+    while True:
+        additions = {name for name, deps in dependencies.items() if deps and deps <= ready} - ready
+        if not additions:
+            return ready
+        ready.update(additions)
+
+
 def verify(root):
     def read(name):
         return (root / name).read_text(encoding="utf-8")
@@ -58,8 +73,7 @@ def verify(root):
     # Read the explicit recipe declarations only. No command from a document
     # (including installation, drills and operations) is evaluated.
     rules = "\n".join(read(name) for name in ("Makefile", "engine.mk", "ops.mk", "portal.mk"))
-    recipes = {target for line in re.findall(r"^([a-z][a-z0-9 -]*):.*\n\t\S", rules, re.M)
-               for target in line.split()}
+    recipes = recipe_targets(rules)
     graph = {}
     requested = used = 0
     for heading, row in zip(headings, progress, strict=True):

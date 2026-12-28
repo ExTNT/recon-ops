@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=ops/common.sh
 source ops/common.sh
-v=${VERSION:-1.0.0-rc.1}
+v=${VERSION:-1.0.0-rc.2}
 release_id "$v"
 name="recon-maven-$v"
 mkdir -p dist

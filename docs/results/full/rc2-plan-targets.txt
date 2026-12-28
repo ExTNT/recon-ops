@@ -1,0 +1,11 @@
+已核对 30 个工单、60 条依赖、91 个计划路径（含 10 个映射）和验证入口。
+已核对 26 个验收场景和 7 项变更编号。此检查不执行验收或变更。
+31 offline pages and 1147 relative links verified
+Heading links 117 anomalies 0
+test_plan_resolves_only_declared_prerequisites (tests.acceptance.test_auto.AutoGroup.test_plan_resolves_only_declared_prerequisites) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+ded985eaa67c066f7f4e84123d3556822199cf5be9e6da1be339587a81a50e4a e350839d7193174e611d397e8955841ec2512fca32ebc28f75f8735e0502fafc

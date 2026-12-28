@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Run one local/isolated check, or issue a manual checklist. Never deploy."""
+"""Run one check, group outstanding automatic checks, or issue a manual checklist."""
 from collections import Counter
 from datetime import datetime, timezone
 from hashlib import sha256
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -63,6 +64,28 @@ def runner(row):
         raise ValueError("仅允许执行本地或隔离库测试")
     return cmd
 
+
+def group_command(index, ids):
+    """Use indexed targets only. Never include a manual check or mix environments."""
+    if (not isinstance(ids, list) or not ids
+            or any(not isinstance(c, str) or c not in index or c in MANUAL for c in ids)
+            or ids != sorted(set(ids)) or len({index[c]["environment"] for c in ids}) != 1):
+        raise ValueError("自动验收分组无效")
+    targets = dict.fromkeys(runner(index[c])[1] for c in ids)
+    return ["make", "-j1", *targets]
+
+
+def verify_command(row, item):
+    if "batch_cases" in item:
+        ids = item["batch_cases"]
+        expected = group_command(cases(), ids)
+        if row["id"] not in ids or runner(row)[1] not in expected[2:]:
+            raise ValueError("分组未执行当前场景")
+    else:
+        expected = runner(row)
+    if item.get("command") != " ".join(expected):
+        raise ValueError("自动项缺少有效命令")
+
 def commit():
     if not (ROOT/".git").exists():
         return None
@@ -89,7 +112,7 @@ def check_source(before):
     if before != source_digest():
         raise SourceInventoryError("验收过程中源码清单发生变化")
 
-def acquire(row, directory, result):
+def acquire(row, directory, result, stack=None):
     case = row["id"]
     if row["environment"] == "operator" or case in MANUAL:
         result["status"] = "BLOCKED"
@@ -117,7 +140,7 @@ def acquire(row, directory, result):
                 result.update(status="FAIL",blocker="三轮峰值中至少一轮未达到容量目标")
             print(case,proof['environment'],proof['status'],proof['version'],"现场复核待办")
         if case=="A17" or (case in ("A24","A26") and os.getenv("RECON_LOCAL_TECHNICAL")=="1"):
-            proof = technical.run(case)
+            proof = technical.run(case) if stack is None else stack[case]
             result["technical"]=proof
             (directory/"technical.json").write_text(dump(proof))
             if proof["status"] == "FAIL":
@@ -132,12 +155,12 @@ def acquire(row, directory, result):
     timeout = 2400 if row["environment"] == "postgres" else 900
     proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                           errors="replace", cwd=ROOT, timeout=timeout)
+    observe_automatic(row, directory, result, proc)
+
+
+def observe_automatic(row, directory, result, proc):
+    case = row["id"]
     result["exit_code"] = proc.returncode
-    if row["environment"] == "postgres" and "PostgreSQL 16 standalone" in proc.stdout:
-        result["environment"] = "postgres-standalone"
-        if case in ("A07", "A08"):
-            result.update(status="BLOCKED", blocker="并发验证要求独立数据库连接")
-            return
     # Store test identities and outcomes only. Business payloads and log
     # messages from other test cases do not belong to this evidence bundle.
     trace = [line.strip() for line in proc.stdout.splitlines() if re.match(
@@ -156,10 +179,15 @@ def acquire(row, directory, result):
             verify_cli(directory, result)
         acceptance_core.check(result,directory,{p.name for p in directory.iterdir()})
     else:
+        # A group may include a standalone schema probe. Only the separate
+        # service run emits the canonical workflow measurements for A07/A08.
+        if proc.stdout.splitlines().count("PostgreSQL 16 service · Unix socket and separate clients · db") != 1:
+            result.update(status="BLOCKED", blocker="缺少唯一的多连接 PostgreSQL 16 工作流")
+            return
         # Each integration test emits the marker only after its business
         # assertions. A passing unrelated package or skipped test is insufficient.
-        marked = re.search(rf"^\s*\S+\.go:\d+: EVIDENCE {case}\s*$", proc.stdout, re.M)
-        if not marked:
+        marked = re.findall(rf"^\s*\S+\.go:\d+: EVIDENCE {case}\s*$", proc.stdout, re.M)
+        if len(marked) != 1:
             result["status"] = "BLOCKED"
             result["blocker"] = "测试集结束但缺少该场景完整断言的执行记录"
             return
@@ -196,31 +224,63 @@ def verify_cli(directory, result):
         (directory/"cli.json").write_text(dump({"args":args, "exit_codes":checks}))
 
 def execute(row):
+    return execute_rows([row])
+
+
+def execute_rows(rows, source=None):
     start = datetime.now(timezone.utc)
     tick = time.monotonic()
     rid = start.strftime("%Y%m%dT%H%M%S.%fZ") + "-" + secrets.token_hex(4)
-    case = row["id"]
-    d = EVIDENCE/rid/case
-    d.mkdir(parents=True, mode=0o700)
-    res = dict(case_id=case, task_ids=row["task_ids"], status="NOT_RUN", environment=row["environment"],
-               commit=commit(), build_digest=None, command=None, observed=None, expected=row["assertions"],
-               exit_code=None, started_at=start.isoformat(), elapsed_ms=None, evidence=[], reviewer=None, blocker=None)
-    try:
-        acquire(row,d,res)
-    except (OSError, subprocess.SubprocessError, ValueError) as err:
-        res.update(status="FAIL", observed={"error_type":type(err).__name__})
-        if isinstance(err, SourceInventoryError):
-            res["blocker"] = "发行源码清单缺失、异常或在测试期间发生变化"
-        if isinstance(err, subprocess.CalledProcessError):
-            res.update(exit_code=err.returncode)
-    res["elapsed_ms"] = int((time.monotonic()-tick)*1000)
-    res["evidence"] = [{"file":p.name, "sha256":digest(p)} for p in sorted(d.iterdir())]
-    with (d/"result.json").open("x") as f:
-        f.write(dump(res))
-    print(f"{case} {res['status']}  {d.relative_to(ROOT)}/result.json")
-    if res["blocker"]:
-        print(res["blocker"])
-    return {"PASS":0,"BLOCKED":3}.get(res["status"],1)
+    head = commit()
+    failure = None
+    stack = None
+    if source is not None:
+        ids = [row["id"] for row in rows]
+        cmd = group_command(cases(), ids)
+        print(rid, *cmd, "覆盖", *ids, flush=True)
+        try:
+            check_source(source)
+            proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                  errors="replace", cwd=ROOT,
+                                  timeout=2400 if rows[0]["environment"] == "postgres" else 900)
+            check_source(source)
+        except (OSError, subprocess.SubprocessError, ValueError) as err:
+            failure = err
+    elif (tuple(row["id"] for row in rows) == technical.STACK_CASES
+          and os.getenv("RECON_LOCAL_TECHNICAL") == "1"):
+        stack = technical.run_checks(technical.STACK_CASES)
+    elif len(rows) != 1:
+        raise ValueError("批量验收须绑定源码清单")
+    statuses = set()
+    for row in rows:
+        case = row["id"]
+        d = EVIDENCE/rid/case
+        d.mkdir(parents=True, mode=0o700)
+        res = dict(case_id=case, task_ids=row["task_ids"], status="NOT_RUN", environment=row["environment"],
+                   commit=head, build_digest=None, command=None, observed=None, expected=row["assertions"],
+                   exit_code=None, started_at=start.isoformat(), elapsed_ms=None, evidence=[], reviewer=None, blocker=None)
+        try:
+            if source is None:
+                acquire(row,d,res,stack)
+            else:
+                res.update(batch_cases=ids, command=" ".join(cmd), source_digest=source)
+                if failure is not None:
+                    raise failure
+                observe_automatic(row,d,res,proc)
+        except (OSError, subprocess.SubprocessError, ValueError) as err:
+            res.update(status="FAIL", observed={"error_type":type(err).__name__})
+            if isinstance(err, SourceInventoryError):
+                res["blocker"] = "发行源码清单缺失、异常或在测试期间发生变化"
+            if isinstance(err, subprocess.CalledProcessError):
+                res.update(exit_code=err.returncode)
+        res["elapsed_ms"] = int((time.monotonic()-tick)*1000)
+        res["evidence"] = [{"file":p.name, "sha256":digest(p)} for p in sorted(d.iterdir())]
+        publish_summary(d/"result.json",dump(res),0o600)
+        print(f"{case} {res['status']}  {d.relative_to(ROOT)}/result.json")
+        if res["blocker"]:
+            print(res["blocker"])
+        statuses.add(res["status"])
+    return 1 if "FAIL" in statuses else 3 if "BLOCKED" in statuses else 0
 
 def attachment_names(items):
     names = set()
@@ -308,8 +368,8 @@ def checked(row,path,review_key=None):
         if not (r.get("observed") and r.get("evidence") and r.get("started_at")):
             raise ValueError("通过记录缺少实际结果、时间或证据")
         if not manual:
-            if (r.get("command") != " ".join(runner(row)) or
-                    type(r.get("exit_code")) is not int or r.get("exit_code") != 0):
+            verify_command(row, r)
+            if type(r.get("exit_code")) is not int or r.get("exit_code") != 0:
                 raise ValueError("自动项缺少有效命令或成功退出码")
             if not {"tests.log","observed.json"}.issubset(files) or "--- PASS: Test" not in (path.parent/"tests.log").read_text():
                 raise ValueError("自动验收缺少测试记录")
@@ -473,17 +533,72 @@ def report(index):
     print(totals)
     return 0
 
+
+def pending_auto(index, records, source):
+    """Use only the latest verified result, from these exact build inputs."""
+    latest = {}
+    for case, result, run, _ in records:
+        if case in MANUAL:
+            continue
+        if case not in latest or run_order(result, run) > run_order(*latest[case]):
+            latest[case] = (result, run)
+    pending = []
+    for case, row in index.items():
+        if case in MANUAL or row["environment"] == "operator":
+            continue
+        item, run = latest.get(case, ({}, None))
+        if (item.get("status") != "PASS" or item.get("source_digest") != source
+                or not summary(row, item, run).get("measurements")):
+            pending.append(case)
+    return pending
+
+
+def automatic(index):
+    source = source_digest()
+    pending = pending_auto(index, verified_records(index), source)
+    print("构建源码", source)
+    for case in index:
+        if case not in MANUAL and case not in pending:
+            print(case, "已有同版实测，跳过")
+    codes = set()
+    for env in ("local", "postgres"):
+        group = [index[case] for case in pending if index[case]["environment"] == env]
+        if not group:
+            continue
+        code = execute_rows(group, source)
+        check_source(source)
+        remaining = pending_auto(index, verified_records(index), source)
+        if not code and any(row["id"] in remaining for row in group):
+            raise ValueError("自动验收结果未通过复核")
+        codes.add(code)
+    if not codes:
+        print("自动验收已完成，未启动测试")
+    return 1 if 1 in codes else 3 if 3 in codes else 0
+
 def main():
     os.umask(0o077)
     EVIDENCE.mkdir(mode=0o700,exist_ok=True)
-    if EVIDENCE.is_symlink():
+    if EVIDENCE.is_symlink() or EVIDENCE.resolve() != EVIDENCE:
         raise ValueError("不接受证据软链接")
     idx=cases()
     if sys.argv[1:] == ["report"]:
         return report(idx)
-    if len(sys.argv)!=2 or sys.argv[1] not in idx:
+    if len(sys.argv)!=2 or (sys.argv[1] not in idx and sys.argv[1] not in ("auto","stack")):
         raise ValueError("请指定 A01–A26")
-    return execute(idx[sys.argv[1]])
+    # Lock the existing private directory. No stale lock file on interruption.
+    fd = os.open(EVIDENCE, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as err:
+            raise ValueError("已有验收执行中，请待其结束后检查已完成项") from err
+        if sys.argv[1] == "auto":
+            return automatic(idx)
+        if sys.argv[1] == "stack":
+            return execute_rows([idx[case] for case in technical.STACK_CASES])
+        return execute(idx[sys.argv[1]])
+    finally:
+        os.close(fd)
 
 if __name__ == "__main__":
     try:

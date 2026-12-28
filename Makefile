@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
-VERSION ?= 1.0.0-rc.1
+VERSION ?= 1.0.0-rc.2
 ARCH ?= amd64
 PROFILE ?= compact
 export GOCACHE ?= $(CURDIR)/.local/go-cache
@@ -28,19 +28,20 @@ test-publish-crash:
 test-worker-pause:
 	@bash ops/test-db.sh worker-pause
 test-lease: test-worker-pause
-test-fault: test-sql test-download test-space test-publish-crash test-worker-pause
+test-fault: test-sql test-download test-space test-publish-crash test-worker-pause test-db
 	@bash ops/test-db.sh upgrade
 	go test -count=1 -v ./tests/fault
-	@bash ops/test-db.sh fault
-test-ingest: test-storage
-	@bash ops/test-db.sh ingest
+test-ingest: test-storage test-db
 	go test -count=1 -v ./internal/ingest
 test-scan: test-calendar
 test-api: test-auth
 	python3 -B contracts/openapi.py --check
 	go test -count=1 ./tests/contract
-test-db test-scan test-lease test-publish test-cases test-delivery test-auth:
-	@bash ops/test-db.sh $(@:test-%=%)
+# Each of these targets requires the same multi-client integration suite.
+# Let Make run it once per invocation, including grouped acceptance runs.
+test-scan test-lease test-publish test-cases test-delivery test-auth: test-db
+test-db:
+	@bash ops/test-db.sh db
 verify: verify-local test-db test-rebuild test-portal
 .PHONY: verify-local
 verify-local: check-dictionary test-config test-storage test-calendar test-contract test-core test-sql test-standalone test-ops test-portal-js test-delivery-package
@@ -54,6 +55,11 @@ verify-local: check-dictionary test-config test-storage test-calendar test-contr
 acceptance: export CASE := $(CASE)
 acceptance:
 	@python3 ops/acceptance.py "$$CASE"
+.PHONY: acceptance-auto acceptance-stack
+acceptance-auto:
+	@python3 -uB ops/acceptance.py auto
+acceptance-stack:
+	@RECON_LOCAL_TECHNICAL=1 python3 -uB ops/acceptance.py stack
 acceptance-report:
 	@python3 ops/acceptance.py report
 .PHONY: acceptance-form acceptance-import

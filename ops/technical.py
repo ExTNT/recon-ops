@@ -9,10 +9,15 @@ import subprocess
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+STACK_CASES = ("A17", "A26")
 
 
-def command(case):
+def command(case, *, stack=False):
     # Inputs never supply executable names or an installed instance address.
+    if type(stack) is not bool or (stack and case not in STACK_CASES):
+        raise ValueError("场景不支持联合浏览器检查")
+    if stack:
+        return ["make", "handover-local", "test-stack"]
     if case=="A17":
         return ["make","test-stack"]
     if case=="A24":
@@ -117,28 +122,47 @@ def measure(case,text):
 
 
 def run(case):
-    args = command(case)
+    return run_checks((case,))[case]
+
+
+def run_checks(ids):
+    stack = ids == STACK_CASES
+    if not stack and len(ids) != 1:
+        raise ValueError("不支持的技术检查组合")
+    args = command(ids[0], stack=stack)
     start = time.monotonic()
-    record = dict(case=case, status="FAIL", command=" ".join(args), environment=environment(case),
-                  started_at=datetime.now(timezone.utc).isoformat(), exit_code=None)
+    stamp = datetime.now(timezone.utc).isoformat()
+    records = {c: dict(case=c, status="FAIL", command=" ".join(args), environment=environment(c),
+                       started_at=stamp, exit_code=None) for c in ids}
+    if stack:
+        for record in records.values():
+            record["stack_pair"] = True
     try:
         env = {k:v for k,v in os.environ.items() if not k.startswith("E2E_") or k=="E2E_CHROMIUM"}
         p = subprocess.run(args,cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                            text=True, errors="replace", timeout=900)
-        record["exit_code"] = p.returncode
-        if p.returncode:
-            record["status"] = "BLOCKED" if "BLOCKED" in p.stdout else "FAIL"
-        else:
-            measured,extra=measure(case,p.stdout)
-            for filename,artifact in artifacts(case).items():
-                with (ROOT/artifact).open('rb') as fd:
-                    record[filename] = hashlib.file_digest(fd,'sha256').hexdigest()
-            record.update(status="PASS", observed=measured, **extra)
-    except (OSError,ValueError,subprocess.SubprocessError) as exc:
+    except (OSError, subprocess.SubprocessError) as exc:
         # Never retain command output, browser bodies or error text.
-        record["failure"] = type(exc).__name__
-    record['elapsed_ms'] = int((time.monotonic()-start)*1000)
-    return record
+        for record in records.values():
+            record["failure"] = type(exc).__name__
+    else:
+        for case, record in records.items():
+            record["exit_code"] = p.returncode
+            if p.returncode:
+                record["status"] = "BLOCKED" if "BLOCKED" in p.stdout else "FAIL"
+                continue
+            try:
+                measured,extra=measure(case,p.stdout)
+                for filename,artifact in artifacts(case).items():
+                    with (ROOT/artifact).open('rb') as fd:
+                        record[filename] = hashlib.file_digest(fd,'sha256').hexdigest()
+                record.update(status="PASS", observed=measured, **extra)
+            except (OSError, ValueError) as exc:
+                record["failure"] = type(exc).__name__
+    elapsed = int((time.monotonic()-start)*1000)
+    for record in records.values():
+        record["elapsed_ms"] = elapsed
+    return records
 
 
 def checked(record, path):
@@ -173,8 +197,9 @@ def checked(record, path):
         if case not in lab_record.ACTIONS[lab_record.validate(data)]:
             raise ValueError("客机证据场景不匹配")
         return
+    expected_command = command(case, stack=proof.get("stack_pair", False))
     if (proof.get('status') not in ('PASS','BLOCKED','FAIL') or
-            proof.get('environment')!=environment(case) or proof.get('command')!=" ".join(command(case))):
+            proof.get('environment')!=environment(case) or proof.get('command')!=" ".join(expected_command)):
         raise ValueError("技术实测身份不符")
     if proof['status']=='PASS':
         expected=set(artifacts(case))

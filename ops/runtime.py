@@ -14,6 +14,35 @@ from workloads import job_state
 ROOT = Path(__file__).resolve().parents[1]
 HOST = Path("/etc/recon")
 CONTROLLERS = {"Deployment", "StatefulSet", "CronJob"}
+INVENTORY_RESOURCES = ("deployments", "statefulsets", "cronjobs", "jobs", "configmaps",
+                       "services", "pods", "networkpolicies", "pvc", "pv", "serviceaccounts")
+
+
+def read_inventory(client):
+    """Read the Job objects as well as their Pods. Suspended Jobs may have no Pod."""
+    try:
+        raw = subprocess.check_output([*client, "--request-timeout=45s", "get",
+                                       ",".join(INVENTORY_RESOURCES), "-o", "json"], timeout=60)
+        data = json.loads(raw)
+    except subprocess.TimeoutExpired:
+        raise SystemExit("BLOCKED runtime inventory timed out after 60 seconds") from None
+    except (OSError, subprocess.CalledProcessError, ValueError, RecursionError):
+        raise SystemExit("BLOCKED cannot read runtime inventory") from None
+    require(isinstance(data, dict) and data.get("kind") == "List"
+            and isinstance(data.get("items"), list) and data["items"], "bad inventory list")
+    return data["items"]
+
+
+def running_work(actual, phase):
+    visible = [obj for obj in actual if obj["kind"] == "Pod"
+               and obj.get("status", {}).get("phase") not in ("Failed", "Succeeded")]
+    pending = [obj for obj in actual if obj["kind"] == "Job" and job_state(obj) == "Pending"]
+    if phase in ("frozen", "prepared"):
+        require(not pending, "unfinished Jobs during change")
+        require(not any(p["metadata"].get("labels", {}).get("app") == "scan" or
+                        any(r.get("kind") == "Job" for r in p["metadata"].get("ownerReferences", []))
+                        for p in visible), "unfinished Job Pods during change")
+    return visible, pending
 
 
 def identity(document):
@@ -128,14 +157,7 @@ def verify(desired, actual, pins, phase, nginx, metrics_ip):
     source = (ROOT/"deploy/nginx/recon.conf").read_text()
     expected = source.replace("@IP@",portal).replace("@TLS@","/etc/recon").replace("@STATE@","/var/lib/recon/nginx")
     require(nginx == expected, "stale nginx upstream or configuration")
-    visible = [obj for obj in actual if obj["kind"]=="Pod"
-               and obj["status"].get("phase") not in ("Failed","Succeeded")]
-    pending = [obj for obj in actual if obj["kind"]=="Job" and job_state(obj)=="Pending"]
-    if phase in ("frozen", "prepared"):
-        require(not pending, "unfinished Jobs during change")
-        require(not any(p["metadata"].get("labels",{}).get("app")=="scan" or
-                        any(r.get("kind")=="Job" for r in p["metadata"].get("ownerReferences",[]))
-                        for p in visible), "unfinished Job Pods during change")
+    visible, pending = running_work(actual, phase)
     for key, doc in target.items():
         kind, name = key
         controller = deployed[key]
@@ -191,10 +213,9 @@ def main(phase):
     version = (ROOT/"version").read_text().strip()
     desired = list(yaml.safe_load_all(subprocess.check_output(
         [sys.executable,ROOT/"ops/render.py",profile,node,instance,version],text=True,timeout=90)))
-    raw = subprocess.check_output(["/usr/local/bin/k3s","kubectl","--kubeconfig=/etc/rancher/k3s/k3s.yaml",
-        "-n","recon","--request-timeout=45s","get","deployments,statefulsets,cronjobs,configmaps,services,pods,networkpolicies,pvc,pv,serviceaccounts",
-        "-o","json"], timeout=60)
-    count = verify(desired,json.loads(raw)["items"],json.loads((ROOT/"images.lock.json").read_text()),
+    actual = read_inventory(["/usr/local/bin/k3s","kubectl","--kubeconfig=/etc/rancher/k3s/k3s.yaml",
+                             "-n","recon"])
+    count = verify(desired,actual,json.loads((ROOT/"images.lock.json").read_text()),
                    phase,(HOST/"nginx.conf").read_text(),Path("/etc/recon-metrics-ip").read_text().strip())
     print(f"runtime {version} {phase} verified {count} controllers, image IDs, volumes, policies, settings and local routing")
 

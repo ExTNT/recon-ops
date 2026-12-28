@@ -1,6 +1,6 @@
 # recon-ops 命令速查
 
-默认在源码根目录以普通用户执行。版本默认 1.0.0-rc.1，目标 linux/amd64。自动验证不得使用正式数据、默认集群上下文或实际投递对象。BLOCKED 为缺少前提，make 返回非零。
+默认在源码根目录以普通用户执行。版本默认 1.0.0-rc.2，目标 linux/amd64。自动验证不得使用正式数据、默认集群上下文或实际投递对象。BLOCKED 为缺少前提，make 返回非零。
 
 |make 目标|依赖与权限|操作和输出|
 |---|---|---|
@@ -37,8 +37,8 @@
 |test-k3s-check、test-k3s-load|专用测试机、普通账号、允许启动受限临时单元、cgroup v2、至少 30 GiB 空闲|[隔离 K3s](../tests/bench/README.md#本机隔离-k3s)。前者从空目录验证运行时及业务闭环的准备条件。后者在同一次运行中继续实测五批日终对账并复算。禁止在生产机执行|
 |test-load|test-stack 所需 Linux 工具、pg_stat_statements，工作区 30 GiB 空闲|新建私有服务并执行 5 轮 HTTP、数据库和磁盘负载，结果写入 tests/bench/service-时间.ndjson，清理测试数据|
 |test-stack|非 root、PG16、Nginx、JDK17、Maven、Tomcat 10.1、Playwright、Chromium、certutil、Node、Go|一次性 PostgreSQL、真实后端与 HTTPS 门户，核对两次签收、库内状态和普通日志。见 docs/portal.md|
-|test-monitoring VERSION=1.0.0-rc.1|test-images 依赖、PyYAML 和同版本监控镜像|离线启动 PostgreSQL、Prometheus、Alertmanager，核对实际 ApiDown、API 恢复、告警解除和指标，再执行镜像恢复测试|
-|test-images VERSION=1.0.0-rc.1|已构建同版本 Docker 镜像、Python、Docker|无外网、无宿主监听的容器测试，运行数据库、Go、Tomcat、pgBackRest 全备和 WAL 指定点恢复|
+|test-monitoring VERSION=1.0.0-rc.2|test-images 依赖、PyYAML 和同版本监控镜像|离线启动 PostgreSQL、Prometheus、Alertmanager，核对实际 ApiDown、API 恢复、告警解除和指标，再执行镜像恢复测试|
+|test-images VERSION=1.0.0-rc.2|已构建同版本 Docker 镜像、Python、Docker|无外网、无宿主监听的容器测试，运行数据库、Go、Tomcat、pgBackRest 全备和 WAL 指定点恢复|
 |test-deploy、test-entry-local、test-alerts、test-backup、test-ops|Python 3.11+、PyYAML、kubectl、Nginx、OpenSSL、ShellCheck、PG16|临时目录渲染、语法、证书、巡检、损坏和 WAL 标记回归，无现场变更|
 |verify-local|以上本地工具、Go 竞态支持|非破坏性验证、静态检查及 Git 差异检查|
 |verify|verify-local、Unix 套接字、JDK 17 和 Maven|另跑独立数据库服务和正式门户构建|
@@ -51,7 +51,7 @@
 |source-package|Linux amd64、Go、Python、tar、Git 索引或原始工程包清单、WAR 或显式传入 RELEASE_DIR|只从清单暂存源码并编译，在 dist 生成工程组件归档与摘要，含 Go 的 OCI 镜像。传入 RELEASE_DIR 时使用其中的 WAR 并逐字节比对程序、核对源码|
 |verify-components|普通用户、Go、Python 3.12+、PG16、已生成的本地工程包|私有目录解包、清单与物料核对、禁用 Go 代理重建程序并重放 A10、SQL 和串行链路|
 |maven-cache|锁定的 JAR 与 POM 已在 RECON_MAVEN_REPO 或 ~/.m2/repository|只打包清单所列文件并重验摘要，输出 dist/recon-maven-版本.tar.gz|
-|build-release VERSION=1.0.0-rc.1 ARCH=amd64|专用构建端、Git 索引或原始工程包清单、Docker、JDK 17、Maven 缓存、kubectl、受信 OFFLINE_DIR|从同一份源码快照构建程序和五个镜像，生成 dist/recon-ops-*。不复用或覆盖同名发行包|
+|build-release VERSION=1.0.0-rc.2 ARCH=amd64|专用构建端、Git 索引或原始工程包清单、Docker、JDK 17、Maven 缓存、kubectl、受信 OFFLINE_DIR|从同一份源码快照构建程序和五个镜像，生成 dist/recon-ops-*。不复用或覆盖同名发行包|
 |verify-offline PROFILE=compact、test-entry|专用隔离机 root、RECON_ISOLATED_INSTANCE，首项还需 OFFLINE_PACKAGE|只读核对已安装实例、镜像、证书与入口，现场证据另存|
 |test-e2e|Playwright、Chromium、受信 CA、E2E_CONFIG 和 E2E_INSTANCE|在合成 TEST01 实例写入业务、下载与签收。禁止生产运行|
 |test-rebuild|普通用户、PostgreSQL 16、Go、Python|两个私有 Unix 套接字和全新数据库集群，验证双修订账目、文件与报告归属、全部表的二进制比对、旧会话吊销和授权，拒绝占用库及篡改传输。纳入 verify|
@@ -68,10 +68,14 @@
 
 ## 按版本复用已完成的测试
 
+若需完整验证自动场景，运行 `make acceptance-auto`。它先逐件核对已有记录、附件、源码与实测字段，跳过相同构建输入下最新已通过的编号。一个执行目录同一时间只允许一个验收写入进程。无需删除锁文件。若上次中断，保留 `evidence/` 再执行同一命令。
+
+该入口只覆盖 A01–A16、A21。按本地核算、数据库两组执行，共享组内重复的 Make 依赖。每个编号都必须单独找到对应的实测值并满足验收断言。同组共用运行号和起始时间，`result.json` 中用 `batch_cases` 列出本组，`command` 记录实际的完整命令，用时包含共同准备和核对，不能把组内时长相加。归档每一项后再发布汇总。没有合格原始记录时，离线接收方使用下方只读复核方式。
+
 有完整 Git 历史和原始 `evidence/` 的执行机从此处开始。只持有交付包时，按[离线接收核对单](../runbooks/receive.md#复算本次工程测试覆盖)检查，避免在空目录重算验收报告。
 
 ```bash
-check=(python3 -B tests/verification/completion.py --version 1.0.0-rc.1 --prior 1.0.0-lab.29)
+check=(python3 -B tests/verification/completion.py --version 1.0.0-rc.2 --prior 1.0.0-rc.1)
 "${check[@]}" --case A20
 ```
 
@@ -86,7 +90,7 @@ check=(python3 -B tests/verification/completion.py --version 1.0.0-rc.1 --prior 
 |A20|同一版、同配置五批完整日志|负载、发行介质或环境不符。核对原始日志无需重新压测|
 |A23|同版三台隔离客机的全备、WAL 回放、重建、交接结果|恢复链、介质或必需核验缺失。物理设备证明单列|
 
-每次新增结果后用 `"${check[@]}" --record --case A20` 登记相应编号，替换示例中的 A20。登记会从所有最新实测汇总生成[版本标记](results/tested-1.0.0-rc.1.json)，包括失败或不完整的运行。若已有结果完全一致，文件保持原样。`make acceptance CASE=…` 仍是显式执行单项测试或导入技术记录的入口。每次调用它都会创建新的运行号。不得使用旧版通过记录覆盖新一轮失败，工程验证与独立签字分开。
+每次新增结果后用 `"${check[@]}" --record --case A20` 登记相应编号，替换示例中的 A20。登记会从所有最新实测汇总生成版本标记 `docs/results/tested-1.0.0-rc.2.json`，包括失败或不完整的运行。若已有结果完全一致，文件保持原样。`make acceptance CASE=…` 仍是显式执行单项测试或导入技术记录的入口。每次调用它都会创建新的运行号。不得使用旧版通过记录覆盖新一轮失败，工程验证与独立签字分开。
 
 ## 隔离测试与证据登记
 
@@ -98,11 +102,11 @@ A20 可复用已完成第二版采样的五批测量。指定 `QUALIFY_DIR` 为�
 
 ### 影子和交接的隔离技术检查
 
-在安装了构建和测试依赖的非 root 开发目录中运行。未设置 `RECON_LOCAL_TECHNICAL` 时 A24、A26 只生成现场核对表。
+在安装了构建和测试依赖的非 root 开发目录中运行。先按版本查 A17、A24、A26。两项浏览器实测都缺失时，用 `make acceptance-stack` 一次执行 `handover-local test-stack`。A17、A26 各自产生核对表和 `technical.json`，实测注明 `stack_pair=true`。只缺一项时使用原来的 `make acceptance CASE=A17` 或 `make acceptance CASE=A26 RECON_LOCAL_TECHNICAL=1`。单项执行 A24、A26 时不设置 `RECON_LOCAL_TECHNICAL` 只会生成现场核对表。
 
 ```sh
 make acceptance CASE=A24 RECON_LOCAL_TECHNICAL=1
-make acceptance CASE=A26 RECON_LOCAL_TECHNICAL=1
+make acceptance-stack
 make acceptance-report
 ```
 

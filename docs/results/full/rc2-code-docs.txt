@@ -1,0 +1,2 @@
+计划索引检查失败 P08 验证命令不符
+make: *** [Makefile:16: check-plan] Error 1

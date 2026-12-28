@@ -582,6 +582,23 @@ class Operations(unittest.TestCase):
         read(job|dict(status={'conditions':[{'type':'Failed','status':'True'},
                                              {'type':'Complete','status':'True'}]}),valid=False)
 
+    def test_runtime_inventory_includes_drain_resources(self):
+        resources = set(runtime.INVENTORY_RESOURCES)
+        self.assertEqual(len(resources), len(runtime.INVENTORY_RESOURCES))
+        self.assertEqual(resources, {"cronjobs","jobs","deployments","pods","statefulsets","configmaps",
+                                     "services","networkpolicies","pvc","pv","serviceaccounts"})
+        self.assertNotIn("secrets", resources)
+        for state in ("frozen", "prepared"):
+            for status in ({}, {"failed":1}, {"terminating":1, "conditions":[{"type":"Failed","status":"True"}]}):
+                with self.subTest(state=state, status=status), self.assertRaisesRegex(SystemExit, "unfinished Jobs"):
+                    runtime.running_work([{"kind":"Job","status":status}], state)
+            for result in ("Complete","Failed"):
+                done={"kind":"Job","status":{"conditions":[{"type":result,"status":"True"}]}}
+                self.assertEqual(runtime.running_work([done],state),([],[]))
+                pod={"kind":"Pod","metadata":{"ownerReferences":[{"kind":"Job"}]}}
+                with self.assertRaisesRegex(SystemExit, "unfinished Job Pods"):
+                    runtime.running_work([done,pod],state)
+
     def test_resolved_runtime(self):
         for profile in ('compact','standard'):
             raw=subprocess.check_output([sys.executable,'ops/render.py',profile,'node01','test_day','1.2.3'])

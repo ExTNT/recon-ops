@@ -2,7 +2,7 @@
 
 系统核对 A、B 两侧独立导出的成交明细。逐笔识别同键差异和单边记录，分币种及证券检查守恒。经独立复核后才发布，领取和签收分别留痕。更正使用新修订，历史报告与回执保留。系统没有写回上游、交易或资金操作接口。
 
-**交付范围**　候选版本 1.0.0-rc.1，交付源码、单机离线安装包、运维手册和工程验收记录。本次免做目标主机部署、独立物理介质演练、五个真实业务日的影子核对及独立人工签收。正式输出保持停用。[验收报告](docs/acceptance.md#本次工程交付范围)区分工程实测与生产准入。
+**交付范围**　候选版本 1.0.0-rc.2，交付源码、单机离线安装包、运维手册和工程验收记录。本次免做目标主机部署、独立物理介质演练、五个真实业务日的影子核对及独立人工签收。正式输出保持停用。[验收报告](docs/acceptance.md#本次工程交付范围)区分工程实测与生产准入。
 
 Fedora 44 空白客机已完成 K3s 断网安装、浏览器双修订签收、升级、回退及原盘重启。[实测记录](docs/lab-validation.md)列明各次构建和恢复范围。任务与验证入口见[工单台账](docs/progress.md)。以后若要上线，先核对[现场条件](docs/known-limitations.md)。
 
@@ -39,7 +39,7 @@ make acceptance-report
 
 ## 安装与使用
 
-1. 先通过独立渠道核对发行摘要，再在专用主机解开 `recon-ops-1.0.0-rc.1-linux-amd64.tar.gz`，从解包目录执行 `sha256sum -c CHECKSUMS`。按[安装手册](runbooks/install.md)准备证书、授时、卷和变更记录。只有重新制作发行介质时才需要构建机。
+1. 先通过独立渠道核对发行摘要，再在专用主机解开 `recon-ops-1.0.0-rc.2-linux-amd64.tar.gz`，从解包目录执行 `sha256sum -c CHECKSUMS`。按[安装手册](runbooks/install.md)准备证书、授时、卷和变更记录。只有重新制作发行介质时才需要构建机。
 2. 完整发行包在单台 Fedora 44 amd64 主机上离线安装。先执行 `ops/install.sh` 只读预检，确认实例、独立介质、空数据目录和证书后才可显式初始化。禁止在已有集群上运行首装。首次安装保持调度、Worker 和发件关闭。
 3. 通过[身份手册](docs/rbac.md)交接独立凭据。访问本机 `https://127.0.0.1:8443/ops/`，由管理员录入版本化配置、另一位复核人批准。未经确认的正式范围停用。合成固件只供 TEST 范围使用。参照[门户手册](docs/portal.md)和[状态迁移](docs/state-transitions.md)操作。
 4. 故障处置按[告警](runbooks/alerts.md)、[失败定位](runbooks/failures.md)、[备份](runbooks/backup.md)、[恢复](runbooks/recovery.md)执行。变更前核对[影子运行](docs/shadow/baseline.md)、[切换](runbooks/change.md)、[回退](runbooks/rollback.md)和[交接](runbooks/handover.md)。
@@ -57,7 +57,7 @@ make acceptance-report
 
 ## 交付物校验
 
-收到整套 `recon-transfer-1.0.0-rc.1-linux-amd64.tar` 时先[确认传输包](runbooks/receive.md#收到单个传输包时)。解开后，从 `RECEIPT.md` 查看本次接收核对结果。安装包、离线依赖、工程源码、回退材料和验收索引均在同级的交付子目录中。
+收到整套 `recon-transfer-1.0.0-rc.2-linux-amd64.tar` 时先[确认传输包](runbooks/receive.md#收到单个传输包时)。解开后，从 `RECEIPT.md` 查看本次接收核对结果。安装包、离线依赖、工程源码、回退材料和验收索引均在同级的交付子目录中。
 
 按[离线接收清单](runbooks/receive.md)核对 `dist/recon-delivery-版本-linux-amd64/`。从独立渠道取得并核对 SHA256SUMS 自身的摘要，再在该目录执行 `sha256sum -c SHA256SUMS`。交付目录内有当前与回退发行包、源码与工程制品、离线 Maven 依赖、Git 历史、验收汇总和脱敏索引。`make verify-delivery` 还会在私有临时目录核对各包之间的对应关系。
 
