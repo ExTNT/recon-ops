@@ -1,0 +1,42 @@
+Mon Dec 28 10:15:05 UTC 2026
+A17 待核 LOCAL 20261228T035344.216050Z-e4f9e993
+版本 1.0.0-rc.2 验收原始状态 {'NOT_RUN': 0, 'PASS': 17, 'FAIL': 0, 'BLOCKED': 9}
+工程测试已核对 17 项，共 26 项
+需要复查 A17
+A26 待核 LOCAL 20261228T035449.135006Z-e8a7d507
+版本 1.0.0-rc.2 验收原始状态 {'NOT_RUN': 0, 'PASS': 17, 'FAIL': 0, 'BLOCKED': 9}
+工程测试已核对 17 项，共 26 项
+需要复查 A26
+A17 隔离技术实测 PASS 独立复核待办
+A17 BLOCKED  evidence/20261228T101506.882974Z-01f949f0/A17/result.json
+需授权人员复核门户、下载、脱敏和日志
+A26 隔离技术实测 PASS 独立复核待办
+A26 BLOCKED  evidence/20261228T101506.882974Z-01f949f0/A26/result.json
+需另一位值班人员按手册独立演练并签收
+make: *** [Makefile:62: acceptance-stack] Error 3
+evidence/20261228T101506.882974Z-01f949f0/A17/result.json BLOCKED PASS
+{'browser': '159.0.8154.112', 'revisions': 2, 'receipts': 2, 'first': 'DIFF', 'second': 'MATCHED', 'stale_approval_guarded': True, 'resumed': False, 'audited_views': 12, 'privacy': {'gateway_json': 179, 'cookie_checks': 12, 'report_parts': 8, 'log_files': 12, 'log_lines': 347, 'receipt_reloads': 2, 'api_logout_checked': True, 'unauthorized_download_denied': True}}
+evidence/20261228T101506.882974Z-01f949f0/A26/result.json BLOCKED PASS
+{'synthetic': True, 'test_batches': 2, 'duplicate': 1, 'wrong_version': 0, 'wrong_mode': 0, 'premature': 0, 'document_count': 27}
+A17 and A26 share one verified browser execution with identical artifact hashes
+A17 完成 LOCAL 20261228T101506.882974Z-01f949f0
+版本 1.0.0-rc.2 验收原始状态 {'NOT_RUN': 0, 'PASS': 17, 'FAIL': 0, 'BLOCKED': 9}
+工程测试已核对 19 项，共 26 项
+A26 完成 LOCAL 20261228T101506.882974Z-01f949f0
+版本 1.0.0-rc.2 验收原始状态 {'NOT_RUN': 0, 'PASS': 17, 'FAIL': 0, 'BLOCKED': 9}
+工程测试已核对 19 项，共 26 项
+A24 待核 LOCAL 20261228T035437.808260Z-1afd7ee4
+版本 1.0.0-rc.2 验收原始状态 {'NOT_RUN': 0, 'PASS': 17, 'FAIL': 0, 'BLOCKED': 9}
+工程测试已核对 19 项，共 26 项
+需要复查 A24
+A24 隔离技术实测 PASS 独立复核待办
+A24 BLOCKED  evidence/20261228T101602.019349Z-9bddc00a/A24/result.json
+需五个连续有效业务日的独立人工复核
+make: *** [Makefile:57: acceptance] Error 3
+evidence/20261228T101602.019349Z-9bddc00a/A24/result.json BLOCKED PASS
+{'synthetic': True, 'valid_days': 5, 'first_day': '2024-01-04', 'last_day': '2024-01-10', 'differences': 10, 'shadow_reports': 1, 'dispatched': 0, 'receipts': 0, 'reviewed_mapping': True, 'eligible_after_invalidation': 3}
+A24 完成 LOCAL 20261228T101602.019349Z-9bddc00a
+版本 1.0.0-rc.2 验收原始状态 {'NOT_RUN': 0, 'PASS': 17, 'FAIL': 0, 'BLOCKED': 9}
+工程测试已核对 20 项，共 26 项
+NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9
+Mon Dec 28 10:16:12 UTC 2026
