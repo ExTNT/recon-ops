@@ -31,6 +31,19 @@
 
 在干净工作区使用提交 `563720c` 执行每个自动场景的 `make acceptance CASE=编号`。第一次完整复核时，144 份受控记录中 A01–A16 和 A21 的最新结果全部对应同一构建源码清单，SHA-256 为 `ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5`。[逐项记录](results/full/src3-rc-cases.txt)列出运行号、环境、耗时和结果文件摘要。核对命令输出见[调度、发布和更正](results/full/src3-rc-a01.txt)、[接入、故障、权限和签收](results/full/src3-rc-a03.txt)及[逐笔核算](results/full/src3-rc-core.txt)。交接时再将这些记录与发行包内 `SOURCE.sha256` 的摘要逐项核对。
 
+### 候选包与实测文件
+
+`1.0.0-rc.1` 由提交 `09f96ce` 制作。[逐文件检查](results/full/rc1-media-inventory.txt)核对了 1303 个普通文件、53 个目录和 53 个所有者可执行文件。包内有 664 项构建输入，候选包与试验用回退包 `1.0.0-lab.29` 的 23 份迁移文件及存储布局完全一致。[镜像测试](results/full/rc1-images.txt)实际启动服务并执行重复迁移、JSP、就绪检查、指标采集、全备、取回 WAL 和按时间点恢复。容器仅用隔离回环，宿主 IPv4 转发仍关闭。
+
+|核对对象|SHA-256|
+|---|---|
+|`recon-ops-1.0.0-rc.1-linux-amd64.tar.gz`|`98f190832c5c36eaa7ef74e2d02324cb0b93ea1c9e22a03259df0e199bc5e29d`|
+|候选版 CHECKSUMS|`62fb6f82e1c96e7a538a136a74fd512862abc184be9584042d30fa35b06d63b6`|
+|候选版 SOURCE.sha256|`e7a5423411a4aa944f83809440fb3ec228782d5e3b3cfa01c4ec1b5db6cb4432`|
+|回退版 CHECKSUMS|`1ceafab4a9a836ed750702ea7f4542b69e2cb7eead4e7e9afbdc796c20ce356f`|
+
+[本地实测](results/full/rc1-manual.txt)按编号执行 A17、A24 和 A26。[逐个复核](results/full/rc1-local-bindings.txt)时，用原运行号和结果摘要关联 Go、WAR、影子查询、核对程序、测试数据生成器、交接查询及脚本。10 次文件比对全部一致，执行时 27 份交接文件与同版发行包内清单一致。后续新增验收报告以最终交接的 Git 和工程包为准。日志里的 `Error 3` 表示按照流程保留人工复核项，隔离技术检查的退出码和结果另行验证。
+
 ### 验收矩阵
 
 |场景|状态|实际结果与剩余条件|
@@ -39,16 +52,16 @@
 |A07、A08|PASS|[独立 PostgreSQL 服务](results/full/takeover-race.txt)上运行双扫描、人工补跑和 20 个竞争者。[暂停独立进程](results/full/worker-pause-verify.txt)等待原租约到期，接管发布后唤醒旧进程。旧令牌五条路径均被拒绝，批准重放后仍只有一份报告、一条发件记录。|
 |A09–A11|PASS|[候选源码实测](results/full/src3-rc-core.txt)覆盖乱序、抵消、单边、币种及证券守恒。另以[独立 SQL 查询](results/full/src-keys-checks.txt)逐笔比对 82 条差异，包括同键六处不同和 38 位整数。|
 |A12–A16|PASS|真实 PostgreSQL 16 及 Go HTTP 处理器，覆盖[故障重试](results/full/src3-rc-a07-a12.txt)、[审批和越权拒绝](results/full/src3-rc-a13-a16.txt)、更正与意见保留、[签收与重放](results/full/src3-rc-a08-a15.txt)。中断下载后的首次签收被拒绝。|
-|A17|BLOCKED|[空机日志采样](results/full/cold2-privacy.txt)及[最新门户和下载脱敏检查](results/full/renew-a17-a24.txt)通过，安全复核人尚未核对目标环境的接口、日志和下载路径。|
+|A17|BLOCKED|[候选版技术检查](results/full/rc1-manual.txt)通过，核对 179 次 JSON 响应、12 个日志文件共 347 行、8 个报告文件、退出后令牌拒绝和越权下载拒绝。独立安全复核本次免做。|
 |A18|BLOCKED|[空机断网安装及浏览器流转](lab-validation.md)通过，目标主机的信任链、发行摘要与独立复核记录待补。|
 |A19|BLOCKED|隔离环境 lab.5 与 lab.6 双向切换保留业务账与待审批记录。未提供上一个正式包或其数据副本。见[V01、V02](changes.md)。|
 |A20|BLOCKED|[非特权 K3s 五批](../tests/bench/README.md)达标，三轮峰值中最慢 187.142 秒。[K3s 纯软件仿真](results/full/cold3-peaks.json)三轮峰值均 FAIL。专用主机实测与容量批准仍待完成。|
 |A21|PASS|临盘配额 1 字节时触发 RESOURCE_LIMIT 和告警，恢复到 64 MiB 后同批成功。[分别耗尽字节和 inode](results/full/src3-rc-a03.txt)时，释放后各成功重试一次。另在[隔离 K3s](../tests/fixtures/lab/reboot.txt)将临盘可用比例压至 13%，恢复后自动重试成功。|
 |A22|BLOCKED|[原盘首次演练](results/full/cold2-reboot.txt)用时 352 秒。[lab.12 复测](../tests/fixtures/lab/reboot.txt)303.46 秒恢复读写，349.75 秒完成追补及回执核验。待目标主机复核。|
 |A23|BLOCKED|[lab.21 三机重建](results/full/lab21-rebuild.json)关闭源机后 2224.40 秒内完成只读回放、新库接管、两批核算和关机，停机时共同点距当时 65 秒。宿主物理介质共享，无正式 RPO 或 RTO 结论。|
-|A24|BLOCKED|[五个合成日的核对及冻结目标配置](results/full/renew-a17-a24.txt)通过。缺双方确认的口径、授权的独立基准及连续五个有效业务日的人工对照。|
+|A24|BLOCKED|[五个合成日](results/full/rc1-manual.txt)检出 10 条差异，1 份影子报告，发件与签收均为 0。更正导致原对照失效后仅剩 3 天合格。真实日历、授权基准及独立五日对照本次免做。|
 |A25|BLOCKED|[V06 测试范围排空及恢复](results/full/cold2-cutover.txt)用时 133 秒，V07 尚无获批窗口及输出归属。|
-|A26|BLOCKED|[27 份交接文件及两次 TEST 签收](results/full/handover-a26.txt)已检查。[签名与清单错配测试](results/full/handover-bind3.txt)通过。缺正式两批观察、独立值班员操作记录和签字。|
+|A26|BLOCKED|[候选版 27 份交接文件及两批 TEST](results/full/rc1-manual.txt)已检查，错误版本、错误环境和过早签收均为 0。[签名与清单错配测试](results/full/handover-bind3.txt)通过。独立值班员交接及签字本次免做。|
 
 [九个无现场条件的入口](results/full/src2-rc-no-target.txt)均在业务操作前返回 BLOCKED。现场项执行 `make acceptance CASE=…` 生成核对清单，A17 还会执行隔离服务脱敏复测。`make acceptance-report` 按运行号核实命令、实际结果、复核及证据摘要。受控日志单独保存。复核所需材料及责任人见[限制清单](known-limitations.md)。
 

@@ -1,0 +1,11 @@
+Mon Dec 28 03:52:03 UTC 2026
+#9 unpacking to localhost/recon/portal:1.0.0-rc.1 0.0s done
+#9 DONE 0.3s
+release inventory, SBOM and image configuration digests verified
+98f190832c5c36eaa7ef74e2d02324cb0b93ea1c9e22a03259df0e199bc5e29d  dist/recon-ops-1.0.0-rc.1-linux-amd64.tar.gz
+1.0.0-rc.1 media ready
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+WARNING: IPv4 forwarding is disabled. Networking will not work.
+{"boot_id":"[removed]","frozen":true,"instance_id":"test-replacement","reason":"REBUILT","singleton":true,"version":2}
+PASS image startup, repeated migrations, JSP, portal readiness, metrics, full backup, WAL retrieval, PITR recon_20261228T035336Z, independent SQL assertions
+Mon Dec 28 03:54:32 UTC 2026
