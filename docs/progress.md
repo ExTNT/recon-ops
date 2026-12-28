@@ -61,8 +61,8 @@
 
 1. 核对当前 Git 历史、[原始要求](../单机证券日终对账平台_Codex生产级详细开发计划.md)、[验收记录](acceptance-results.md)和[未闭项](known-limitations.md)。新接收的交付物按[离线接收核对单](../runbooks/receive.md)执行。从可信渠道取得外层清单摘要，进入 `dist/recon-delivery-版本-linux-amd64/` 核验清单和全部文件，在新的工作目录克隆该目录内的 `recon-ops.bundle`，再运行 `make verify-delivery`。
 2. [接收方核对验收索引](../runbooks/handover.md#导出和复核验收索引)用 `make verify-evidence`。索引不含受控原始记录。仅在保有原始 `evidence/` 的执行机用 `make acceptance-report` 从原始记录重算。接收方如要复测，应先保留收到的汇总，在新工作副本保管本次证据。空目录重算会将既有汇总替换为未执行状态。
-3. 从工程源码根目录运行 `make check-plan`，对照 Git 提交和 `delivery.json` 中的构建清单摘要。先核实最近一次失败和适用范围，再从依赖具备的首个未闭项继续。按[复测命令](commands.md)运行 `make verify-local test-fault handover-local`。独立 PostgreSQL 和浏览器复测用 `make test-db test-lease test-stack`。升级或迁移须同时保留变更前的发布介质和核对记录。
-4. 依[安装手册](../runbooks/install.md)核对工具链和受信离线输入。在构建机执行 `make verify`、`make reproduce`，改动源码须另取新版本构建。按[隔离环境说明](../tests/lab/README.md)复测无缓存安装、回退、重启和重建。专用 TEST 实例按[压测说明](../tests/bench/README.md)执行 `make qualify`。跟踪 [V01–V07](changes.md)，缺证据时保持未通过。
+3. 从工程源码根目录运行 `make check-plan`，对照 Git 提交和 `delivery.json` 中的清单摘要。先[查已完成的版本与场景](commands.md#按版本复用已完成的测试)。如果中断时已有完整结果，先验证并登记。对尚未通过的项，查明失败原因和实际影响范围后再安排补测。保留变更前的发布介质与核对记录。
+4. 新版本按[安装手册](../runbooks/install.md)核对工具链和离线输入，再根据改动选择测试。完整构建验证用 `make verify` 与 `make reproduce`。按[隔离环境说明](../tests/lab/README.md)选择能覆盖所需场景的演练。在专用 TEST 实例按[压测说明](../tests/bench/README.md)完成目标负载。跟踪 [V01–V07](changes.md)，缺证据时保持未通过。
 5. 仅在另行开展现场上线工作时，审核生产与影子范围隔离、获批基准、连续五个有效日的独立核对、切换与回撤窗口。正式切换只在独立授权后执行，切换后观察两个完整业务批次并由另一位值班人员办理交接。
 
 ## 多连接和空机验证
@@ -340,3 +340,4 @@
 - P05、P19–P23、P30，2026-12-28 03:54 UTC。`1.0.0-rc.1` 标记 `make build-release`、`make test-images` 及压缩包逐文件检查完成。见[镜像与恢复](results/full/rc1-images.txt)和[回退介质兼容检查](results/full/rc1-media-inventory.txt)。候选介质固定，不随测试报告更新而重制。
 - P17、P18、P26–P28、P30，`RECON_LOCAL_TECHNICAL=1 make acceptance CASE=…` 顺序执行 A17、A24、A26。每项完成即在[标记文件](results/tested-1.0.0-rc.1.json)登记。[三项实测](results/full/rc1-manual.txt)及[十次文件比对和 27 个交接文件清单](results/full/rc1-local-bindings.txt)通过。当前 20 项工程测试完成，仍有 6 项需绑定候选实装介质。独立现场签收按约定免做。
 - P10–P12、P17、P22、P23、P26，`make test-k3s-load VERSION=1.0.0-rc.1` 执行一次，A20 标记测试完成。[五批实测](../tests/bench/README.md#100-rc1-实测)覆盖 1500 万条输入、453 万处差异和每批控制总数。三轮 300 万行峰值最慢 246.898 秒，过载保护后恢复，库正常关机。`make review-qualification` 及[反例复核](results/full/rc1-k3s-review.txt)通过。发行检查为 CURRENT。累计 21/26 项。
+- P25、P30，按版本查询与登记写入[命令速查](commands.md#按版本复用已完成的测试)。在执行机直接取手册中的 A20 命令[只读复核](results/full/rc1-resume-docs.txt)，返回同一运行号，证据条数和标记文件未变。更新 README 和本页恢复步骤，接收方优先在脱敏索引中查证。
