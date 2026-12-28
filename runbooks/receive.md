@@ -51,6 +51,41 @@ make verify-delivery VERSION="$version" ROLLBACK_VERSION="$prior" \
 
 复核会在临时目录解开两个发行包、一个工程包和离线 Maven 库。逐一检查清单、五个应用镜像、SBOM、数据库迁移、Go 程序、WAR、依赖锁定、源码与 Git、验收索引和可见汇总。临时副本在正常退出时清理。此步骤不会执行包内的安装脚本，不会连接运行中的集群。
 
+### 复算本次工程测试覆盖
+
+在上一步完整性与版本核验都通过后，留在克隆的源码根目录。以下命令只读脱敏索引，按运行号重新统计本次约定的工程测试。它分别检查 17 项自动验收、9 项隔离技术实测，以及其中 6 项涉及的发行和回退介质。A17、A24、A26 取自隔离服务或合成影子工作流。
+
+```bash
+python3 -B - "$media" <<'PY'
+import json, sys
+from pathlib import Path
+from ops import acceptance as a, evidence_bundle as eb
+
+base = Path(sys.argv[1]).resolve()
+d = json.loads((base / "delivery.json").read_bytes())
+trust = {k: d[k] for k in ("version", "source_sha256", "release_sha256")}
+history, report = eb.read_verified(base / d["evidence"], a.cases(), trust,
+                                   published=base / "acceptance-results.md")
+auto = eb.source_checks(history, report, d["source_sha256"])
+media = eb.release_checks(history, report, d["release_sha256"], d["rollback_sha256"])
+tech = {x["id"]: x["technical"] for x in report["cases"] if x["id"] in a.MANUAL}
+if (auto != d["source_checks"] or media != d["release_checks"] or
+        (len(auto), len(tech), len(media)) != (17, 9, 6)):
+    sys.exit("工程范围或索引不符")
+bad = {k for k, v in auto.items() if v != "CURRENT_SOURCE"}
+bad.update(k for k, v in tech.items() if v != "PASS")
+for k, v in media.items():
+    if v != ("CURRENT_AND_ROLLBACK" if k in eb.PAIR_CASES else "CURRENT"):
+        bad.add(k)
+print("验收原始状态", report["counts"])
+if bad:
+    sys.exit("工程测试或介质需要复查 " + " ".join(sorted(bad)))
+print("工程测试已核对", len(auto) + len(tech), "项，含介质核对", len(media), "项")
+PY
+```
+
+若命令列出编号，按相应运行号核对原始证据、源码与介质，再决定是否复测。工程测试完成后，免做的现场项目仍保留 `BLOCKED`。命令不签发上线许可，也不改写验收记录。
+
 ## 第三步　分清用途
 
 |文件|用途|

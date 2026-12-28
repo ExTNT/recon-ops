@@ -1,0 +1,8 @@
+Review of the recorded test data only. No delivery package created.
+{'version': '1.0.0-lab.29', 'release_sha256': '1ceafab4a9a836ed750702ea7f4542b69e2cb7eead4e7e9afbdc796c20ce356f', 'source_sha256': 'ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5'} 144 records
+matched source 17
+media observed {'A18': 'OTHER_MEDIA', 'A19': 'UNMEASURED', 'A20': 'OTHER_MEDIA', 'A22': 'UNMEASURED', 'A23': 'OTHER_MEDIA', 'A25': 'UNMEASURED'}
+technical missing ['A19', 'A22', 'A25']
+验收原始状态 {'BLOCKED': 9, 'FAIL': 0, 'NOT_RUN': 0, 'PASS': 17}
+工程测试或介质需要复查 A18 A19 A20 A22 A23 A25
+Rejected incomplete and unrelated guest records. Unmodified 17 automatic results.
