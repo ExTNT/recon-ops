@@ -55,7 +55,7 @@
 |A17|BLOCKED|[候选版技术检查](results/full/rc1-manual.txt)通过，核对 179 次 JSON 响应、12 个日志文件共 347 行、8 个报告文件、退出后令牌拒绝和越权下载拒绝。独立安全复核本次免做。|
 |A18|BLOCKED|[空机断网安装及浏览器流转](lab-validation.md)通过，目标主机的信任链、发行摘要与独立复核记录待补。|
 |A19|BLOCKED|隔离环境 lab.5 与 lab.6 双向切换保留业务账与待审批记录。未提供上一个正式包或其数据副本。见[V01、V02](changes.md)。|
-|A20|BLOCKED|[非特权 K3s 五批](../tests/bench/README.md)达标，三轮峰值中最慢 187.142 秒。[K3s 纯软件仿真](results/full/cold3-peaks.json)三轮峰值均 FAIL。专用主机实测与容量批准仍待完成。|
+|A20|BLOCKED|[rc.1 隔离 K3s 五批](../tests/bench/README.md#100-rc1-实测)达标，三轮峰值中最慢 246.898 秒。早期 [lab.9 纯软件仿真](results/full/cold3-peaks.json)三轮均超时。目标主机容量认证本次免做。|
 |A21|PASS|临盘配额 1 字节时触发 RESOURCE_LIMIT 和告警，恢复到 64 MiB 后同批成功。[分别耗尽字节和 inode](results/full/src3-rc-a03.txt)时，释放后各成功重试一次。另在[隔离 K3s](../tests/fixtures/lab/reboot.txt)将临盘可用比例压至 13%，恢复后自动重试成功。|
 |A22|BLOCKED|[原盘首次演练](results/full/cold2-reboot.txt)用时 352 秒。[lab.12 复测](../tests/fixtures/lab/reboot.txt)303.46 秒恢复读写，349.75 秒完成追补及回执核验。待目标主机复核。|
 |A23|BLOCKED|[lab.21 三机重建](results/full/lab21-rebuild.json)关闭源机后 2224.40 秒内完成只读回放、新库接管、两批核算和关机，停机时共同点距当时 65 秒。宿主物理介质共享，无正式 RPO 或 RTO 结论。|
@@ -127,6 +127,8 @@ make test-publish-crash test-download test-space test-worker-pause
 最新迁移 023 在 PostgreSQL 16 空库生成[数据库字典](data-dictionary.md)，含 46 张表、6 个视图和 408 个字段。[历史库重复迁移](results/full/lab28-history.txt)覆盖 150 万项差异身份、早期下载中断、历史告警、签收和跨修订处置。[门户全链路回归](results/full/control-stack2.txt)核查 12 次登录、12 次提交、双修订及双签收。[分币种复核](results/full/control-merge.txt)覆盖等差额篡改、封存后追加币种和旧版候选。控制总额查询不创建下载或回执。早期实验室介质按各自的版本记录。
 
 ## 性能与后续
+
+本次交付优先看[候选版五批实测](../tests/bench/k3s-1.0.0-rc.1-20261228T035553Z.ndjson)与[复核记录](results/full/rc1-k3s-review.txt)。三轮峰值每轮 300 万行，最慢 Worker 134.430 秒，齐件至可查最慢 246.898 秒，最低吞吐 22316.52 行/秒。五批守恒通过。其余历次测量按环境和版本分别保留。
 
 在开发机执行三轮峰值[纯核算](../tests/perf/six-parts.ndjson)，每轮 A、B 合计 300 万行共 12 片、150 万处差异。最慢 9.322 秒。直接触发扫描的[单用户数据库全差异链](../tests/bench/full-stage.ndjson)最慢 78.227 秒。两者均不含实际定时等待。
 

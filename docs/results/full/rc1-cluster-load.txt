@@ -1,0 +1,30 @@
+Mon Dec 28 03:55:52 UTC 2026
+release inventory, SBOM and image configuration digests verified
+Private loopback-only service. Host forwarding unchanged.
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+2026-12-28T03:56:28+00:00 verified localhost/recon/engine:1.0.0-rc.1 sha256:7e03e403099063f401763f9edb2e04e1d3e379d562c3d84063c478e5d99b5832
+2026-12-28T03:56:38+00:00 verified localhost/recon/db:1.0.0-rc.1 sha256:73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d
+2026-12-28T03:56:47+00:00 verified localhost/recon/portal:1.0.0-rc.1 sha256:b79bc06aac8347a41a6f23a0c41a02a7b016e409139d60f9b524dfd310312a47
+2026-12-28T03:57:10+00:00 completed job.batch/migrate-1-0-0-rc-1
+2026-12-28T03:57:16+00:00 completed job.batch/maintenance-freeze-lp5rl
+2026-12-28T03:57:39+00:00 completed job.batch/maintenance-bootstrap-fzblw
+2026-12-28T03:57:59+00:00 completed job.batch/maintenance-open-rvsfc
+2026-12-28T03:57:59+00:00 TEST writer active, database 16.16 (Debian 16.16-1.pgdg12+1)
+2026-12-28T03:58:09+00:00 Private cluster limits {"kubelet": "v1.34.13+k3s1", "node_limits": {"cpus": 4, "max_bytes": 8589934592, "swap_max_bytes": 0}, "workloads": {"api": {"cpus": 2, "image": "sha256:7e03e403099063f401763f9edb2e04e1d3e379d562c3d84063c478e5d99b5832", "max_bytes": 536870912, "swap_max_bytes": 0, "uid": 10001}, "db": {"cpus": 2, "image": "sha256:73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d", "max_bytes": 1610612736, "swap_max_bytes": 0, "uid": 999}, "dispatch": {"cpus": 2, "image": "sha256:7e03e403099063f401763f9edb2e04e1d3e379d562c3d84063c478e5d99b5832", "max_bytes": 268435456, "swap_max_bytes": 0, "uid": 10001}, "portal": {"cpus": 2, "image": "sha256:b79bc06aac8347a41a6f23a0c41a02a7b016e409139d60f9b524dfd310312a47", "max_bytes": 805306368, "swap_max_bytes": 0, "uid": 10001}, "worker": {"cpus": 2, "image": "sha256:7e03e403099063f401763f9edb2e04e1d3e379d562c3d84063c478e5d99b5832", "max_bytes": 1610612736, "swap_max_bytes": 0, "uid": 10001}}}
+2026-12-28T03:58:09+00:00 Verified runtime images, TLS via Nginx and ClusterIP, approved calendar, 10 expected deliveries, backup and worker RSS 12959744
+2026-12-28T03:58:09+00:00 evidence evidence/k3s-load-20261228T035553Z
+2026-12-23 skew files to candidate 117.569480703 worker 6.296026945114136
+2026-12-24 all files to candidate 243.777245705 worker 131.49056911468506
+2026-12-25 all files to candidate 246.898132502 worker 134.42955207824707
+2026-12-26 all files to candidate 214.302671796 worker 128.48921394348145
+2026-12-27 mixed files to candidate 120.270679631 worker 19.19637703895569
+peak candidate seconds 246.898132502 evidence evidence/k3s-load-20261228T035553Z
+2026-12-28T04:14:51+00:00 completed job.batch/maintenance-freeze-5h4jq
+2026-12-28T04:15:00+00:00 completed job.batch/db-state
+2026-12-28T04:15:00+00:00 Scan schedule removed, writers frozen, clients stopped, read-only pg_controldata confirmed shut down
+Temporary service result success
+Stopped and removed temporary TEST cluster.
+Read-back verified for five journals, package, portal results and controlled shutdown
+Mon Dec 28 04:15:05 UTC 2026
