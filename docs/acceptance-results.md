@@ -4,7 +4,7 @@ NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9
 
 postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 多连接项须独立启动服务。
 
-共保留 138 次执行记录，含 1 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。
+共保留 144 次执行记录，含 1 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。
 
 受控证据位于 `evidence/<运行号>/<编号>/result.json`。执行 `make acceptance CASE=A10` 可单项复测。
 
@@ -19,20 +19,20 @@ postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 
 |A05|postgres|接入 · 原件留存|PASS|—|20261228T011224.622655Z-18e5a02b|
 |A06|postgres|调度 · 整点漏触发|PASS|—|20261228T010946.748540Z-1d4660c2|
 |A07|postgres|调度 · 并行补跑|PASS|—|20261228T012218.036328Z-b1d06d39|
-|A08|postgres|调度 · 旧执行回写|PASS|—|20261228T000122.118206Z-d60520aa|
+|A08|postgres|调度 · 旧执行回写|PASS|—|20261228T013619.722068Z-61cce8da|
 |A09|local|对账 · 完全一致与行序变化|PASS|—|20261227T235218.818773Z-e9643536|
 |A10|local|对账 · 总额相等但逐笔不同|PASS|—|20261227T235221.407163Z-76966139|
 |A11|local|对账 · 单边与守恒|PASS|—|20261227T235224.366573Z-0eb4e853|
 |A12|postgres-standalone|对账 · 途中异常退出|PASS|—|20261228T012457.157310Z-17e77913|
-|A13|postgres|报告 · 候选与发布|PASS|—|20261228T001530.235120Z-40b221eb|
-|A14|postgres|报告 · 更正及处置|PASS|—|20261228T002803.605712Z-90d05493|
-|A15|postgres|回执 · 回执丢失与重复|PASS|—|20261228T000436.255370Z-88bb6316|
-|A16|postgres|权限 · 访问限制|PASS|—|20261228T001706.713048Z-6dfaae08|
+|A13|postgres|报告 · 候选与发布|PASS|—|20261228T015041.419415Z-8819b329|
+|A14|postgres|报告 · 更正及处置|PASS|—|20261228T020314.807617Z-fa99ff62|
+|A15|postgres|回执 · 回执丢失与重复|PASS|—|20261228T013942.879565Z-0a278647|
+|A16|postgres|权限 · 访问限制|PASS|—|20261228T015220.395475Z-216aa9f2|
 |A17|operator|权限 · 敏感数据|BLOCKED|PASS|20261227T203817.599264Z-3cc74535|
 |A18|operator|部署 · 本机离线安装|BLOCKED|PASS|20261227T203651.968767Z-bcc1dbc3|
 |A19|operator|部署 · 迁移与应用回退|BLOCKED|—|20261227T075358.309504Z-9dae2633|
 |A20|operator|性能 · 整批峰值|BLOCKED|PASS|20261227T182847.560097Z-c835b6b7|
-|A21|postgres-standalone|性能 · 磁盘不足|PASS|—|20261228T002943.715942Z-da95fbcd|
+|A21|postgres-standalone|性能 · 磁盘不足|PASS|—|20261228T020458.013744Z-7c8c89be|
 |A22|operator|恢复 · 主机重启|BLOCKED|—|20261227T075404.676261Z-4208a6d7|
 |A23|operator|恢复 · 异盘重建|BLOCKED|PASS|20261227T203654.066517Z-421e37e5|
 |A24|operator|切换 · 影子核对|BLOCKED|PASS|20261227T203904.846806Z-f5518084|
