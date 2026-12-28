@@ -1,0 +1,13 @@
+QEMU observer samples in UTC 2026-12-28T07:06:55Z 2026-12-28T07:08:35Z
+Host wall interval 99.845 s; CPU 7.118185 core seconds; cgroup oom kills 0
+Windows host, Microsoft-Windows-Kernel-General, event ID 1 (UTC) 2026-12-28T07:06:54.6253139Z to 2026-12-28T07:08:32.4719304Z
+Time advance rounded to milliseconds 97.847 s
+Selected isolated test log lines, not a guest clock measurement
+645 2026-12-28T07:04:07+00:00 Starting guest stage QA_MIGRATED
+653 2026-12-28T07:08:35Z Forward time jump detected!
+654 2026-12-28T07:08:35Z Can't synchronise: no selectable sources (0 unreachable sources)
+655 2026-12-28T07:08:43Z Selected source LAB
+665 BLOCKED another operation in progress
+666 Waiting for active maintenance after contention 1
+689 BLOCKED clock
+No activation stage completion in the captured output after discontinuity

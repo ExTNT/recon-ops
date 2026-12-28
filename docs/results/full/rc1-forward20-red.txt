@@ -1,0 +1,66 @@
+evidence/lab-20261228T054615.051018Z-251aaca8/measurement.json
+measurement_sha256 eb23f4d4c6031e6eaa0ee3966ef645649f3727fa5f746eb1ca1d27c209e5ad43
+started_at 2026-12-28T05:46:15.051018+00:00
+status FAIL
+command make test-lab-migrate
+profile compact
+previous 1.0.0-lab.20
+version 1.0.0-rc.1
+elapsed_ms 5426925
+exit_code 1
+harness_sha256 e350839d7193174e611d397e8955841ec2512fca32ebc28f75f8735e0502fafc
+prior_sha256 1921ba4f6ad86e9a45344e40cce286dff073da05962d6a70580a6c2ffaebeee6
+release_sha256 62fb6f82e1c96e7a538a136a74fd512862abc184be9584042d30fa35b06d63b6
+transcript_sha256 3942e6592970b895a59f8069d69de1aee750152caf580100257ca83b20c3ea33
+last host sample utc 2026-12-28T07:18:17Z
+last host sample elapsed 5522.753
+last host sample available_kib 5515176
+last host sample swap_free_kib 4086812
+last host sample qemu_rss_kib 9681336
+last host sample cpu_full_us 23705209
+last host sample io_full_us 1754136
+last host sample memory_full_us 1248517
+last host sample mem_oom 0
+last host sample mem_oom_kill 0
+min host available_kib 4419640
+Selected observations only
+job/migrate-1-0-0-lab-20 completed (UID verified)
+job.batch/maintenance-freeze-n6vz2 condition met
+Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+Waiting for deployment "portal" rollout to finish: 0 of 1 updated replicas are available...
+Guest stage install completed in 1720145 ms
+job.batch/maintenance-bootstrap-8jjcm condition met
+Waiting for deployment "worker" rollout to finish: 0 of 1 updated replicas are available...
+job.batch/maintenance-open-bdxvl condition met
+Guest stage activate completed in 684948 ms
+Guest stage browser completed in 222576 ms
+Guest stage verification completed in 336384 ms
+Guest stage reinstall completed in 185606 ms
+job.batch/maintenance-freeze-qd9cq condition met
+job.batch/migrate-1-0-0-rc-1-6vq8r completed (UID verified)
+Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+Waiting for deployment "portal" rollout to finish: 0 of 1 updated replicas are available...
+Guest stage QA_FORWARD completed in 1324264 ms
+Guest api containers 1 ready 1 restarts 0 last OOM 0
+Guest db containers 1 ready 1 restarts 0 last OOM 0
+Guest portal containers 1 ready 1 restarts 0 last OOM 0
+Guest scan containers 4 ready 0 restarts 0 last OOM 0
+Guest scan pending terminated count 4
+Guest api warning FailedCreatePodSandBox probe other count 1
+Guest api warning Unhealthy probe liveness count 8
+Guest api warning Unhealthy probe readiness count 10
+Guest api warning Unhealthy probe startup count 3
+Guest db warning Unhealthy probe readiness count 1
+Guest dispatch warning Unhealthy probe liveness count 5
+Guest dispatch warning Unhealthy probe readiness count 5
+Guest dispatch warning Unhealthy probe startup count 3
+Guest portal warning FailedCreatePodSandBox probe other count 1
+Guest portal warning Unhealthy probe liveness count 3
+Guest portal warning Unhealthy probe readiness count 9
+Guest portal warning Unhealthy probe startup count 48
+Guest worker warning Unhealthy probe liveness count 5
+Guest worker warning Unhealthy probe readiness count 5
+Guest worker warning Unhealthy probe startup count 3
+Guest api sandbox other count 1
+Guest portal sandbox other count 1
+Guest measurement FAIL evidence/lab-20261228T054615.051018Z-251aaca8/measurement.json
