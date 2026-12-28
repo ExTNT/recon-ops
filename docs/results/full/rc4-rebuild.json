@@ -1,0 +1,102 @@
+{
+  "command": "make test-lab-rebuild",
+  "elapsed_ms": 10074377,
+  "environment": "isolated-guest",
+  "exit_code": 0,
+  "harness_sha256": "e199dd40e3da63f6d2e4bedfd8ee76becdeb564c2430ffe63039ddfef44240cd",
+  "measurement_sha256": "b03b1078a9901d45f64ab2dfddc81f7b9b639e11d5cadc38b527c5cd2da0d9ab",
+  "observed": {
+    "authentication": {
+      "first_ms": 4247,
+      "first_submit_ms": 2864,
+      "sessions": 12,
+      "slowest_ms": 4247,
+      "slowest_submit_ms": 2864
+    },
+    "backup_markers": [
+      {
+        "change": "QA_ACTIVATE",
+        "registration_lag_seconds": 128,
+        "version": "1.0.0-rc.4",
+        "wal_epoch": 1798493497
+      },
+      {
+        "change": "QA_REPLACEMENT",
+        "registration_lag_seconds": 62,
+        "version": "1.0.0-rc.4",
+        "wal_epoch": 1798500653
+      }
+    ],
+    "book": "4da755bcbf9c78598aa056d0296b44fc5c46e8539eee26733833e539b1d46751",
+    "browser": {
+      "audited_views": 12,
+      "browser": "159.0.8154.112",
+      "first": "DIFF",
+      "privacy": {
+        "cookie_checks": 12,
+        "gateway_json": 254,
+        "receipt_reloads": 2,
+        "report_parts": 8
+      },
+      "receipts": 2,
+      "resumed": false,
+      "revisions": 2,
+      "second": "MATCHED",
+      "stale_approval_guarded": true
+    },
+    "candidate_digests": [
+      "03e258935fa2028ecde1d16968137205d5dabf03481194cfc67f316f7c0a1471",
+      "8e17b4dc1664029746712e46978948c907ff967f0bb18bcd1a3948a484098152"
+    ],
+    "controllers": 6,
+    "elapsed_seconds": 6182.44,
+    "entry_rotation": {
+      "enforcing": true,
+      "log_type": "httpd_log_t",
+      "mode": "0600",
+      "probes": 2
+    },
+    "gateway": {
+      "max_identity_denial_ms": 3531.5,
+      "max_init_ms": 291.9,
+      "samples": 10
+    },
+    "guest_resources": {
+      "host_backend": "anonymous",
+      "memory_mib": 8448,
+      "vcpus": 4
+    },
+    "handover_inventory": {
+      "files": 27,
+      "release_sha256": "98a8fa30f1c2d179de23c40ee3822215250c63aac7acb092a9b4aae91e7287f3"
+    },
+    "log_files": 1,
+    "log_lines": 704,
+    "max_home_ms": 450.1,
+    "max_portal_assets_ms": 1370.3,
+    "point_age_seconds": 189,
+    "portal_probes": 10,
+    "preservation_released": true,
+    "replacement_point": "recon_20261228T231847Z",
+    "shared_host": true,
+    "source_point": "recon_20261228T220033Z",
+    "stage_ms": {
+      "activate": 612100,
+      "browser": 352556,
+      "install": 1593789,
+      "reinstall": 163218,
+      "replacement": 6182573,
+      "verification": 277178
+    }
+  },
+  "previous": null,
+  "prior_sha256": null,
+  "profile": "compact",
+  "release_sha256": "98a8fa30f1c2d179de23c40ee3822215250c63aac7acb092a9b4aae91e7287f3",
+  "started_at": "2026-12-28T20:59:04.159177+00:00",
+  "status": "PASS",
+  "technical_only": true,
+  "transcript_sha256": "5330196e472999ddd49a4566d97a909f65c775b8e8c07a3844ced399fe69fe8a",
+  "validated_events": 102,
+  "version": "1.0.0-rc.4"
+}

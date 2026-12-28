@@ -1,0 +1,14 @@
+release inventory, SBOM and image configuration digests verified
+验收索引已核对，共 221 次记录，按场景统计 {"BLOCKED": 9, "FAIL": 0, "NOT_RUN": 0, "PASS": 17}
+4dbbabe91e71b0bbd7ae4e1df4bf1151596f7aeb1db08a636c49aa70c20f0554 recon-evidence-1.0.0-rc.4-ce5a31ec80d762d1.tar.gz
+已核对所列发行清单和汇总一致性。现场凭据、原始附件和授权仍由独立复核方保管。
+release inventory, SBOM and image configuration digests verified
+验收索引已核对，共 221 次记录，按场景统计 {"BLOCKED": 9, "FAIL": 0, "NOT_RUN": 0, "PASS": 17}
+4dbbabe91e71b0bbd7ae4e1df4bf1151596f7aeb1db08a636c49aa70c20f0554 recon-evidence-1.0.0-rc.4-ce5a31ec80d762d1.tar.gz
+已核对所列发行清单和汇总一致性。现场凭据、原始附件和授权仍由独立复核方保管。
+history.json
+manifest.json
+registry.json
+report.json
+results.md
+verified version, exact review and release digests 1.0.0-rc.4 98a8fa30f1c2d179de23c40ee3822215250c63aac7acb092a9b4aae91e7287f3

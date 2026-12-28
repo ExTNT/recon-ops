@@ -1,0 +1,16 @@
+Shared-host TEST only. No physical media or disaster certification.
+Measurement SHA-256 b03b1078a9901d45f64ab2dfddc81f7b9b639e11d5cadc38b527c5cd2da0d9ab
+Host samples SHA-256 17ca895ecf0a526828f5626fa41faf1a7065888f96672f266cb5ea6c06bc41d9
+Three distinct sampled QEMU processes. Observed ranges exclude boot preparation and shutdown edges.
+source 2026-12-28T20:59:16Z to 2026-12-28T22:03:53Z samples 1937 peak observed QEMU RSS MiB 8877.54 host MemAvailable min MiB 5394.26
+restore 2026-12-28T22:04:09Z to 2026-12-28T22:15:21Z samples 337 peak observed QEMU RSS MiB 5260.6 host MemAvailable min MiB 9566.75
+replacement 2026-12-28T22:15:29Z to 2026-12-28T23:46:54Z samples 2739 peak observed QEMU RSS MiB 9148.88 host MemAvailable min MiB 4945.35
+No cgroup OOM kill observed. Each next guest requires the previous one to exit cleanly.
+Source point recon_20261228T220033Z observed age seconds 189
+2026-12-28T22:03:55+00:00 source stopped before read-only recovery
+2026-12-28T22:15:23+00:00 book recovered and isolation host stopped
+2026-12-28T23:46:57+00:00 new installation, ledger, credentials, session revocation and later deliveries checked through shutdown
+Recovery seconds 6182.44 including two new batches. New backup recon_20261228T231847Z
+New DB and credentials differ from source and remain unchanged across import. Book matches on three witnesses.
+Preservation held once and released while frozen. Both historical receipts matched. Two later batches conserved.
+Portal-to-API positive and portal-to-DB denial present for source and new installation.

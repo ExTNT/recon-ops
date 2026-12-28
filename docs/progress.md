@@ -1,6 +1,8 @@
 # 开发与续做记录
 
-工程候选 1.0.0-rc.4，2026-12-28。VERIFIED 仅表示该任务的本地验证通过。IMPLEMENTED 表示实现已入库，仍有工程测试或交付核验待补。BLOCKED 表示关键交付或现场任务依赖外部条件。正式准入见[验收报告](acceptance.md)，重入先复测失败项。证据路径相对 docs/。
+工程版本 1.0.0-rc.4，2026-12-29（上海时间）。VERIFIED 仅表示该任务的本地验证通过。IMPLEMENTED 表示实现已入库，仍有工程测试或交付核验待补。BLOCKED 表示关键交付或现场任务依赖外部条件。正式准入见[验收报告](acceptance.md)，重入先复测失败项。证据路径相对 docs/。
+
+**工程验收完成**　P01–P30 共 30 项 VERIFIED。当前版本 26/26 项工程测试已登记，17 项自动验收通过，9 项技术检查通过。原始矩阵保留 9 项现场 BLOCKED，详见[交付核对](acceptance.md#交付核对)及[验收矩阵](acceptance.md#验收矩阵)。
 
 **本次范围**　2026-12-28 按委托方确认，免做目标主机部署、独立物理介质演练、获批的连续五个有效业务日核对和独立签收。下表按工程实现记录进度。现场受阻项与本次交付分开，见[验收范围](acceptance.md#本次工程交付范围)。未经实际授权不切换正式输出。
 
@@ -34,14 +36,14 @@
 |P20|入口联调|VERIFIED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|入口 TLS、API 正向探针、数据库负向探针通过，见 results/full/cold2-verify5.txt|Service 重建及告警通过，见 results/full/cold2-service.txt|
 |P21|离线发布|VERIFIED|`ops/build-release.sh`、`ops/upgrade.sh`、`ops/rollback.sh`、`deploy/versions.lock`|`make verify-offline`|[rc.4 空机首装与重装](results/full/rc4-reboot.json)，[rc.3 与 rc.4 双向替换](results/full/rc4-upgrade2.json)通过|保留现场变更窗口及应用回退的独立批准要求|
 |P22|监控|VERIFIED|`deploy/systemd/`、`deploy/monitoring/`、`ops/watchdog.sh`、`db/migrations/019_alert_events.sql`、`internal/schedule/watch.go`、`runbooks/alerts.md`|`make test-alerts test-alert-events test-forecast`|主机巡检和业务事件。认领和提前预警见 results/full/forecast-metrics.txt|停扫、停 Worker、停 K3s 及恢复已实测。standard 离线集群已验证 [ApiDown 触发与解除](results/full/rc4-reboot-monitor.txt)|
-|P23|备份|IMPLEMENTED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`、`make test-lab-rebuild`|三台客机 WAL、全备、旧签收和两批新任务通过，见 results/full/lab21-rebuild.json|A23 待独立物理介质|
-|P24|重启恢复|IMPLEMENTED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore test-rebuild`|拒绝错配制品，隔离复制实测 46 表全量核对，见 results/full/bindings-restore2.txt|[候选版原盘核验](lab-validation.md#候选版原盘重启) 870.36 秒。A23 另验隔离重建|
+|P23|备份|VERIFIED|`deploy/backup/`、`ops/backup.sh`、`ops/check-backup.sh`、`runbooks/backup.md`|`make test-backup`、`make test-lab-rebuild`|[rc.4 三台客机](results/full/rc4-rebuild-phases.txt)核对全备、WAL、文件、业务账与新机凭据，共同恢复点距停机 189 秒|A23 的独立物理介质认证本次免做|
+|P24|重启恢复|VERIFIED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore test-rebuild`|拒绝错配制品，隔离复制实测 46 表全量核对，见 results/full/bindings-restore2.txt|[原盘核验](lab-validation.md#候选版原盘重启) 870.36 秒，[替代机重建](lab-validation.md#rc4-三机重建) 6182.44 秒。现场时限本次免验|
 |P25|故障测试|VERIFIED|`tests/fault/`、`tests/integration/publication_crash_test.go`、`runbooks/failures.md`|`make test-publish-crash test-fault`|三次立即停库与两次 HTTP 进程退出，见 results/full/publish-crash3.txt。空间、重试与中断见 results/fault-final.txt|[新旧令牌、盘满重试及重启](results/full/rc4-reboot-timeline.txt)通过。未物理断电|
 |P26|性能与权限|VERIFIED|`tests/perf/`、`tests/security/`、`tests/bench/`、`ops/capacity.sh`|`make qualify`|rc.4 五批和三轮峰值达标，早期仿真超时保留，见[实测](../tests/bench/README.md#100-rc4-实测)|A17、A20 工程验证完成。现场本次免做|
 |P27|开始影子运行|VERIFIED|`ops/shadow.sh`、`docs/shadow/baseline.md`|`make shadow-check`|已实现影子验证与签名核对，无独立基准时[拒绝执行](results/full/src2-rc-no-target.txt)|现场 BLOCKED，本次免做。真实首日须有获批基准和独立证据|
 |P28|影子核对|VERIFIED|`ops/compare-shadow.sh`、`docs/shadow/ledger.csv`|`make shadow-verify`|签名核对、缺日和未处理更正见[影子工作流](shadow/baseline.md#工程复测)及[合成五日测试](results/full/rc4-manual.txt)|A24 现场 BLOCKED，本次免做真实五日核对|
 |P29|切换与回退|VERIFIED|`ops/cutover.sh`、`runbooks/change.md`、`runbooks/rollback.md`|`make drill-cutover`|已验证[七个阶段与变更日志一致](results/full/rc4-upgrade2-journal.txt)，未指定目标时[拒绝执行](results/full/rc4-readonly-gates.txt)|V06 已在隔离环境排空恢复，A25 与 V07 现场 BLOCKED，本次不执行正式切换|
-|P30|交接|IMPLEMENTED|`README.md`、`runbooks/handover.md`、`ops/evidence_bundle.py`、`ops/delivery.py`、`docs/acceptance.md`|`make handover-check`、`make delivery-package`、`make verify-delivery`|27 件清单和两批 TEST 签收，见 results/full/handover-a26.txt|[两批演练](results/full/rc4-manual.txt)通过，待整套交付复核。独立签收免做|
+|P30|交接|VERIFIED|`README.md`、`runbooks/handover.md`、`ops/evidence_bundle.py`、`ops/delivery.py`、`docs/acceptance.md`|`make handover-check`、`make delivery-package`、`make verify-delivery`|[27 份交接文件与两批 TEST](results/full/rc4-manual.txt)通过，[221 条历史记录](results/full/rc4-evidence.txt)已导出并核对，26 项工程测试均已登记|封包后的接收结果见传输包内 `RECEIPT.md`。独立签收免做|
 
 ## 执行日志
 
@@ -381,3 +383,6 @@
 - P05、P21、P29，2026-12-28 20:00 UTC，QA_ROLLBACK 用时 1407.154 秒回到 rc.3，旧版核对 23 项迁移一致，QA_BACK 用时 660.471 秒重新启用。复核人与接收人经 HTTPS 读到的待批申请和两条签收摘要与回退前一致。进入 QA_REAPPLY。
 - P05、P19–P21、P29，2026-12-28 20:58 UTC，rc.4 的[双版本演练](lab-validation.md#双版本升级与回退)退出 0。核实 7 个变更阶段与日志一致，四次读取的待批申请及两条签收无差异，排空及恢复通过。[125 条事件复核](results/full/rc4-upgrade2-integrity.txt)确认两份介质。[A19 和 A25 登记](results/full/rc4-upgrade2-proof.txt)为 CURRENT_AND_ROLLBACK，提交 `bbf3156`，本版累计 25/26。P21、P29 工程验证完成。20:59 UTC 启动 `make test-lab-rebuild PROFILE=compact VERSION=1.0.0-rc.4` 进行 A23 三机重建。
 - P23、P24，2026-12-28 22:15 UTC，rc.4 三机重建中。源机通过双修订、双签收、704 行合并日志检查、重装及证据保全后，在 22:03:55 UTC 确认关机，恢复点距关机 189 秒。第二台隔离机只读恢复并导出移交材料，22:15:23 UTC 确认关机。源机与恢复机的业务账摘要相同。第三台空白机正在安装，尚未核定整轮 A23。
+- P23、P24，2026-12-28 23:46 UTC，rc.4 的[三机重建](lab-validation.md#rc4-三机重建)退出 0。三机业务账一致，旧会话失效，新凭据不变，核实两条历史签收及两批新任务。源机确认关机后至替代机完成核验和关机共 6182.44 秒。[102 条事件](results/full/rc4-rebuild-integrity.txt)已核对，A23 [技术检查](results/full/rc4-rebuild-proof.txt)通过，`653c28b` 登记第 26 项工程测试。独立物理介质和正式灾备指标仍属现场条件。
+- P30，2026-12-28 23:49 UTC，`make evidence-package` 与 `make verify-evidence` 完成[脱敏索引导出及读回](results/full/rc4-evidence.txt)，核对 221 份历次运行记录和 rc.4 发行摘要。当前 30 项工单的工程验证均已完成。最新矩阵为 17 项 PASS、9 项现场 BLOCKED，无 FAIL 或未执行项。V05 的物理介质认证和 V07 的正式切换均未执行。
+- P30，交付核对顺序为提交本版记录、执行 `make source-package verify-components maven-cache`、离线重建并逐字节比对、`make delivery-package`，再按[接收手册](../runbooks/receive.md)从空目录运行 `make verify-delivery` 和 `tests/verification/completion.py --media`。封包后的实测结果、源码提交、文件大小和摘要另存于传输包外层 `RECEIPT.md`，避免修改已核验的源码包。接续时按版本标记复用测试，仅补失败、缺失或受输入变化影响的项目。

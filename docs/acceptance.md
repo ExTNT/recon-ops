@@ -1,6 +1,8 @@
 # 单机日终对账验收报告
 
-候选版本 1.0.0-rc.4　·　2026-12-28　·　Fedora 44 amd64　·　仅合成数据
+工程交付版 1.0.0-rc.4　·　2026-12-29（上海时间）　·　Fedora 44 amd64　·　仅合成数据
+
+**工程验收完成。** [30 项工单](progress.md)均已核验，26 个场景均有[本版完成记录](results/tested-1.0.0-rc.4.json)。A01–A16、A21 共 17 项自动验收通过。A17–A20、A22–A26 共 9 项在工程环境通过技术检查，现场条件按约定免做。未启用正式输出。
 
 **版本说明**　rc.4 修复[双版本客机验收工具的计数错误](lab-validation.md#前向迁移记录复核)，业务程序、维护任务及临时凭据的 UID 校验、23 份数据库迁移均沿用 rc.3。新版本的工程验收按其自身的源码、制品和运行号登记，历史结果单独保留。
 
@@ -22,6 +24,16 @@
 |独立安全审查、现场签收与交接签字|会话撤销、权限与日志检查、两批 TEST 业务、交接清单与离线接收复核|A17、A26 及全部人工复核项|
 
 客户免做的事项沿用原矩阵的 `BLOCKED` 状态。测试账号、合成业务日及同宿主虚拟磁盘均不能用于签署现场结论。每次隔离测量仍须单独核实证据，失败实例继续留存。
+
+## 交付核对
+
+完整传输包为 `recon-transfer-1.0.0-rc.4-linux-amd64.tar`。按[接收核对单](../runbooks/receive.md)核对外层摘要、`RECEIPT.md` 和内层 `SHA256SUMS`。外层核验单在源码提交确定后生成，给出实际提交、制品摘要、离线重建与空目录接收结果。
+
+|交付内容|核对依据|
+|---|---|
+|`recon-ops-1.0.0-rc.4-linux-amd64.tar.gz`|[发行检查](results/full/rc4-media-inventory.txt)对应制盘时的代码与手册。试验回退介质为 rc.3。安装时使用[安装手册](../runbooks/install.md)。|
+|`recon-components-1.0.0-rc.4-linux-amd64.tar.gz` 和 `recon-ops.bundle`|工程包和本地 Git 历史包含制盘后取得的实测、工单状态及本报告。按版本记录复算工程覆盖，无需重新运行同一批业务测试。|
+|`recon-evidence-1.0.0-rc.4-ce5a31ec80d762d1.tar.gz`|[脱敏索引导出与读回](results/full/rc4-evidence.txt)核对五个文件、221 份历次记录、当前发行清单及可见汇总。归档 SHA-256 为 `4dbbabe91e71b0bbd7ae4e1df4bf1151596f7aeb1db08a636c49aa70c20f0554`。原始日志和凭据保留在受控环境。|
 
 ## 验收结果
 
@@ -138,7 +150,7 @@
 |A20|BLOCKED|[rc.4 隔离 K3s 五批](../tests/bench/README.md#100-rc4-实测)均达标，三轮峰值最慢 244.904 秒。早期 [lab.9 纯软件仿真](results/full/cold3-peaks.json)三轮均超时。目标主机容量认证本次免做。|
 |A21|PASS|临盘配额 1 字节时触发 RESOURCE_LIMIT 和告警，恢复到 64 MiB 后同批成功。[分别耗尽字节和 inode](results/full/src3-rc-a03.txt)时，释放后各成功重试一次。[候选版工作卷剩余 13%](results/full/rc4-reboot-timeline.txt)时触发告警且无候选，释放空间后自动重试 1200 笔通过。|
 |A22|BLOCKED|[候选版原盘重启](lab-validation.md#候选版原盘重启)192.60 秒恢复 SSH 和时钟，748.15 秒恢复读写，870.36 秒完成追补和旧回执核对。较 900 秒目标仅余 29.64 秒，现场时限复核本次免做。|
-|A23|BLOCKED|[lab.21 三机重建](results/full/lab21-rebuild.json)关闭源机后 2224.40 秒内完成只读回放、新库接管、两批核算和关机，停机时共同点距当时 65 秒。宿主物理介质共享，无正式 RPO 或 RTO 结论。|
+|A23|BLOCKED|[rc.4 三机重建](lab-validation.md#rc4-三机重建)共同恢复点距停机 189 秒。从源机关机到只读回放、新库接管、核对旧签收、两批核算及替代机关机共 6182.44 秒。宿主物理介质共享，无正式 RPO 或 RTO 结论。|
 |A24|BLOCKED|[rc.4 的五个合成日](results/full/rc4-manual.txt)检出 10 条差异，1 份影子报告，发件与签收均为 0。更正导致原对照失效后仅剩 3 天合格。真实日历、授权基准及独立五日对照本次免做。|
 |A25|BLOCKED|[rc.4 的 V06 排空与恢复](results/full/rc4-upgrade2-journal.txt)中排空用时 102 秒，恢复后复核待批申请和签收均未改变。正式切换 V07 本次免做。|
 |A26|BLOCKED|[rc.4 的 27 份交接文件及两批 TEST](results/full/rc4-manual.txt)已检查，错误版本、错误环境和过早签收均为 0。[签名与清单错配测试](results/full/handover-bind3.txt)通过。独立值班员交接及签字本次免做。|
