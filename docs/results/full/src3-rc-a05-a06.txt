@@ -1,0 +1,7 @@
+Candidate source ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5
+A05 20261228T011224.622655Z-18e5a02b postgres PASS 752097 ms
+result sha256 f77415db8fcf8d64e2e6e0da0db09245639b3de8b6bc0234dbee5b9b92fa798c
+{"first_sha256": "71efd372923a5d666b6026e041bcfac68bafb41ddcf40af66116d7b852e31211", "second_sha256": "3364f4d2a96c99084649e92b355cfb9e0e826e944470d0c6dde8448d289e393d", "versions": 2}
+A06 20261228T010946.748540Z-1d4660c2 postgres PASS 751033 ms
+result sha256 98acd2ad250d9e226f5e70641825b97ef6693ad4d27f66e845c67d969e40a4cd
+{"calendar_gaps": 0, "expected_rows": 8, "missing_open": 6, "watermark": "2027-04-05"}

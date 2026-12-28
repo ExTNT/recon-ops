@@ -1,0 +1,7 @@
+Candidate source ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5
+A02 20261228T005715.854509Z-746a59ea postgres PASS 750564 ms
+result sha256 b523f6f530c4822c962ff5e3d8fd6a9f2b3fd51c35fc7366c133001a7d199c07
+{"count_b": 0, "missing_closed": 1, "only_a": 2, "zero_manifests": 1}
+A04 20261228T005726.083950Z-d408a0c7 postgres-standalone PASS 898133 ms
+result sha256 5ed504dd26634eebe3dcab778ae1e9582886a5b0b9c6541a1344eb984e2f2b34
+{"current_report": 2, "duplicate_line": 3, "invalid_records": 2, "part": 1}
