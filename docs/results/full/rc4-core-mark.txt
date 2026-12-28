@@ -1,0 +1,11 @@
+A09 完成 CURRENT_SOURCE 20261228T145919.347769Z-4e0b16d9
+版本 1.0.0-rc.4 验收原始状态 {'NOT_RUN': 0, 'PASS': 17, 'FAIL': 0, 'BLOCKED': 9}
+工程测试已核对 3 项，共 26 项
+A10 完成 CURRENT_SOURCE 20261228T145919.347769Z-4e0b16d9
+版本 1.0.0-rc.4 验收原始状态 {'NOT_RUN': 0, 'PASS': 17, 'FAIL': 0, 'BLOCKED': 9}
+工程测试已核对 3 项，共 26 项
+A11 完成 CURRENT_SOURCE 20261228T145919.347769Z-4e0b16d9
+版本 1.0.0-rc.4 验收原始状态 {'NOT_RUN': 0, 'PASS': 17, 'FAIL': 0, 'BLOCKED': 9}
+工程测试已核对 3 项，共 26 项
+## main
+?? docs/results/tested-1.0.0-rc.4.json

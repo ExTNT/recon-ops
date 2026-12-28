@@ -4,7 +4,17 @@
 
 **交付范围**　候选版本 1.0.0-rc.4，交付源码、单机离线安装包、运维手册和工程验收记录。本次免做目标主机部署、独立物理介质演练、五个真实业务日的影子核对及独立人工签收。正式输出保持停用。[验收报告](docs/acceptance.md#本次工程交付范围)区分工程实测与生产准入。
 
-Fedora 44 空白客机已完成 K3s 断网安装、浏览器双修订签收、升级、回退及原盘重启。[实测记录](docs/lab-validation.md)列明各次构建和恢复范围。任务与验证入口见[工单台账](docs/progress.md)。以后若要上线，先核对[现场条件](docs/known-limitations.md)。
+## 从交付包开始
+
+|要做的事|从这里开始|
+|---|---|
+|核对收到的文件和版本|按[离线接收核对单](runbooks/receive.md)核对传输包和内层清单，使用随附的 Git 历史在空目录复核。|
+|查看工程完成情况|[工单台账](docs/progress.md)按 P01–P30 列出实现和证据。[验收矩阵](docs/acceptance.md#验收矩阵)列出 A01–A26 的结果与免做事项。|
+|准备单机安装|先读[安装手册](runbooks/install.md)，核对配置、磁盘、时间和证书，再从 `recon-ops` 发行目录执行预检。|
+|学习日终操作|从[六页门户操作实录](docs/guide/shift.md)查看一笔差异从发现、更正到交班的处理过程。|
+|排查故障与评估恢复能力|结合[故障处置](runbooks/failures.md)、[隔离演练记录](docs/lab-validation.md)和[上线前限制](docs/known-limitations.md)区分工程实测与现场条件。|
+
+发行目录保存构建时的说明。随交付的源码仓库另含制盘后取得的各项测量、最终验收报告和交接记录。
 
 ## 本地复现
 
@@ -41,14 +51,12 @@ make acceptance-report
 
 1. 先通过独立渠道核对发行摘要，再在专用主机解开 `recon-ops-1.0.0-rc.4-linux-amd64.tar.gz`，从解包目录执行 `sha256sum -c CHECKSUMS`。按[安装手册](runbooks/install.md)准备证书、授时、卷和变更记录。只有重新制作发行介质时才需要构建机。
 2. 完整发行包在单台 Fedora 44 amd64 主机上离线安装。先执行 `ops/install.sh` 只读预检，确认实例、独立介质、空数据目录和证书后才可显式初始化。禁止在已有集群上运行首装。首次安装保持调度、Worker 和发件关闭。
-3. 通过[身份手册](docs/rbac.md)交接独立凭据。访问本机 `https://127.0.0.1:8443/ops/`，由管理员录入版本化配置、另一位复核人批准。未经确认的正式范围停用。合成固件只供 TEST 范围使用。参照[门户手册](docs/portal.md)和[状态迁移](docs/state-transitions.md)操作。
+3. 通过[身份手册](docs/rbac.md)交接独立凭据。访问本机 `https://127.0.0.1:8443/ops/`，由管理员录入版本化配置、另一位复核人批准。未经确认的正式范围停用。合成数据只供 TEST 范围使用。参照[门户手册](docs/portal.md)和[状态迁移](docs/state-transitions.md)操作。
 4. 故障处置按[告警](runbooks/alerts.md)、[失败定位](runbooks/failures.md)、[备份](runbooks/backup.md)、[恢复](runbooks/recovery.md)执行。变更前核对[影子运行](docs/shadow/baseline.md)、[切换](runbooks/change.md)、[回退](runbooks/rollback.md)和[交接](runbooks/handover.md)。
 
 ## 工程导航
 
-- [六页门户操作实录](docs/guide/shift.md)展示更正后本版完全相符、旧差异仍待确认时的交班核查。
 - 在工程源码根目录执行 `make check-plan`，核对[工单进度](docs/progress.md)与[路径映射](docs/decisions/001-single-host.md#开发计划的路径映射)。实际通过情况另见验收报告。
-
 - [输入协议](contracts/trades-v1.md)、[清单约束](contracts/manifest.schema.json)、[内部 API](contracts/openapi.yaml)、[数据库字段字典](docs/data-dictionary.md)、[引擎测试](docs/engine.md)
 - [运行边界](docs/operations-boundary.md)、[结构决策](docs/decisions/001-single-host.md)、[开发机盘点](docs/host-inventory.md)
 - [验收索引](tests/acceptance/index.yaml)、[自动汇总](docs/acceptance-results.md)、[变更演练记录](docs/changes.md)

@@ -25,9 +25,22 @@
 
 ## 验收结果
 
+查阅顺序为[逐项验收](#验收矩阵)、[业务结果与故障注入](#关键业务结果)、[变更记录](changes.md)、[隔离安装与恢复](lab-validation.md)、[性能](#性能与后续)。接收整套介质时按[离线核对单](../runbooks/receive.md#复算本次工程测试覆盖)复算本版覆盖。现场签字和正式切换另行办理。
+
 **矩阵最新运行有 17 个 PASS，9 个 BLOCKED，0 个 FAIL，0 个 NOT_RUN。** 统计取 [A01–A26 最新运行](acceptance-results.md)。每个场景的命令及断言见[验收索引](../tests/acceptance/index.yaml)。开发故障和修复前的结果另外保留。表中的 BLOCKED 指正式验收条件未满足，下列隔离演练和多连接实测可供复核。
 
 ### 自动验收的代码版本
+
+#### rc.4 代码版本
+
+`1.0.0-rc.4` 的 A01–A16 和 A21 均通过。提交 `fc683b5` 的 667 项构建输入清单 SHA-256 为 `00da67b5b0dc07cea4f21f8dc7fd86c81d536a01b5826a3f2fe410766628f680`。与 rc.3 的[逐项对比](results/full/rc4-input-delta.txt)涵盖同一组文件。[两组实测](results/full/rc4-auto-1.txt)分别核验 17 项业务结果。[按运行号和摘要复核](results/full/rc4-source-cases.txt)均为 `CURRENT_SOURCE`，见[本版完成记录](results/tested-1.0.0-rc.4.json)。
+
+|运行号|范围|执行方式|
+|---|---|---|
+|`20261228T145919.347769Z-4e0b16d9`|A09–A11|本地核算一次，分别核对乱序、差额抵消、单边及守恒|
+|`20261228T145923.734082Z-9afeed21`|A01–A08、A12–A16、A21|PostgreSQL 16 测试合计约 849 秒，A03 使用单用户模式，其他 13 项由单独的数据库服务实测。分项时间不累加|
+
+#### rc.3 代码版本
 
 `1.0.0-rc.3` 的 A01–A16、A21 全部通过。提交 `d869a65` 的 667 项构建输入与[17 项实测](results/full/rc3-auto-1.txt)对应。构建清单 SHA-256 为 `9bbb8c4c0a97d2d9432e5b9c46a1384a61f3b90a2bd78edecee395e2ed21563b`。[逐项校验](results/full/rc3-source-cases.txt)确认 17 项均为 `CURRENT_SOURCE`，已生成[版本标记](results/tested-1.0.0-rc.3.json)。
 
@@ -96,13 +109,13 @@
 
 ### 验收矩阵
 
-自动项以 [rc.3 的 17 个实测结果](results/full/rc3-auto-1.txt)为准。下表另列首次故障注入、专项测试及旧版演练，便于追溯。
+自动项以 [rc.4 的 17 个实测结果](results/full/rc4-auto-1.txt)为准。下表另列首次故障注入、专项测试及旧版演练，便于追溯。
 
 |场景|状态|实际结果与剩余条件|
 |---|---|---|
 |A01–A06|PASS|真实 PostgreSQL 16，[休市、跨日、分片](results/full/src3-rc-a01-a03.txt)、[缺件、零成交、非法与重复键](results/full/src3-rc-a02-a04.txt)、[历史原件与停机 100 天后的补建](results/full/src3-rc-a05-a06.txt)和告警去重。|
 |A07、A08|PASS|[独立 PostgreSQL 服务](results/full/takeover-race.txt)上运行双扫描、人工补跑和 20 个竞争者。[暂停独立进程](results/full/worker-pause-verify.txt)等待原租约到期，接管发布后唤醒旧进程。旧令牌五条路径均被拒绝，批准重放后仍只有一份报告、一条发件记录。|
-|A09–A11|PASS|[候选源码实测](results/full/rc3-auto-1.txt)覆盖乱序、抵消、单边、币种及证券守恒。另以[独立 SQL 查询](results/full/src-keys-checks.txt)逐笔比对 82 条差异，包括同键六处不同和 38 位整数。|
+|A09–A11|PASS|[候选源码实测](results/full/rc4-auto-1.txt)覆盖乱序、抵消、单边、币种及证券守恒。另以[独立 SQL 查询](results/full/src-keys-checks.txt)逐笔比对 82 条差异，包括同键六处不同和 38 位整数。|
 |A12–A16|PASS|真实 PostgreSQL 16 及 Go HTTP 处理器，覆盖[故障重试](results/full/src3-rc-a07-a12.txt)、[审批和越权拒绝](results/full/src3-rc-a13-a16.txt)、更正与意见保留、[签收与重放](results/full/src3-rc-a08-a15.txt)。中断下载后的首次签收被拒绝。|
 |A17|BLOCKED|[rc.3 技术检查](results/full/rc3-manual.txt)通过，核对 179 次 JSON 响应、12 个日志文件共 348 行、8 个报告文件、退出后令牌拒绝和越权下载拒绝。独立安全复核本次免做。|
 |A18|BLOCKED|[候选版断网首装](lab-validation.md#候选版断网安装)、真实浏览器双修订、重复安装、权限隔离和告警联动通过。目标主机部署和独立签收本次免做。|

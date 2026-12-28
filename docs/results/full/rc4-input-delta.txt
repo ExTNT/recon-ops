@@ -1,0 +1,14 @@
+Commit 78d7ad698a2f2a10db0e7eff58bd19403a2641cd 667 inputs 9bbb8c4c0a97d2d9432e5b9c46a1384a61f3b90a2bd78edecee395e2ed21563b
+Commit fc683b5e637262bb75bcf7c3965117a67ced3024 667 inputs 00da67b5b0dc07cea4f21f8dc7fd86c81d536a01b5826a3f2fe410766628f680
+Makefile only version reference changed
+ops.mk only version reference changed
+ops/lab_record.py code changed
+ops/maven-cache.sh only version reference changed
+ops/source-package.sh only version reference changed
+ops/tests/check-deploy.py only version reference changed
+ops/tests/deploy.sh only version reference changed
+ops/verify-components.sh only version reference changed
+portal/pom.xml only version reference changed
+tests/acceptance/test_lab_record.py code changed
+tests/lab/README.md only version reference changed
+Only parser, corresponding tests and version references change. No business code or migration changed.

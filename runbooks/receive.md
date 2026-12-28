@@ -67,7 +67,7 @@ python3 -B tests/verification/completion.py --media "$media"
 
 核对结果按 17 项自动验收和 9 项隔离技术实测分别判断。6 项涉及实装的检查要求对应的发行介质，双向切换还要求一致的回退介质。A17、A24、A26 的文件摘要由执行方从受控记录摘录，接收时比对源码、Go 程序和 WAR，结合 `docs/acceptance.md` 查看逐项核对记录。免做的现场工作仍为 `BLOCKED`。
 
-`1.0.0-rc.3` 的 [17 项自动测试](../docs/results/full/rc3-source-cases.txt)全部使用当版源码。接收时应看到 17 项 `CURRENT_SOURCE`。旧版 `rc.1` 有 14 项数据库实测复用了构建输入差异仅涉及客机测试的记录，本版没有使用这一例外。
+`1.0.0-rc.4` 的 [17 项自动测试](../docs/results/full/rc4-source-cases.txt)全部使用当版源码。接收时应看到 17 项 `CURRENT_SOURCE`。旧版 `rc.1` 有 14 项数据库实测复用了构建输入差异仅涉及客机测试的记录，本版没有使用这一例外。
 
 `source_checks` 保留原有的逐字节判断。复核早期记录时，`OTHER_SOURCE` 仅在以下条件全部满足时可作为数据库测试的已完成记录复用。
 

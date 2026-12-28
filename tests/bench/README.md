@@ -131,8 +131,8 @@ RECON_BENCH=isolated-all go test -count=1 -timeout 30m -v ./tests/bench
 从工程根目录执行，需要已通过独立渠道核验发行摘要的本地目录。示例按同一身份运行两次，分别生成新的数据库、实例标记、证书和测试账号。
 
 ```bash
-make test-release-check VERSION=1.0.0-rc.3
-make test-release-load VERSION=1.0.0-rc.3
+make test-release-check VERSION=1.0.0-rc.4
+make test-release-load VERSION=1.0.0-rc.4
 ```
 
 依赖 Linux、普通用户可用的 Podman 5（子 UID/GID 映射，cgroup v2 的 cpu 和 memory 控制器已委派）、runc、nsenter、Python 3.11+、PyYAML、Nginx、curl、OpenSSL、selinuxenabled 和 30 GiB 以上可用空间。发行目录默认位于 `dist/recon-ops-$VERSION-linux-amd64`，可用 `RELEASE_DIR` 覆盖。禁止在运行对账的宿主机执行。约束及证据范围如下。
@@ -225,16 +225,16 @@ make review-qualification VERSION=1.0.0-lab.12 QUALIFY_DIR=evidence/release-load
 
 此入口仅限 Linux 专用测试机。在同一内核中运行交付的 K3s 和 containerd，用于将 CPU 指令仿真开销与服务本身的等待、计算分开测量。上游将[非特权 K3s 服务端](https://docs.k3s.io/advanced#running-rootless-servers-experimental)标为实验功能。现场安装仍走 `ops/install.sh` 和正式的 K3s 系统服务，目标机验收使用 `make qualify`。
 
-先在可信来源核对发行包摘要，解压到默认位置 `dist/recon-ops-1.0.0-rc.3-linux-amd64`。保留项目内原始测试代码，使用具有子 UID、子 GID 的普通本地用户。需要 cgroup v2、可委派的 CPU 和内存控制器、systemd、用户命名空间和子账号映射工具、RootlessKit 2.3.6、slirp4netns、iproute、iptables、pgrep、PyYAML、Python 3.11+、OpenSSL、Nginx、curl、selinuxenabled、30 GiB 可用空间及节点限额外的宿主资源。执行前阅读源码中的 `tests/bench/native_cluster.py`。该命令需要测试管理员允许 `sudo -n` 启停独立的瞬态服务及进入其临时网络空间。不要向应用账号授予 sudo 权限。不能提供该隔离条件时保留未测状态。
+先在可信来源核对发行包摘要，解压到默认位置 `dist/recon-ops-1.0.0-rc.4-linux-amd64`。保留项目内原始测试代码，使用具有子 UID、子 GID 的普通本地用户。需要 cgroup v2、可委派的 CPU 和内存控制器、systemd、用户命名空间和子账号映射工具、RootlessKit 2.3.6、slirp4netns、iproute、iptables、pgrep、PyYAML、Python 3.11+、OpenSSL、Nginx、curl、selinuxenabled、30 GiB 可用空间及节点限额外的宿主资源。执行前阅读源码中的 `tests/bench/native_cluster.py`。该命令需要测试管理员允许 `sudo -n` 启停独立的瞬态服务及进入其临时网络空间。不要向应用账号授予 sudo 权限。不能提供该隔离条件时保留未测状态。
 
 测试用 RootlessKit 从 Fedora 44 的已签名 RPM `rootlesskit-2.3.6-2.fc44.x86_64` 取得。[签名核验及摘要](../../docs/results/full/cluster-exit-issue.txt)分别记录包和可执行文件。测试机上将已校验的可执行文件置于本地 PATH。它只负责私有命名空间及进程退出，K3s 二进制来自被测包。依据[对应版本的 K3s 启动入口](https://github.com/k3s-io/k3s/blob/v1.34.13%2Bk3s1/pkg/rootless/rootless.go)向隔离的子进程传入 `_K3S_ROOTLESS_SOCK`。变量属于该版本内部接口。更换版本须重跑预检，以节点可用、cgroup 一致、数据库正常关闭和服务退出成功为准。
 
 临时节点默认放在工程的 `.local` 目录。工程绝对路径超过 40 字节时，为缩短 Unix 套接字地址，启动器改用本机账号登记目录下的 `.recon-e2e`。后者要求本人持有、权限 0700，无符号链接，临时工作区父路径最多 47 字节。清理由本次生成的目录名、设备号、inode、属主及停止状态共同限定。若账号目录也过长，将工程放在较短路径后复测。
 
 ```bash
-make test-k3s-check VERSION=1.0.0-rc.3
-make test-k3s-load VERSION=1.0.0-rc.3
-make review-qualification VERSION=1.0.0-rc.3 QUALIFY_DIR="$PWD/evidence/k3s-load-实际时间戳"
+make test-k3s-check VERSION=1.0.0-rc.4
+make test-k3s-load VERSION=1.0.0-rc.4
+make review-qualification VERSION=1.0.0-rc.4 QUALIFY_DIR="$PWD/evidence/k3s-load-实际时间戳"
 ```
 
 1. 每次从独立 0700 目录启动空节点。校验包内清单、SBOM 和镜像 ID。节点外层专用网络仅有回环，检查与宿主网络隔离后仅在该临时空间启用转发。私有的客户端配置、服务日志、CA 和测试身份不放入验收附件。测试结束先停止扫描、冻结写入、缩容应用和数据库，短期任务只读挂载数据库，用 pg_controldata 验证状态为 shut down。独立的 ExecStopPost 记录服务退出结果。主程序验证单元已失活、目录身份及挂载情况，再用子 UID 映射回收临时文件。停机超时或退出失败不能生成成功附件。
