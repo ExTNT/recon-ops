@@ -2,7 +2,9 @@
 
 工程候选 1.0.0-rc.1，2026-12-28。VERIFIED 仅表示该任务的本地验证通过。IMPLEMENTED 表示实现已入库，仍有测试或现场证据待补。BLOCKED 表示关键交付或现场任务依赖外部条件。正式准入见[验收报告](acceptance.md)，重入先复测失败项。证据路径相对 docs/。
 
-**继续工作**　先读[恢复开发](#恢复开发)和[候选版复测与移交](#候选版复测与移交)，再按[风险清单](known-limitations.md)定位尚未具备条件的现场项。下表按任务编号排列，各次运行按时间追加。早期记录中的版本和测试计数只适用于当次执行。
+**本次范围**　2026-12-28 按委托方确认，免做目标主机部署、独立物理介质演练、获批的连续五个有效业务日核对和独立签收。下表按工程实现记录进度。现场受阻项与本次交付分开，见[验收范围](acceptance.md#本次工程交付范围)。未经实际授权不切换正式输出。
+
+**继续工作**　先读[恢复开发](#恢复开发)和[候选版复测与移交](#候选版复测与移交)。下表按任务编号排列，各次运行按时间追加。早期记录中的版本和测试计数只适用于当次执行。
 
 [首轮实现](#执行日志) · [实库与空机](#多连接和空机验证) · [核算与压力](#核算与压力) · [监控与重建](#监控与重建) · [安装与回退](#安装与回退) · [交付核验](#交付核验) · [候选版复测](#候选版复测与移交)
 
@@ -34,9 +36,9 @@
 |P24|重启恢复|IMPLEMENTED|`ops/recover-boot.sh`、`ops/restore-isolated.sh`、`runbooks/recovery.md`|`make drill-restore test-rebuild`|拒绝错配制品，隔离复制实测 46 表全量核对，见 results/full/bindings-restore2.txt|原盘复测 349.75 秒，三机重建 2224.40 秒。见 lab-validation.md，A23 待异盘|
 |P25|故障测试|IMPLEMENTED|`tests/fault/`、`tests/integration/publication_crash_test.go`、`runbooks/failures.md`|`make test-publish-crash test-fault`|三次立即停库与两次 HTTP 进程退出，见 results/full/publish-crash3.txt。空间、重试与中断见 results/fault-final.txt|已实测并发、进程中断和整机重启，见 lab-validation.md。未物理断电|
 |P26|性能与权限|IMPLEMENTED|`tests/perf/`、`tests/security/`、`tests/bench/`、`ops/capacity.sh`|`make qualify`|隔离 K3s 原生节点三轮达标，K3s 纯软件仿真三轮超时，见[实测](../tests/bench/README.md)|A17、A20 待目标机|
-|P27|开始影子运行|BLOCKED|`ops/shadow.sh`、`docs/shadow/baseline.md`|`make shadow-check`|已实现影子验证与签名核对，无独立基准时[拒绝执行](results/full/src2-rc-no-target.txt)|缺获批基准和首日独立证据|
-|P28|影子核对|BLOCKED|`ops/compare-shadow.sh`、`docs/shadow/ledger.csv`|`make shadow-verify`|签名核对、缺日和未处理更正见[影子工作流](shadow/baseline.md#工程复测)|A24 缺五个连续有效日|
-|P29|切换与回退|BLOCKED|`ops/cutover.sh`、`runbooks/change.md`、`runbooks/rollback.md`|`make drill-cutover`|已试验[排空与启用](results/full/cold2-cutover.txt)，未指定目标时[拒绝执行](results/full/src2-rc-no-target.txt)|V06 已在隔离环境排空恢复，A25 待正式业务口径和独立授权|
+|P27|开始影子运行|IMPLEMENTED|`ops/shadow.sh`、`docs/shadow/baseline.md`|`make shadow-check`|已实现影子验证与签名核对，无独立基准时[拒绝执行](results/full/src2-rc-no-target.txt)|现场 BLOCKED，本次免做。真实首日须有获批基准和独立证据|
+|P28|影子核对|IMPLEMENTED|`ops/compare-shadow.sh`、`docs/shadow/ledger.csv`|`make shadow-verify`|签名核对、缺日和未处理更正见[影子工作流](shadow/baseline.md#工程复测)|A24 现场 BLOCKED，本次免做真实五日核对|
+|P29|切换与回退|IMPLEMENTED|`ops/cutover.sh`、`runbooks/change.md`、`runbooks/rollback.md`|`make drill-cutover`|已试验[排空与启用](results/full/cold2-cutover.txt)，未指定目标时[拒绝执行](results/full/src2-rc-no-target.txt)|V06 已在隔离环境排空恢复，A25 与 V07 现场 BLOCKED，本次不执行正式切换|
 |P30|交接|IMPLEMENTED|`README.md`、`runbooks/handover.md`、`ops/evidence_bundle.py`、`ops/delivery.py`、`docs/acceptance.md`|`make handover-check`、`make delivery-package`、`make verify-delivery`|27 件清单和两批 TEST 签收，见 results/full/handover-a26.txt|A26 待两批观察与独立签收|
 
 ## 执行日志
@@ -59,7 +61,7 @@
 2. [接收方核对验收索引](../runbooks/handover.md#导出和复核验收索引)用 `make verify-evidence`。索引不含受控原始记录。仅在保有原始 `evidence/` 的执行机用 `make acceptance-report` 从原始记录重算。接收方如要复测，应先保留收到的汇总，在新工作副本保管本次证据。空目录重算会将既有汇总替换为未执行状态。
 3. 从工程源码根目录运行 `make check-plan`，对照 Git 提交和 `delivery.json` 中的构建清单摘要。先核实最近一次失败和适用范围，再从依赖具备的首个未闭项继续。按[复测命令](commands.md)运行 `make verify-local test-fault handover-local`。独立 PostgreSQL 和浏览器复测用 `make test-db test-lease test-stack`。升级或迁移须同时保留变更前的发布介质和核对记录。
 4. 依[安装手册](../runbooks/install.md)核对工具链和受信离线输入。在构建机执行 `make verify`、`make reproduce`，改动源码须另取新版本构建。按[隔离环境说明](../tests/lab/README.md)复测无缓存安装、回退、重启和重建。专用 TEST 实例按[压测说明](../tests/bench/README.md)执行 `make qualify`。跟踪 [V01–V07](changes.md)，缺证据时保持未通过。
-5. 审核生产与影子范围隔离、获批基准、连续五个有效日的独立核对、切换与回撤窗口。正式切换只在独立授权后执行，切换后观察两个完整业务批次并由另一位值班人员办理交接。
+5. 仅在另行开展现场上线工作时，审核生产与影子范围隔离、获批基准、连续五个有效日的独立核对、切换与回撤窗口。正式切换只在独立授权后执行，切换后观察两个完整业务批次并由另一位值班人员办理交接。
 
 ## 多连接和空机验证
 
@@ -328,3 +330,4 @@
 - P05、P17、P21、P25、P30，更新 `tests/lab/roster.sh`、`guest.sh`、`run.py`、`upgrade.py` 及[验证方法](../tests/lab/README.md#含新增迁移的升级)。`test_roster.py` 在真实 012、023 结构验证原八人、额外人员、错误授予、会话未撤销、身份或范围不符。执行 ShellCheck、25 个客机用例、68 个验收工具用例及多连接 `TestAccountEnrollment`，[全部通过](results/full/lab29-guard-all.txt)。仅 `tests/lab/` 下六项构建输入变化，源码清单现为 664 项，摘要 `e7a5423411a4aa944f83809440fb3ec228782d5e3b3cfa01c4ec1b5db6cb4432`。不改变原发行介质。新清单的自动验收需重新执行。
 - P10–P12、P30，提交 e4cd4d8 使用独立干净副本，执行 `make acceptance CASE=A09`、`A10`、`A11`。[三项通过](results/full/src4-rc-core.txt)，耗时 6337、4810、2896 毫秒。乱序后两笔匹配，总额抵消的两笔差额分别为 −1000 分和 +1000 分，两侧独有各一笔且四个分组守恒。后续 14 项自动验收按 664 项清单绑定。
 - P19–P22，`RECON_LAB_RAM=anonymous make test-lab PROFILE=standard VERSION=1.0.0-lab.29` 的[首装记录](results/full/lab29-standard-install.txt)。全新断网客机 8 个虚拟 CPU、16384 MiB，03:10:44 UTC 完成冻结核查，用时 1552.789 秒。核对五个镜像、迁移 Job 身份、八个控制器、卷与策略、JSP、六个标签和五份 WAR 资源。Prometheus 和 Alertmanager 均已部署。该客机沿用启动时版本的脚本，后续启用、业务、告警和交接另验。
+- 2026-12-28 11:23–11:26（上海），委托方明确以全部工程及测试目标完成为交付标准。P27–P29 工程实现已入库，在台账中将工程状态与现场依赖分列。[工程验收范围](acceptance.md#本次工程交付范围)列出免做的目标机部署、独立物理介质认证、获批的连续五个真实业务日核对及独立签收，以及保留的隔离验证。继续执行候选版本实测和离线接收，不更改程序、准入条件或历史结果。
