@@ -1,0 +1,8 @@
+Parsed 28 shell snippets from 28 files. No commands executed from the manuals.
+Matched 31 Make targets: acceptance acceptance-form acceptance-import acceptance-report build delivery-package doctor evidence-package handover-info help maven-cache review-qualification source-package test-contract test-core test-download test-fault test-k3s-check test-k3s-load test-match test-parser test-publish-crash test-release-check test-release-load test-space test-sql test-standalone test-worker-pause verify-components verify-delivery verify-evidence
+Validated the example change-window cutoff against 4 documented times. UTC admission strictly before 2026-12-18T15:15:00+00:00
+Rollback handbook SQL SHA256 a8a43ca76f31a47297c98a149a6c2bf51d872390b68981ae1f52112368b2385d
+postgres (PostgreSQL) 16.15
+Disposable schema 012. Unresolved account counts: empty / pending only / unique approved / conflicting histories 0 1 0 1
+Both accounts assigned active TEST grants on the disposable copy. Executed migrations 013-023. Confirmed two TEST identities and no unresolved mode.
+No production instance, real approval, user credential or network used.
