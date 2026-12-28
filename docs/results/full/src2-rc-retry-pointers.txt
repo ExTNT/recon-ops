@@ -1,0 +1,13 @@
+Candidate source 93debb78dae8f9a672d6d5894f214fb08f698486f2c13791758ddcc2d3076c07
+A05 20261227T233711.015827Z-8b613f06 postgres PASS 752314 ms
+result sha256 4ec48d786007a22eceb7c93f69fb0f7f4c7ee97b6c45935f935fcace1123bf3a
+{"first_sha256": "71efd372923a5d666b6026e041bcfac68bafb41ddcf40af66116d7b852e31211", "second_sha256": "3364f4d2a96c99084649e92b355cfb9e0e826e944470d0c6dde8448d289e393d", "versions": 2}
+A06 20261227T233436.618462Z-90d8cf9e postgres PASS 753374 ms
+result sha256 114e403aac248069219ba53ad1469a50c2fad297dd54fc2a34827c3535643dbc
+{"calendar_gaps": 0, "expected_rows": 8, "missing_open": 6, "watermark": "2027-04-05"}
+A07 20261227T234710.341775Z-1a805141 postgres PASS 851327 ms
+result sha256 5547c41952c40860fcf91eba3a54943342bb8de1e2dde0d0f37dbd988800e079
+{"current_report": 2, "queued_at_target": 1, "target_revision": 3, "total_batches": 3}
+A12 20261227T234943.756177Z-7342e659 postgres-standalone PASS 892058 ms
+result sha256 7564657b360b65a409f29e04ad2f708744ca1d93a361601bce7bd4ef11fead95
+{"current_report": 2, "retry_candidates": 1, "stale_rows": 0, "storage_failures": 1}
