@@ -1,0 +1,27 @@
+Sun Dec 27 23:57:25 UTC 2026
+recon 4f39acfe161226c7677a249e6b57a08139b45117dad8bc64f722d8e08a09e581
+ops.war e58758407f111bec7370841866f17bd8c3edc90f467c0fb70523e16594bd41ed
+Confirmed receipt wrapper inlined into the API by the Go compiler
+release 1.0.0-lab.29 non-standard packages 42 Go files 233 matching source manifest
+No test packages in Go dependency traversal or symbols, no _test.go in compilation
+Verified engine, delivery access, dispatch and main symbols, WAR application classes 3
+Test-only switches absent in application source and binaries 9
+PASS RECON_CRASH_CLUSTER RECON_DOWNLOAD_CHILD RECON_LOST_REPLY_CHILD RECON_PAUSE_CHILD RECON_PAUSE_TEST RECON_TEST_CRASH_STEP RECON_TEST_DATA RECON_TEST_PRIVATE RECON_TEST_SOCKET
+A17 NOT_RUN review blank, private, expected release and source
+A18 NOT_RUN review blank, private, expected release and source
+A19 NOT_RUN review blank, private, expected release and source
+A20 NOT_RUN review blank, private, expected release and source
+A22 NOT_RUN review blank, private, expected release and source
+A23 NOT_RUN review blank, private, expected release and source
+A24 NOT_RUN review blank, private, expected release and source
+A25 NOT_RUN review blank, private, expected release and source
+A26 NOT_RUN review blank, private, expected release and source
+A17 acceptance-import rejected: 缺少普通文件
+A10 acceptance-form rejected: 仅适用于人工复核项
+A99 acceptance-form rejected: 请指定 CASE
+A17 acceptance-form rejected: FileExistsError
+A19 acceptance-form rejected: 工程和验收台账以外
+A17 acceptance-form rejected: 工程和验收台账以外
+A19 acceptance-form rejected: build source mismatch
+PASS nine unsigned NOT_RUN records, seven refusals, unchanged execution ledger
+Sun Dec 27 23:57:52 UTC 2026
