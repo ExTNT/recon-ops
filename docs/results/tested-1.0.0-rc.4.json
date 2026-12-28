@@ -186,13 +186,13 @@
       "technical": "PASS"
     },
     "A19": {
-      "commit": "111690dcd9d39d92c817754099a24092bc04ca77",
-      "done": false,
-      "release_check": "UNMEASURED",
-      "result_sha256": "49bce0bafd9a77cf18725bfe063fd5079f46a60967c6ae387dab062bdb356608",
-      "run": "20261227T075358.309504Z-9dae2633",
+      "commit": "30a9e16fbf196abe97848ecb9ed0aa8cb34bd3bf",
+      "done": true,
+      "release_check": "CURRENT_AND_ROLLBACK",
+      "result_sha256": "5d94c0cf25d53ba2fd9eceabe16bd6987961a0b090903bdc8729f2336e6d6d8e",
+      "run": "20261228T205839.231087Z-a3344f20",
       "status": "BLOCKED",
-      "technical": null
+      "technical": "PASS"
     },
     "A20": {
       "commit": "80cc6fe97e204821cbeb5a1938176f639dd04f74",
@@ -246,13 +246,13 @@
       "technical": "PASS"
     },
     "A25": {
-      "commit": "111690dcd9d39d92c817754099a24092bc04ca77",
-      "done": false,
-      "release_check": "UNMEASURED",
-      "result_sha256": "182c4c7674fade1df188510c40d24784061795708494e62c04fa1ddf8e3f95a0",
-      "run": "20261227T075404.777769Z-ab2e554a",
+      "commit": "30a9e16fbf196abe97848ecb9ed0aa8cb34bd3bf",
+      "done": true,
+      "release_check": "CURRENT_AND_ROLLBACK",
+      "result_sha256": "d2afb45f48e749f4c0a857ebf6cbe43e71b7c0095961afee8b7179ca64ca0273",
+      "run": "20261228T205852.335521Z-9f2c7121",
       "status": "BLOCKED",
-      "technical": null
+      "technical": "PASS"
     },
     "A26": {
       "artifacts": {
