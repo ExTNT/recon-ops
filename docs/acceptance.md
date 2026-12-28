@@ -29,6 +29,15 @@
 
 ### 自动验收的代码版本
 
+`1.0.0-rc.3` 的 A01–A16、A21 全部通过。提交 `d869a65` 的 667 项构建输入与[17 项实测](results/full/rc3-auto-1.txt)对应。构建清单 SHA-256 为 `9bbb8c4c0a97d2d9432e5b9c46a1384a61f3b90a2bd78edecee395e2ed21563b`。[逐项校验](results/full/rc3-source-cases.txt)确认 17 项均为 `CURRENT_SOURCE`，已生成[版本标记](results/tested-1.0.0-rc.3.json)。
+
+|运行号|覆盖|执行方式|
+|---|---|---|
+|`20261228T122311.027139Z-1c0b840d`|A09–A11|一次本地核算，分别核对乱序、相反差额、单边与守恒|
+|`20261228T122315.263627Z-7962d462`|A01–A08、A12–A16、A21|八个目标共用一次数据库套件，A03 采用单用户 PostgreSQL 16，其他 13 项使用独立 PostgreSQL 服务。组内耗时不累加|
+
+#### rc.2 代码版本
+
 `1.0.0-rc.2` 的 A01–A16、A21 已全部通过。17 项使用 `ae44b52` 的同一份源码清单，SHA-256 为 `ded985eaa67c066f7f4e84123d3556822199cf5be9e6da1be339587a81a50e4a`。[分项测量](results/full/rc2-auto-1.txt)和[逐项摘要](results/full/rc2-source-cases.txt)按运行号对应[版本标记](results/tested-1.0.0-rc.2.json)。全部为 `CURRENT_SOURCE`，没有沿用不同源码的测试。
 
 |运行号|覆盖|执行方式|
@@ -42,7 +51,7 @@
 
 在干净工作区使用提交 `563720c` 执行每个自动场景的 `make acceptance CASE=编号`。第一次完整复核时，144 份受控记录中 A01–A16 和 A21 的最新结果全部对应同一构建源码清单，SHA-256 为 `ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5`。[逐项记录](results/full/src3-rc-cases.txt)列出运行号、环境、耗时和结果文件摘要。核对命令输出见[调度、发布和更正](results/full/src3-rc-a01.txt)、[接入、故障、权限和签收](results/full/src3-rc-a03.txt)及[逐笔核算](results/full/src3-rc-core.txt)。交接时再将这些记录与发行包内 `SOURCE.sha256` 的摘要逐项核对。
 
-### 候选包与实测文件
+### rc.2 包与实测文件
 
 `1.0.0-rc.2` 由提交 `0e2ed36` 制作。[离线介质检查](results/full/rc2-media-inventory.txt)比对 1339 个普通文件和 53 个目录的名称、类型、权限和长度，逐文件核对摘要。53 个文件允许所有者执行。665 项构建输入与 17 项自动验收完全一致。回退试验包为 `1.0.0-rc.1`，卷定义及 23 份数据库迁移逐字节相同。旧包的[清点限制](../runbooks/change.md#回退试验包的清点限制)在回退时重新适用。
 
@@ -57,7 +66,7 @@
 
 [三项本机实测](results/full/rc2-manual.txt)已登记。A17 和 A26 共用一次浏览器流程，分别验证隐私和交接，A24 单独运行。关联原始运行号后，[核对 10 个文件摘要及 27 份交接文件](results/full/rc2-local-bindings.txt)全部相符。交接文件由执行时的 Git 对象和解包介质分别计算，后续补充的结果随最终工程包交付。日志中 `Error 3` 表示仍需人工复核，独立记录中的技术检查均为 PASS。
 
-### 早期包与实测文件
+### rc.1 包与实测文件
 
 `1.0.0-rc.1` 由提交 `09f96ce` 制作。[逐文件检查](results/full/rc1-media-inventory.txt)核对了 1303 个普通文件、53 个目录和 53 个所有者可执行文件。包内有 664 项构建输入，候选包与试验用回退包 `1.0.0-lab.29` 的 23 份迁移文件及存储布局完全一致。[镜像测试](results/full/rc1-images.txt)实际启动服务并执行重复迁移、JSP、就绪检查、指标采集、全备、取回 WAL 和按时间点恢复。容器仅用隔离回环，宿主 IPv4 转发仍关闭。
 
@@ -72,13 +81,13 @@
 
 ### 验收矩阵
 
-自动项以 [rc.2 的 17 个实测结果](results/full/rc2-auto-1.txt)为准。下表另列首次故障注入、专项测试及旧版演练，便于追溯。
+自动项以 [rc.3 的 17 个实测结果](results/full/rc3-auto-1.txt)为准。下表另列首次故障注入、专项测试及旧版演练，便于追溯。
 
 |场景|状态|实际结果与剩余条件|
 |---|---|---|
 |A01–A06|PASS|真实 PostgreSQL 16，[休市、跨日、分片](results/full/src3-rc-a01-a03.txt)、[缺件、零成交、非法与重复键](results/full/src3-rc-a02-a04.txt)、[历史原件与停机 100 天后的补建](results/full/src3-rc-a05-a06.txt)和告警去重。|
 |A07、A08|PASS|[独立 PostgreSQL 服务](results/full/takeover-race.txt)上运行双扫描、人工补跑和 20 个竞争者。[暂停独立进程](results/full/worker-pause-verify.txt)等待原租约到期，接管发布后唤醒旧进程。旧令牌五条路径均被拒绝，批准重放后仍只有一份报告、一条发件记录。|
-|A09–A11|PASS|[候选源码实测](results/full/rc2-auto-1.txt)覆盖乱序、抵消、单边、币种及证券守恒。另以[独立 SQL 查询](results/full/src-keys-checks.txt)逐笔比对 82 条差异，包括同键六处不同和 38 位整数。|
+|A09–A11|PASS|[候选源码实测](results/full/rc3-auto-1.txt)覆盖乱序、抵消、单边、币种及证券守恒。另以[独立 SQL 查询](results/full/src-keys-checks.txt)逐笔比对 82 条差异，包括同键六处不同和 38 位整数。|
 |A12–A16|PASS|真实 PostgreSQL 16 及 Go HTTP 处理器，覆盖[故障重试](results/full/src3-rc-a07-a12.txt)、[审批和越权拒绝](results/full/src3-rc-a13-a16.txt)、更正与意见保留、[签收与重放](results/full/src3-rc-a08-a15.txt)。中断下载后的首次签收被拒绝。|
 |A17|BLOCKED|[rc.2 技术检查](results/full/rc2-manual.txt)通过，核对 179 次 JSON 响应、12 个日志文件共 347 行、8 个报告文件、退出后令牌拒绝和越权下载拒绝。独立安全复核本次免做。|
 |A18|BLOCKED|[候选版断网首装](lab-validation.md#候选版断网安装)、真实浏览器双修订、重复安装、权限隔离和告警联动通过。目标主机部署和独立签收本次免做。|
@@ -156,7 +165,7 @@ make test-publish-crash test-download test-space test-worker-pause
 
 ## 性能与后续
 
-本次交付见[候选版五批实测](../tests/bench/k3s-1.0.0-rc.2-20261228T101621Z.ndjson)与[复核记录](results/full/rc2-k3s-review.txt)。三轮峰值每轮 300 万行，最慢 Worker 142.356 秒，齐件至可查最慢 245.344 秒，最低吞吐 21073.99 行/秒。五批守恒通过。[计时差异及解释](../tests/bench/README.md#100-rc2-实测)与早期测量按环境和版本保留。
+rc.2 的性能见[历史版五批实测](../tests/bench/k3s-1.0.0-rc.2-20261228T101621Z.ndjson)与[复核记录](results/full/rc2-k3s-review.txt)。三轮峰值每轮 300 万行，最慢 Worker 142.356 秒，齐件至可查最慢 245.344 秒，最低吞吐 21073.99 行/秒。五批守恒通过。[计时差异及解释](../tests/bench/README.md#100-rc2-实测)与早期测量按环境和版本保留。
 
 在开发机执行三轮峰值[纯核算](../tests/perf/six-parts.ndjson)，每轮 A、B 合计 300 万行共 12 片、150 万处差异。最慢 9.322 秒。直接触发扫描的[单用户数据库全差异链](../tests/bench/full-stage.ndjson)最慢 78.227 秒。两者均不含实际定时等待。
 
