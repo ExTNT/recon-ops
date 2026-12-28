@@ -27,6 +27,8 @@
 
 ### 自动验收的代码版本
 
+按委托方确认，已测业务场景复用有效证据。[测试完成标记](results/tested-1.0.0-rc.1.json)保留原始运行号和摘要。A09–A11 使用 `e4cd4d8` 的[三项测量](results/full/src4-rc-core.txt)。另外 14 项使用 `563720c` 的 PostgreSQL 测量，原始清单对比为 `OTHER_SOURCE`。两次构建输入仅相差 `tests/lab/` 下的 `README.md`、`guest.sh`、`roster.sh`、`run.py`、`test_roster.py` 和 `upgrade.py`。这些客机测试文件不参与数据库场景，Go、SQL、依赖、测试数据和执行命令一致。[离线复核程序](../runbooks/receive.md#复算本次工程测试覆盖)逐一读取 Git 对象重算，不修改原判断。
+
 在干净工作区使用提交 `563720c` 执行每个自动场景的 `make acceptance CASE=编号`。第一次完整复核时，144 份受控记录中 A01–A16 和 A21 的最新结果全部对应同一构建源码清单，SHA-256 为 `ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5`。[逐项记录](results/full/src3-rc-cases.txt)列出运行号、环境、耗时和结果文件摘要。核对命令输出见[调度、发布和更正](results/full/src3-rc-a01.txt)、[接入、故障、权限和签收](results/full/src3-rc-a03.txt)及[逐笔核算](results/full/src3-rc-core.txt)。交接时再将这些记录与发行包内 `SOURCE.sha256` 的摘要逐项核对。
 
 ### 验收矩阵

@@ -1,0 +1,39 @@
+test_any_other_change_forbids_reuse (test_completion.Completion.test_any_other_change_forbids_reuse) ... ok
+test_content_add_delete_and_mode (test_completion.Completion.test_content_add_delete_and_mode) ... ok
+test_pair_needs_both_media_and_measured_pass (test_completion.Completion.test_pair_needs_both_media_and_measured_pass) ... ok
+test_reject_stale_local_proof (test_completion.Completion.test_reject_stale_local_proof) ... ok
+test_review_only_does_not_convert_source_status (test_completion.Completion.test_review_only_does_not_convert_source_status) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.009s
+
+OK
+A01 完成（复用，数据库测试输入无变化） OTHER_SOURCE 20261228T004426.022583Z-a448e174
+A02 完成（复用，数据库测试输入无变化） OTHER_SOURCE 20261228T005715.854509Z-746a59ea
+A03 完成（复用，数据库测试输入无变化） OTHER_SOURCE 20261228T004443.006519Z-2ed3882f
+A04 完成（复用，数据库测试输入无变化） OTHER_SOURCE 20261228T005726.083950Z-d408a0c7
+A05 完成（复用，数据库测试输入无变化） OTHER_SOURCE 20261228T011224.622655Z-18e5a02b
+A06 完成（复用，数据库测试输入无变化） OTHER_SOURCE 20261228T010946.748540Z-1d4660c2
+A07 完成（复用，数据库测试输入无变化） OTHER_SOURCE 20261228T012218.036328Z-b1d06d39
+A08 完成（复用，数据库测试输入无变化） OTHER_SOURCE 20261228T013619.722068Z-61cce8da
+A09 完成 CURRENT_SOURCE 20261228T025134.754014Z-28847cd1
+A10 完成 CURRENT_SOURCE 20261228T025141.445062Z-6be8123f
+A11 完成 CURRENT_SOURCE 20261228T025146.590063Z-371cde14
+A12 完成（复用，数据库测试输入无变化） OTHER_SOURCE 20261228T012457.157310Z-17e77913
+A13 完成（复用，数据库测试输入无变化） OTHER_SOURCE 20261228T015041.419415Z-8819b329
+A14 完成（复用，数据库测试输入无变化） OTHER_SOURCE 20261228T020314.807617Z-fa99ff62
+A15 完成（复用，数据库测试输入无变化） OTHER_SOURCE 20261228T013942.879565Z-0a278647
+A16 完成（复用，数据库测试输入无变化） OTHER_SOURCE 20261228T015220.395475Z-216aa9f2
+A17 待核 LOCAL 20261227T203817.599264Z-3cc74535
+A18 待核 OTHER_MEDIA 20261227T203651.968767Z-bcc1dbc3
+A19 待核 UNMEASURED 20261227T075358.309504Z-9dae2633
+A20 待核 OTHER_MEDIA 20261227T182847.560097Z-c835b6b7
+A21 完成（复用，数据库测试输入无变化） OTHER_SOURCE 20261228T020458.013744Z-7c8c89be
+A22 待核 UNMEASURED 20261227T075404.676261Z-4208a6d7
+A23 待核 OTHER_MEDIA 20261227T203654.066517Z-421e37e5
+A24 待核 LOCAL 20261227T203904.846806Z-f5518084
+A25 待核 UNMEASURED 20261227T075404.777769Z-ab2e554a
+A26 待核 LOCAL 20261227T203614.712111Z-dc900c37
+版本 1.0.0-rc.1 验收原始状态 {'NOT_RUN': 0, 'PASS': 17, 'FAIL': 0, 'BLOCKED': 9}
+工程测试已核对 17 项，共 26 项
+需要复查 A17 A18 A19 A20 A22 A23 A24 A25 A26

@@ -1,0 +1,399 @@
+{
+  "release_sha256": null,
+  "rollback_sha256": "1ceafab4a9a836ed750702ea7f4542b69e2cb7eead4e7e9afbdc796c20ce356f",
+  "rollback_version": "1.0.0-lab.29",
+  "source_sha256": "e7a5423411a4aa944f83809440fb3ec228782d5e3b3cfa01c4ec1b5db6cb4432",
+  "tests": {
+    "A01": {
+      "commit": "563720c0df6ec07a5cb2f2c965d9836178c64327",
+      "done": true,
+      "excluded_guest_changes": [
+        "tests/lab/README.md",
+        "tests/lab/guest.sh",
+        "tests/lab/roster.sh",
+        "tests/lab/run.py",
+        "tests/lab/test_roster.py",
+        "tests/lab/upgrade.py"
+      ],
+      "result_sha256": "1116a26598b88adba46603c0e3bffb30fe496b344594d7e40fff9c0ed24b13da",
+      "run": "20261228T004426.022583Z-a448e174",
+      "source_check": "OTHER_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5",
+      "unchanged_test_inputs": true
+    },
+    "A02": {
+      "commit": "563720c0df6ec07a5cb2f2c965d9836178c64327",
+      "done": true,
+      "excluded_guest_changes": [
+        "tests/lab/README.md",
+        "tests/lab/guest.sh",
+        "tests/lab/roster.sh",
+        "tests/lab/run.py",
+        "tests/lab/test_roster.py",
+        "tests/lab/upgrade.py"
+      ],
+      "result_sha256": "b523f6f530c4822c962ff5e3d8fd6a9f2b3fd51c35fc7366c133001a7d199c07",
+      "run": "20261228T005715.854509Z-746a59ea",
+      "source_check": "OTHER_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5",
+      "unchanged_test_inputs": true
+    },
+    "A03": {
+      "commit": "563720c0df6ec07a5cb2f2c965d9836178c64327",
+      "done": true,
+      "excluded_guest_changes": [
+        "tests/lab/README.md",
+        "tests/lab/guest.sh",
+        "tests/lab/roster.sh",
+        "tests/lab/run.py",
+        "tests/lab/test_roster.py",
+        "tests/lab/upgrade.py"
+      ],
+      "result_sha256": "f7b05a0fcad13f871464760cf067168efb7d9e0f62f91f48ddd0f13c91415230",
+      "run": "20261228T004443.006519Z-2ed3882f",
+      "source_check": "OTHER_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5",
+      "unchanged_test_inputs": true
+    },
+    "A04": {
+      "commit": "563720c0df6ec07a5cb2f2c965d9836178c64327",
+      "done": true,
+      "excluded_guest_changes": [
+        "tests/lab/README.md",
+        "tests/lab/guest.sh",
+        "tests/lab/roster.sh",
+        "tests/lab/run.py",
+        "tests/lab/test_roster.py",
+        "tests/lab/upgrade.py"
+      ],
+      "result_sha256": "5ed504dd26634eebe3dcab778ae1e9582886a5b0b9c6541a1344eb984e2f2b34",
+      "run": "20261228T005726.083950Z-d408a0c7",
+      "source_check": "OTHER_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5",
+      "unchanged_test_inputs": true
+    },
+    "A05": {
+      "commit": "563720c0df6ec07a5cb2f2c965d9836178c64327",
+      "done": true,
+      "excluded_guest_changes": [
+        "tests/lab/README.md",
+        "tests/lab/guest.sh",
+        "tests/lab/roster.sh",
+        "tests/lab/run.py",
+        "tests/lab/test_roster.py",
+        "tests/lab/upgrade.py"
+      ],
+      "result_sha256": "f77415db8fcf8d64e2e6e0da0db09245639b3de8b6bc0234dbee5b9b92fa798c",
+      "run": "20261228T011224.622655Z-18e5a02b",
+      "source_check": "OTHER_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5",
+      "unchanged_test_inputs": true
+    },
+    "A06": {
+      "commit": "563720c0df6ec07a5cb2f2c965d9836178c64327",
+      "done": true,
+      "excluded_guest_changes": [
+        "tests/lab/README.md",
+        "tests/lab/guest.sh",
+        "tests/lab/roster.sh",
+        "tests/lab/run.py",
+        "tests/lab/test_roster.py",
+        "tests/lab/upgrade.py"
+      ],
+      "result_sha256": "98acd2ad250d9e226f5e70641825b97ef6693ad4d27f66e845c67d969e40a4cd",
+      "run": "20261228T010946.748540Z-1d4660c2",
+      "source_check": "OTHER_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5",
+      "unchanged_test_inputs": true
+    },
+    "A07": {
+      "commit": "563720c0df6ec07a5cb2f2c965d9836178c64327",
+      "done": true,
+      "excluded_guest_changes": [
+        "tests/lab/README.md",
+        "tests/lab/guest.sh",
+        "tests/lab/roster.sh",
+        "tests/lab/run.py",
+        "tests/lab/test_roster.py",
+        "tests/lab/upgrade.py"
+      ],
+      "result_sha256": "35662b6a86a7fe2f43aec2e98a64c8110e454aa3b4e9b99559b6fcf13bd12282",
+      "run": "20261228T012218.036328Z-b1d06d39",
+      "source_check": "OTHER_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5",
+      "unchanged_test_inputs": true
+    },
+    "A08": {
+      "commit": "563720c0df6ec07a5cb2f2c965d9836178c64327",
+      "done": true,
+      "excluded_guest_changes": [
+        "tests/lab/README.md",
+        "tests/lab/guest.sh",
+        "tests/lab/roster.sh",
+        "tests/lab/run.py",
+        "tests/lab/test_roster.py",
+        "tests/lab/upgrade.py"
+      ],
+      "result_sha256": "34d2b1492914a703af0c09e7f9365e5b5f00aafa64ed252c045bca7546867199",
+      "run": "20261228T013619.722068Z-61cce8da",
+      "source_check": "OTHER_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5",
+      "unchanged_test_inputs": true
+    },
+    "A09": {
+      "commit": "e4cd4d8c2ebe0d44818ed46da0a91ac8c1466ada",
+      "done": true,
+      "result_sha256": "01a7943bd6f7af99592f7eb63b4644cc94624993265be2b2dd517b9e28900095",
+      "run": "20261228T025134.754014Z-28847cd1",
+      "source_check": "CURRENT_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "e7a5423411a4aa944f83809440fb3ec228782d5e3b3cfa01c4ec1b5db6cb4432"
+    },
+    "A10": {
+      "commit": "e4cd4d8c2ebe0d44818ed46da0a91ac8c1466ada",
+      "done": true,
+      "result_sha256": "d2115818709d70ef017cfb00306fc944138597568b7bd5ee4e056e42099a950c",
+      "run": "20261228T025141.445062Z-6be8123f",
+      "source_check": "CURRENT_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "e7a5423411a4aa944f83809440fb3ec228782d5e3b3cfa01c4ec1b5db6cb4432"
+    },
+    "A11": {
+      "commit": "e4cd4d8c2ebe0d44818ed46da0a91ac8c1466ada",
+      "done": true,
+      "result_sha256": "d9c95740a3f53aacacf7d9b2661c2f76c4e27326b97b31ff82b538cc691b4117",
+      "run": "20261228T025146.590063Z-371cde14",
+      "source_check": "CURRENT_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "e7a5423411a4aa944f83809440fb3ec228782d5e3b3cfa01c4ec1b5db6cb4432"
+    },
+    "A12": {
+      "commit": "563720c0df6ec07a5cb2f2c965d9836178c64327",
+      "done": true,
+      "excluded_guest_changes": [
+        "tests/lab/README.md",
+        "tests/lab/guest.sh",
+        "tests/lab/roster.sh",
+        "tests/lab/run.py",
+        "tests/lab/test_roster.py",
+        "tests/lab/upgrade.py"
+      ],
+      "result_sha256": "c0d8618daf1ac05ded6a4d239206e55cc5b8e40eb4f5756e723850d9815c51a1",
+      "run": "20261228T012457.157310Z-17e77913",
+      "source_check": "OTHER_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5",
+      "unchanged_test_inputs": true
+    },
+    "A13": {
+      "commit": "563720c0df6ec07a5cb2f2c965d9836178c64327",
+      "done": true,
+      "excluded_guest_changes": [
+        "tests/lab/README.md",
+        "tests/lab/guest.sh",
+        "tests/lab/roster.sh",
+        "tests/lab/run.py",
+        "tests/lab/test_roster.py",
+        "tests/lab/upgrade.py"
+      ],
+      "result_sha256": "f99a1f5ace27f9e0bf84ff1d56ebdb2ff456afc50faef0204b4df4725cb25a53",
+      "run": "20261228T015041.419415Z-8819b329",
+      "source_check": "OTHER_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5",
+      "unchanged_test_inputs": true
+    },
+    "A14": {
+      "commit": "563720c0df6ec07a5cb2f2c965d9836178c64327",
+      "done": true,
+      "excluded_guest_changes": [
+        "tests/lab/README.md",
+        "tests/lab/guest.sh",
+        "tests/lab/roster.sh",
+        "tests/lab/run.py",
+        "tests/lab/test_roster.py",
+        "tests/lab/upgrade.py"
+      ],
+      "result_sha256": "718a0c4ad4a1e8dbac0d0deaa136f08a57328a010d6cf8c0fe28361b509d7a56",
+      "run": "20261228T020314.807617Z-fa99ff62",
+      "source_check": "OTHER_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5",
+      "unchanged_test_inputs": true
+    },
+    "A15": {
+      "commit": "563720c0df6ec07a5cb2f2c965d9836178c64327",
+      "done": true,
+      "excluded_guest_changes": [
+        "tests/lab/README.md",
+        "tests/lab/guest.sh",
+        "tests/lab/roster.sh",
+        "tests/lab/run.py",
+        "tests/lab/test_roster.py",
+        "tests/lab/upgrade.py"
+      ],
+      "result_sha256": "200a6bb92f89ce31745c936d4b03e95292acb96d7bfe345c0599f8de316da9be",
+      "run": "20261228T013942.879565Z-0a278647",
+      "source_check": "OTHER_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5",
+      "unchanged_test_inputs": true
+    },
+    "A16": {
+      "commit": "563720c0df6ec07a5cb2f2c965d9836178c64327",
+      "done": true,
+      "excluded_guest_changes": [
+        "tests/lab/README.md",
+        "tests/lab/guest.sh",
+        "tests/lab/roster.sh",
+        "tests/lab/run.py",
+        "tests/lab/test_roster.py",
+        "tests/lab/upgrade.py"
+      ],
+      "result_sha256": "742ee2bcbd618f326c5f82b2aaad5bc7328f40261eb3126b764dee9ef69b3bc3",
+      "run": "20261228T015220.395475Z-216aa9f2",
+      "source_check": "OTHER_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5",
+      "unchanged_test_inputs": true
+    },
+    "A17": {
+      "artifacts": {
+        "go_sha256": "750363f92a8500ca3bf1973c5e112f501c7d2383a3976e259fb38df947691045",
+        "war_sha256": "102b4ebe30f77c7e598ab0e89a814b4f2791aee9a6c8427cced1244ceaa351e3"
+      },
+      "commit": "458b24a50c72cbba05d66c7f9585debb4db3ccc2",
+      "done": false,
+      "result_sha256": "79204292788eba8c19216fe078ea3f0d19aa2c04e6ab32cebd5f74ae5c3c40ae",
+      "run": "20261227T203817.599264Z-3cc74535",
+      "status": "BLOCKED",
+      "technical": "PASS"
+    },
+    "A18": {
+      "commit": "0960d009dc82f9261ed0abe575209609579d8694",
+      "done": false,
+      "release_check": "OTHER_MEDIA",
+      "result_sha256": "9c87d629b0cf737ee4935b55d6d9535f3f6e20d9936026db249f71037f333d70",
+      "run": "20261227T203651.968767Z-bcc1dbc3",
+      "status": "BLOCKED",
+      "technical": "PASS"
+    },
+    "A19": {
+      "commit": "111690dcd9d39d92c817754099a24092bc04ca77",
+      "done": false,
+      "release_check": "UNMEASURED",
+      "result_sha256": "49bce0bafd9a77cf18725bfe063fd5079f46a60967c6ae387dab062bdb356608",
+      "run": "20261227T075358.309504Z-9dae2633",
+      "status": "BLOCKED",
+      "technical": null
+    },
+    "A20": {
+      "commit": "46d81b970de5cb39d7dfd0d342c52eae41d85766",
+      "done": false,
+      "release_check": "OTHER_MEDIA",
+      "result_sha256": "aab768dcc04781874eedeaecc089f880d277df2b638aae19e73a09f3ed1ab666",
+      "run": "20261227T182847.560097Z-c835b6b7",
+      "status": "BLOCKED",
+      "technical": "PASS"
+    },
+    "A21": {
+      "commit": "563720c0df6ec07a5cb2f2c965d9836178c64327",
+      "done": true,
+      "excluded_guest_changes": [
+        "tests/lab/README.md",
+        "tests/lab/guest.sh",
+        "tests/lab/roster.sh",
+        "tests/lab/run.py",
+        "tests/lab/test_roster.py",
+        "tests/lab/upgrade.py"
+      ],
+      "result_sha256": "5da66ca1b08a4ea11e27a3eeb63be83bf105bdb6f67298c65f2915d3d20f0e78",
+      "run": "20261228T020458.013744Z-7c8c89be",
+      "source_check": "OTHER_SOURCE",
+      "status": "PASS",
+      "technical": null,
+      "tested_source": "ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5",
+      "unchanged_test_inputs": true
+    },
+    "A22": {
+      "commit": "111690dcd9d39d92c817754099a24092bc04ca77",
+      "done": false,
+      "release_check": "UNMEASURED",
+      "result_sha256": "bd609e0f4cdf74e0bbb4eaa0956efb02d9fa7f622d1cd72efd7396a188a03411",
+      "run": "20261227T075404.676261Z-4208a6d7",
+      "status": "BLOCKED",
+      "technical": null
+    },
+    "A23": {
+      "commit": "0960d009dc82f9261ed0abe575209609579d8694",
+      "done": false,
+      "release_check": "OTHER_MEDIA",
+      "result_sha256": "75243c2b7498248d2149a88135ef4ae2aea5b8f4e50649e431b9b5886f040e77",
+      "run": "20261227T203654.066517Z-421e37e5",
+      "status": "BLOCKED",
+      "technical": "PASS"
+    },
+    "A24": {
+      "artifacts": {
+        "check_sha256": "4406763d7be48ac2c29578e5969cc2c99594d272ce6e6e189c4d7ac166a924fd",
+        "fixture_sha256": "251178eebc199e64f00ed92c24dc76156a67ca2bd58146215c9905efeb49228d",
+        "query_sha256": "e65d6c21e93847738682ac53bed66f0e3df1d212140dbde6be7fe28774fc5917",
+        "test_sha256": "dc822c6828a8bfe19181b697a1c54cb21fd8b794efa9c9833cebebf2d3b852ae"
+      },
+      "commit": "458b24a50c72cbba05d66c7f9585debb4db3ccc2",
+      "done": false,
+      "result_sha256": "8d601084d8cb2a24c5459cd127246deb0520adf5b8d307cdc674347f06fc3925",
+      "run": "20261227T203904.846806Z-f5518084",
+      "status": "BLOCKED",
+      "technical": "PASS"
+    },
+    "A25": {
+      "commit": "111690dcd9d39d92c817754099a24092bc04ca77",
+      "done": false,
+      "release_check": "UNMEASURED",
+      "result_sha256": "182c4c7674fade1df188510c40d24784061795708494e62c04fa1ddf8e3f95a0",
+      "run": "20261227T075404.777769Z-ab2e554a",
+      "status": "BLOCKED",
+      "technical": null
+    },
+    "A26": {
+      "artifacts": {
+        "go_sha256": "750363f92a8500ca3bf1973c5e112f501c7d2383a3976e259fb38df947691045",
+        "handover_sha256": "4192eed5fc42dd6fe5fed67536043c7b17256e0cc173d482ae76d37a3cf1f8ab",
+        "query_sha256": "d43043b2e3d692579061a65d9c0c80ba36d9256ef200d73a5853d8de8e38fc9f",
+        "war_sha256": "102b4ebe30f77c7e598ab0e89a814b4f2791aee9a6c8427cced1244ceaa351e3"
+      },
+      "commit": "0960d009dc82f9261ed0abe575209609579d8694",
+      "done": false,
+      "result_sha256": "d8e99e323e1b90be2e72bfe2bc46a8748f8dfe537c7ef170c16f54e74e3035f1",
+      "run": "20261227T203614.712111Z-dc900c37",
+      "status": "BLOCKED",
+      "technical": "PASS"
+    }
+  },
+  "version": "1.0.0-rc.1"
+}

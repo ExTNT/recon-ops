@@ -1,0 +1,10 @@
+A01 完成（复用，数据库测试输入无变化） OTHER_SOURCE 20261228T004426.022583Z-a448e174
+版本 1.0.0-rc.1 验收原始状态 {'NOT_RUN': 0, 'PASS': 17, 'FAIL': 0, 'BLOCKED': 9}
+工程测试已核对 17 项，共 26 项
+Unchanged marker, no test invocation, preserved 147 original runs.
+无法确认完成标记 缺少该版本的发行目录，构建前只能登记项目指定的版本
+Only tests/lab/README.md tests/lab/guest.sh tests/lab/roster.sh tests/lab/run.py tests/lab/test_roster.py tests/lab/upgrade.py changed in the tested source inventory.
+已核对 30 个工单、60 条依赖、91 个计划路径（含 10 个映射）和验证入口。
+已核对 26 个验收场景和 7 项变更编号。此检查不执行验收或变更。
+31 offline pages and 1089 relative links verified
+Heading links 91 anomalies 0

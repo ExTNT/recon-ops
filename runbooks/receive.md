@@ -22,7 +22,7 @@ cat delivery.json
 
 在 `delivery.json` 的 `source_checks` 中逐项查看 A01–A16 和 A21。只有最新记录通过、具有分项实测、源码摘要与交付版 `SOURCE.sha256` 的文件摘要一致时才标 `CURRENT_SOURCE`。自动验收在运行前和决定通过前分别从源码树生成这份清单。包含测试代码、Makefile 和 vendor 依赖。交接说明、后补的实测记录不计入构建输入。
 
-`OTHER_SOURCE` 表示摘要不同，早期的局部源码摘要也会落在此类。缺少实测、缺少摘要或尚未完成的项目标 `UNMEASURED`。`FAILED` 表示最新执行失败。在相同的源码副本复测相应项目，保留旧运行号。源码核对只说明自动测试使用的构建输入，无法证明发行包已安装。
+`OTHER_SOURCE` 表示摘要不同，早期的局部源码摘要也会落在此类。缺少实测、缺少摘要或尚未完成的项目标 `UNMEASURED`。`FAILED` 表示最新执行失败。先[复算工程测试覆盖](#复算本次工程测试覆盖)，仅补测受影响的项目并保留旧运行号。源码核对只说明自动测试使用的构建输入，无法证明发行包已安装。
 
 ### 核对实测使用的介质
 
@@ -53,38 +53,21 @@ make verify-delivery VERSION="$version" ROLLBACK_VERSION="$prior" \
 
 ### 复算本次工程测试覆盖
 
-在上一步完整性与版本核验都通过后，留在克隆的源码根目录。以下命令只读脱敏索引，按运行号重新统计本次约定的工程测试。它分别检查 17 项自动验收、9 项隔离技术实测，以及其中 6 项涉及的发行和回退介质。A17、A24、A26 取自隔离服务或合成影子工作流。
+在上一步完整性与版本核验通过后，留在克隆的源码根目录。以下命令按运行号复算工程测试的完成标记。它不会启动测试、连接业务库、改写验收记录或签发上线许可。
 
 ```bash
-python3 -B - "$media" <<'PY'
-import json, sys
-from pathlib import Path
-from ops import acceptance as a, evidence_bundle as eb
-
-base = Path(sys.argv[1]).resolve()
-d = json.loads((base / "delivery.json").read_bytes())
-trust = {k: d[k] for k in ("version", "source_sha256", "release_sha256")}
-history, report = eb.read_verified(base / d["evidence"], a.cases(), trust,
-                                   published=base / "acceptance-results.md")
-auto = eb.source_checks(history, report, d["source_sha256"])
-media = eb.release_checks(history, report, d["release_sha256"], d["rollback_sha256"])
-tech = {x["id"]: x["technical"] for x in report["cases"] if x["id"] in a.MANUAL}
-if (auto != d["source_checks"] or media != d["release_checks"] or
-        (len(auto), len(tech), len(media)) != (17, 9, 6)):
-    sys.exit("工程范围或索引不符")
-bad = {k for k, v in auto.items() if v != "CURRENT_SOURCE"}
-bad.update(k for k, v in tech.items() if v != "PASS")
-for k, v in media.items():
-    if v != ("CURRENT_AND_ROLLBACK" if k in eb.PAIR_CASES else "CURRENT"):
-        bad.add(k)
-print("验收原始状态", report["counts"])
-if bad:
-    sys.exit("工程测试或介质需要复查 " + " ".join(sorted(bad)))
-print("工程测试已核对", len(auto) + len(tech), "项，含介质核对", len(media), "项")
-PY
+python3 -B tests/verification/completion.py --media "$media"
 ```
 
-若命令列出编号，按相应运行号核对原始证据、源码与介质，再决定是否复测。A17、A24、A26 在公开索引中只有技术判定与结果摘要。还须在源码中的 `docs/acceptance.md` 核对这三项使用的程序、WAR、影子核对脚本和交接文件。免做的现场项目仍保留 `BLOCKED`。命令不签发上线许可，也不改写验收记录。
+核对结果按 17 项自动验收和 9 项隔离技术实测分别判断。6 项涉及实装的检查要求对应的发行介质，双向切换还要求一致的回退介质。A17、A24、A26 的文件摘要由执行方从受控记录摘录，接收时比对源码、Go 程序和 WAR，结合 `docs/acceptance.md` 查看逐项核对记录。免做的现场工作仍为 `BLOCKED`。
+
+`source_checks` 保留原有的逐字节判断。`OTHER_SOURCE` 仅在以下条件全部满足时可作为数据库测试的已完成记录复用。
+
+1. 按最新运行号检出原始通过记录及实测字段，完整 Git 历史可以重算该次 SOURCE.sha256，当前源码与发行清单一致。
+2. 执行的是索引中的 PostgreSQL 测试，构建输入的全部差异都在已复核的六个客机测试文件内。改动路径逐一列在 `docs/results/tested-发行版本.json` 的 `excluded_guest_changes` 中。
+3. 无关的改动仅涉及客机人员及会话核对。业务代码、数据库迁移、构建文件、依赖、输入和数据库测试代码必须完全一致。客机、性能、单机核算等场景不使用此例外。
+
+退出 0 表示工程测试完成，3 表示仍有待核项，2 表示无法核实。若有异常，保留介质并按编号检查对应的运行记录。现场结论以授权材料为准。
 
 ## 第三步　分清用途
 
