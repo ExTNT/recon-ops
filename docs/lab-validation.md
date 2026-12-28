@@ -150,6 +150,14 @@ K3s 服务停止时已有容器可能继续执行。此试验用于核对独立�
 
 这次没有记录时钟跳变。[宿主采样](results/full/rc1-forward20b-host.json)显示验证阶段 202.170 秒内平均使用 3.504 核，I/O 完全停顿累计 0.045 秒，无内存耗尽终止。无法据此确定客机内部慢查询的具体原因。改用 standard 配置核对该路径，保留 45 秒单次请求、60 秒进程限制。此次超时另引出了对清单种类的核查。
 
+#### 标准配置下的轮换中断
+
+2026-12-28 08:09:53 UTC，从 lab.20 至 rc.1，`RECON_LAB_RAM=anonymous make test-lab-migrate PROFILE=standard VERSION=1.0.0-rc.1`。本轮 [FAIL](results/full/rc1-forward20s-red.txt)，7196.502 秒。原包的首次安装、双修订、重复安装和[监控告警闭环](results/full/rc1-forward20s-monitor.txt)通过。旧版核查服务清单时未再超时。
+
+[两个变更阶段](results/full/rc1-forward20s-journal.txt)均与持久日志一致。排空 100 秒，数据库就绪至迁移完成间隔 40 秒。原 17 份迁移摘要、新增 6 项迁移及历史数据回填通过核对。09:33:47 到达 `APPLIED_FROZEN`，09:50:57 恢复 TEST。迁移前后分别从复核人与接收人账号读取待批申请和两条签收，[响应摘要相同](results/full/rc1-forward20s-control.txt)。
+
+增员 Job 完成，已越过第九人的身份、授权和会话检查。轮换 Job 创建后客机 K3s API 连接被重置，随后拒绝连接。没有轮换完成、临时 Secret 清理或撤权成功的证据。故障发生时控制面服务是否重启无法从现有记录确定。[宿主采样](results/full/rc1-forward20s-host.json)显示隔离范围触及内存上限但未发生 OOM 终止，不能据此确定客机内失联原因。本轮专用虚拟机已销毁。处置步骤见[账号维护期间失联](../runbooks/failures.md#账号维护期间失联)。
+
 ### 早期隔离实例
 
 演练共用 cold2 的 TEST01。使用系统维护脚本执行，QA 记录里的操作和复核值为自动化测试身份。每次在冻结和恢复后检查业务账、PostgreSQL 系统标识、账号摘要、授权、规则、扫描水位、已封存数据、签收、审批、迁移记录、PVC 与 Secret 对象身份、卷和证书摘要。仅输出比较结论。业务账按 [book.sql](../deploy/backup/book.sql) 同一快照计算，含逐份报告、投递、签收、发件、日指针、批次、尝试、候选。各阶段的 28 行摘要均为 `89f164d11b7dd2161a598f65b266a345e448e15267ff709fce8b1ca044cc1f47`。

@@ -1,0 +1,8 @@
+Log SHA-256 0a4d7b9bf4dd39917f749c3b449219a494e681b73a4e51755996a2e08bceb3d9
+Two matching reviewer and recipient reads before and after migration, SHA-256 62fea07cda2c5a58e324369e4b404e03b3d8ffbeca27bfe18448b5fe25677567
+Enrollment Job reached Complete. A new rotation Secret and Job were created.
+Line 826 rotation wait lost K3s API, connection reset by peer and refused
+Line 828 K3s API refused connection again during exit
+Rotation commit and Secret deletion unconfirmed. No HTTP or grant removal result afterward. FAIL.
+Host scope max events 2209 OOM kill 0 min swap free MiB 3482
+Transient VM reclaimed. Host observation cannot identify the cause of the guest API failure.
