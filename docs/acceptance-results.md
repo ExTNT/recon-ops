@@ -4,7 +4,7 @@ NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9
 
 postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 多连接项须独立启动服务。
 
-共保留 104 次执行记录，含 1 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。
+共保留 132 次执行记录，含 1 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。
 
 受控证据位于 `evidence/<运行号>/<编号>/result.json`。执行 `make acceptance CASE=A10` 可单项复测。
 
@@ -12,27 +12,27 @@ postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 
 
 |编号|环境|场景|状态|技术实测|运行号|
 |---|---|---|---|---|---|
-|A01|postgres|日历 · 休市与跨日|PASS|—|20261227T202456.987733Z-3f28336a|
-|A02|postgres-standalone|日历 · 缺件与零成交|PASS|—|20261227T075309.143300Z-bf949e04|
-|A03|postgres-standalone|接入 · 半文件与错版本|PASS|—|20261227T075313.464433Z-55872743|
-|A04|postgres-standalone|接入 · 重复与非法记录|PASS|—|20261227T075318.464429Z-9597d5a4|
-|A05|postgres-standalone|接入 · 原件留存|PASS|—|20261227T075325.011892Z-502a8029|
-|A06|postgres-standalone|调度 · 整点漏触发|PASS|—|20261227T075329.163024Z-b750b3b2|
-|A07|postgres|调度 · 并行补跑|PASS|—|20261227T080928.721316Z-76603dea|
-|A08|postgres|调度 · 旧执行回写|PASS|—|20261227T081006.256454Z-51882fcb|
-|A09|local|对账 · 完全一致与行序变化|PASS|—|20261227T203922.667402Z-da5312b9|
-|A10|local|对账 · 总额相等但逐笔不同|PASS|—|20261227T203923.342818Z-f9ac3174|
-|A11|local|对账 · 单边与守恒|PASS|—|20261227T203924.460766Z-cf6e9f1c|
-|A12|postgres-standalone|对账 · 途中异常退出|PASS|—|20261227T075335.774357Z-c9dd5f4d|
-|A13|postgres-standalone|报告 · 候选与发布|PASS|—|20261227T075342.060957Z-f6fa8699|
-|A14|postgres-standalone|报告 · 更正及处置|PASS|—|20261227T075346.119717Z-422e0404|
-|A15|postgres-standalone|回执 · 回执丢失与重复|PASS|—|20261227T075350.160331Z-d8b12bdc|
-|A16|postgres-standalone|权限 · 访问限制|PASS|—|20261227T075354.194200Z-c7abae04|
+|A01|postgres|日历 · 休市与跨日|PASS|—|20261228T004426.022583Z-a448e174|
+|A02|postgres|日历 · 缺件与零成交|PASS|—|20261227T230917.546440Z-a1b07242|
+|A03|postgres-standalone|接入 · 半文件与错版本|PASS|—|20261228T004443.006519Z-2ed3882f|
+|A04|postgres-standalone|接入 · 重复与非法记录|PASS|—|20261227T232220.005453Z-1ea53fc7|
+|A05|postgres|接入 · 原件留存|PASS|—|20261227T233711.015827Z-8b613f06|
+|A06|postgres|调度 · 整点漏触发|PASS|—|20261227T233436.618462Z-90d8cf9e|
+|A07|postgres|调度 · 并行补跑|PASS|—|20261227T234710.341775Z-1a805141|
+|A08|postgres|调度 · 旧执行回写|PASS|—|20261228T000122.118206Z-d60520aa|
+|A09|local|对账 · 完全一致与行序变化|PASS|—|20261227T235218.818773Z-e9643536|
+|A10|local|对账 · 总额相等但逐笔不同|PASS|—|20261227T235221.407163Z-76966139|
+|A11|local|对账 · 单边与守恒|PASS|—|20261227T235224.366573Z-0eb4e853|
+|A12|postgres-standalone|对账 · 途中异常退出|PASS|—|20261227T234943.756177Z-7342e659|
+|A13|postgres|报告 · 候选与发布|PASS|—|20261228T001530.235120Z-40b221eb|
+|A14|postgres|报告 · 更正及处置|PASS|—|20261228T002803.605712Z-90d05493|
+|A15|postgres|回执 · 回执丢失与重复|PASS|—|20261228T000436.255370Z-88bb6316|
+|A16|postgres|权限 · 访问限制|PASS|—|20261228T001706.713048Z-6dfaae08|
 |A17|operator|权限 · 敏感数据|BLOCKED|PASS|20261227T203817.599264Z-3cc74535|
 |A18|operator|部署 · 本机离线安装|BLOCKED|PASS|20261227T203651.968767Z-bcc1dbc3|
 |A19|operator|部署 · 迁移与应用回退|BLOCKED|—|20261227T075358.309504Z-9dae2633|
 |A20|operator|性能 · 整批峰值|BLOCKED|PASS|20261227T182847.560097Z-c835b6b7|
-|A21|postgres-standalone|性能 · 磁盘不足|PASS|—|20261227T173750.081401Z-d4f3e1b6|
+|A21|postgres-standalone|性能 · 磁盘不足|PASS|—|20261228T002943.715942Z-da95fbcd|
 |A22|operator|恢复 · 主机重启|BLOCKED|—|20261227T075404.676261Z-4208a6d7|
 |A23|operator|恢复 · 异盘重建|BLOCKED|PASS|20261227T203654.066517Z-421e37e5|
 |A24|operator|切换 · 影子核对|BLOCKED|PASS|20261227T203904.846806Z-f5518084|
