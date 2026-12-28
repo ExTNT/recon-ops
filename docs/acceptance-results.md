@@ -4,7 +4,7 @@ NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9
 
 postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 多连接项须独立启动服务。
 
-共保留 220 次执行记录，含 1 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。
+共保留 221 次执行记录，含 1 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。
 
 受控证据位于 `evidence/<运行号>/<编号>/result.json`。执行 `make acceptance CASE=A10` 可单项复测。
 
@@ -34,7 +34,7 @@ postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 
 |A20|operator|性能 · 整批峰值|BLOCKED|PASS|20261228T153715.335054Z-90393aa4|
 |A21|postgres|性能 · 磁盘不足|PASS|—|20261228T145923.734082Z-9afeed21|
 |A22|operator|恢复 · 主机重启|BLOCKED|PASS|20261228T170558.454574Z-8427848b|
-|A23|operator|恢复 · 异盘重建|BLOCKED|PASS|20261227T203654.066517Z-421e37e5|
+|A23|operator|恢复 · 异盘重建|BLOCKED|PASS|20261228T234717.210188Z-36c9a3e7|
 |A24|operator|切换 · 影子核对|BLOCKED|PASS|20261228T151817.343915Z-0c6729cc|
 |A25|operator|切换 · 切换与回撤|BLOCKED|PASS|20261228T205852.335521Z-9f2c7121|
 |A26|operator|交接 · 可操作性|BLOCKED|PASS|20261228T151723.581695Z-54a46359|
@@ -50,7 +50,7 @@ postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 
 |A19|隔离客机 compact · 1.0.0-rc.4 · 上一版 1.0.0-rc.3|
 |A20|本机非特权 K3s 1.0.0-rc.4 · 峰值最慢 244.904 秒|
 |A22|隔离客机 standard · 1.0.0-rc.4 · 补跑核验 870.36 秒|
-|A23|隔离客机 compact · 1.0.0-lab.21 · 共享宿主介质，耗时 2224.40 秒|
+|A23|隔离客机 compact · 1.0.0-rc.4 · 共享宿主介质，耗时 6182.44 秒|
 |A24|合成 5 日 · 差异 10 条，发件 0 条|
 |A25|隔离客机 compact · 1.0.0-rc.4 · 上一版 1.0.0-rc.3|
 |A26|合成 TEST · 交接文件 27 份，已签收批次 2 个|

@@ -223,11 +223,11 @@
       "technical": "PASS"
     },
     "A23": {
-      "commit": "0960d009dc82f9261ed0abe575209609579d8694",
-      "done": false,
-      "release_check": "OTHER_MEDIA",
-      "result_sha256": "75243c2b7498248d2149a88135ef4ae2aea5b8f4e50649e431b9b5886f040e77",
-      "run": "20261227T203654.066517Z-421e37e5",
+      "commit": "1314c663cdc7623106e2f33076ebf38cb5429357",
+      "done": true,
+      "release_check": "CURRENT",
+      "result_sha256": "bdbbe12c1448f1f942cabb540598827b119030017372d852a209ea3acf73e978",
+      "run": "20261228T234717.210188Z-36c9a3e7",
       "status": "BLOCKED",
       "technical": "PASS"
     },
