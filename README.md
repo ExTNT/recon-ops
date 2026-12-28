@@ -57,6 +57,8 @@ make acceptance-report
 
 ## 交付物校验
 
+收到整套 `recon-transfer-1.0.0-rc.1-linux-amd64.tar` 时先[确认传输包](runbooks/receive.md#收到单个传输包时)。解开后，从 `RECEIPT.md` 查看本次接收核对结果。安装包、离线依赖、工程源码、回退材料和验收索引均在同级的交付子目录中。
+
 按[离线接收清单](runbooks/receive.md)核对 `dist/recon-delivery-版本-linux-amd64/`。从独立渠道取得并核对 SHA256SUMS 自身的摘要，再在该目录执行 `sha256sum -c SHA256SUMS`。交付目录内有当前与回退发行包、源码与工程制品、离线 Maven 依赖、Git 历史、验收汇总和脱敏索引。`make verify-delivery` 还会在私有临时目录核对各包之间的对应关系。
 
 `recon-evidence-*.tar.gz` 只含可公开的五份索引文件。接收方按[索引复核步骤](runbooks/handover.md#导出和复核验收索引)执行 `make verify-evidence`。`make acceptance-report` 从执行机的 `evidence/` 读取受控原始记录，空目录重算会得到未执行状态。复测前请保留收到的汇总和索引。
