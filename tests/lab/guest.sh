@@ -187,8 +187,17 @@ if [[ $stage == activate ]]; then
     trap 'rm -f /root/lab-input/seed/bootstrap.json' EXIT
     change_when_free "$RELEASE_ROOT/ops/bootstrap.sh" --apply "$id" /root/lab-input/seed/bootstrap.json
 fi
-[[ $(sql_admin 'select id,mode from scope') == 'TEST01|TEST' ]]
-[[ $(sql_admin 'select count(*) from principal') == 8 ]]
+# After the forward change, the extra TEST identity remains in the database
+# even after its last grant has been removed. Never accept it in a normal run.
+if [[ $stage == enroll || $stage == rotate || $stage == revoked || ${5:-} == after-revocation ]]; then
+    [[ $node == recon-check && -f /var/lib/recon/changes/QA_FORWARD/complete &&
+       $(tail -n1 /var/lib/recon/changes/QA_MIGRATED/stages) == *" ACTIVE $id" ]] ||
+        block 'migrated TEST guest required for the account exercise'
+fi
+# shellcheck source=/dev/null
+source /root/lab-input/roster.sh
+roster=$(guest_roster_sql "$stage" "${5:-}")
+[[ $(sql_admin "$roster") == t ]] || block 'unexpected TEST roster or enrollment history for this stage'
 
 fixture(){
     local day=$1 rows=$2 mode=$3 tmp=$4

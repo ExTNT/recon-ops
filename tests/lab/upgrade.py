@@ -67,10 +67,15 @@ def migrate(instance,version,next_version,profile):
     require(original==pending(instance,False),"migration changed pending request or receipts")
     check_account(instance,guest)
     require(original==pending(instance,False),"access change altered pending request or receipts")
-    guest("verify")
+
+    def after_revocation(stage):
+        require(stage in ("verify","rotation","handover","shutdown"),"unexpected post-enrollment step")
+        return guest(stage,"after-revocation")
+
+    after_revocation("verify")
     log("PASS forward-only TEST migration",version,next_version,
         "published cases, roles, encrypted enrollment, password rotation, revocation and receipts verified")
-    return guest
+    return after_revocation
 
 
 def cycle(instance,version,next_version,profile):
