@@ -1,0 +1,37 @@
+Mon Dec 28 12:42:24 UTC 2026
+release inventory, SBOM and image configuration digests verified
+Private loopback-only service. Host forwarding unchanged.
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+2026-12-28T12:43:01+00:00 verified localhost/recon/engine:1.0.0-rc.3 sha256:88bad95805352f00bf830c4ffd4383724e277cbb4b29bba5e763b8a3c55fc5b2
+2026-12-28T12:43:12+00:00 verified localhost/recon/db:1.0.0-rc.3 sha256:73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d
+2026-12-28T12:43:22+00:00 verified localhost/recon/portal:1.0.0-rc.3 sha256:1d9d10aa6b36a8ffcd13e1d1532bb72654bfc6e6679567faf1e34dd00f2f5d09
+2026-12-28T12:43:44+00:00 completed job.batch/migrate-1-0-0-rc-3
+2026-12-28T12:43:48+00:00 completed job.batch/maintenance-freeze-mx6bz
+2026-12-28T12:44:00+00:00 TEST maintenance completion bound to original Job UID, wrong UID refused
+2026-12-28T12:44:00+00:00 completed job.batch/maintenance-bootstrap-[removed]
+2026-12-28T12:44:01+00:00 TEST Secret preserved on UID mismatch
+2026-12-28T12:44:01+00:00 TEST temporary Secret removed with matching UID, absence confirmed
+2026-12-28T12:44:13+00:00 TEST runtime observed the suspended Job UID, frozen and prepared refused, then cleared after deletion
+2026-12-28T12:44:13+00:00 TEST drain READY, suspended scan Job with zero Pods WAIT, removed TEST Job READY
+2026-12-28T12:44:24+00:00 completed job.batch/maintenance-open-gbx5m
+2026-12-28T12:44:24+00:00 TEST writer active, database 16.16 (Debian 16.16-1.pgdg12+1)
+2026-12-28T12:44:34+00:00 Private cluster limits {"kubelet": "v1.34.13+k3s1", "node_limits": {"cpus": 4, "max_bytes": 8589934592, "swap_max_bytes": 0}, "workloads": {"api": {"cpus": 2, "image": "sha256:88bad95805352f00bf830c4ffd4383724e277cbb4b29bba5e763b8a3c55fc5b2", "max_bytes": 536870912, "swap_max_bytes": 0, "uid": 10001}, "db": {"cpus": 2, "image": "sha256:73e61dc87f9a741b046d0b1866ad80c634d102143e04063e372ce04887034d0d", "max_bytes": 1610612736, "swap_max_bytes": 0, "uid": 999}, "dispatch": {"cpus": 2, "image": "sha256:88bad95805352f00bf830c4ffd4383724e277cbb4b29bba5e763b8a3c55fc5b2", "max_bytes": 268435456, "swap_max_bytes": 0, "uid": 10001}, "portal": {"cpus": 2, "image": "sha256:1d9d10aa6b36a8ffcd13e1d1532bb72654bfc6e6679567faf1e34dd00f2f5d09", "max_bytes": 805306368, "swap_max_bytes": 0, "uid": 10001}, "worker": {"cpus": 2, "image": "sha256:88bad95805352f00bf830c4ffd4383724e277cbb4b29bba5e763b8a3c55fc5b2", "max_bytes": 1610612736, "swap_max_bytes": 0, "uid": 10001}}}
+2026-12-28T12:44:34+00:00 Verified runtime images, TLS via Nginx and ClusterIP, approved calendar, 10 expected deliveries, backup and worker RSS 12922880
+2026-12-28T12:44:34+00:00 evidence evidence/k3s-load-20261228T124226Z
+2026-12-23 skew files to candidate 97.975512808 worker 6.466780185699463
+2026-12-24 all files to candidate 240.410384408 worker 134.15006184577942
+2026-12-25 all files to candidate 241.875845861 worker 139.98487091064453
+2026-12-26 all files to candidate 217.211790274 worker 132.1197018623352
+2026-12-27 mixed files to candidate 115.633791742 worker 18.852380990982056
+peak candidate seconds 241.875845861 evidence evidence/k3s-load-20261228T124226Z
+isolated log privacy checks passed for 1 files, 171 lines
+2026-12-28T13:00:45+00:00 TEST all-container log collection and privacy inspection completed
+2026-12-28T13:00:50+00:00 completed job.batch/maintenance-freeze-xvv8r
+2026-12-28T13:00:59+00:00 completed job.batch/db-state
+2026-12-28T13:01:00+00:00 Scan schedule removed, writers frozen, clients stopped, read-only pg_controldata confirmed shut down
+Temporary service result success
+Stopped and removed temporary TEST cluster.
+Read-back verified for five journals, package, portal results and controlled shutdown
+Mon Dec 28 13:01:04 UTC 2026
