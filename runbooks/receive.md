@@ -67,7 +67,9 @@ python3 -B tests/verification/completion.py --media "$media"
 
 核对结果按 17 项自动验收和 9 项隔离技术实测分别判断。6 项涉及实装的检查要求对应的发行介质，双向切换还要求一致的回退介质。A17、A24、A26 的文件摘要由执行方从受控记录摘录，接收时比对源码、Go 程序和 WAR，结合 `docs/acceptance.md` 查看逐项核对记录。免做的现场工作仍为 `BLOCKED`。
 
-`source_checks` 保留原有的逐字节判断。`OTHER_SOURCE` 仅在以下条件全部满足时可作为数据库测试的已完成记录复用。
+`1.0.0-rc.2` 的 [17 项自动测试](../docs/results/full/rc2-source-cases.txt)全部使用当版源码。接收时应看到 17 项 `CURRENT_SOURCE`。旧版 `rc.1` 有 14 项数据库实测复用了构建输入差异仅涉及客机测试的记录，本版没有使用这一例外。
+
+`source_checks` 保留原有的逐字节判断。复核早期记录时，`OTHER_SOURCE` 仅在以下条件全部满足时可作为数据库测试的已完成记录复用。
 
 1. 按最新运行号检出原始通过记录及实测字段，完整 Git 历史可以重算该次 SOURCE.sha256，当前源码与发行清单一致。
 2. 执行的是索引中的 PostgreSQL 测试，构建输入的全部差异都在已复核的六个客机测试文件内。改动路径逐一列在 `docs/results/tested-发行版本.json` 的 `excluded_guest_changes` 中。
