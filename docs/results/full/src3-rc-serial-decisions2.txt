@@ -1,0 +1,14 @@
+Mon Dec 28 01:08:27 UTC 2026
+postgres (PostgreSQL) 16.15
+Serial PostgreSQL 16 run 1
+Source ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5
+    workflow_test.go:116: isolated /tmp/recon-pg.XXXXXXXX/data required
+Private transcript 64ff1c30d29e46cc0622eac4ba1e82e1e8e637ef724a33185794417254e2e899
+recovery_test.go:208: two approval responses and late receipt response [200 409 409]
+--- PASS: TestWorkflow (7.81s)
+Serial PostgreSQL 16 run 2
+Source ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5
+Private transcript 88d22aadf104f2223ecd6b9a30d1f3e7bc8e2aab03f83e39a259262cad7b2e86
+recovery_test.go:208: two approval responses and late receipt response [200 409 409]
+--- PASS: TestWorkflow (7.85s)
+Mon Dec 28 01:08:46 UTC 2026

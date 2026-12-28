@@ -1,0 +1,62 @@
+Source SHA256 ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5
+Checked private transcript 9818b4290da979c48abbf85b632223d51285daa292096a8b6543f0a34e7fe441
+Independent run 1
+TestIngestDatabase PASS 2.34s
+TestCompiledInvariantExit PASS 3.54s
+TestInterrupt PASS 0.08s
+TestInterrupt/sort PASS 0.04s
+TestInterrupt/stage PASS 0.05s
+TestDiskQuota PASS 0.01s
+TestUpgrade PASS 0.33s
+TestPublicationCrash PASS 5.51s
+TestWorkflow PASS 8.59s
+TestWorkflow PASS 7.75s
+TestWorkflow PASS 7.82s
+TestWorkerPause PASS 93.67s
+compiled check returned 4 on corrupted sorted bytes, then 0 on the same original inputs
+Immediate cluster stop inside COMMIT: R1 current and downloadable, two sealed candidates, no R2 approval, audit, replay record, report or delivery
+API exited before approval status line, second immediate cluster stop: R2 report 34, one audit, one approval, one pending dispatch, identical replay
+API exited before receipt status line, third immediate cluster stop: two acknowledged deliveries, two receipts, no pending dispatch or duplicate
+SIGKILL after the first ZIP byte. Replacement, reopening and false receipts blocked. Ten invalid reviews and replay rejected. One audited decision, zero sends or receipts added.
+Repeated request ID and a post-ACK stream. The earlier receipt did not resolve it. One stale alert. Outcome immutable. Independent review under freeze only.
+ENOSPC bytes, 0 available blocks and 450 free inodes, CLI exit 3 without output. Old report downloaded. Two conserved retries after release, 8282112 bytes free.
+ENOSPC inodes, 2022 available blocks and 0 free inodes, CLI exit 3 without output. Old report downloaded. Two conserved retries after release, 8282112 bytes free.
+SIGSTOP observed, concurrent claim refused, waiting 89993 ms for PostgreSQL lease expiry
+SIGCONT after publication. Renewal, calculation, staging, seal and failure writes fenced. One report and one outbox row.
+Verified published artifact against pre-resume digest. No stale report, temporary seal or sort directory.
+A03 1 observation(s) {'incomplete_received': 0, 'missing_part_alerts': 1, 'version_conflicts': 1, 'bad_digests': 1, 'invalid_manifests': 1}
+A12 3 observation(s) {'storage_failures': 1, 'current_report': 2, 'retry_candidates': 1, 'stale_rows': 0}
+Concurrent approval, approval, prior receipt 200 409 200
+Concurrent approval, approval, prior receipt 200 409 200
+Concurrent approval, approval, prior receipt 409 200 200
+Each scenario and marker present. No skipped tests.
+Independent run 2
+TestIngestDatabase PASS 1.22s
+TestCompiledInvariantExit PASS 2.13s
+TestInterrupt PASS 0.07s
+TestInterrupt/sort PASS 0.03s
+TestInterrupt/stage PASS 0.04s
+TestDiskQuota PASS 0.01s
+TestUpgrade PASS 0.25s
+TestPublicationCrash PASS 5.40s
+TestWorkflow PASS 8.12s
+TestWorkflow PASS 7.78s
+TestWorkflow PASS 7.88s
+TestWorkerPause PASS 93.61s
+compiled check returned 4 on corrupted sorted bytes, then 0 on the same original inputs
+Immediate cluster stop inside COMMIT: R1 current and downloadable, two sealed candidates, no R2 approval, audit, replay record, report or delivery
+API exited before approval status line, second immediate cluster stop: R2 report 34, one audit, one approval, one pending dispatch, identical replay
+API exited before receipt status line, third immediate cluster stop: two acknowledged deliveries, two receipts, no pending dispatch or duplicate
+SIGKILL after the first ZIP byte. Replacement, reopening and false receipts blocked. Ten invalid reviews and replay rejected. One audited decision, zero sends or receipts added.
+Repeated request ID and a post-ACK stream. The earlier receipt did not resolve it. One stale alert. Outcome immutable. Independent review under freeze only.
+ENOSPC bytes, 0 available blocks and 450 free inodes, CLI exit 3 without output. Old report downloaded. Two conserved retries after release, 8282112 bytes free.
+ENOSPC inodes, 2022 available blocks and 0 free inodes, CLI exit 3 without output. Old report downloaded. Two conserved retries after release, 8282112 bytes free.
+SIGSTOP observed, concurrent claim refused, waiting 89994 ms for PostgreSQL lease expiry
+SIGCONT after publication. Renewal, calculation, staging, seal and failure writes fenced. One report and one outbox row.
+Verified published artifact against pre-resume digest. No stale report, temporary seal or sort directory.
+A03 1 observation(s) {'incomplete_received': 0, 'missing_part_alerts': 1, 'version_conflicts': 1, 'bad_digests': 1, 'invalid_manifests': 1}
+A12 3 observation(s) {'storage_failures': 1, 'current_report': 2, 'retry_candidates': 1, 'stale_rows': 0}
+Concurrent approval, approval, prior receipt 200 409 200
+Concurrent approval, approval, prior receipt 200 409 200
+Concurrent approval, approval, prior receipt 409 200 200
+Each scenario and marker present. No skipped tests.

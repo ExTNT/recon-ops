@@ -59,7 +59,22 @@ make acceptance-report
 |下载或签收中断|首字节后杀死下载进程时拒绝不实签收。签收已提交但状态行未发出时再停库，恢复后同键重放无重复签收。|`TestDownloadProcess` [下载中断](results/full/download-receipt.txt)、`TestPublicationCrash` [第三次停库](results/full/publish-crash-merge.txt)|
 |更正和旧签收并发|两个审批人和原领取人同时请求。只能一个审批成功。原签收先成功则保留一份，冻结在先则拒绝并保持零份，旧版下载返回 404。串行与多连接的响应都在日志，按其中的连接标记识别。|`TestWorkflow` [三项响应](results/full/intake-orphan.txt)、[另一次并发执行](results/full/takeover-race.txt)|
 
-另以[实际字节和 inode 界限](results/full/src-rc-a21.txt)确认容量保护。针对 lab.28 应用介质，按实际故障测试驱动提取九个测试开关，对照[编译输入、符号和门户类](results/full/lab28-build-separation2.txt)。Go 应用依赖中没有引入项目测试包。这些检查没有切断生产主机电源。
+另以[实际字节和 inode 界限](results/full/src-rc-a21.txt)确认容量保护。针对 lab.28、lab.29 应用介质，按实际故障测试驱动提取九个测试开关，对照[编译输入和符号](results/full/lab28-build-separation2.txt)与[后续构建中的程序和 WAR](results/full/lab29-technical-boundary.txt)。Go 应用依赖中没有引入项目测试包。这些检查没有切断生产主机电源。
+
+### 候选代码的双轮故障复测
+
+在与 lab.29 构建源码清单一致的工作区执行[两轮隔离测试](results/full/src3-rc-double-summary.txt)。每轮重新初始化各测试数据库，下列四条命令每轮各执行一次。两轮各 12 个通过标记，包含父用例与子用例，没有跳过。故障触发与恢复断言见上表和[操作手册](../runbooks/failures.md)。
+
+```bash
+go test -mod=vendor -count=1 -race -v -run '^TestIngestDatabase$' ./internal/ingest
+go test -mod=vendor -count=1 -race -v -run '^Test(CompiledInvariantExit|Interrupt|DiskQuota)$' ./tests/fault
+bash ops/test-db.sh upgrade
+make test-publish-crash test-download test-space test-worker-pause
+```
+
+每轮在审批提交内、审批提交后和签收提交后分别立即停库，每次恢复均核对报告、审计、发件和回执。排序文件损坏时命令返回 4，同一原件重试返回 0。另在临时库用表名冲突和未确定的历史账号范围两次中断迁移，保留前七个迁移及原审计。排除冲突后迁移两次，就绪通过，篡改已执行摘要时就绪与迁移均拒绝。
+
+六次多连接竞争均为签收先成功，保留一份原签收。再用[两个全新的 PostgreSQL 16 单用户库](results/full/src3-rc-serial-decisions2.txt)各执行一次 `TestWorkflow`，按固定顺序先更正后签收，审批、竞争审批、旧签收的状态码均依次为 200、409、409。两种顺序都只有一份当前报告，旧下载链接返回 404。第二组是串行顺序验证。
 
 ## 工具链与部署证据
 
