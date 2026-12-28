@@ -1,0 +1,31 @@
+Host observations of guest output. UTC sampled at approximately two-second intervals.
+Reports install stage only. Subsequent activation, browser, reinstall and recovery are excluded.
+2026-12-28T01:00:16Z Only loopback, no external route
+2026-12-28T01:00:16Z Guest TCG 4 vCPU 8448 MiB host memory anonymous
+2026-12-28T01:03:15Z Guest SSH host key matched, clock synchronized
+2026-12-28T01:03:21Z Verified absent /etc/rancher/k3s
+2026-12-28T01:03:21Z Verified absent /var/lib/rancher/k3s
+2026-12-28T01:03:21Z Verified absent /usr/local/bin/k3s
+2026-12-28T01:03:21Z Verified absent /etc/recon/instance
+2026-12-28T01:03:21Z Verified absent /srv/recon
+2026-12-28T01:15:29Z node/recon-check condition met
+2026-12-28T01:15:49Z Guest image import output engine
+2026-12-28T01:19:23Z Guest image import output db
+2026-12-28T01:22:13Z Guest image import output portal
+2026-12-28T01:24:15Z Guest image import output prometheus
+2026-12-28T01:24:43Z Guest image import output alertmanager
+2026-12-28T01:27:06Z job.batch/migrate-1-0-0-lab-20 created
+2026-12-28T01:27:50Z job/migrate-1-0-0-lab-20 completed (UID checked)
+2026-12-28T01:29:46Z Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+2026-12-28T01:30:58Z deployment "api" successfully rolled out
+2026-12-28T01:31:06Z Waiting for deployment "portal" rollout to finish: 0 of 1 updated replicas are available...
+2026-12-28T01:31:24Z deployment "portal" successfully rolled out
+2026-12-28T01:31:40Z portal healthz OK
+2026-12-28T01:31:40Z portal readyz OK
+2026-12-28T01:31:50Z portal JSP, six tabs and 5 WAR assets verified. Home 488.9 ms, total 1761.9 ms
+2026-12-28T01:31:50Z portal anonymous session and identity denial verified. Init 253.4 ms, denial 4419.1 ms
+2026-12-28T01:32:14Z runtime 1.0.0-lab.20 frozen verified 6 controllers, image IDs, volumes, policies, settings and local routing
+2026-12-28T01:32:14Z Installed frozen. Bootstrap identities and complete change approval before activation.
+2026-12-28T01:32:14Z Guest stage install completed in 1736137 ms
+Pre-activation transcript lines 332 sha256 003380f909c08dd75d71af689df15754797598b682785dd1582c27158581b96a
+Harness 63edfff2cabb7b99a9b164bc8897e62da9704c2a937938e6ac0888ba27b74a22
