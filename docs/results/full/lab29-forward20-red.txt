@@ -1,0 +1,48 @@
+evidence/lab-20261228T005958.877961Z-1edf3b6b/measurement.json
+measurement_sha256 1116124f9f2c1f18bfc61c5421663951e1567e069c9706bfb3d08acf99ebadbc
+started_at 2026-12-28T00:59:58.877961+00:00
+status FAIL
+command make test-lab-migrate
+profile compact
+previous 1.0.0-lab.20
+version 1.0.0-lab.29
+elapsed_ms 6075900
+exit_code 1
+harness_sha256 63edfff2cabb7b99a9b164bc8897e62da9704c2a937938e6ac0888ba27b74a22
+prior_sha256 1921ba4f6ad86e9a45344e40cce286dff073da05962d6a70580a6c2ffaebeee6
+release_sha256 1ceafab4a9a836ed750702ea7f4542b69e2cb7eead4e7e9afbdc796c20ce356f
+transcript_sha256 faa06ebdf1b3dd69209693ec76622974feebe90a89f4c19e4f9e19ef456a33ab
+last host sample utc 2026-12-28T02:41:12Z
+last host sample elapsed 6073.541
+last host sample available_kib 5643368
+last host sample swap_free_kib 3987112
+last host sample qemu_rss_kib 9548960
+last host sample cpu_full_us 26508463
+last host sample io_full_us 1911798
+last host sample memory_full_us 1213117
+last host sample mem_oom 0
+last host sample mem_oom_kill 0
+min host available_kib 3598932
+Selected observations only
+job/migrate-1-0-0-lab-20 completed (UID verified)
+job.batch/maintenance-freeze-smqfs condition met
+Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+Waiting for deployment "portal" rollout to finish: 0 of 1 updated replicas are available...
+Guest stage install completed in 1736137 ms
+job.batch/maintenance-bootstrap-9hwsk condition met
+Waiting for deployment "worker" rollout to finish: 0 of 1 updated replicas are available...
+job.batch/maintenance-open-4bnvf condition met
+Guest stage activate completed in 706284 ms
+Guest stage browser completed in 181828 ms
+Guest stage verification completed in 391002 ms
+Guest stage reinstall completed in 204132 ms
+job.batch/maintenance-freeze-6rmxf condition met
+job.batch/migrate-1-0-0-lab-29-s7n48 completed (UID verified)
+Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+Waiting for deployment "portal" rollout to finish: 0 of 1 updated replicas are available...
+Guest stage QA_FORWARD completed in 1582600 ms
+Waiting for deployment "worker" rollout to finish: 0 of 1 updated replicas are available...
+job.batch/maintenance-open-x8fhl condition met
+Guest stage QA_MIGRATED completed in 705222 ms
+job.batch/maintenance-enroll-tdqx9 condition met
+Guest measurement FAIL evidence/lab-20261228T005958.877961Z-1edf3b6b/measurement.json

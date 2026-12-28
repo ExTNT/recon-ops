@@ -1,0 +1,10 @@
+waiting for server to start.... done
+server started
+Pre-enrollment TEST roster 8
+After successful enrollment and approved grant 9
+Original per-stage predicate from tests/lab/guest.sh
+[[ $(sql_admin 'select id,mode from scope') == 'TEST01|TEST' ]]
+[[ $(sql_admin 'select count(*) from principal') == 8 ]]
+FAIL guard rejected the verified TEST scope before entering rotation
+waiting for server to shut down.... done
+server stopped

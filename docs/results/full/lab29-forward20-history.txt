@@ -1,0 +1,10 @@
+Guest result FAIL evidence/lab-20261228T005958.877961Z-1edf3b6b/measurement.json 1116124f9f2c1f18bfc61c5421663951e1567e069c9706bfb3d08acf99ebadbc
+Migration prefix 17 23
+Identical authenticated replay and receipt responses before migration and after activation 2
+QA_ACTIVATE 1.0.0-lab.20 WAL to registration 137 seconds
+QA_MIGRATED 1.0.0-lab.29 WAL to registration 236 seconds
+Maintenance enroll completion lines 1
+Maintenance rotate completion lines 0
+Account workflow stopped on the rotate SSH invocation, exit 1. No completion or revocation proof.
+Exact maintenance contention before enrollment completion 1
+Original SQL guard is false for a nine-person database. See independent PostgreSQL reproduction.

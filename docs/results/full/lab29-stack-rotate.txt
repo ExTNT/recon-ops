@@ -1,0 +1,31 @@
+Mon Dec 28 02:49:12 UTC 2026
+4f39acfe161226c7677a249e6b57a08139b45117dad8bc64f722d8e08a09e581  recon
+e58758407f111bec7370841866f17bd8c3edc90f467c0fb70523e16594bd41ed  ops.war
+Server version: Apache Tomcat/10.1.63
+openjdk version "17.0.21.1" 2026-11-17
+Certificate request self-signature ok
+subject=CN=localhost
+Created isolated bootstrap.json and e2e.json in a private directory
+waiting for server to start.... done
+server started
+stale activation rejected, rechecked scope state activated
+portal JSP, six tabs and 5 WAR assets verified. Home 15.6 ms, total 46.9 ms
+portal anonymous session and identity denial verified. Init 9.1 ms, denial 349.9 ms
+Nginx rotated, reopened access.log mode 0600 and retained all TLS probes
+HTTPS missing-side alert remained visible after acknowledgment and closed only after valid intake
+HTTPS input progress survived reload, archive SHA-256 and superseded source version verified
+isolated log privacy checks passed for 12 files, 347 lines
+Browser logins 12, first 1452 ms, slowest 1452 ms
+Browser submissions 12, first 505 ms, slowest 505 ms
+{"revisions": 2, "receipts": 2, "first": "DIFF", "second": "MATCHED", "audited_views": 12, "privacy": {"gateway_json": 179, "report_parts": 8, "cookie_checks": 12, "receipt_reloads": 2, "log_files": 12, "log_lines": 347, "api_logout_checked": true, "unauthorized_download_denied": true}, "stale_approval_guarded": true, "resumed": false, "browser": "159.0.8154.112"}
+PostgreSQL reports, receipts, current, downloads, disappeared cases, original assignments, assignment events = 2|2|1|2|2|1|1
+OBSERVED A26 {"synthetic":true,"test_batches":2,"duplicate":1,"wrong_mode":0,"wrong_version":0,"premature":0}
+Handover SQL checked both deliveries and rejected duplicate, wrong mode, wrong version and premature records
+isolated log privacy checks passed for 12 files, 347 lines
+Stack initialized with seeded accounts, two signed revisions and TEST01
+HTTPS: denied before and during approval, admitted after independent approval. Eight original identities plus one eligible for rotation.
+HTTPS: old login and session rejected after rotation. New login and session rejected after removal of last grant. Confirmed ENROLL and ROTATE, no password samples found in ordinary logs.
+Verified all four post-revocation stage predicates, original eight-person guard remains closed for nine. Original receipt responses identical.
+waiting for server to shut down.... done
+server stopped
+Mon Dec 28 02:50:02 UTC 2026
