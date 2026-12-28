@@ -1,0 +1,84 @@
+{
+  "command": "make test-lab",
+  "elapsed_ms": 3956936,
+  "environment": "isolated-guest",
+  "exit_code": 0,
+  "harness_sha256": "63edfff2cabb7b99a9b164bc8897e62da9704c2a937938e6ac0888ba27b74a22",
+  "measurement_sha256": "1446cfc884bdda292e78de65727fba60b60a6757c7849d99d554800807e34961",
+  "observed": {
+    "authentication": {
+      "first_ms": 5405,
+      "first_submit_ms": 3965,
+      "sessions": 12,
+      "slowest_ms": 5405,
+      "slowest_submit_ms": 3965
+    },
+    "backup_markers": [
+      {
+        "change": "QA_ACTIVATE",
+        "registration_lag_seconds": 150,
+        "version": "1.0.0-lab.29",
+        "wal_epoch": 1798417772
+      }
+    ],
+    "browser": {
+      "audited_views": 12,
+      "browser": "159.0.8154.112",
+      "first": "DIFF",
+      "privacy": {
+        "cookie_checks": 12,
+        "gateway_json": 247,
+        "receipt_reloads": 2,
+        "report_parts": 8
+      },
+      "receipts": 2,
+      "resumed": false,
+      "revisions": 2,
+      "second": "MATCHED",
+      "stale_approval_guarded": true
+    },
+    "controllers": 6,
+    "entry_rotation": {
+      "enforcing": true,
+      "log_type": "httpd_log_t",
+      "mode": "0600",
+      "probes": 2
+    },
+    "gateway": {
+      "max_identity_denial_ms": 3681.3,
+      "max_init_ms": 164.9,
+      "samples": 5
+    },
+    "guest_resources": {
+      "host_backend": "anonymous",
+      "memory_mib": 8448,
+      "vcpus": 4
+    },
+    "handover_inventory": {
+      "files": 27,
+      "release_sha256": "1ceafab4a9a836ed750702ea7f4542b69e2cb7eead4e7e9afbdc796c20ce356f"
+    },
+    "log_files": 1,
+    "log_lines": 720,
+    "max_home_ms": 261.0,
+    "max_portal_assets_ms": 952.5,
+    "portal_probes": 5,
+    "stage_ms": {
+      "activate": 711735,
+      "browser": 364558,
+      "install": 1768553,
+      "reinstall": 289260,
+      "verification": 349804
+    }
+  },
+  "previous": null,
+  "prior_sha256": null,
+  "profile": "compact",
+  "release_sha256": "1ceafab4a9a836ed750702ea7f4542b69e2cb7eead4e7e9afbdc796c20ce356f",
+  "started_at": "2026-12-27T23:53:40.494037+00:00",
+  "status": "PASS",
+  "technical_only": true,
+  "transcript_sha256": "269ada83be893f55020786e79d13e562146530d3ee95e0be49ea16c35b19c3e8",
+  "validated_events": 52,
+  "version": "1.0.0-lab.29"
+}

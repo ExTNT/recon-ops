@@ -1,0 +1,7 @@
+Candidate source ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5
+A01 20261228T004426.022583Z-a448e174 postgres PASS 769571 ms
+result sha256 1116a26598b88adba46603c0e3bffb30fe496b344594d7e40fff9c0ed24b13da
+{"business_date": "2026-12-18", "closed_day_due": 0, "due_next_day": 2, "scan_at": "2026-12-19T00:00:00Z"}
+A03 20261228T004443.006519Z-2ed3882f postgres-standalone PASS 762826 ms
+result sha256 f7b05a0fcad13f871464760cf067168efb7d9e0f62f91f48ddd0f13c91415230
+{"archive_sha256": "4ebf87316915980107a9b6a23080c4f27a4f90951d2efc3c09183753d280f95e", "bad_digests": 1, "incomplete_received": 0, "invalid_manifests": 1, "missing_part_alerts": 1, "version_conflicts": 1}
