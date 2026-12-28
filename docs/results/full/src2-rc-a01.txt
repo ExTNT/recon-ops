@@ -1,0 +1,30 @@
+Sun Dec 27 23:09:17 UTC 2026
+Sun Dec 27 23:09:17 UTC 2026
+A02 PASS  evidence/20261227T230917.546440Z-a1b07242/A02/result.json
+A02 PASS postgres 4abd5eee2c 769538 ms
+{'count_b': 0, 'missing_closed': 1, 'only_a': 2, 'zero_manifests': 1}
+Sun Dec 27 23:22:07 UTC 2026
+A01 PASS  evidence/20261227T232207.510784Z-427c1183/A01/result.json
+A01 PASS postgres 4abd5eee2c 748840 ms
+{'business_date': '2026-12-18', 'closed_day_due': 0, 'due_next_day': 2, 'scan_at': '2026-12-19T00:00:00Z'}
+Sun Dec 27 23:34:36 UTC 2026
+A06 PASS  evidence/20261227T233436.618462Z-90d8cf9e/A06/result.json
+A06 PASS postgres 4abd5eee2c 753374 ms
+{'calendar_gaps': 0, 'expected_rows': 8, 'missing_open': 6, 'watermark': '2027-04-05'}
+Sun Dec 27 23:47:10 UTC 2026
+A07 PASS  evidence/20261227T234710.341775Z-1a805141/A07/result.json
+A07 PASS postgres 4abd5eee2c 851327 ms
+{'current_report': 2, 'queued_at_target': 1, 'target_revision': 3, 'total_batches': 3}
+Mon Dec 28 00:01:21 UTC 2026
+A08 PASS  evidence/20261228T000122.118206Z-d60520aa/A08/result.json
+A08 PASS postgres 4abd5eee2c 847850 ms
+{'candidates': 1, 'current_token': 2, 'separate_backends': True, 'stale_candidates': 0, 'stale_progress': 0, 'stale_token': 1}
+Mon Dec 28 00:15:30 UTC 2026
+A13 PASS  evidence/20261228T001530.235120Z-40b221eb/A13/result.json
+A13 PASS postgres 4abd5eee2c 752986 ms
+{'before_approval': 1, 'current': 1, 'current_report': 2, 'published_outbox': 2, 'superseded': 1}
+Mon Dec 28 00:28:03 UTC 2026
+A14 PASS  evidence/20261228T002803.605712Z-90d05493/A14/result.json
+A14 PASS postgres 4abd5eee2c 749331 ms
+{'case_events': 8, 'closed_cases': 0, 'first_receipts': 2, 'published_cases': 2, 'reopened': 2}
+Mon Dec 28 00:40:33 UTC 2026
