@@ -1,0 +1,33 @@
+Host observations of guest output. UTC sampled at approximately two-second intervals.
+Reports install stage only. Subsequent activation, browser, reinstall and recovery are excluded.
+2026-12-28T04:15:38Z Only loopback, no external route
+2026-12-28T04:15:38Z Guest TCG 8 vCPU 16384 MiB host memory anonymous
+2026-12-28T04:18:20Z Guest SSH host key matched, clock synchronized
+2026-12-28T04:18:24Z Verified absent /etc/rancher/k3s
+2026-12-28T04:18:24Z Verified absent /var/lib/rancher/k3s
+2026-12-28T04:18:24Z Verified absent /usr/local/bin/k3s
+2026-12-28T04:18:24Z Verified absent /etc/recon/instance
+2026-12-28T04:18:24Z Verified absent /srv/recon
+2026-12-28T04:30:10Z node/recon-check condition met
+2026-12-28T04:30:30Z Guest image import output engine
+2026-12-28T04:33:25Z Guest image import output db
+2026-12-28T04:35:43Z Guest image import output portal
+2026-12-28T04:36:59Z Guest image import output prometheus
+2026-12-28T04:37:23Z Guest image import output alertmanager
+2026-12-28T04:39:31Z job.batch/migrate-1-0-0-rc-1 created
+2026-12-28T04:40:07Z job/migrate-1-0-0-rc-1 completed (UID checked)
+2026-12-28T04:42:05Z Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+2026-12-28T04:42:19Z deployment "api" successfully rolled out
+2026-12-28T04:42:29Z Waiting for deployment "portal" rollout to finish: 0 of 1 updated replicas are available...
+2026-12-28T04:43:13Z deployment "portal" successfully rolled out
+2026-12-28T04:43:17Z deployment "prometheus" successfully rolled out
+2026-12-28T04:43:19Z deployment "alertmanager" successfully rolled out
+2026-12-28T04:43:33Z portal healthz OK
+2026-12-28T04:43:35Z portal readyz OK
+2026-12-28T04:43:41Z portal JSP, six tabs and 5 WAR assets verified. Home 287.1 ms, total 1001.5 ms
+2026-12-28T04:43:41Z portal anonymous session and identity denial verified. Init 173.5 ms, denial 3302.7 ms
+2026-12-28T04:44:01Z runtime 1.0.0-rc.1 frozen verified 8 controllers, image IDs, volumes, policies, settings and local routing
+2026-12-28T04:44:01Z Installed frozen. Bootstrap identities and complete change approval before activation.
+2026-12-28T04:44:01Z Guest stage install completed in 1538293 ms
+Pre-activation transcript lines 334 sha256 82490791f79f2eb6c22866e6af773b65d882b49ab59ffb221f25650d3c8f27d4
+Harness e350839d7193174e611d397e8955841ec2512fca32ebc28f75f8735e0502fafc
