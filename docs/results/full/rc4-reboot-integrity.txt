@@ -1,0 +1,8 @@
+Host capture with final measurement reference 688 lines SHA-256 4a97df5a7ed38e2ad8aae9ce7447df49c2559afaa74c080aaf7c63b6f781c709
+Guest transcript without reference 687 lines SHA-256 806b919d85ecdc91c4b18600a4fb4094eab9eb8e8395dc1970bd60c8e4de8ccd
+Verified measurement evidence/lab-20261228T153746.101240Z-5eb6fc40/measurement.json SHA-256 7dc843ae30a89fe192949b85ba1f47f5a81240efcf6e77ef5d034b034b1e5de0
+Harness SHA-256 e199dd40e3da63f6d2e4bedfd8ee76becdeb564c2430ffe63039ddfef44240cd
+Guest events rederived and matched 91
+Validated controlled case records 218
+A18 technical PASS case BLOCKED 20261228T170551.761094Z-0711bcfa
+A22 technical PASS case BLOCKED 20261228T170558.454574Z-8427848b

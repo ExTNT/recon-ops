@@ -1,0 +1,27 @@
+test-lab-reboot 2026-12-28T15:37:46.101240+00:00 5272326 98a8fa30f1c2d179de23c40ee3822215250c63aac7acb092a9b4aae91e7287f3
+{'browser': {'revisions': 2, 'receipts': 2, 'first': 'DIFF', 'second': 'MATCHED', 'audited_views': 12, 'stale_approval_guarded': True, 'resumed': False, 'privacy': {'gateway_json': 260, 'cookie_checks': 12, 'report_parts': 8, 'receipt_reloads': 2}, 'browser': '159.0.8154.112'}, 'controllers': 8, 'log_files': 1, 'log_lines': 709, 'guest_resources': {'vcpus': 8, 'memory_mib': 16384, 'host_backend': 'anonymous'}, 'stage_ms': {'install': 1541872, 'activate': 625394, 'browser': 354802, 'verification': 282136, 'reinstall': 169145, 'monitor': 293521, 'reboot': 1329716, 'pressure': 250148}, 'backup_markers': [{'change': 'QA_ACTIVATE', 'version': '1.0.0-rc.4', 'wal_epoch': 1798474154, 'registration_lag_seconds': 127}, {'change': 'QA_RESUME', 'version': '1.0.0-rc.4', 'wal_epoch': 1798476342, 'registration_lag_seconds': 100}], 'authentication': {'sessions': 12, 'first_ms': 4127, 'slowest_ms': 4127, 'first_submit_ms': 3257, 'slowest_submit_ms': 3257}, 'gateway': {'samples': 8, 'max_init_ms': 209.9, 'max_identity_denial_ms': 3854.2}, 'handover_inventory': {'files': 27, 'release_sha256': '98a8fa30f1c2d179de23c40ee3822215250c63aac7acb092a9b4aae91e7287f3'}, 'entry_rotation': {'enforcing': True, 'log_type': 'httpd_log_t', 'mode': '0600', 'probes': 2}, 'portal_probes': 8, 'max_home_ms': 923.4, 'max_portal_assets_ms': 1850.3, 'alert': 'ApiDown', 'candidate_digests': ['3172e439024db48323e4231c9b0ad5d1155e7f1b37710c6e731ddf3429773456', '337382125fa6668707b3ee638b413b20cf9768989b54f93f499088d8654108f0'], 'host_seconds': 192.6, 'write_seconds': 748.15, 'catchup_seconds': 870.36, 'interrupted_rows': 1000, 'work_available_percent': [98.847, 13.0, 98.847]}
+A18 待核 OTHER_MEDIA 20261228T054557.057464Z-d74317ce
+版本 1.0.0-rc.4 验收原始状态 {'NOT_RUN': 0, 'PASS': 17, 'FAIL': 0, 'BLOCKED': 9}
+工程测试已核对 21 项，共 26 项
+需要复查 A18
+A18 隔离客机实测 PASS make test-lab-reboot 1.0.0-rc.4 现场复核待办
+A18 BLOCKED  evidence/20261228T170551.761094Z-0711bcfa/A18/result.json
+需复核断网空机安装、重装和完整发行包的浏览器记录
+make: *** [Makefile:57: acceptance] Error 3
+evidence/20261228T170551.761094Z-0711bcfa/A18/result.json BLOCKED PASS
+A18 完成 CURRENT 20261228T170551.761094Z-0711bcfa
+版本 1.0.0-rc.4 验收原始状态 {'NOT_RUN': 0, 'PASS': 17, 'FAIL': 0, 'BLOCKED': 9}
+工程测试已核对 22 项，共 26 项
+A22 待核 OTHER_MEDIA 20261228T054604.581824Z-8b03277d
+版本 1.0.0-rc.4 验收原始状态 {'NOT_RUN': 0, 'PASS': 17, 'FAIL': 0, 'BLOCKED': 9}
+工程测试已核对 22 项，共 26 项
+需要复查 A22
+A22 隔离客机实测 PASS make test-lab-reboot 1.0.0-rc.4 现场复核待办
+A22 BLOCKED  evidence/20261228T170558.454574Z-8427848b/A22/result.json
+需运维复核原盘重启、租约接管及漏批补跑时序
+make: *** [Makefile:57: acceptance] Error 3
+evidence/20261228T170558.454574Z-8427848b/A22/result.json BLOCKED PASS
+A22 完成 CURRENT 20261228T170558.454574Z-8427848b
+版本 1.0.0-rc.4 验收原始状态 {'NOT_RUN': 0, 'PASS': 17, 'FAIL': 0, 'BLOCKED': 9}
+工程测试已核对 23 项，共 26 项
+NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9

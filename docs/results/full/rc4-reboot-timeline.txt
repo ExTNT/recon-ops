@@ -1,0 +1,27 @@
+Log SHA-256 4a97df5a7ed38e2ad8aae9ce7447df49c2559afaa74c080aaf7c63b6f781c709
+UTC. host = timestamp from test driver, sample = first host observation, resolution approximately 2 s.
+Budget uses monotonic time reported by test driver. Other stages shown separately.
+2026-12-28T16:38:36Z sample abrupt stop limited to the one TEST worker inside QEMU
+2026-12-28T16:38:36Z host Sending reboot request to isolated guest
+2026-12-28T16:38:58Z sample QEMU reboot requested 2026-12-28T16:38:57Z
+2026-12-28T16:41:49Z host SSH and synchronized clock 192.6 s
+2026-12-28T16:45:55Z sample Recovery service and portal available at 2026-12-28T16:45:54Z
+2026-12-28T16:50:57Z sample resumed=2026-12-28T16:50:55Z
+2026-12-28T16:51:05Z host Business read/write reactivated 748.15 s
+2026-12-28T16:53:01Z sample 2026-12-19 per source 30000 different 30000 conserved 3172e439024db48323e4231c9b0ad5d1155e7f1b37710c6e731ddf3429773456
+2026-12-28T16:53:07Z sample 2026-12-20 per source 1200 different 0 conserved 337382125fa6668707b3ee638b413b20cf9768989b54f93f499088d8654108f0
+2026-12-28T16:53:07Z host Catch-up and historical receipts verified 870.36 s
+2026-12-28T16:56:14Z sample resumed=2026-12-28T16:56:13Z
+2026-12-28T16:56:30Z sample 2026-12-19|LEASE_LOST|1|1000|0
+2026-12-28T16:56:30Z sample 2026-12-19|SUCCEEDED|2|30000|1
+2026-12-28T16:56:30Z sample 2026-12-20|SUCCEEDED|1|0|1
+2026-12-28T16:57:18Z host Guest stage reboot completed in 1329716 ms
+2026-12-28T16:58:56Z sample initial epoch 1798477134 work bytes 17786748928 available 17581740032 pct 98.847
+2026-12-28T16:58:56Z sample reserved epoch 1798477135 work bytes 17786748928 available 2312269824 pct 13.0
+2026-12-28T17:00:26Z sample first attempt, candidates, alerts, validated manifests QUEUED|FAILED|RESOURCE_LIMIT|0|1|2
+2026-12-28T17:00:32Z sample released epoch 1798477232 work bytes 17786748928 available 17581740032 pct 98.847
+2026-12-28T17:01:10Z sample 1|FAILED|||
+2026-12-28T17:01:10Z sample 2|SUCCEEDED|MATCHED|1200|true
+2026-12-28T17:01:28Z sample A21 isolated guest. Automatic retry, conservation, report digests and receipt IDs verified.
+2026-12-28T17:01:28Z host Guest stage pressure completed in 250148 ms
+Budget 900.00 s. Remaining 29.64 s.
