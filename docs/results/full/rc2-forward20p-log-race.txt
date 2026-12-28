@@ -1,0 +1,7 @@
+Transcript SHA-256 f70dae1e649d5bd28b4533fa859f9f46a1724261eb2e71a3cd23e3d401800dc8
+Line 403 two-revision browser run finished.
+Line 491 API available through portal, direct database access denied.
+Line 492 log collection BadRequest for a new scan container: ContainerCreating.
+No successful privacy sample, no migration into rc.2. Failed as required.
+Original driver requested logs exactly once, including newly scheduled scans.
+rc.2 maintenance confirmation checked only a name, once. No observed UID binding.

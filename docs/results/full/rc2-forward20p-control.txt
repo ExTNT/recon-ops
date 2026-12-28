@@ -1,0 +1,9 @@
+Diagnostic observer SHA-256 d5c7608e1000a5ef780f934a5adca2b233d1e7dde5c315811eee9ee71b3c17eb
+Read-only proc and cgroup samples inside disposable VM. No API calls, no credentials or workload contents.
+From 2026-12-28T11:50:23Z through 2026-12-28T12:09:55Z UTC 30 saved samples
+First and last guest MemAvailable MiB 6966 6853 minimum saved 6822
+System oom_kill min/max 0 0 K3s cgroup min/max 0 0
+Observed K3s task start times 1 samples without a start time 0
+TCP port 6443 missing listener in 0 samples
+Longest saved interval s 41.0
+Records changes plus periodic samples. A TCP listener does not prove API readiness. No claim about intervals between samples.
