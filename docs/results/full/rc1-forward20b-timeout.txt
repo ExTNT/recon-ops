@@ -1,0 +1,12 @@
+lab.20 verification, before running any upgrade step
+{"revisions":2,"receipts":2,"first":"DIFF","second":"MATCHED","audited_views":12,"stale_approval_guarded":true,"resumed":false,"privacy":{"gateway_json":167,"cookie_checks":12,"report_parts":8},"browser":"159.0.8154.112"}
+k3s 1070 log lines, no external registry requests detected
+containerd 476 log lines, no external registry requests detected
+403 verification start
+422 File "/srv/recon/releases/1.0.0-lab.20/ops/runtime.py", line 169, in main
+444 subprocess.TimeoutExpired: Command '['/usr/local/bin/k3s', 'kubectl', '--kubeconfig=/etc/rancher/k3s/k3s.yaml', '-n', 'recon', '--request-timeout=45s', 'get', 'deployments,statefulsets,cronjobs,configmaps,services,pods,networkpolicies,pvc,pv,serviceaccounts', '-o', 'json']' timed out after 60 seconds
+Query and its two timeouts identical in both releases
+verify-offline.sh same SHA256 9420791c3bcb22407f8390c3c889b4146529a2dc5a2a41fe6df301045b36a6e8
+Host verification phase seconds between samples 202.17
+cgroup CPU usage averaged 3.504 cores, host IO full 0.045s, OOM kills 0
+No clock jump or missing reference recorded True

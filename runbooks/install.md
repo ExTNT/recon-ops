@@ -67,4 +67,6 @@ K3s 离线组件及版本参照 [离线安装](https://docs.k3s.io/installation/
 
 ## 运行状态对照
 
+若资源清单返回 `TimeoutExpired` 或等待超时，此次核对未完成。`runtime.py` 的单次 Kubernetes 请求超时为 45 秒，整个清单命令的时限为 60 秒。一条命令可能读取多类资源。保存具体阶段与时间，先按[检查控制器启动](#检查控制器启动)核实 API 可用性、节点资源和事件，检查并发的备份与扫描。在受控终端确认故障解除后重新读取完整清单。部分结果不得用于放行。
+
 按本机已安装版本执行 `sudo python3 -B /srv/recon/current/ops/runtime.py observe`。程序从指定 K3s 配置读取控制器和运行 Pod，核对不可变镜像标识、资源、探针、卷源、挂载权限、服务映射、网络策略及 Nginx 配置。卷须 Bound，PV 本地目录、节点亲和、Retain 及实际声明 UID 要吻合。observe 只核实资源和当前副本，不判定是否已经放行。排空完成用 frozen，Worker 已就绪且定时器尚暂停用 prepared，已恢复调度用 active。放行业务前仍须核对数据库门禁、启动代号、唯一输出授权和实际访问测试。

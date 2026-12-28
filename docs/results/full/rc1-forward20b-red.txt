@@ -1,0 +1,37 @@
+evidence/lab-20261228T072117.798233Z-6d13fa20/measurement.json
+measurement_sha256 0517b0f86bf8be627e825a8dedcb95e6fed4c908d225194b89fb0f72ab2b82cc
+started_at 2026-12-28T07:21:17.798233+00:00
+status FAIL
+command make test-lab-migrate
+profile compact
+previous 1.0.0-lab.20
+version 1.0.0-rc.1
+elapsed_ms 2811092
+exit_code 1
+harness_sha256 e350839d7193174e611d397e8955841ec2512fca32ebc28f75f8735e0502fafc
+prior_sha256 1921ba4f6ad86e9a45344e40cce286dff073da05962d6a70580a6c2ffaebeee6
+release_sha256 62fb6f82e1c96e7a538a136a74fd512862abc184be9584042d30fa35b06d63b6
+transcript_sha256 121ba84268af271effba5443445e00f72a938356c5d8d9532ffa499510598898
+last host sample utc 2026-12-28T08:08:05Z
+last host sample elapsed 2808.008
+last host sample available_kib 6208276
+last host sample swap_free_kib 4085720
+last host sample qemu_rss_kib 8960648
+last host sample cpu_full_us 11217108
+last host sample io_full_us 914912
+last host sample memory_full_us 1107704
+last host sample mem_oom 0
+last host sample mem_oom_kill 0
+min host available_kib 5493012
+Selected observations only
+job/migrate-1-0-0-lab-20 completed (UID verified)
+job.batch/maintenance-freeze-m678x condition met
+Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+Waiting for deployment "portal" rollout to finish: 0 of 1 updated replicas are available...
+Guest stage install completed in 1660200 ms
+job.batch/maintenance-bootstrap-s6nxq condition met
+Waiting for deployment "worker" rollout to finish: 0 of 1 updated replicas are available...
+job.batch/maintenance-open-zl8vs condition met
+Guest stage activate completed in 569962 ms
+Guest stage browser completed in 186094 ms
+Guest measurement FAIL evidence/lab-20261228T072117.798233Z-6d13fa20/measurement.json
