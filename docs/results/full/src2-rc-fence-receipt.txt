@@ -1,0 +1,7 @@
+Candidate source 93debb78dae8f9a672d6d5894f214fb08f698486f2c13791758ddcc2d3076c07
+A08 20261228T000122.118206Z-d60520aa postgres PASS 847850 ms
+result sha256 9e4ea9143cdfb1b93a7db2a4a118c73acc7b9a1bd400749f115b8e19a11b444e
+{"candidates": 1, "current_token": 2, "separate_backends": true, "stale_candidates": 0, "stale_progress": 0, "stale_token": 1}
+A15 20261228T000436.255370Z-88bb6316 postgres PASS 750208 ms
+result sha256 aef8c18f7637ee8eef724f2bd7614ed4566cfbcd45cb1e4cb2aef31eee1d205f
+{"distinct_deliveries": 2, "downloads": 2, "incomplete": 1, "receipts": 2}
