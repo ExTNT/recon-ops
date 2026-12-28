@@ -1,0 +1,17 @@
+QA_FORWARD 1.0.0-lab.20 to 1.0.0-rc.3 live stages equal journal, ledger and identity checks passed
+  2026-12-28T14:01:40Z VERIFIED
+  2026-12-28T14:01:41Z DRAIN_BEGIN
+  2026-12-28T14:03:43Z DRAINED
+  2026-12-28T14:09:51Z DATABASE
+  2026-12-28T14:10:34Z MIGRATED
+  2026-12-28T14:14:40Z APPLIED_FROZEN
+  Drain seconds 122
+  Database to migrated seconds 43
+  Guest stage including preparation and verification 1269476 ms
+QA_MIGRATED 1.0.0-rc.3 to 1.0.0-rc.3 live stages equal journal, ledger and identity checks passed
+  2026-12-28T14:27:47Z READY_FROZEN
+  2026-12-28T14:28:44Z ACTIVE
+  Guest stage including preparation and verification 806191 ms
+Verified 2 isolated change steps, single guest, one stable inventory
+Authenticated PENDING and receipt checks up to this stage 1
+Only through QA_MIGRATED line 710 SHA256 prefix 0a9a2bb692b40dfebd8baf6c8cd57904a87c2da99b2cf68a35fe9a0380930efb

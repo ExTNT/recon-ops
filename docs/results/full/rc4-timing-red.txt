@@ -1,0 +1,39 @@
+test_timed_browser_does_not_change_forward_controller_count (tests.acceptance.test_lab_record.LabRecord.test_timed_browser_does_not_change_forward_controller_count) ... ERROR
+test_each_upgrade_leg_needs_its_own_schema_and_reader_checks (tests.acceptance.test_lab_record.LabRecord.test_each_upgrade_leg_needs_its_own_schema_and_reader_checks) ... ERROR
+
+======================================================================
+ERROR: test_timed_browser_does_not_change_forward_controller_count (tests.acceptance.test_lab_record.LabRecord.test_timed_browser_does_not_change_forward_controller_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_lab_record.py", line 179, in test_timed_browser_does_not_change_forward_controller_count
+    record=parse(lines)
+  File ".local/guest-docs/tests/acceptance/test_lab_record.py", line 178, in parse
+    return lab_record.measured(rows,'test-lab-migrate','compact',target,source)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ".local/guest-docs/ops/lab_record.py", line 325, in measured
+    check(all((version,phase,n) in snapshots for phase in ('active','observe')),'missing new runtime')
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ".local/guest-docs/ops/lab_record.py", line 120, in check
+    raise ValueError(reason)
+ValueError: missing new runtime
+
+======================================================================
+ERROR: test_each_upgrade_leg_needs_its_own_schema_and_reader_checks (tests.acceptance.test_lab_record.LabRecord.test_each_upgrade_leg_needs_its_own_schema_and_reader_checks)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File ".local/guest-docs/tests/acceptance/test_lab_record.py", line 149, in test_each_upgrade_leg_needs_its_own_schema_and_reader_checks
+    verified=measure(events)
+  File ".local/guest-docs/tests/acceptance/test_lab_record.py", line 140, in measure
+    return lab_record.measured(start+rows+[lab_record.FINAL],'test-lab-upgrade','compact',target,source)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ".local/guest-docs/ops/lab_record.py", line 358, in measured
+    phases(lines,sequence+[next(line for line in lines if re.fullmatch(CYCLE,line)),FINAL])
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ".local/guest-docs/ops/lab_record.py", line 169, in phases
+    raise ValueError('missing or out-of-order evidence '+item[:65]) from None
+ValueError: missing or out-of-order evidence runtime 1.0.0-lab.13 active verified 12 controllers, image IDs, v
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.018s
+
+FAILED (errors=2)

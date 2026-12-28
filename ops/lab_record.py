@@ -190,9 +190,10 @@ def measured(lines, action, profile, version, previous):
         check(previous and re.fullmatch(VERSION,previous) and previous!=version,'two versions required')
     phases(lines,PHASES)
     source=previous if action in TWO_PACKAGES else version
-    n='6' if profile=='compact' else '8'
+    controller_count='6' if profile=='compact' else '8'
     snapshots=found(lines,RUNTIME)
-    check(all((source,phase,n) in snapshots for phase in ('frozen','active','observe')), 'runtime not checked')
+    check(all((source,phase,controller_count) in snapshots for phase in ('frozen','active','observe')),
+          'runtime not checked')
     raw=[x for x in lines if x.startswith('{"revisions":')]
     check(len(raw)==1,'browser result missing')
     check('privacy' in json.loads(raw[0]) or action=='test-lab-migrate','browser privacy counts required')
@@ -204,7 +205,7 @@ def measured(lines, action, profile, version, previous):
     first_activation=found(lines,rf'(ACTIVE {ID})')
     check(first_activation,'initial writer activation missing')
     phases(lines,[first_activation[0][0],raw[0],CONNECTION,LEDGER,FINAL])
-    out=dict(browser=json.loads(raw[0]),controllers=int(n),log_files=files,log_lines=count)
+    out=dict(browser=json.loads(raw[0]),controllers=int(controller_count),log_files=files,log_lines=count)
     resources=found(lines,GUEST_RESOURCES)
     if resources:
         cpu,memory,backend=one(lines,GUEST_RESOURCES)
@@ -264,9 +265,9 @@ def measured(lines, action, profile, version, previous):
               'missing or inconsistent browser login timing')
         out['authentication']=dict(sessions=count,first_ms=first,slowest_ms=slowest)
     if found(lines,SUBMISSIONS):
-        n,initial,worst=map(int,one(lines,SUBMISSIONS))
+        submissions,initial,worst=map(int,one(lines,SUBMISSIONS))
         timing=out.get('authentication',{})
-        check(n==timing.get('sessions') and 0<initial<=worst<=timing['slowest_ms']
+        check(submissions==timing.get('sessions') and 0<initial<=worst<=timing['slowest_ms']
               and initial<=timing['first_ms'],'inconsistent login submission times')
         timing.update(first_submit_ms=initial,slowest_submit_ms=worst)
     handshakes=[(float(init),float(denied)) for init,denied in found(lines,GATEWAY)]
@@ -322,7 +323,8 @@ def measured(lines, action, profile, version, previous):
     if action=='test-lab-migrate':
         first,last=map(int,one(lines,PREFIX))
         check(0<first<last and last>=15 and one(lines,FORWARD)==(previous,version),'invalid forward migration')
-        check(all((version,phase,n) in snapshots for phase in ('active','observe')),'missing new runtime')
+        check(all((version,phase,controller_count) in snapshots for phase in ('active','observe')),
+              'missing new runtime')
         pairs=found(lines,ROLLBACK)
         check([p[:3] for p in pairs]==[('QA_FORWARD',previous,version),('QA_MIGRATED',version,version)] and
               len({p[3] for p in pairs})==1,'migration changed ledger or credentials')
@@ -352,7 +354,7 @@ def measured(lines, action, profile, version, previous):
             if label[1]!=label[2]:
                 sequence.extend([schema,step])
             else:
-                active=(f'runtime {label[2]} active verified {n} controllers, image IDs, '
+                active=(f'runtime {label[2]} active verified {controller_count} controllers, image IDs, '
                         'volumes, policies, settings and local routing')
                 sequence.extend([active,step,read])
         phases(lines,sequence+[next(line for line in lines if re.fullmatch(CYCLE,line)),FINAL])

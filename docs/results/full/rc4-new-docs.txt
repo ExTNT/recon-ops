@@ -1,0 +1,4 @@
+已核对 30 个工单、60 条依赖、91 个计划路径（含 10 个映射）和验证入口。
+已核对 26 个验收场景和 7 项变更编号。此检查不执行验收或变更。
+31 offline pages and 1257 relative links verified
+Heading links 139 anomalies 0

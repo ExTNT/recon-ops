@@ -4,11 +4,11 @@
 
 ## 构建与交付
 
-1. 使用专用构建机。安装 Go 1.26.12、Maven 3.9.11、JDK 17.0.21.1、Python 3.11+ 和 PyYAML、Docker（支持 docker image save --platform）、createrepo_c、rpmkeys、kubectl 1.34。使用受信 Git 检出或校验后的原版工程组件包。Go 依赖已随附在 vendor。解开 recon-maven-1.0.0-rc.3.tar.gz，将 RECON_MAVEN_REPO 指向解开的同名目录。构建器按 [Maven 依赖摘要](../deploy/maven.sha256) 只复制已核实的 JAR 和 POM 到新的临时仓库。运行源码验证。更新依赖只在受控构建环境完成，检查来源、更新清单和审核差异后再发布。
+1. 使用专用构建机。安装 Go 1.26.12、Maven 3.9.11、JDK 17.0.21.1、Python 3.11+ 和 PyYAML、Docker（支持 docker image save --platform）、createrepo_c、rpmkeys、kubectl 1.34。使用受信 Git 检出或校验后的原版工程组件包。Go 依赖已随附在 vendor。解开 recon-maven-1.0.0-rc.4.tar.gz，将 RECON_MAVEN_REPO 指向解开的同名目录。构建器按 [Maven 依赖摘要](../deploy/maven.sha256) 只复制已核实的 JAR 和 POM 到新的临时仓库。运行源码验证。更新依赖只在受控构建环境完成，检查来源、更新清单和审核差异后再发布。
 2. 在仓库外建立 `OFFLINE_DIR`。放入预先核验的 K3s `v1.34.13+k3s1` 可执行文件 `k3s`、`k3s-airgap-images-amd64.tar.zst`、同版 `install.sh`。锁定的 `images.json` 使用 db、portal、prometheus、alertmanager 四个键，值为预装在构建机 Docker 中的完整 `仓库@sha256:64位摘要`。数据库底座选 Debian 版 PostgreSQL 16，postgres UID 999。门户选 Tomcat 10.1 JDK 17。构建机须已验证这些镜像签名、来源、漏洞和架构。
 3. `deb/` 存放目标数据库镜像适用的 pgBackRest 和全部增量依赖。采用 `dpkg -i` 离线安装。`rpms/` 存放目标主机缺少的软件及完整依赖，至少核对 Nginx、openssl、curl、rsync、sqlite、age、pgBackRest、PostgreSQL 16 服务端与客户端、python3-pyyaml、k3s-selinux、container-selinux、iproute、util-linux、logrotate、审计和时钟同步工具。离线引导前 Fedora 基础环境要有 bash、Python 3.11+、dnf、coreutils、findutils、grep、awk、ss、findmnt、openssl、systemd 以及有效的签名密钥。补齐离线站点的时钟源。
 4. 将 PGDG Fedora 和 Rancher 公共签名证书放在 `rpms/keys/pgdg.asc` 与 `rpms/keys/rancher.asc`。在 Fedora 44 构建端运行 `python3 ops/rpms.py index "$OFFLINE_DIR/rpms"`。逐包按包名校验签名方后生成 DNF 本地仓库。目标端将再次使用临时密钥环校验同一批 RPM，只从本地目录解析工具依赖。系统发行版的签名证书取自目标机。第三方签名证书仅授权 pgbackrest 和 k3s-selinux。密钥或版本变化须重新审查来源。对核过签名的完整输入目录制作 `SHA256SUMS`，通过独立渠道保管清单摘要。在上级目录执行 `(cd "$OFFLINE_DIR" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > inputs.sha256` 后校对并将清单放入输入目录。目录中不应夹带其他文件、符号链接或密钥。复建此版时应直接使用本版介质中的 rpms、deb、K3s 程序及基础镜像清单等锁定输入，沿用原有 repodata。重新索引会改变仓库时间戳和摘要。更换任何依赖需先独立确认来源，更新 [版本锁](../deploy/versions.lock)、[离线输入清单](../deploy/offline.sha256) 及对应依赖摘要，以新版本重新构建验收。
-5. `export OFFLINE_DIR` 后执行 `make build-release VERSION=1.0.0-rc.3 ARCH=amd64`，使用全新版本号。产出 `dist/recon-ops-<版本>-linux-amd64/` 及 tar.gz。检查 `CHECKSUMS`、`images.lock.json`、`sbom.json`、`go-modules.txt`、`version`、镜像清单和恢复材料。预存容器设置 Never，安装后比对实际镜像 ID。给接收方独立交付签名及包摘要。只持有源码或缺失镜像的包不能离线安装。
+5. `export OFFLINE_DIR` 后执行 `make build-release VERSION=1.0.0-rc.4 ARCH=amd64`，使用全新版本号。产出 `dist/recon-ops-<版本>-linux-amd64/` 及 tar.gz。检查 `CHECKSUMS`、`images.lock.json`、`sbom.json`、`go-modules.txt`、`version`、镜像清单和恢复材料。预存容器设置 Never，安装后比对实际镜像 ID。给接收方独立交付签名及包摘要。只持有源码或缺失镜像的包不能离线安装。
 
 ### 源码取材范围
 

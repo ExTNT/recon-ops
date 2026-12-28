@@ -4,9 +4,9 @@
 
 ## 收到单个传输包时
 
-若收到 `recon-transfer-1.0.0-rc.3-linux-amd64.tar`，先从独立渠道确认整个 tar 文件的 SHA-256。`sha256sum -c recon-transfer-1.0.0-rc.3-linux-amd64.tar.sha256` 可检查传输损坏。再以普通用户在空目录展开，进入 `recon-transfer-1.0.0-rc.3-linux-amd64/`。保留外层 `RECEIPT.md`，不要把它移入内层交付目录。外层和内层清单的摘要用途不同。
+若收到 `recon-transfer-1.0.0-rc.4-linux-amd64.tar`，先从独立渠道确认整个 tar 文件的 SHA-256。`sha256sum -c recon-transfer-1.0.0-rc.4-linux-amd64.tar.sha256` 可检查传输损坏。再以普通用户在空目录展开，进入 `recon-transfer-1.0.0-rc.4-linux-amd64/`。保留外层 `RECEIPT.md`，不要把它移入内层交付目录。外层和内层清单的摘要用途不同。
 
-本次发行变量 `version` 为 `1.0.0-rc.3`，兼容性试验旧版 `prior` 为 `1.0.0-rc.2`。下面从 `recon-delivery-1.0.0-rc.3-linux-amd64/` 开始，`expected` 取独立核准的内层 `SHA256SUMS` 文件摘要。直接收到完整交付目录的接收方也从此处开始。另给传输归档和展开的交付目录留出空间，两者合计约 4 GiB。
+本次发行变量 `version` 为 `1.0.0-rc.4`，兼容性试验旧版 `prior` 为 `1.0.0-rc.3`。下面从 `recon-delivery-1.0.0-rc.4-linux-amd64/` 开始，`expected` 取独立核准的内层 `SHA256SUMS` 文件摘要。直接收到完整交付目录的接收方也从此处开始。另给传输归档和展开的交付目录留出空间，两者合计约 4 GiB。
 
 ## 第一步　核对完整性
 

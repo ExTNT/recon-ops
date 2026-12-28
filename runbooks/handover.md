@@ -31,7 +31,7 @@ make handover-info RECON_HANDOVER_POINT="${point:?已核准的共同恢复点名
 
 ```bash
 umask 077
-export VERSION=1.0.0-rc.3 CASE=A18
+export VERSION=1.0.0-rc.4 CASE=A18
 export RELEASE_DIR="$PWD/dist/recon-ops-$VERSION-linux-amd64"
 export RECON_REVIEW_DIR="$HOME/review-$CASE-$(date -u +%Y%m%dT%H%M%SZ)"
 make acceptance-form
@@ -54,7 +54,7 @@ make acceptance-report
 在受控验收目录操作。先从独立渠道核验发行包、源码和验收公钥的来源。`make acceptance-report` 重读原始记录并按带时区的执行时间取每个场景的最新结果。历史失败仍保留。正式人工通过要求有效的独立复核签名和额外附件。运行目录和结果、附件不能是软链接。报告重新生成时，以完整文件替换各自的旧汇总。
 
 ```bash
-v=1.0.0-rc.3
+v=1.0.0-rc.4
 pkg="$PWD/dist/recon-ops-$v-linux-amd64"
 make acceptance-report
 make evidence-package VERSION="$v" RELEASE_DIR="$pkg"

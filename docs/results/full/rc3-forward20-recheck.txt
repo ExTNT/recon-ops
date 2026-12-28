@@ -1,0 +1,17 @@
+Read-only diagnostic of a failed historical measurement. No new run or status change.
+File evidence/lab-20261228T130126.136113Z-3795006e/measurement.json SHA256 cd88a1a6214737da98bc6b450b7b51d21e99db2ebc79d4a86ea970e3925774cc
+2026-12-28T13:01:26.136113+00:00 make test-lab-migrate compact 1.0.0-lab.20 1.0.0-rc.3
+Original record FAIL Make exit 2 guest subprocess exit 0 elapsed ms 6613948
+Transcript SHA256 96e4a216f8366b1b82ae49801bed3c12710be6cbbbfa75e496341993203400a4 raw lines 853 events exactly rederived 89
+Original harness SHA256 7fa1a9a3babd77a31e2c4aae98237a0123f7e44ce526b4f5ee6768d819483d3c reproduced ValueError missing new runtime
+Revised analysis SHA256 eb5de7c4275a6bbdc0ea01bd88e7902558fe1a1641c531fb36e7575eaa8d0117 harness SHA256 e199dd40e3da63f6d2e4bedfd8ee76becdeb564c2430ffe63039ddfef44240cd
+Prior CHECKSUMS SHA256 1921ba4f6ad86e9a45344e40cce286dff073da05962d6a70580a6c2ffaebeee6
+Target CHECKSUMS SHA256 d828be1cd252cd9e684ee5b531843e16cfef33eb4fda8ca8c51a148b50b989c6
+Migration prefix 017 to 023, two unchanged ledger checks, three consistent HTTPS reads of pending replay and two receipts
+Guest {'vcpus': 4, 'memory_mib': 8448, 'host_backend': 'anonymous'} controllers 6 browser {'sessions': 12, 'first_ms': 5229, 'slowest_ms': 5229, 'first_submit_ms': 4138, 'slowest_submit_ms': 4138}
+Stage times ms {'install': 1654228, 'activate': 644783, 'browser': 243527, 'verification': 252661, 'reinstall': 233329, 'QA_FORWARD': 1269476, 'QA_MIGRATED': 806191}
+Log files 1 lines 615 handover files 27
+Enrollment and rotation each use a single matching Job and Secret name, four distinct UIDs, both jobs completed
+HTTPS denial before grant, independent approval, password rotation, prior session invalidation and revocation verified
+Two account audit actions, no temporary secrets, live sessions or grants, two receipts
+All four negative checks rejected. Failed record still rejected. No A-case assigned. Original file unchanged.

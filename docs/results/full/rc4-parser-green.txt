@@ -1,0 +1,149 @@
+test_database_targets_share_the_integration_run (test_auto.AutoGroup.test_database_targets_share_the_integration_run) ... ok
+test_job_group_cannot_verify_a_different_runner (test_auto.AutoGroup.test_job_group_cannot_verify_a_different_runner) ... ok
+test_measurements_required_to_skip (test_auto.AutoGroup.test_measurements_required_to_skip) ... ok
+test_only_group_approved_checks (test_auto.AutoGroup.test_only_group_approved_checks) ... ok
+test_plan_resolves_only_declared_prerequisites (test_auto.AutoGroup.test_plan_resolves_only_declared_prerequisites) ... ok
+test_second_writer_stops_before_running_checks (test_auto.AutoGroup.test_second_writer_stops_before_running_checks) ... ok
+test_groups (test_core_record.CoreRecord.test_groups) ... ok
+test_legacy_requires_original_shape (test_core_record.CoreRecord.test_legacy_requires_original_shape) ... ok
+test_offset (test_core_record.CoreRecord.test_offset) ... ok
+test_reorder (test_core_record.CoreRecord.test_reorder) ... ok
+test_unique_markers (test_core_record.CoreRecord.test_unique_markers) ... ok
+test_alias_or_free_text_id_cannot_be_archived (test_evidence_bundle.EvidenceBundle.test_alias_or_free_text_id_cannot_be_archived) ... ok
+test_complete_history_is_sanitized_and_reproducible (test_evidence_bundle.EvidenceBundle.test_complete_history_is_sanitized_and_reproducible) ... ok
+test_never_replaces_a_previous_archive (test_evidence_bundle.EvidenceBundle.test_never_replaces_a_previous_archive) ... ok
+test_offline_handout_and_archive_must_match (test_evidence_bundle.EvidenceBundle.test_offline_handout_and_archive_must_match) ... ok
+test_only_latest_measured_automatic_run_matches_the_source (test_evidence_bundle.EvidenceBundle.test_only_latest_measured_automatic_run_matches_the_source) ... ok
+test_pair_identity_and_latest_exercise (test_evidence_bundle.EvidenceBundle.test_pair_identity_and_latest_exercise) ... ok
+test_pair_proof_needs_two_distinct_media (test_evidence_bundle.EvidenceBundle.test_pair_proof_needs_two_distinct_media) ... ok
+test_recompute_local_summary_and_check_postgres_types (test_evidence_bundle.EvidenceBundle.test_recompute_local_summary_and_check_postgres_types) ... ok
+test_rejects_hidden_trailers_and_resigned_inconsistent_markdown (test_evidence_bundle.EvidenceBundle.test_rejects_hidden_trailers_and_resigned_inconsistent_markdown) ... ok
+test_rejects_wrong_release_counts_identity_and_edited_summary (test_evidence_bundle.EvidenceBundle.test_rejects_wrong_release_counts_identity_and_edited_summary) ... ok
+test_report_cannot_carry_unmeasured_or_extra_fields (test_evidence_bundle.EvidenceBundle.test_report_cannot_carry_unmeasured_or_extra_fields) ... ok
+test_reporting_never_writes_through_a_link (test_evidence_bundle.EvidenceBundle.test_reporting_never_writes_through_a_link) ... ok
+test_unresolved_records_keep_verifiable_attachments (test_evidence_bundle.EvidenceBundle.test_unresolved_records_keep_verifiable_attachments) ... ok
+test_recovery_markers_follow_matching_activations (test_lab_record.GuestBackupMarkers.test_recovery_markers_follow_matching_activations) ... ok
+test_require_marker_and_login_for_corresponding_shipments (test_lab_record.GuestBackupMarkers.test_require_marker_and_login_for_corresponding_shipments) ... ok
+test_bounded_guest_failure_detail (test_lab_record.LabRecord.test_bounded_guest_failure_detail) ... ok
+test_do_not_archive_unbounded_log_bodies (test_lab_record.LabRecord.test_do_not_archive_unbounded_log_bodies) ... ok
+test_each_upgrade_leg_needs_its_own_schema_and_reader_checks (test_lab_record.LabRecord.test_each_upgrade_leg_needs_its_own_schema_and_reader_checks) ... ok
+test_early_release_cannot_replace_current_privacy_checks (test_lab_record.LabRecord.test_early_release_cannot_replace_current_privacy_checks) ... ok
+test_failure_timings_cannot_appear_in_a_passing_record (test_lab_record.LabRecord.test_failure_timings_cannot_appear_in_a_passing_record) ... ok
+test_first_login_timings_include_full_browser_and_do_not_drop_failed_probes (test_lab_record.LabRecord.test_first_login_timings_include_full_browser_and_do_not_drop_failed_probes) ... ok
+test_handover_check_matches_exact_release_and_occurs_after_reinstall (test_lab_record.LabRecord.test_handover_check_matches_exact_release_and_occurs_after_reinstall) ... ok
+test_host_backend_bound_to_real_guest_profile (test_lab_record.LabRecord.test_host_backend_bound_to_real_guest_profile) ... ok
+test_log_rotation_witness_and_package_binding (test_lab_record.LabRecord.test_log_rotation_witness_and_package_binding) ... ok
+test_measured_schema_matches_both_release_directories (test_lab_record.LabRecord.test_measured_schema_matches_both_release_directories) ... ok
+test_monotonic_stage_timings_are_ordered_and_bounded (test_lab_record.LabRecord.test_monotonic_stage_timings_are_ordered_and_bounded) ... ok
+test_no_success_without_business_and_terminal_evidence (test_lab_record.LabRecord.test_no_success_without_business_and_terminal_evidence) ... ok
+test_portal_probe_is_strict_and_repeated (test_lab_record.LabRecord.test_portal_probe_is_strict_and_repeated) ... ok
+test_real_interrupted_workflow (test_lab_record.LabRecord.test_real_interrupted_workflow) ... ok
+test_rollout_failure_details_disqualify_an_otherwise_complete_run (test_lab_record.LabRecord.test_rollout_failure_details_disqualify_an_otherwise_complete_run) ... ok
+test_timed_browser_does_not_change_forward_controller_count (test_lab_record.LabRecord.test_timed_browser_does_not_change_forward_controller_count) ... ok
+test_upgrade_browser_visits_prior_version_not_cold_target (test_lab_record.LabRecord.test_upgrade_browser_visits_prior_version_not_cold_target) ... ok
+test_reject_missing_resources_labels_and_counts (test_load_record.LoadRecord.test_reject_missing_resources_labels_and_counts) ... ok
+test_top_three_and_min_rate (test_load_record.LoadRecord.test_top_three_and_min_rate) ... ok
+test_manifest_and_cgroup_contract (test_native_qualification.NativeQualification.test_manifest_and_cgroup_contract) ... ok
+test_unix_socket_length_bound_before_private_service (test_native_qualification.NativeQualification.test_unix_socket_length_bound_before_private_service) ... ok
+test_capacity_samples_both_limits_and_requires_recovery (test_pg_observation.DatabaseObservations.test_capacity_samples_both_limits_and_requires_recovery) ... ok
+test_known_database_cases_have_observation_rules (test_pg_observation.DatabaseObservations.test_known_database_cases_have_observation_rules) ... ok
+test_only_one_case_bound_measurement (test_pg_observation.DatabaseObservations.test_only_one_case_bound_measurement) ... ok
+test_reject_wrong_values_types_and_extra_fields (test_pg_observation.DatabaseObservations.test_reject_wrong_values_types_and_extra_fields) ... ok
+test_report_and_origin_are_not_interchangeable (test_pg_observation.DatabaseObservations.test_report_and_origin_are_not_interchangeable) ... ok
+test_automatic_source_uses_the_release_inventory_and_rejects_changes (test_report.Evidence.test_automatic_source_uses_the_release_inventory_and_rejects_changes) ... ok
+test_concurrency_rejects_single_backend (test_report.Evidence.test_concurrency_rejects_single_backend) ... ok
+test_digest_and_authorship (test_report.Evidence.test_digest_and_authorship) ... ok
+test_disallow_other_commands (test_report.Evidence.test_disallow_other_commands) ... ok
+test_manual_checklist_is_blocked (test_report.Evidence.test_manual_checklist_is_blocked) ... ok
+test_manual_pass_requires_detached_review (test_report.Evidence.test_manual_pass_requires_detached_review) ... ok
+test_newest_observation_uses_execution_time (test_report.Evidence.test_newest_observation_uses_execution_time) ... ok
+test_no_pass_without_evidence (test_report.Evidence.test_no_pass_without_evidence) ... ok
+test_summary_excludes_unreviewed_raw_notes (test_report.Evidence.test_summary_excludes_unreviewed_raw_notes) ... ok
+test_blank_form_is_private_and_cannot_be_counted (test_review.Review.test_blank_form_is_private_and_cannot_be_counted) ... ok
+test_concurrent_import_has_one_new_run (test_review.Review.test_concurrent_import_has_one_new_run) ... ok
+test_endorsed_original_bytes_archive_once_without_publishing_private_notes (test_review.Review.test_endorsed_original_bytes_archive_once_without_publishing_private_notes) ... ok
+test_extracted_sources_never_use_an_unrelated_parent_repository (test_review.Review.test_extracted_sources_never_use_an_unrelated_parent_repository) ... ok
+test_failed_review_preserves_the_signature_as_well (test_review.Review.test_failed_review_preserves_the_signature_as_well) ... ok
+test_untrusted_material_never_enters_the_ledger (test_review.Review.test_untrusted_material_never_enters_the_ledger) ... ok
+test_wrong_identity_or_media_is_rejected_before_publication (test_review.Review.test_wrong_identity_or_media_is_rejected_before_publication) ... ok
+test_browser_measurements (test_technical.Technical.test_browser_measurements) ... ok
+test_evidence_is_allowlisted (test_technical.Technical.test_evidence_is_allowlisted) ... ok
+test_handover_observation_is_strictly_test_only (test_technical.Technical.test_handover_observation_is_strictly_test_only) ... ok
+test_manual_checklist_cannot_invent_measurements (test_technical.Technical.test_manual_checklist_cannot_invent_measurements) ... ok
+test_shadow_marker_requires_one_passing_named_test (test_technical.Technical.test_shadow_marker_requires_one_passing_named_test) ... ok
+test_shared_stack_target_is_limited_to_security_and_handover (test_technical.Technical.test_shared_stack_target_is_limited_to_security_and_handover) ... ok
+test_synthetic_shadow_cannot_be_relabelled_as_site_observations (test_technical.Technical.test_synthetic_shadow_cannot_be_relabelled_as_site_observations) ... ok
+test_target_is_never_a_shell_command (test_technical.Technical.test_target_is_never_a_shell_command) ... ok
+
+----------------------------------------------------------------------
+Ran 76 tests in 2.386s
+
+OK
+test_any_other_change_forbids_reuse (test_completion.Completion.test_any_other_change_forbids_reuse) ... ok
+test_content_add_delete_and_mode (test_completion.Completion.test_content_add_delete_and_mode) ... ok
+test_pair_needs_both_media_and_measured_pass (test_completion.Completion.test_pair_needs_both_media_and_measured_pass) ... ok
+test_reject_stale_local_proof (test_completion.Completion.test_reject_stale_local_proof) ... ok
+test_review_only_does_not_convert_source_status (test_completion.Completion.test_review_only_does_not_convert_source_status) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.003s
+
+OK
+test_bounded_failure_summary_uses_fixed_values_only (test_lab.OfflineLabTest.test_bounded_failure_summary_uses_fixed_values_only) ... ok
+test_local_pressure_is_refused (test_lab.OfflineLabTest.test_local_pressure_is_refused) ... ok
+test_no_guest_access_directly_to_host_devices (test_lab.OfflineLabTest.test_no_guest_access_directly_to_host_devices) ... ok
+test_only_wait_for_starting_scanner (test_lab.OfflineLabTest.test_only_wait_for_starting_scanner) ... ok
+test_optional_anonymous_memory_keeps_standard_cpu_and_ram (test_lab.OfflineLabTest.test_optional_anonymous_memory_keeps_standard_cpu_and_ram) ... ok
+test_reject_destructive_inputs (test_lab.OfflineLabTest.test_reject_destructive_inputs) ... ok
+test_reject_unsafe_inputs_before_image_check (test_lab.OfflineLabTest.test_reject_unsafe_inputs_before_image_check) ... ok
+test_reservation_only_on_the_empty_17_gib_work_volume (test_lab.OfflineLabTest.test_reservation_only_on_the_empty_17_gib_work_volume) ... ok
+test_resources_follow_guest_profile (test_lab.OfflineLabTest.test_resources_follow_guest_profile) ... ok
+test_rollout_container_start_counts_no_names_or_messages (test_lab.OfflineLabTest.test_rollout_container_start_counts_no_names_or_messages) ... ok
+test_rollout_warnings_keep_only_counts_components_and_probe_types (test_lab.OfflineLabTest.test_rollout_warnings_keep_only_counts_components_and_probe_types) ... ok
+test_rotation_checks_the_only_test_scope_before_forcing_a_rollover (test_lab.OfflineLabTest.test_rotation_checks_the_only_test_scope_before_forcing_a_rollover) ... ok
+test_sandbox_failure_reveals_categories_only (test_lab.OfflineLabTest.test_sandbox_failure_reveals_categories_only) ... ok
+test_volume_registry (test_lab.OfflineLabTest.test_volume_registry) ... ok
+test_busy_lock_cannot_enter_the_operation (test_maintenance.MaintenanceWaitTest.test_busy_lock_cannot_enter_the_operation) ... ok
+test_change_can_still_run_after_contention (test_maintenance.MaintenanceWaitTest.test_change_can_still_run_after_contention) ... ok
+test_only_an_exact_preflight_refusal_can_retry (test_maintenance.MaintenanceWaitTest.test_only_an_exact_preflight_refusal_can_retry) ... ok
+test_repeated_preflight_contention_is_bounded (test_maintenance.MaintenanceWaitTest.test_repeated_preflight_contention_is_bounded) ... ok
+test_change_is_synthetic_and_closed (test_replacement.ReplacementLabTest.test_change_is_synthetic_and_closed) ... Verified OK
+ok
+test_only_regular_sparse_files (test_replacement.ReplacementLabTest.test_only_regular_sparse_files) ... ok
+test_preservation_approval (test_replacement.ReplacementLabTest.test_preservation_approval) ... Verified OK
+Verified OK
+ok
+test_actual_guest_hooks (test_roster.GuestRosterTest.test_actual_guest_hooks) ... ok
+test_forward_enrollment_and_revocation (test_roster.GuestRosterTest.test_forward_enrollment_and_revocation) ... ok
+test_forward_upgrade_requires_unchanged_prefix_and_new_migration (test_upgrade.UpgradeLabTest.test_forward_upgrade_requires_unchanged_prefix_and_new_migration) ... ok
+test_refuse_unrelated_account (test_upgrade.UpgradeLabTest.test_refuse_unrelated_account) ... ok
+test_rollbacks_require_identical_live_migrations (test_upgrade.UpgradeLabTest.test_rollbacks_require_identical_live_migrations) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 2.320s
+
+OK
+compact deployment/api startup window 120 rollout bound 180
+compact deployment/dispatch startup window 120 rollout bound 180
+compact deployment/portal startup window 120 rollout bound 180
+compact deployment/worker startup window 120 rollout bound 180
+compact statefulset/db startup window 1200 rollout bound 1260
+compact 37 resources checked
+standard deployment/api startup window 120 rollout bound 180
+standard deployment/dispatch startup window 120 rollout bound 180
+standard deployment/portal startup window 120 rollout bound 180
+standard deployment/worker startup window 120 rollout bound 180
+standard statefulset/db startup window 1200 rollout bound 1260
+standard 41 resources checked
+Rejected startup probe exceeding rollout deadline deployment/api
+Rejected startup probe exceeding rollout deadline statefulset/db
+python3 tests/e2e/portal.py
+release E2E entry, exact inventory and four synthetic source manifests OK
+31 offline pages and 1247 relative links verified
+31 offline pages and 1247 relative links verified
+Public fixture replay from deployment package A09 OK
+Public fixture replay from deployment package A10 OK
+Public fixture replay from deployment package A11 OK
+Previously completed guest files with revised reader {'rejected FAIL': 18, 'validated PASS': 4}
+New harness e199dd40e3da63f6d2e4bedfd8ee76becdeb564c2430ffe63039ddfef44240cd
+New source 00da67b5b0dc07cea4f21f8dc7fd86c81d536a01b5826a3f2fe410766628f680

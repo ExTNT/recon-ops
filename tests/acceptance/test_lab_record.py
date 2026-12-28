@@ -143,12 +143,47 @@ class LabRecord(unittest.TestCase):
         with self.assertRaises(ValueError):
             measure([read]*4+[e for e in baseline if e!=read])
         self.assertEqual(measure(events)['unchanged_migrations'],12)
+        # The browser login count is independent of the number of controllers.
+        start.extend(['Browser logins 12, first 410 ms, slowest 810 ms',
+                      'Browser submissions 12, first 395 ms, slowest 795 ms'])
+        verified=measure(events)
+        self.assertEqual(verified['controllers'],6)
+        self.assertEqual(verified['authentication']['sessions'],12)
         self.assertTrue(lab_record.safe_line(schema))
         for bad in (events[1:],events[:5]+[schema[:-1]+'3']+events[6:],
+                    [s.replace('6 controllers','12 controllers') if s==after else s for s in events],
                     events[:7]+[after]+events[8:],events[:14]+[read,read]+events[15:17]+events[18:],
                     [read]*4+[e for e in events if e!=read],events[:12]+events[13:]):
             with self.assertRaises(ValueError):
                 measure(bad)
+
+    def test_timed_browser_does_not_change_forward_controller_count(self):
+        source='1.0.0-lab.12'
+        target='1.0.0-lab.15'
+        history=(Path(__file__).parents[1]/'fixtures/lab/reboot.txt').read_text().splitlines()
+        start=history[:history.index(lab_record.LEDGER)+1]
+        state=next(s for s in history if s.startswith('runtime '+source+' active ')).replace(source,target)
+        observed=state.replace(' active ',' observe ')
+        read='HTTPS independent REVIEWER and RECIPIENT read one PENDING replay and two receipts '+'a'*64
+        ledger='. Ledger, delivery, identities and credentials unchanged. '+'b'*64
+        end=(f'PASS forward-only TEST migration {source} {target} published cases, roles, '
+             'encrypted enrollment, password rotation, revocation and receipts verified')
+        timings=['Browser logins 12, first 410 ms, slowest 810 ms',
+                 'Browser submissions 12, first 395 ms, slowest 795 ms']
+        lines=start+timings+[read,'Verified migration prefix 12 through 15 and backfilled history',
+                            f'PASS QA_FORWARD {source} to {target}'+ledger,state,
+                            f'PASS QA_MIGRATED {target} to {target}'+ledger,read,lab_record.REVOKED,
+                            lab_record.ACCOUNT,read,observed,lab_record.CONNECTION,end,lab_record.FINAL]
+        def parse(rows):
+            return lab_record.measured(rows,'test-lab-migrate','compact',target,source)
+        record=parse(lines)
+        self.assertEqual(record['controllers'],6)
+        self.assertEqual(record['authentication']['sessions'],12)
+        for bad in ([s for s in lines if s!=state], [s for s in lines if s!=observed],
+                    [s.replace('6 controllers','12 controllers') if s==observed else s for s in lines],
+                    [s.replace('submissions 12','submissions 6') for s in lines]):
+            with self.assertRaises(ValueError):
+                parse(bad)
 
     def test_upgrade_browser_visits_prior_version_not_cold_target(self):
         self.assertNotIn('A18',lab_record.ACTIONS['test-lab-upgrade'])
