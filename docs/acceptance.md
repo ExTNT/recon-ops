@@ -135,7 +135,7 @@
 |A17|BLOCKED|[rc.4 技术检查](results/full/rc4-manual.txt)通过，核对 179 次 JSON 响应、12 个日志文件共 348 行、8 个报告文件、退出后令牌拒绝和越权下载拒绝。独立安全复核本次免做。|
 |A18|BLOCKED|[候选版断网首装](lab-validation.md#候选版断网安装)、真实浏览器双修订、重复安装、权限隔离和告警联动通过。目标主机部署和独立签收本次免做。|
 |A19|BLOCKED|隔离环境 lab.5 与 lab.6 双向切换保留业务账与待审批记录。未提供上一个正式包或其数据副本。见[V01、V02](changes.md)。|
-|A20|BLOCKED|[rc.3 隔离 K3s 五批](../tests/bench/README.md#100-rc3-实测)达标，三轮峰值中最慢 241.876 秒。早期 [lab.9 纯软件仿真](results/full/cold3-peaks.json)三轮均超时。目标主机容量认证本次免做。|
+|A20|BLOCKED|[rc.4 隔离 K3s 五批](../tests/bench/README.md#100-rc4-实测)均达标，三轮峰值最慢 244.904 秒。早期 [lab.9 纯软件仿真](results/full/cold3-peaks.json)三轮均超时。目标主机容量认证本次免做。|
 |A21|PASS|临盘配额 1 字节时触发 RESOURCE_LIMIT 和告警，恢复到 64 MiB 后同批成功。[分别耗尽字节和 inode](results/full/src3-rc-a03.txt)时，释放后各成功重试一次。[候选版工作卷剩余 13%](results/full/rc1-reboot-timeline.txt)时触发告警且无候选，释放空间后自动重试 1200 笔通过。|
 |A22|BLOCKED|[候选版原盘重启](lab-validation.md#候选版原盘重启)196.22 秒恢复 SSH 和时钟，775.11 秒恢复读写，896.76 秒完成追补和旧回执核对。较 900 秒目标仅余 3.24 秒，现场时限复核本次免做。|
 |A23|BLOCKED|[lab.21 三机重建](results/full/lab21-rebuild.json)关闭源机后 2224.40 秒内完成只读回放、新库接管、两批核算和关机，停机时共同点距当时 65 秒。宿主物理介质共享，无正式 RPO 或 RTO 结论。|
@@ -208,7 +208,9 @@ make test-publish-crash test-download test-space test-worker-pause
 
 ## 性能与后续
 
-本版[逐批数据](../tests/bench/k3s-1.0.0-rc.3-20261228T124226Z.ndjson)及[验收复核](results/full/rc3-k3s-review.txt)对应 rc.3 发行清单。三轮各 300 万行、150 万组全差异。Worker 最慢 139.985 秒，齐件至可查最慢 241.876 秒，最低吞吐每秒 21430.89 行。五批合计 1500 万行，全部通过守恒核查。详见[分项时间、资源及过载保护](../tests/bench/README.md#100-rc3-实测)。
+rc.4 的[逐批数据](../tests/bench/k3s-1.0.0-rc.4-20261228T151916Z.ndjson)和[验收复核](results/full/rc4-k3s-review.txt)绑定本版发行清单。三轮峰值各 300 万行，最慢 Worker 142.052 秒，齐件至候选 244.904 秒，最低吞吐 21118.96 行/秒。五批合计 1500 万行、453 万条差异，全部守恒。400 万行过载先因临盘配额受限退出，恢复配额后使用原输入完成。详见[各批时长、内存、临盘及数据库测量](../tests/bench/README.md#100-rc4-实测)。
+
+上一版[逐批数据](../tests/bench/k3s-1.0.0-rc.3-20261228T124226Z.ndjson)及[验收复核](results/full/rc3-k3s-review.txt)对应 rc.3 发行清单。三轮各 300 万行、150 万组全差异。Worker 最慢 139.985 秒，齐件至可查最慢 241.876 秒，最低吞吐每秒 21430.89 行。五批合计 1500 万行，全部通过守恒核查。详见[分项时间、资源及过载保护](../tests/bench/README.md#100-rc3-实测)。
 
 rc.2 的性能见[历史版五批实测](../tests/bench/k3s-1.0.0-rc.2-20261228T101621Z.ndjson)与[复核记录](results/full/rc2-k3s-review.txt)。三轮峰值每轮 300 万行，最慢 Worker 142.356 秒，齐件至可查最慢 245.344 秒，最低吞吐 21073.99 行/秒。五批守恒通过。[计时差异及解释](../tests/bench/README.md#100-rc2-实测)与早期测量按环境和版本保留。
 

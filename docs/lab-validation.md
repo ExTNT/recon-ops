@@ -257,6 +257,8 @@ rc.3 校验创建时取得的 Job UID，只等待原 Job。按原 Secret UID 向
 
 ### 本机内核的隔离 K3s
 
+2026-12-28 15:19–15:37 UTC，`make test-k3s-load VERSION=1.0.0-rc.4`。在本版镜像启动的[非特权 K3s](results/full/rc4-cluster-load.txt)核查 UID、暂停任务和单一写入者。五批共 1500 万行，逐批守恒、候选可读、过载保护和恢复、全备与差备、日志隐私及关机均通过。三轮峰值最慢 244.904 秒。见[五批分项计时](../tests/bench/README.md#100-rc4-实测)与[A20 的独立回读](results/full/rc4-k3s-review.txt)。
+
 2026-12-28 12:42–13:01 UTC，`make test-k3s-load VERSION=1.0.0-rc.3`。核实[维护任务 UID、凭据清理和暂挂任务处理](results/full/rc3-cluster-load.txt)，[五批 1500 万行](../tests/bench/README.md#100-rc3-实测)均守恒。三轮峰值最慢 241.876 秒。过载恢复、全备和差备、容器日志隐私、数据库正常停机与[独立读取测量](results/full/rc3-k3s-review.txt)通过。A20 直接使用本次发行介质。
 
 2026-12-28 10:16–10:35 UTC，`make test-k3s-load VERSION=1.0.0-rc.2`。[真实挂起 Job](results/full/rc2-cluster-load.txt)没有 Pod 时，排空等待，冻结及准备放行均拒绝继续。该次测试任务移除后解除阻止。4 核、8 GiB 的隔离节点完成[五批 1500 万行](../tests/bench/README.md#100-rc2-实测)，逐批守恒，三轮峰值最慢 245.344 秒。全备、差备、HTTPS 候选回读、数据库关机及[测量复核](results/full/rc2-k3s-review.txt)通过。A20 实装摘要与 rc.2 对应。
