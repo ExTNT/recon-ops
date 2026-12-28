@@ -1,0 +1,12 @@
+Starting package recon-ops-1.0.0-lab.20-linux-amd64 portal timeout 160 seconds, CHECKSUMS 1921ba4f6ad86e9a45344e40cce286dff073da05962d6a70580a6c2ffaebeee6
+First observations UTC at 2 s resolution
+2026-12-28T10:52:58Z node/recon-check condition met
+2026-12-28T11:06:15Z statefulset.apps/db created
+2026-12-28T11:10:09Z deployment.apps/worker created
+2026-12-28T11:13:13Z deployment "api" successfully rolled out
+2026-12-28T11:13:27Z Waiting for deployment "portal"
+2026-12-28T11:16:05Z error: timed out waiting for the condition
+No QA_FORWARD or completed initial install. Migration into the new version did not run.
+No inference about the origin of Pod sandbox failure from the counts alone.
+Fresh retry only. Allowed WSL logical CPUs for QEMU 0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30
+The virtual machine still has 4 vCPU. No host-wide scheduler, release, probe or clock change.

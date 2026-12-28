@@ -1,0 +1,44 @@
+evidence/lab-20261228T103525.952172Z-37e53935/measurement.json
+measurement_sha256 be80928e14a2c6f0721a93798249d6900eea3a0b8f04e222eff158b00e991098
+started_at 2026-12-28T10:35:25.952172+00:00
+status FAIL
+command make test-lab-migrate
+profile compact
+previous 1.0.0-lab.20
+version 1.0.0-rc.2
+elapsed_ms 2466150
+exit_code 1
+harness_sha256 e350839d7193174e611d397e8955841ec2512fca32ebc28f75f8735e0502fafc
+prior_sha256 1921ba4f6ad86e9a45344e40cce286dff073da05962d6a70580a6c2ffaebeee6
+release_sha256 56a1195efff837846f724c8f34ebf8634cc0d9a5f39b41799400523a98c22a38
+transcript_sha256 800ee88412dd7f74a5e10c08c884eb85d22886a7a2cd4cdf677a67909bd3fe76
+last host sample utc 2026-12-28T11:16:29Z
+last host sample elapsed 2463.792
+last host sample available_kib 7425916
+last host sample swap_free_kib 4039884
+last host sample qemu_rss_kib 7781100
+last host sample cpu_full_us 11834735
+last host sample io_full_us 765676
+last host sample memory_full_us 2296438
+last host sample mem_oom 0
+last host sample mem_oom_kill 0
+min host available_kib 6616180
+Selected observations only
+job/migrate-1-0-0-lab-20 completed (UID verified)
+job.batch/maintenance-freeze-qxsmw condition met
+Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+Waiting for deployment "portal" rollout to finish: 0 of 1 updated replicas are available...
+error: timed out waiting for the condition
+Guest api containers 1 ready 1 restarts 0 last OOM 0
+Guest db containers 1 ready 1 restarts 0 last OOM 0
+Guest portal containers 1 ready 0 restarts 1 last OOM 0
+Guest portal pending startup count 1
+Guest api warning FailedCreatePodSandBox probe other count 1
+Guest api warning Unhealthy probe readiness count 1
+Guest api warning Unhealthy probe startup count 10
+Guest db warning Unhealthy probe startup count 4
+Guest portal warning FailedCreatePodSandBox probe other count 1
+Guest portal warning Unhealthy probe startup count 24
+Guest api sandbox other count 1
+Guest portal sandbox other count 1
+Guest measurement FAIL evidence/lab-20261228T103525.952172Z-37e53935/measurement.json
