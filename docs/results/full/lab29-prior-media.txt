@@ -1,0 +1,26 @@
+Mon Dec 28 00:30:30 UTC 2026
+1921ba4f6ad86e9a45344e40cce286dff073da05962d6a70580a6c2ffaebeee6  dist/recon-ops-1.0.0-lab.20-linux-amd64/CHECKSUMS
+release inventory, SBOM and image configuration digests verified
+release inventory, SBOM and image configuration digests verified
+release inventory, SBOM and image configuration digests verified
+recon-ops-1.0.0-lab.20-linux-amd64 17 -> 23 storage layout, ledger query and SQL prefix verified
+forward only
+13724f214b1e14d60ec2332be5a0602f7d296115026273448c22abc608743163  dist/recon-ops-1.0.0-lab.21-linux-amd64/CHECKSUMS
+release inventory, SBOM and image configuration digests verified
+release inventory, SBOM and image configuration digests verified
+release inventory, SBOM and image configuration digests verified
+recon-ops-1.0.0-lab.21-linux-amd64 18 -> 23 storage layout, ledger query and SQL prefix verified
+forward only
+b15ac88d13af32024c5073d71a0797afc2298066cd190cb0d3355ba047aba110  dist/recon-ops-1.0.0-lab.26-linux-amd64/CHECKSUMS
+release inventory, SBOM and image configuration digests verified
+release inventory, SBOM and image configuration digests verified
+release inventory, SBOM and image configuration digests verified
+recon-ops-1.0.0-lab.26-linux-amd64 22 -> 23 storage layout, ledger query and SQL prefix verified
+forward only
+99f05cc2bd99db640277e5f5206d8ef300be9454efef26f4039bf9a59b8e6ab0  dist/recon-ops-1.0.0-lab.28-linux-amd64/CHECKSUMS
+release inventory, SBOM and image configuration digests verified
+release inventory, SBOM and image configuration digests verified
+release inventory, SBOM and image configuration digests verified
+recon-ops-1.0.0-lab.28-linux-amd64 23 -> 23 storage layout, ledger query and SQL prefix verified
+schema-identical
+Mon Dec 28 00:31:08 UTC 2026
