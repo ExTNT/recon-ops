@@ -4,7 +4,7 @@ NOT_RUN 0 · PASS 17 · FAIL 0 · BLOCKED 9
 
 postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 多连接项须独立启动服务。
 
-共保留 147 次执行记录，含 1 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。
+共保留 150 次执行记录，含 1 次失败。下表按有时区的执行时间逐项取最新运行，独立于生产签收。
 
 受控证据位于 `evidence/<运行号>/<编号>/result.json`。执行 `make acceptance CASE=A10` 可单项复测。
 
@@ -28,16 +28,16 @@ postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 
 |A14|postgres|报告 · 更正及处置|PASS|—|20261228T020314.807617Z-fa99ff62|
 |A15|postgres|回执 · 回执丢失与重复|PASS|—|20261228T013942.879565Z-0a278647|
 |A16|postgres|权限 · 访问限制|PASS|—|20261228T015220.395475Z-216aa9f2|
-|A17|operator|权限 · 敏感数据|BLOCKED|PASS|20261227T203817.599264Z-3cc74535|
+|A17|operator|权限 · 敏感数据|BLOCKED|PASS|20261228T035344.216050Z-e4f9e993|
 |A18|operator|部署 · 本机离线安装|BLOCKED|PASS|20261227T203651.968767Z-bcc1dbc3|
 |A19|operator|部署 · 迁移与应用回退|BLOCKED|—|20261227T075358.309504Z-9dae2633|
 |A20|operator|性能 · 整批峰值|BLOCKED|PASS|20261227T182847.560097Z-c835b6b7|
 |A21|postgres-standalone|性能 · 磁盘不足|PASS|—|20261228T020458.013744Z-7c8c89be|
 |A22|operator|恢复 · 主机重启|BLOCKED|—|20261227T075404.676261Z-4208a6d7|
 |A23|operator|恢复 · 异盘重建|BLOCKED|PASS|20261227T203654.066517Z-421e37e5|
-|A24|operator|切换 · 影子核对|BLOCKED|PASS|20261227T203904.846806Z-f5518084|
+|A24|operator|切换 · 影子核对|BLOCKED|PASS|20261228T035437.808260Z-1afd7ee4|
 |A25|operator|切换 · 切换与回撤|BLOCKED|—|20261227T075404.777769Z-ab2e554a|
-|A26|operator|交接 · 可操作性|BLOCKED|PASS|20261227T203614.712111Z-dc900c37|
+|A26|operator|交接 · 可操作性|BLOCKED|PASS|20261228T035449.135006Z-e8a7d507|
 
 ## 隔离检查范围
 
@@ -45,7 +45,7 @@ postgres-standalone 表示真实 PostgreSQL 16 单用户串行执行。postgres 
 
 |编号|技术检查范围与结果|
 |---|---|
-|A17|隔离浏览器 · 182 次 JSON 响应，350 行日志|
+|A17|隔离浏览器 · 179 次 JSON 响应，347 行日志|
 |A18|隔离客机 compact · 1.0.0-lab.21 · 6 个控制器，2 条签收|
 |A20|本机非特权 K3s 1.0.0-lab.20 · 峰值最慢 187.142 秒|
 |A23|隔离客机 compact · 1.0.0-lab.21 · 共享宿主介质，耗时 2224.40 秒|

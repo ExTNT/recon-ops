@@ -1,5 +1,5 @@
 {
-  "release_sha256": null,
+  "release_sha256": "62fb6f82e1c96e7a538a136a74fd512862abc184be9584042d30fa35b06d63b6",
   "rollback_sha256": "1ceafab4a9a836ed750702ea7f4542b69e2cb7eead4e7e9afbdc796c20ce356f",
   "rollback_version": "1.0.0-lab.29",
   "source_sha256": "e7a5423411a4aa944f83809440fb3ec228782d5e3b3cfa01c4ec1b5db6cb4432",
@@ -283,13 +283,13 @@
     },
     "A17": {
       "artifacts": {
-        "go_sha256": "750363f92a8500ca3bf1973c5e112f501c7d2383a3976e259fb38df947691045",
-        "war_sha256": "102b4ebe30f77c7e598ab0e89a814b4f2791aee9a6c8427cced1244ceaa351e3"
+        "go_sha256": "6e48f0949706024cf300e84db66f52e9de3b3d3e5cbe594cb15dfc3ccfb0f6fd",
+        "war_sha256": "e58758407f111bec7370841866f17bd8c3edc90f467c0fb70523e16594bd41ed"
       },
-      "commit": "458b24a50c72cbba05d66c7f9585debb4db3ccc2",
-      "done": false,
-      "result_sha256": "79204292788eba8c19216fe078ea3f0d19aa2c04e6ab32cebd5f74ae5c3c40ae",
-      "run": "20261227T203817.599264Z-3cc74535",
+      "commit": "09f96cef023c02bfcf3ffdaae66da75003036386",
+      "done": true,
+      "result_sha256": "22a9eb4810d70f8d785275d4839d6d32420cedd8835a4115ea17793eafa9c289",
+      "run": "20261228T035344.216050Z-e4f9e993",
       "status": "BLOCKED",
       "technical": "PASS"
     },
@@ -359,15 +359,15 @@
     },
     "A24": {
       "artifacts": {
-        "check_sha256": "4406763d7be48ac2c29578e5969cc2c99594d272ce6e6e189c4d7ac166a924fd",
-        "fixture_sha256": "251178eebc199e64f00ed92c24dc76156a67ca2bd58146215c9905efeb49228d",
-        "query_sha256": "e65d6c21e93847738682ac53bed66f0e3df1d212140dbde6be7fe28774fc5917",
-        "test_sha256": "dc822c6828a8bfe19181b697a1c54cb21fd8b794efa9c9833cebebf2d3b852ae"
+        "check_sha256": "7acdc9f88205e51c2d94eab02e307c6b2f108c6d60cc03997b73fd2339f01d23",
+        "fixture_sha256": "291e9c233551ad3e3ffce58b0da7a21df5841b566d947d5bc25f2482b0e88360",
+        "query_sha256": "c2ae10c04b4ea700e3619fb75508b10b05a781307586d441ef82ce7870240508",
+        "test_sha256": "c9d11d1d47e1e4a3e7be57fadd85a35d3cfbe695dfb0b8755281f0b37063adb3"
       },
-      "commit": "458b24a50c72cbba05d66c7f9585debb4db3ccc2",
-      "done": false,
-      "result_sha256": "8d601084d8cb2a24c5459cd127246deb0520adf5b8d307cdc674347f06fc3925",
-      "run": "20261227T203904.846806Z-f5518084",
+      "commit": "09f96cef023c02bfcf3ffdaae66da75003036386",
+      "done": true,
+      "result_sha256": "eef4a82ae97fc1a9f4ae6aef69754607818563825476894bae1cc5eee3c44d42",
+      "run": "20261228T035437.808260Z-1afd7ee4",
       "status": "BLOCKED",
       "technical": "PASS"
     },
@@ -382,15 +382,15 @@
     },
     "A26": {
       "artifacts": {
-        "go_sha256": "750363f92a8500ca3bf1973c5e112f501c7d2383a3976e259fb38df947691045",
+        "go_sha256": "6e48f0949706024cf300e84db66f52e9de3b3d3e5cbe594cb15dfc3ccfb0f6fd",
         "handover_sha256": "4192eed5fc42dd6fe5fed67536043c7b17256e0cc173d482ae76d37a3cf1f8ab",
         "query_sha256": "d43043b2e3d692579061a65d9c0c80ba36d9256ef200d73a5853d8de8e38fc9f",
-        "war_sha256": "102b4ebe30f77c7e598ab0e89a814b4f2791aee9a6c8427cced1244ceaa351e3"
+        "war_sha256": "e58758407f111bec7370841866f17bd8c3edc90f467c0fb70523e16594bd41ed"
       },
-      "commit": "0960d009dc82f9261ed0abe575209609579d8694",
-      "done": false,
-      "result_sha256": "d8e99e323e1b90be2e72bfe2bc46a8748f8dfe537c7ef170c16f54e74e3035f1",
-      "run": "20261227T203614.712111Z-dc900c37",
+      "commit": "09f96cef023c02bfcf3ffdaae66da75003036386",
+      "done": true,
+      "result_sha256": "cfc4daecc2a66bdbb733b54b9680bf03b8f05682749869b7290e2916aac7ae19",
+      "run": "20261228T035449.135006Z-e8a7d507",
       "status": "BLOCKED",
       "technical": "PASS"
     }
