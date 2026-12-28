@@ -64,6 +64,21 @@
 
 在干净工作区使用提交 `563720c` 执行每个自动场景的 `make acceptance CASE=编号`。第一次完整复核时，144 份受控记录中 A01–A16 和 A21 的最新结果全部对应同一构建源码清单，SHA-256 为 `ee29b66e9d8b5a35e84553ff3bad543f5038d1e414abc3e4a725e32ea5c43df5`。[逐项记录](results/full/src3-rc-cases.txt)列出运行号、环境、耗时和结果文件摘要。核对命令输出见[调度、发布和更正](results/full/src3-rc-a01.txt)、[接入、故障、权限和签收](results/full/src3-rc-a03.txt)及[逐笔核算](results/full/src3-rc-core.txt)。交接时再将这些记录与发行包内 `SOURCE.sha256` 的摘要逐项核对。
 
+### rc.4 发行包与实测文件
+
+从提交 `001175a` 构建。核对[介质清单](results/full/rc4-media-inventory.txt)中 1383 个文件和 53 个目录，名称、类型、权限、大小和逐文件摘要一致。兼容性试验使用 rc.3，两版的 23 份迁移和存储卷布局逐字节一致。
+
+|对象|SHA-256|
+|---|---|
+|`recon-ops-1.0.0-rc.4-linux-amd64.tar.gz`，938291209 字节|`74cc943bbe5c252503ae26c771153f06d091d8f888abf925598493882079e9c0`|
+|发行版 CHECKSUMS|`98a8fa30f1c2d179de23c40ee3822215250c63aac7acb092a9b4aae91e7287f3`|
+|发行版 SOURCE.sha256|`00da67b5b0dc07cea4f21f8dc7fd86c81d536a01b5826a3f2fe410766628f680`|
+|回退版 CHECKSUMS|`d828be1cd252cd9e684ee5b531843e16cfef33eb4fda8ca8c51a148b50b989c6`|
+
+[镜像实测](results/full/rc4-images.txt)验证启动、重复迁移、JSP 和门户就绪、指标、全备、WAL 取回和指定点恢复，独立 SQL 断言通过。隔离测试期间宿主 IPv4 转发保持禁用。[只读副本](results/full/rc4-readonly-gates.txt)未指定目标、凭据或路由，9 个现场入口和 11 个无参维护脚本全部拒绝执行，结束后逐文件校验通过。
+
+[浏览器与影子测试](results/full/rc4-manual.txt)中 A17 与 A26 共享一次实际操作，A24 独立执行。10 次[制品比对](results/full/rc4-local-bindings.txt)全部匹配，27 份交接文件在测量提交及发行目录的清单摘要均为 `96a9548a697791a32c8c8a6e828e127dee9e98a206714ca098aef170cde32149`。三项技术结果均为 PASS，原入口因缺少独立签字返回 `Error 3`。随后的补充测量见工程包及验收索引。
+
 ### rc.3 发行包与实测文件
 
 提交 `78d7ad6` 的发行介质使用上述 667 项输入。[逐文件核对](results/full/rc3-media-inventory.txt)覆盖 1363 个普通文件和 53 个目录，核实名称、类型、长度、权限和文件摘要。53 个文件允许所有者执行。回退试验使用 `1.0.0-rc.2`，逐份核实 23 项迁移与存储卷定义一致。[旧版维护脚本的限制](../runbooks/change.md#回退试验包的清点限制)随回退重新生效。
@@ -117,18 +132,18 @@
 |A07、A08|PASS|[独立 PostgreSQL 服务](results/full/takeover-race.txt)上运行双扫描、人工补跑和 20 个竞争者。[暂停独立进程](results/full/worker-pause-verify.txt)等待原租约到期，接管发布后唤醒旧进程。旧令牌五条路径均被拒绝，批准重放后仍只有一份报告、一条发件记录。|
 |A09–A11|PASS|[候选源码实测](results/full/rc4-auto-1.txt)覆盖乱序、抵消、单边、币种及证券守恒。另以[独立 SQL 查询](results/full/src-keys-checks.txt)逐笔比对 82 条差异，包括同键六处不同和 38 位整数。|
 |A12–A16|PASS|真实 PostgreSQL 16 及 Go HTTP 处理器，覆盖[故障重试](results/full/src3-rc-a07-a12.txt)、[审批和越权拒绝](results/full/src3-rc-a13-a16.txt)、更正与意见保留、[签收与重放](results/full/src3-rc-a08-a15.txt)。中断下载后的首次签收被拒绝。|
-|A17|BLOCKED|[rc.3 技术检查](results/full/rc3-manual.txt)通过，核对 179 次 JSON 响应、12 个日志文件共 348 行、8 个报告文件、退出后令牌拒绝和越权下载拒绝。独立安全复核本次免做。|
+|A17|BLOCKED|[rc.4 技术检查](results/full/rc4-manual.txt)通过，核对 179 次 JSON 响应、12 个日志文件共 348 行、8 个报告文件、退出后令牌拒绝和越权下载拒绝。独立安全复核本次免做。|
 |A18|BLOCKED|[候选版断网首装](lab-validation.md#候选版断网安装)、真实浏览器双修订、重复安装、权限隔离和告警联动通过。目标主机部署和独立签收本次免做。|
 |A19|BLOCKED|隔离环境 lab.5 与 lab.6 双向切换保留业务账与待审批记录。未提供上一个正式包或其数据副本。见[V01、V02](changes.md)。|
 |A20|BLOCKED|[rc.3 隔离 K3s 五批](../tests/bench/README.md#100-rc3-实测)达标，三轮峰值中最慢 241.876 秒。早期 [lab.9 纯软件仿真](results/full/cold3-peaks.json)三轮均超时。目标主机容量认证本次免做。|
 |A21|PASS|临盘配额 1 字节时触发 RESOURCE_LIMIT 和告警，恢复到 64 MiB 后同批成功。[分别耗尽字节和 inode](results/full/src3-rc-a03.txt)时，释放后各成功重试一次。[候选版工作卷剩余 13%](results/full/rc1-reboot-timeline.txt)时触发告警且无候选，释放空间后自动重试 1200 笔通过。|
 |A22|BLOCKED|[候选版原盘重启](lab-validation.md#候选版原盘重启)196.22 秒恢复 SSH 和时钟，775.11 秒恢复读写，896.76 秒完成追补和旧回执核对。较 900 秒目标仅余 3.24 秒，现场时限复核本次免做。|
 |A23|BLOCKED|[lab.21 三机重建](results/full/lab21-rebuild.json)关闭源机后 2224.40 秒内完成只读回放、新库接管、两批核算和关机，停机时共同点距当时 65 秒。宿主物理介质共享，无正式 RPO 或 RTO 结论。|
-|A24|BLOCKED|[rc.3 的五个合成日](results/full/rc3-manual.txt)检出 10 条差异，1 份影子报告，发件与签收均为 0。更正导致原对照失效后仅剩 3 天合格。真实日历、授权基准及独立五日对照本次免做。|
+|A24|BLOCKED|[rc.4 的五个合成日](results/full/rc4-manual.txt)检出 10 条差异，1 份影子报告，发件与签收均为 0。更正导致原对照失效后仅剩 3 天合格。真实日历、授权基准及独立五日对照本次免做。|
 |A25|BLOCKED|[V06 测试范围排空及恢复](results/full/cold2-cutover.txt)用时 133 秒，V07 尚无获批窗口及输出归属。|
-|A26|BLOCKED|[rc.3 的 27 份交接文件及两批 TEST](results/full/rc3-manual.txt)已检查，错误版本、错误环境和过早签收均为 0。[签名与清单错配测试](results/full/handover-bind3.txt)通过。独立值班员交接及签字本次免做。|
+|A26|BLOCKED|[rc.4 的 27 份交接文件及两批 TEST](results/full/rc4-manual.txt)已检查，错误版本、错误环境和过早签收均为 0。[签名与清单错配测试](results/full/handover-bind3.txt)通过。独立值班员交接及签字本次免做。|
 
-[九个无现场条件的入口](results/full/rc3-readonly-gates.txt)均在业务操作前返回 BLOCKED。现场项执行 `make acceptance CASE=…` 生成核对清单，A17 还会执行隔离服务脱敏复测。`make acceptance-report` 按运行号核实命令、实际结果、复核及证据摘要。受控日志单独保存。复核所需材料及责任人见[限制清单](known-limitations.md)。
+[九个无现场条件的入口](results/full/rc4-readonly-gates.txt)均在业务操作前返回 BLOCKED。现场项执行 `make acceptance CASE=…` 生成核对清单，A17 还会执行隔离服务脱敏复测。`make acceptance-report` 按运行号核实命令、实际结果、复核及证据摘要。受控日志单独保存。复核所需材料及责任人见[限制清单](known-limitations.md)。
 
 ## 关键业务结果
 

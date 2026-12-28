@@ -28,7 +28,7 @@
 |P14|差异处置|VERIFIED|`internal/cases/`、`db/migrations/008_case_visibility.sql`、`db/migrations/018_case_transitions.sql`|`make test-cases test-history`|分派、改派、退回、消失、复发、独立关闭、事件与更新配对及旧意见保留通过，见 results/full/case-final-history.txt|两种宽度复查更正前历史，见 results/full/case-stack.txt|
 |P15|回执管理|VERIFIED|`internal/delivery/`、`internal/app/service.go`|`make test-delivery`|首字节后进程终止、签收后中断、核查与签收重放，见 results/full/download-receipt.txt|并发更正与签收已测，见 results/full/pg-service-1.txt|
 |P16|Go API|VERIFIED|`contracts/openapi.yaml`、`internal/httpapi/`、`tests/contract/`|`make test-api test-alert-events`|43 条路由、幂等、实库响应契约，见 results/full/control-empty.txt|实际 HTTPS 链通过，见 results/full/control-stack2.txt|
-|P17|身份权限|VERIFIED|`internal/auth/`、`internal/store/pg/db.go`、`docs/rbac.md`、`tests/security/`|`make test-auth`|只读拒绝、自审、撤权和审计通过，见 results/download.txt|A17 [技术验证](results/full/rc3-manual.txt)完成。独立签收本次免做|
+|P17|身份权限|VERIFIED|`internal/auth/`、`internal/store/pg/db.go`、`docs/rbac.md`、`tests/security/`|`make test-auth`|只读拒绝、自审、撤权和审计通过，见 results/download.txt|A17 [技术验证](results/full/rc4-manual.txt)完成。独立签收本次免做|
 |P18|运维门户|VERIFIED|`portal/pom.xml`、`portal/src/`、`tests/e2e/`|`make test-portal test-stack`|分片进度、尝试时间线、双版本对比、分币种守恒查验，见 results/full/control-stack2.txt、trace-stack.txt|断网 Chromium 双修订通过，见 results/full/cold2-e2e5.txt|
 |P19|单节点 K3s|VERIFIED|`deploy/k3s/base/`、`deploy/k3s/overlays/`、`deploy/images/`、`ops/install.sh`|`make test-deploy`|37/41 项资源渲染通过，见[本地核查](results/full/src2-rc-no-target.txt)及[新版实装](lab-validation.md#候选版断网安装)|隔离机数据库 Pod 重建和启动恢复通过，见 lab-validation.md|
 |P20|入口联调|VERIFIED|`deploy/nginx/`、`ops/render-nginx.sh`、`ops/verify.sh`|`make test-entry`|入口 TLS、API 正向探针、数据库负向探针通过，见 results/full/cold2-verify5.txt|Service 重建及告警通过，见 results/full/cold2-service.txt|
@@ -39,9 +39,9 @@
 |P25|故障测试|VERIFIED|`tests/fault/`、`tests/integration/publication_crash_test.go`、`runbooks/failures.md`|`make test-publish-crash test-fault`|三次立即停库与两次 HTTP 进程退出，见 results/full/publish-crash3.txt。空间、重试与中断见 results/fault-final.txt|[新旧令牌、盘满重试及重启](results/full/rc1-reboot-timeline.txt)通过。未物理断电|
 |P26|性能与权限|VERIFIED|`tests/perf/`、`tests/security/`、`tests/bench/`、`ops/capacity.sh`|`make qualify`|rc.3 五批和三轮峰值达标，早期仿真超时保留，见[实测](../tests/bench/README.md#100-rc3-实测)|A17、A20 工程验证完成。现场本次免做|
 |P27|开始影子运行|VERIFIED|`ops/shadow.sh`、`docs/shadow/baseline.md`|`make shadow-check`|已实现影子验证与签名核对，无独立基准时[拒绝执行](results/full/src2-rc-no-target.txt)|现场 BLOCKED，本次免做。真实首日须有获批基准和独立证据|
-|P28|影子核对|VERIFIED|`ops/compare-shadow.sh`、`docs/shadow/ledger.csv`|`make shadow-verify`|签名核对、缺日和未处理更正见[影子工作流](shadow/baseline.md#工程复测)及[合成五日测试](results/full/rc3-manual.txt)|A24 现场 BLOCKED，本次免做真实五日核对|
+|P28|影子核对|VERIFIED|`ops/compare-shadow.sh`、`docs/shadow/ledger.csv`|`make shadow-verify`|签名核对、缺日和未处理更正见[影子工作流](shadow/baseline.md#工程复测)及[合成五日测试](results/full/rc4-manual.txt)|A24 现场 BLOCKED，本次免做真实五日核对|
 |P29|切换与回退|IMPLEMENTED|`ops/cutover.sh`、`runbooks/change.md`、`runbooks/rollback.md`|`make drill-cutover`|已试验[排空与启用](results/full/cold2-cutover.txt)，未指定目标时[拒绝执行](results/full/src2-rc-no-target.txt)|V06 已在隔离环境排空恢复，A25 与 V07 现场 BLOCKED，本次不执行正式切换|
-|P30|交接|IMPLEMENTED|`README.md`、`runbooks/handover.md`、`ops/evidence_bundle.py`、`ops/delivery.py`、`docs/acceptance.md`|`make handover-check`、`make delivery-package`、`make verify-delivery`|27 件清单和两批 TEST 签收，见 results/full/handover-a26.txt|[两批演练](results/full/rc3-manual.txt)通过，待整套交付复核。独立签收免做|
+|P30|交接|IMPLEMENTED|`README.md`、`runbooks/handover.md`、`ops/evidence_bundle.py`、`ops/delivery.py`、`docs/acceptance.md`|`make handover-check`、`make delivery-package`、`make verify-delivery`|27 件清单和两批 TEST 签收，见 results/full/handover-a26.txt|[两批演练](results/full/rc4-manual.txt)通过，待整套交付复核。独立签收免做|
 
 ## 执行日志
 
@@ -371,3 +371,5 @@
 - P21、P25、P30，2026-12-28 14:58 UTC，rc.4 分开验证两种计数。两个用例先[复现旧错误](results/full/rc4-timing-red.txt)，再通过[76 项验收、5 项登记、26 项客机测试和部署检查](results/full/rc4-parser-green.txt)，并复核 4 份历史通过与 18 份历史失败的状态均未改变。回退演练改用 rc.3。rc.3 的 21/26 标记保持原样，下一步登记 rc.4 的自动验收。
 - P10–P12、P30，2026-12-28 14:59 UTC，`fc683b5` 的[667 项构建输入](results/full/rc4-input-delta.txt)与 rc.3 相比仅验收程序、对应测试和版本号发生变化。版本检查和章节链接见[手册校验](results/full/rc4-new-docs.txt)。运行 `make acceptance-auto`，首组 `20261228T145919.347769Z-4e0b16d9` 的 A09、A10、A11 已[按项登记](results/full/rc4-core-mark.txt)，数据库组运行中。
 - P02、P04–P17、P22、P25，2026-12-28 15:13 UTC，rc.4 自动验收的 PostgreSQL 组 14 项通过，约 849 秒。[两组测量](results/full/rc4-auto-1.txt)累计 17 项。核对 212 份原始记录，最新 17 项均通过[源码及实测字段核验](results/full/rc4-source-cases.txt)，已提交[完成记录](results/tested-1.0.0-rc.4.json)至 `70990e3`。接续制盘，按本版发行摘要核实隔离实测。
+- P19–P24、P29，2026-12-28 15:17 UTC，提交 `001175a` 的 [rc.4 镜像与恢复](results/full/rc4-images.txt)通过。`make build-release VERSION=1.0.0-rc.4` 产出 938291209 字节压缩包，SHA-256 为 `74cc943bbe5c252503ae26c771153f06d091d8f888abf925598493882079e9c0`。逐项核实[1383 个文件及两版迁移与存储布局](results/full/rc4-media-inventory.txt)。只读副本中 9 个现场入口与 11 个脚本[均拒绝无目标调用](results/full/rc4-readonly-gates.txt)。
+- P17、P18、P27、P28、P30，2026-12-28 15:18 UTC，A17 和 A26 共用一次 `make acceptance-stack`，A24 另验五个合成日期。[隐私、角色、两次签收、27 份交接文件和影子隔离](results/full/rc4-manual.txt)均符合预期，10 次[制品摘要比对](results/full/rc4-local-bindings.txt)完全一致。实测结果已登记至 `6d691b8`，本版累计 20/26。现场人工签字按约定免做。

@@ -1,0 +1,29 @@
+Mon Dec 28 15:16:57 UTC 2026
+98a8fa30f1c2d179de23c40ee3822215250c63aac7acb092a9b4aae91e7287f3
+00da67b5b0dc07cea4f21f8dc7fd86c81d536a01b5826a3f2fe410766628f680
+Read-only copy of 1.0.0-rc.4. No ambient configuration, no user profile.
+lo               DOWN
+handover files present 27 inventory 96a9548a697791a32c8c8a6e828e127dee9e98a206714ca098aef170cde32149
+make verify-offline status 2 BLOCKED A18 needs OFFLINE_PACKAGE and RECON_ISOLATED_INSTANCE
+make test-entry status 2 BLOCKED A18 requires RECON_ISOLATED_INSTANCE and isolated TLS entry
+make test-e2e status 2 BLOCKED: 需指定隔离实例的 E2E_CONFIG，见 docs/portal.md
+make drill-restore status 2 BLOCKED restore preflight only. Use an isolated recovery host and set RECON_DRILL_APPLY=restore with the approved source, point, key and change.
+make qualify status 2 BLOCKED A20 needs isolated VM, RECON_ISOLATED_INSTANCE, RECON_QUALIFY_SCOPE, RECON_QUALIFY_CHANGE and five unused RECON_QUALIFY_DAYS
+make shadow-check status 2 BLOCKED A24 requires RECON_SHADOW_DIR, RECON_SHADOW_INSTANCE, RECON_SHADOW_TARGET and external approvals
+make shadow-verify status 2 BLOCKED A24 requires RECON_SHADOW_DIR, RECON_SHADOW_INSTANCE, RECON_SHADOW_TARGET and external approvals
+make drill-cutover status 2 BLOCKED A25 requires isolated deployment; set RECON_ISOLATED_INSTANCE
+make handover-check status 2 BLOCKED A26 requires RECON_HANDOVER_RECORD, independent signature and evidence
+PASS all nine non-authorized site checks refused with no site, no route, no credentials.
+ops/install.sh default invocation BLOCKED (3)
+ops/upgrade.sh default invocation BLOCKED (3)
+ops/rollback.sh default invocation BLOCKED (3)
+ops/recover-boot.sh default invocation BLOCKED (3)
+ops/restore-isolated.sh default invocation BLOCKED (3)
+ops/enroll.sh default invocation BLOCKED (3)
+ops/rotate.sh default invocation BLOCKED (3)
+ops/review-download.sh default invocation BLOCKED (3)
+ops/evidence-hold.sh default invocation BLOCKED (3)
+ops/rebuild.sh default invocation BLOCKED (3)
+ops/cutover.sh default invocation BLOCKED (3)
+PASS no-argument maintenance checks. Reverified every shipped file digest.
+Mon Dec 28 15:17:06 UTC 2026

@@ -1,0 +1,10 @@
+Mon Dec 28 15:16:57 UTC 2026
+release inventory, SBOM and image configuration digests verified
+Package recon-ops-1.0.0-rc.4-linux-amd64.tar.gz 938291209 bytes 74cc943bbe5c252503ae26c771153f06d091d8f888abf925598493882079e9c0
+Source 00da67b5b0dc07cea4f21f8dc7fd86c81d536a01b5826a3f2fe410766628f680 entries 667
+Tar names, types, modes, sizes, digests match checked tree 1383 files 53 directories 53 owner-executable
+Release CHECKSUMS 98a8fa30f1c2d179de23c40ee3822215250c63aac7acb092a9b4aae91e7287f3
+release inventory, SBOM and image configuration digests verified
+Validated SQL migrations 23 -> 23 same schema, compatible for rollback test
+Storage layout identical
+Mon Dec 28 15:17:15 UTC 2026
